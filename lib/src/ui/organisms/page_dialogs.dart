@@ -10,8 +10,14 @@ import '../tokens/tokens.dart';
 import 'special_characters.dart';
 
 /// O texto e o endereço do link; null se desistiu.
-Future<(String text, String url)?> showLinkDialog(BuildContext context, {String text = '', String url = ''}) =>
-    showDialog<(String, String)>(context: context, builder: (_) => _LinkDialog(text: text, url: url));
+Future<(String text, String url)?> showLinkDialog(
+  BuildContext context, {
+  String text = '',
+  String url = '',
+}) => showDialog<(String, String)>(
+  context: context,
+  builder: (_) => _LinkDialog(text: text, url: url),
+);
 
 class _LinkDialog extends StatefulWidget {
   const _LinkDialog({required this.text, required this.url});
@@ -49,26 +55,40 @@ class _LinkDialogState extends State<_LinkDialog> {
       title: Text(l10n.linkDialogTitle),
       content: SizedBox(
         width: 420,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          WLabel(l10n.linkText, small: true, tone: WLabelTone.muted),
-          SizedBox(height: t.space.xs),
-          WTextField(label: l10n.linkText, controller: _text, onSubmitted: (_) => _apply()),
-          SizedBox(height: t.space.md),
-          WLabel(l10n.linkUrl, small: true, tone: WLabelTone.muted),
-          SizedBox(height: t.space.xs),
-          WTextField(
-            label: l10n.linkUrl,
-            controller: _url,
-            autofocus: true,
-            hint: 'https://',
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _apply(),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WLabel(l10n.linkText, small: true, tone: WLabelTone.muted),
+            SizedBox(height: t.space.xs),
+            WTextField(
+              label: l10n.linkText,
+              controller: _text,
+              onSubmitted: (_) => _apply(),
+            ),
+            SizedBox(height: t.space.md),
+            WLabel(l10n.linkUrl, small: true, tone: WLabelTone.muted),
+            SizedBox(height: t.space.xs),
+            WTextField(
+              label: l10n.linkUrl,
+              controller: _url,
+              autofocus: true,
+              hint: 'https://',
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _apply(),
+            ),
+          ],
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.dialogCancel)),
-        FilledButton(onPressed: _ready ? _apply : null, child: Text(l10n.linkApply)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.dialogCancel),
+        ),
+        FilledButton(
+          onPressed: _ready ? _apply : null,
+          child: Text(l10n.linkApply),
+        ),
       ],
     );
   }
@@ -83,8 +103,14 @@ Future<bool> confirmOpenLink(BuildContext context, String url) async {
       title: Text(l10n.openLinkTitle),
       content: SizedBox(width: 420, child: Text(l10n.openLinkBody(url))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.dialogCancel)),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.openLinkButton)),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.dialogCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.openLinkButton),
+        ),
       ],
     ),
   );
@@ -93,7 +119,10 @@ Future<bool> confirmOpenLink(BuildContext context, String url) async {
 
 /// O caractere escolhido; null se desistiu.
 Future<String?> showSpecialCharacters(BuildContext context) =>
-    showDialog<String>(context: context, builder: (_) => const _SpecialCharsDialog());
+    showDialog<String>(
+      context: context,
+      builder: (_) => const _SpecialCharsDialog(),
+    );
 
 class _SpecialCharsDialog extends StatefulWidget {
   const _SpecialCharsDialog();
@@ -129,54 +158,84 @@ class _SpecialCharsDialogState extends State<_SpecialCharsDialog> {
     final t = QuillTokens.of(context);
     final q = _fold(_query.text.trim());
     final all = specialCharacters(l10n);
-    final shown = [for (final c in all) if (q.isEmpty || _fold(c.$2).contains(q)) c];
+    final shown = [
+      for (final c in all)
+        if (q.isEmpty || _fold(c.$2).contains(q)) c,
+    ];
     return AlertDialog(
       title: Text(l10n.specialCharsTitle),
       content: SizedBox(
         width: 520,
         height: 380,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          WTextField(
-            label: l10n.specialCharsSearch,
-            hint: l10n.specialCharsSearch,
-            controller: _query,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) {
-              if (shown.isNotEmpty) Navigator.pop(context, shown.first.$1);
-            },
-          ),
-          SizedBox(height: t.space.md),
-          Expanded(
-            child: shown.isEmpty
-                ? Center(child: WLabel(l10n.specialCharsEmpty, tone: WLabelTone.muted))
-                : SingleChildScrollView(
-                    child: Wrap(spacing: t.space.xs, runSpacing: t.space.xs, children: [
-                      for (final (char, name) in shown)
-                        WControlSurface(
-                          width: t.density.control * 1.4,
-                          height: t.density.control * 1.4,
-                          outlined: true,
-                          tooltip: name,
-                          selected: false,
-                          onPressed: () => Navigator.pop(context, char),
-                          semantics: (child) =>
-                              Semantics(button: true, label: l10n.specialCharInsert(name, char), excludeSemantics: true, child: child),
-                          // Os invisíveis (o espaço sem quebra, o hífen
-                          // opcional) aparecem pelo nome curto.
-                          child: Center(
-                            child: Text(
-                              char.trim().isEmpty || char == '­' ? '⍽' : char,
-                              style: TextStyle(fontSize: 20, color: t.colors.onFrame, fontFamily: t.font.family),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WTextField(
+              label: l10n.specialCharsSearch,
+              hint: l10n.specialCharsSearch,
+              controller: _query,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) {
+                if (shown.isNotEmpty) Navigator.pop(context, shown.first.$1);
+              },
+            ),
+            SizedBox(height: t.space.md),
+            Expanded(
+              child: shown.isEmpty
+                  ? Center(
+                      child: WLabel(
+                        l10n.specialCharsEmpty,
+                        tone: WLabelTone.muted,
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      child: Wrap(
+                        spacing: t.space.xs,
+                        runSpacing: t.space.xs,
+                        children: [
+                          for (final (char, name) in shown)
+                            WControlSurface(
+                              width: t.density.control * 1.4,
+                              height: t.density.control * 1.4,
+                              outlined: true,
+                              tooltip: name,
+                              selected: false,
+                              onPressed: () => Navigator.pop(context, char),
+                              semantics: (child) => Semantics(
+                                button: true,
+                                label: l10n.specialCharInsert(name, char),
+                                excludeSemantics: true,
+                                child: child,
+                              ),
+                              // Os invisíveis (o espaço sem quebra, o hífen
+                              // opcional) aparecem pelo nome curto.
+                              child: Center(
+                                child: Text(
+                                  char.trim().isEmpty || char == '­'
+                                      ? '⍽'
+                                      : char,
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    color: t.colors.onSurface,
+                                    fontFamily: t.font.family,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                    ]),
-                  ),
-          ),
-        ]),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.dialogCancel))],
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.dialogCancel),
+        ),
+      ],
     );
   }
 }

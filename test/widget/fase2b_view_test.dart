@@ -12,13 +12,23 @@ import '../support/harness.dart';
 void main() {
   Harness? current;
 
-  Future<Harness> pumpView(WidgetTester tester, {Size size = const Size(1500, 900)}) async {
+  Future<Harness> pumpView(
+    WidgetTester tester, {
+    Size size = const Size(1500, 900),
+  }) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.pump();
     await tester.pump();
@@ -34,7 +44,11 @@ void main() {
     current = null;
   });
 
-  for (final size in const [Size(1024, 768), Size(1366, 768), Size(1920, 1080)]) {
+  for (final size in const [
+    Size(1024, 768),
+    Size(1366, 768),
+    Size(1920, 1080),
+  ]) {
     testWidgets('em ${size.width.toInt()} px, nada vaza', (tester) async {
       await pumpView(tester, size: size);
       expect(find.byType(CommandCheck), findsNWidgets(6));
@@ -42,16 +56,24 @@ void main() {
     });
   }
 
-  testWidgets('as caixas mostram e escondem a barra de status e a régua', (tester) async {
+  testWidgets('as caixas mostram e escondem a barra de status e a régua', (
+    tester,
+  ) async {
     final h = await pumpView(tester);
     expect(find.byType(StatusBar), findsOneWidget);
-    expect(tester.getSemantics(find.widgetWithText(CommandCheck, 'Barra de status')), isSemantics(isChecked: true));
+    expect(
+      tester.getSemantics(find.widgetWithText(CommandCheck, 'Barra de status')),
+      isSemantics(isChecked: true),
+    );
     await tester.tap(find.widgetWithText(CommandCheck, 'Barra de status'));
     await tester.pumpAndSettle();
     expect(find.byType(StatusBar), findsNothing);
     expect(h.settings.statusBar, isFalse);
-    expect(tester.getSemantics(find.widgetWithText(CommandCheck, 'Barra de status')), isSemantics(isChecked: false),
-        reason: 'a caixa acompanha (a faixa memoizada sabe da preferência)');
+    expect(
+      tester.getSemantics(find.widgetWithText(CommandCheck, 'Barra de status')),
+      isSemantics(isChecked: false),
+      reason: 'a caixa acompanha (a faixa memoizada sabe da preferência)',
+    );
     await tester.tap(find.widgetWithText(CommandCheck, 'Barra de status'));
     await tester.pumpAndSettle();
     expect(find.byType(StatusBar), findsOneWidget);
@@ -79,6 +101,10 @@ void main() {
     final page = h.doc.zoom;
     await tester.tap(find.text('Ajustar à largura'));
     await tester.pumpAndSettle();
-    expect(h.doc.zoom, greaterThanOrEqualTo(page), reason: 'a largura deixa a página maior que a página inteira');
+    expect(
+      h.doc.zoom,
+      greaterThanOrEqualTo(page),
+      reason: 'a largura deixa a página maior que a página inteira',
+    );
   });
 }

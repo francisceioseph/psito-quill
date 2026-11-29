@@ -57,7 +57,9 @@ class _OutlinePanelState extends State<OutlinePanel> {
 
   bool _hasChildren(int i) {
     final e = widget.entries;
-    return i + 1 < e.length && e[i + 1].level > e[i].level && e[i + 1].level <= _maxLevel;
+    return i + 1 < e.length &&
+        e[i + 1].level > e[i].level &&
+        e[i + 1].level <= _maxLevel;
   }
 
   /// Os índices que aparecem: até o nível escolhido, sem os de dentro de um
@@ -97,80 +99,114 @@ class _OutlinePanelState extends State<OutlinePanel> {
       onClose: widget.onClose,
       side: AxisDirection.left,
       width: 280,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (entries.isNotEmpty) ...[
-          Row(children: [
-            Expanded(
-              child: LayoutBuilder(builder: (context, box) => WDropdown<int>(
-                label: l10n.outlineLevels,
-                text: _maxLevel == _allLevels ? l10n.outlineAllLevels : l10n.outlineLevelN(_maxLevel),
-                items: [
-                  for (var n = 1; n <= 9; n++) WDropdownItem(n, l10n.outlineLevelN(n)),
-                  WDropdownItem(_allLevels, l10n.outlineAllLevels),
-                ],
-                onSelected: (n) => setState(() {
-                  _maxLevel = n;
-                  _collapsed.clear();
-                }),
-                width: box.maxWidth,
-              )),
-            ),
-            WButton(
-              icon: Symbols.unfold_more_rounded,
-              label: l10n.outlineExpandAll,
-              onPressed: _collapsed.isEmpty ? null : () => setState(_collapsed.clear),
-            ),
-            WButton(
-              icon: Symbols.unfold_less_rounded,
-              label: l10n.outlineCollapseAll,
-              onPressed: () => setState(() {
-                _collapsed
-                  ..clear()
-                  ..addAll([for (var i = 0; i < entries.length; i++) if (_hasChildren(i)) i]);
-              }),
-            ),
-          ]),
-          SizedBox(height: t.space.sm),
-        ],
-        PanelListItem(text: l10n.outlineStart, selected: current == null, onPressed: widget.onStart),
-        Expanded(
-          child: entries.isEmpty
-              ? Padding(
-                  padding: EdgeInsets.only(top: t.space.md),
-                  child: WLabel(l10n.outlineEmpty, tone: WLabelTone.muted, maxLines: 4),
-                )
-              : ListView.builder(
-                  itemCount: visible.length,
-                  itemExtent: t.density.control + t.space.xs,
-                  padding: EdgeInsets.only(bottom: t.space.md),
-                  itemBuilder: (context, k) {
-                    final i = visible[k];
-                    final e = entries[i];
-                    final open = !_collapsed.contains(i);
-                    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(width: (e.level - 1).clamp(0, 5) * 14.0),
-                      if (_hasChildren(i))
-                        WButton(
-                          icon: open ? Symbols.expand_more_rounded : Symbols.chevron_right_rounded,
-                          label: open ? l10n.outlineCollapse(e.text) : l10n.outlineExpand(e.text),
-                          onPressed: () => setState(() => open ? _collapsed.add(i) : _collapsed.remove(i)),
-                        )
-                      else
-                        SizedBox(width: toggleWidth),
-                      Expanded(
-                        child: PanelListItem(
-                          text: e.text,
-                          level: e.level,
-                          indent: false,
-                          selected: i == shown,
-                          onPressed: () => widget.onJump(i),
-                        ),
-                      ),
-                    ]);
-                  },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (entries.isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) => WDropdown<int>(
+                      label: l10n.outlineLevels,
+                      text: _maxLevel == _allLevels
+                          ? l10n.outlineAllLevels
+                          : l10n.outlineLevelN(_maxLevel),
+                      items: [
+                        for (var n = 1; n <= 9; n++)
+                          WDropdownItem(n, l10n.outlineLevelN(n)),
+                        WDropdownItem(_allLevels, l10n.outlineAllLevels),
+                      ],
+                      onSelected: (n) => setState(() {
+                        _maxLevel = n;
+                        _collapsed.clear();
+                      }),
+                      width: box.maxWidth,
+                    ),
+                  ),
                 ),
-        ),
-      ]),
+                WButton(
+                  icon: Symbols.unfold_more_rounded,
+                  label: l10n.outlineExpandAll,
+                  onPressed: _collapsed.isEmpty
+                      ? null
+                      : () => setState(_collapsed.clear),
+                ),
+                WButton(
+                  icon: Symbols.unfold_less_rounded,
+                  label: l10n.outlineCollapseAll,
+                  onPressed: () => setState(() {
+                    _collapsed
+                      ..clear()
+                      ..addAll([
+                        for (var i = 0; i < entries.length; i++)
+                          if (_hasChildren(i)) i,
+                      ]);
+                  }),
+                ),
+              ],
+            ),
+            SizedBox(height: t.space.sm),
+          ],
+          PanelListItem(
+            text: l10n.outlineStart,
+            selected: current == null,
+            onPressed: widget.onStart,
+          ),
+          Expanded(
+            child: entries.isEmpty
+                ? Padding(
+                    padding: EdgeInsets.only(top: t.space.md),
+                    child: WLabel(
+                      l10n.outlineEmpty,
+                      tone: WLabelTone.muted,
+                      maxLines: 4,
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: visible.length,
+                    itemExtent: t.density.control + t.space.xs,
+                    padding: EdgeInsets.only(bottom: t.space.md),
+                    itemBuilder: (context, k) {
+                      final i = visible[k];
+                      final e = entries[i];
+                      final open = !_collapsed.contains(i);
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(width: (e.level - 1).clamp(0, 5) * 14.0),
+                          if (_hasChildren(i))
+                            WButton(
+                              icon: open
+                                  ? Symbols.expand_more_rounded
+                                  : Symbols.chevron_right_rounded,
+                              label: open
+                                  ? l10n.outlineCollapse(e.text)
+                                  : l10n.outlineExpand(e.text),
+                              onPressed: () => setState(
+                                () => open
+                                    ? _collapsed.add(i)
+                                    : _collapsed.remove(i),
+                              ),
+                            )
+                          else
+                            SizedBox(width: toggleWidth),
+                          Expanded(
+                            child: PanelListItem(
+                              text: e.text,
+                              level: e.level,
+                              indent: false,
+                              selected: i == shown,
+                              onPressed: () => widget.onJump(i),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -178,7 +214,14 @@ class _OutlinePanelState extends State<OutlinePanel> {
 /// Um item das listas dos painéis (Estrutura, Estilos): uma pílula que fica
 /// tonal quando escolhida, recuada pelo nível.
 class PanelListItem extends StatefulWidget {
-  const PanelListItem({super.key, required this.text, required this.selected, this.onPressed, this.level = 1, this.indent = true});
+  const PanelListItem({
+    super.key,
+    required this.text,
+    required this.selected,
+    this.onPressed,
+    this.level = 1,
+    this.indent = true,
+  });
   final String text;
   final bool selected;
   final VoidCallback? onPressed;
@@ -210,32 +253,40 @@ class _PanelListItemState extends State<PanelListItem> {
       enabled: widget.onPressed != null,
       child: FocusableActionDetector(
         enabled: widget.onPressed != null,
-        mouseCursor: widget.onPressed != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        mouseCursor: widget.onPressed != null
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
         onShowHoverHighlight: (v) => setState(() => _hover = v),
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-            widget.onPressed?.call();
-            return null;
-          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onPressed?.call();
+              return null;
+            },
+          ),
         },
         child: GestureDetector(
           onTap: widget.onPressed,
           child: Container(
             margin: EdgeInsets.only(bottom: t.space.xs),
             padding: EdgeInsets.only(
-              left: t.space.md + (widget.indent ? (widget.level - 1).clamp(0, 5) * 14.0 : 0),
+              left:
+                  t.space.md +
+                  (widget.indent ? (widget.level - 1).clamp(0, 5) * 14.0 : 0),
               right: t.space.md,
             ),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
               color: on
-                  ? c.accentSoft
+                  ? c.secondaryContainer
                   : _hover
-                      ? c.surfaceHigh
-                      : null,
+                  ? c.surfaceHigh
+                  : null,
               borderRadius: BorderRadius.circular(modern ? 16 : 0),
-              border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
+              border: _focused
+                  ? Border.all(color: c.focusRing, width: 2)
+                  : null,
             ),
             child: ExcludeSemantics(
               child: Text(
@@ -243,9 +294,13 @@ class _PanelListItemState extends State<PanelListItem> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: on && modern ? c.onAccentSoft : c.onFrameMuted,
+                  color: on && modern
+                      ? c.onSecondaryContainer
+                      : c.onSurfaceVariant,
                   fontSize: t.font.ui,
-                  fontWeight: on || widget.level == 1 ? FontWeight.w500 : FontWeight.w400,
+                  fontWeight: on || widget.level == 1
+                      ? FontWeight.w500
+                      : FontWeight.w400,
                   fontFamily: t.font.family,
                 ),
               ),

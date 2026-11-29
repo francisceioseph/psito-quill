@@ -17,7 +17,12 @@ import '../tokens/tokens.dart';
 import 'recent_list.dart';
 
 class StartScreen extends StatelessWidget {
-  const StartScreen({super.key, required this.workspace, this.onNewBook, this.onImport});
+  const StartScreen({
+    super.key,
+    required this.workspace,
+    this.onNewBook,
+    this.onImport,
+  });
 
   final Workspace workspace;
 
@@ -29,40 +34,68 @@ class StartScreen extends StatelessWidget {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
     return ColoredBox(
-      color: t.colors.frameRaised,
+      color: t.colors.surfaceContainerLow,
       child: FocusTraversalGroup(
         child: ListView(
-          padding: EdgeInsets.symmetric(vertical: t.space.xl * 2, horizontal: t.space.xl),
+          padding: EdgeInsets.symmetric(
+            vertical: t.space.xl * 2,
+            horizontal: t.space.xl,
+          ),
           children: [
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 960),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _RecoveryList(workspace: workspace),
-                  Semantics(header: true, child: WLabel(l10n.startTitle, heading: true)),
-                  SizedBox(height: t.space.lg),
-                  Wrap(spacing: t.space.lg, runSpacing: t.space.lg, children: [
-                    _StartCard(
-                      icon: Symbols.note_add_rounded,
-                      label: l10n.startBlank,
-                      autofocus: true,
-                      onPressed: () => unawaited(workspace.newDocument()),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _RecoveryList(workspace: workspace),
+                    Semantics(
+                      header: true,
+                      child: WLabel(l10n.startTitle, heading: true),
                     ),
-                    _StartCard(
-                      icon: Symbols.folder_open_rounded,
-                      label: l10n.startOpen,
-                      onPressed: () => unawaited(workspace.openWithDialog()),
+                    SizedBox(height: t.space.lg),
+                    Wrap(
+                      spacing: t.space.lg,
+                      runSpacing: t.space.lg,
+                      children: [
+                        _StartCard(
+                          icon: Symbols.note_add_rounded,
+                          label: l10n.startBlank,
+                          autofocus: true,
+                          onPressed: () => unawaited(workspace.newDocument()),
+                        ),
+                        _StartCard(
+                          icon: Symbols.folder_open_rounded,
+                          label: l10n.startOpen,
+                          onPressed: () =>
+                              unawaited(workspace.openWithDialog()),
+                        ),
+                        if (onNewBook != null)
+                          _StartCard(
+                            icon: Symbols.library_add_rounded,
+                            label: l10n.startNewBook,
+                            onPressed: onNewBook!,
+                          ),
+                        if (onImport != null)
+                          _StartCard(
+                            icon: Symbols.upload_file_rounded,
+                            label: l10n.startImport,
+                            onPressed: onImport!,
+                          ),
+                      ],
                     ),
-                    if (onNewBook != null)
-                      _StartCard(icon: Symbols.library_add_rounded, label: l10n.startNewBook, onPressed: onNewBook!),
-                    if (onImport != null)
-                      _StartCard(icon: Symbols.upload_file_rounded, label: l10n.startImport, onPressed: onImport!),
-                  ]),
-                  SizedBox(height: t.space.xl * 2),
-                  Semantics(header: true, child: WLabel(l10n.recentHeading, heading: true)),
-                  SizedBox(height: t.space.md),
-                  RecentList(recents: workspace.recents, onOpen: (p) => unawaited(workspace.openPath(p))),
-                ]),
+                    SizedBox(height: t.space.xl * 2),
+                    Semantics(
+                      header: true,
+                      child: WLabel(l10n.recentHeading, heading: true),
+                    ),
+                    SizedBox(height: t.space.md),
+                    RecentList(
+                      recents: workspace.recents,
+                      onOpen: (p) => unawaited(workspace.openPath(p)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -73,7 +106,12 @@ class StartScreen extends StatelessWidget {
 }
 
 class _StartCard extends StatelessWidget {
-  const _StartCard({required this.icon, required this.label, required this.onPressed, this.autofocus = false});
+  const _StartCard({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.autofocus = false,
+  });
 
   final IconData icon;
   final String label;
@@ -92,11 +130,14 @@ class _StartCard extends StatelessWidget {
       selected: false,
       onPressed: onPressed,
       semantics: (child) => Semantics(button: true, label: label, child: child),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, size: 40, color: t.colors.accent),
-        SizedBox(height: t.space.md),
-        WLabel(label),
-      ]),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 40, color: t.colors.primary),
+          SizedBox(height: t.space.md),
+          WLabel(label),
+        ],
+      ),
     );
   }
 }
@@ -107,7 +148,11 @@ class _RecoveryList extends StatelessWidget {
 
   final Workspace workspace;
 
-  Future<void> _discard(BuildContext context, RecoveryEntry e, String name) async {
+  Future<void> _discard(
+    BuildContext context,
+    RecoveryEntry e,
+    String name,
+  ) async {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -115,8 +160,14 @@ class _RecoveryList extends StatelessWidget {
         title: Text(l10n.recoverDiscardTitle),
         content: Text(l10n.recoverDiscardBody(name)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.dialogCancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.recoverDiscard)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.dialogCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.recoverDiscard),
+          ),
         ],
       ),
     );
@@ -135,45 +186,75 @@ class _RecoveryList extends StatelessWidget {
         if (entries.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: EdgeInsets.only(bottom: t.space.xl * 2),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Semantics(header: true, child: WLabel(l10n.recoverHeading, heading: true)),
-            SizedBox(height: t.space.sm),
-            WLabel(l10n.recoverNote, tone: WLabelTone.muted, maxLines: 3),
-            SizedBox(height: t.space.md),
-            for (final e in entries)
-              Builder(builder: (context) {
-                final name = e.name ?? l10n.untitled;
-                final when = '${loc.formatShortDate(e.savedAt)} ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(e.savedAt))}';
-                final folder = e.original == null ? null : File(e.original!).parent.path;
-                return Semantics(
-                  container: true,
-                  label: l10n.recoverRow(name, when),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: t.space.xs),
-                    child: Row(children: [
-                      Icon(Symbols.restore_page_rounded, size: t.density.icon, color: t.colors.accent),
-                      SizedBox(width: t.space.md),
-                      Expanded(
-                        child: ExcludeSemantics(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            WLabel(name),
-                            WLabel(folder == null ? when : '$folder · $when', small: true, tone: WLabelTone.muted),
-                          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: WLabel(l10n.recoverHeading, heading: true),
+              ),
+              SizedBox(height: t.space.sm),
+              WLabel(l10n.recoverNote, tone: WLabelTone.muted, maxLines: 3),
+              SizedBox(height: t.space.md),
+              for (final e in entries)
+                Builder(
+                  builder: (context) {
+                    final name = e.name ?? l10n.untitled;
+                    final when =
+                        '${loc.formatShortDate(e.savedAt)} ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(e.savedAt))}';
+                    final folder = e.original == null
+                        ? null
+                        : File(e.original!).parent.path;
+                    return Semantics(
+                      container: true,
+                      label: l10n.recoverRow(name, when),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: t.space.xs),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Symbols.restore_page_rounded,
+                              size: t.density.icon,
+                              color: t.colors.primary,
+                            ),
+                            SizedBox(width: t.space.md),
+                            Expanded(
+                              child: ExcludeSemantics(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    WLabel(name),
+                                    WLabel(
+                                      folder == null ? when : '$folder · $when',
+                                      small: true,
+                                      tone: WLabelTone.muted,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            WButton(
+                              icon: Symbols.restore_page_rounded,
+                              label: l10n.recoverOpen,
+                              showLabel: true,
+                              onPressed: () => workspace.recover(e),
+                            ),
+                            SizedBox(width: t.space.sm),
+                            WButton(
+                              icon: Symbols.delete_rounded,
+                              label: l10n.recoverDiscard,
+                              showLabel: true,
+                              onPressed: () =>
+                                  unawaited(_discard(context, e, name)),
+                            ),
+                          ],
                         ),
                       ),
-                      WButton(icon: Symbols.restore_page_rounded, label: l10n.recoverOpen, showLabel: true, onPressed: () => workspace.recover(e)),
-                      SizedBox(width: t.space.sm),
-                      WButton(
-                        icon: Symbols.delete_rounded,
-                        label: l10n.recoverDiscard,
-                        showLabel: true,
-                        onPressed: () => unawaited(_discard(context, e, name)),
-                      ),
-                    ]),
-                  ),
-                );
-              }),
-          ]),
+                    );
+                  },
+                ),
+            ],
+          ),
         );
       },
     );

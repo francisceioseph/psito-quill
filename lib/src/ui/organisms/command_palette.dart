@@ -45,10 +45,14 @@ class OpenFindOptions extends SearchChoice {
 
 /// Abre a busca. Devolve a escolha (já feita: o comando rodou, o cursor foi
 /// à ocorrência), ou null se fechou sem escolher.
-Future<SearchChoice?> showCommandPalette(BuildContext context, CommandRegistry commands, {DocumentController? doc}) async {
+Future<SearchChoice?> showCommandPalette(
+  BuildContext context,
+  CommandRegistry commands, {
+  DocumentController? doc,
+}) async {
   final choice = await showDialog<SearchChoice>(
     context: context,
-    barrierColor: QuillTokens.of(context).colors.frame.withValues(alpha: 0),
+    barrierColor: QuillTokens.of(context).colors.surface.withValues(alpha: 0),
     builder: (_) => CommandPalette(commands: commands, doc: doc),
   );
   doc?.endTextSearch();
@@ -131,14 +135,20 @@ class _CommandPaletteState extends State<CommandPalette> {
     final text = _textSearch && q.trim().length >= 2;
     return [
       if (text) ...[
-        _Header(l10n.searchSectionDocument, _asked == q && !_searching ? l10n.searchHitsCount(_result.total) : null),
+        _Header(
+          l10n.searchSectionDocument,
+          _asked == q && !_searching
+              ? l10n.searchHitsCount(_result.total)
+              : null,
+        ),
         if (_searching || _asked != q)
           _Note(l10n.searchSearching)
         else if (_result.hits.isEmpty)
           _Note(l10n.searchNoHits)
         else ...[
           for (final h in _result.hits) _Choice(GoToHit(h)),
-          if (_result.total > _result.hits.length) _Note(l10n.searchMoreHits(_result.total - _result.hits.length)),
+          if (_result.total > _result.hits.length)
+            _Note(l10n.searchMoreHits(_result.total - _result.hits.length)),
         ],
       ],
       if (commands.isNotEmpty) ...[
@@ -176,7 +186,10 @@ class _CommandPaletteState extends State<CommandPalette> {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final items = _items(l10n);
-    final choices = [for (final (i, it) in items.indexed) if (it is _Choice) i];
+    final choices = [
+      for (final (i, it) in items.indexed)
+        if (it is _Choice) i,
+    ];
     _index = choices.isEmpty ? 0 : _index.clamp(0, choices.length - 1);
     final selected = choices.isEmpty ? -1 : choices[_index];
     return Align(
@@ -187,15 +200,21 @@ class _CommandPaletteState extends State<CommandPalette> {
           width: 640,
           constraints: const BoxConstraints(maxHeight: 520),
           decoration: BoxDecoration(
-            color: t.colors.frameRaised,
+            color: t.colors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(t.radius.panel),
-            border: Border.all(color: t.colors.border),
-            boxShadow: [BoxShadow(color: t.colors.onFrame.withValues(alpha: 0.18), blurRadius: 24)],
+            border: Border.all(color: t.colors.outlineVariant),
+            boxShadow: [
+              BoxShadow(
+                color: t.colors.onSurface.withValues(alpha: 0.18),
+                blurRadius: 24,
+              ),
+            ],
           ),
           padding: EdgeInsets.all(t.space.md),
           child: Focus(
             onKeyEvent: (_, e) {
-              if (e is KeyUpEvent || choices.isEmpty) return KeyEventResult.ignored;
+              if (e is KeyUpEvent || choices.isEmpty)
+                return KeyEventResult.ignored;
               if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
                 setState(() => _index = (_index + 1) % choices.length);
                 return KeyEventResult.handled;
@@ -206,63 +225,93 @@ class _CommandPaletteState extends State<CommandPalette> {
               }
               return KeyEventResult.ignored;
             },
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              WTextField(
-                label: l10n.searchCommands,
-                hint: l10n.paletteHint,
-                controller: _query,
-                autofocus: true,
-                onChanged: _changed,
-                onSubmitted: (_) {
-                  if (selected >= 0) _pick((items[selected] as _Choice).choice);
-                },
-              ),
-              SizedBox(height: t.space.sm),
-              if (items.isEmpty)
-                Padding(
-                  padding: EdgeInsets.all(t.space.md),
-                  child: WLabel(l10n.paletteEmpty, tone: WLabelTone.muted),
-                )
-              else
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: items.length,
-                    itemBuilder: (context, i) => switch (items[i]) {
-                      _Header(:final text, :final trailing) => Padding(
-                          padding: EdgeInsets.fromLTRB(t.space.md, t.space.md, t.space.md, t.space.xs),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                WTextField(
+                  label: l10n.searchCommands,
+                  hint: l10n.paletteHint,
+                  controller: _query,
+                  autofocus: true,
+                  onChanged: _changed,
+                  onSubmitted: (_) {
+                    if (selected >= 0)
+                      _pick((items[selected] as _Choice).choice);
+                  },
+                ),
+                SizedBox(height: t.space.sm),
+                if (items.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.all(t.space.md),
+                    child: WLabel(l10n.paletteEmpty, tone: WLabelTone.muted),
+                  )
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: items.length,
+                      itemBuilder: (context, i) => switch (items[i]) {
+                        _Header(:final text, :final trailing) => Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            t.space.md,
+                            t.space.md,
+                            t.space.md,
+                            t.space.xs,
+                          ),
                           child: Semantics(
                             header: true,
-                            child: Row(children: [
-                              Expanded(child: WLabel(text, small: true, tone: WLabelTone.muted)),
-                              if (trailing != null) WLabel(trailing, small: true, tone: WLabelTone.muted),
-                            ]),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: WLabel(
+                                    text,
+                                    small: true,
+                                    tone: WLabelTone.muted,
+                                  ),
+                                ),
+                                if (trailing != null)
+                                  WLabel(
+                                    trailing,
+                                    small: true,
+                                    tone: WLabelTone.muted,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      _Note(:final text) => Padding(
-                          padding: EdgeInsets.symmetric(horizontal: t.space.md, vertical: t.space.sm),
-                          child: Semantics(liveRegion: true, child: WLabel(text, tone: WLabelTone.muted)),
+                        _Note(:final text) => Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: t.space.md,
+                            vertical: t.space.sm,
+                          ),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: WLabel(text, tone: WLabelTone.muted),
+                          ),
                         ),
-                      _Choice(:final choice, :final entry) => _Row(
+                        _Choice(:final choice, :final entry) => _Row(
                           selected: i == selected,
                           onTap: () => _pick(choice),
                           child: switch (choice) {
                             RunCommand(:final id) => _CommandRow(
-                                entry: entry!,
-                                shortcut: widget.commands.shortcutLabelOf(id),
-                              ),
+                              entry: entry!,
+                              shortcut: widget.commands.shortcutLabelOf(id),
+                            ),
                             GoToHit(:final hit) => _HitRow(hit: hit),
                             OpenFindOptions() => _IconRow(
-                                icon: Symbols.find_replace_rounded,
-                                label: l10n.searchFindOptions,
-                                shortcut: widget.commands.shortcutLabelOf(ViewCommandIds.replace),
+                              icon: Symbols.find_replace_rounded,
+                              label: l10n.searchFindOptions,
+                              shortcut: widget.commands.shortcutLabelOf(
+                                ViewCommandIds.replace,
                               ),
+                            ),
                           },
                         ),
-                    },
+                      },
+                    ),
                   ),
-                ),
-            ]),
+              ],
+            ),
           ),
         ),
       ),
@@ -272,7 +321,11 @@ class _CommandPaletteState extends State<CommandPalette> {
 
 /// Uma linha escolhível: marcada pelas setas, clicável.
 class _Row extends StatelessWidget {
-  const _Row({required this.selected, required this.onTap, required this.child});
+  const _Row({
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
@@ -287,10 +340,13 @@ class _Row extends StatelessWidget {
         child: Container(
           constraints: BoxConstraints(minHeight: t.density.control),
           decoration: BoxDecoration(
-            color: selected ? t.colors.accentSoft : null,
+            color: selected ? t.colors.secondaryContainer : null,
             borderRadius: BorderRadius.circular(t.radius.control),
           ),
-          padding: EdgeInsets.symmetric(horizontal: t.space.md, vertical: t.space.sm),
+          padding: EdgeInsets.symmetric(
+            horizontal: t.space.md,
+            vertical: t.space.sm,
+          ),
           child: child,
         ),
       ),
@@ -311,16 +367,19 @@ class _CommandRow extends StatelessWidget {
       button: true,
       label: c.label,
       child: ExcludeSemantics(
-        child: Row(children: [
-          Icon(c.icon, size: t.density.icon - 2, color: t.colors.onFrame),
-          SizedBox(width: t.space.md),
-          Expanded(child: WLabel(c.label)),
-          if (entry.menu case final m?) ...[
-            WLabel(m, small: true, tone: WLabelTone.muted),
+        child: Row(
+          children: [
+            Icon(c.icon, size: t.density.icon - 2, color: t.colors.onSurface),
             SizedBox(width: t.space.md),
+            Expanded(child: WLabel(c.label)),
+            if (entry.menu case final m?) ...[
+              WLabel(m, small: true, tone: WLabelTone.muted),
+              SizedBox(width: t.space.md),
+            ],
+            if (shortcut case final s?)
+              WLabel(s, small: true, tone: WLabelTone.muted),
           ],
-          if (shortcut case final s?) WLabel(s, small: true, tone: WLabelTone.muted),
-        ]),
+        ),
       ),
     );
   }
@@ -335,29 +394,49 @@ class _HitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final style = TextStyle(color: t.colors.onFrame, fontSize: t.font.ui, fontFamily: t.font.family);
+    final style = TextStyle(
+      color: t.colors.onSurface,
+      fontSize: t.font.ui,
+      fontFamily: t.font.family,
+    );
     final text = '${hit.before}${hit.match}${hit.after}';
     return Semantics(
       button: true,
       label: l10n.searchHitLabel(text.trim(), hit.page),
       child: ExcludeSemantics(
-        child: Row(children: [
-          Icon(Symbols.description_rounded, size: t.density.icon - 2, color: t.colors.onFrameMuted),
-          SizedBox(width: t.space.md),
-          Expanded(
-            child: Text.rich(
-              TextSpan(style: style, children: [
-                TextSpan(text: hit.before.isEmpty ? '' : '…${hit.before}'),
-                TextSpan(text: hit.match, style: const TextStyle(fontWeight: FontWeight.w700)),
-                TextSpan(text: hit.after.isEmpty ? '' : '${hit.after}…'),
-              ]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+        child: Row(
+          children: [
+            Icon(
+              Symbols.description_rounded,
+              size: t.density.icon - 2,
+              color: t.colors.onSurfaceVariant,
             ),
-          ),
-          SizedBox(width: t.space.md),
-          WLabel(l10n.searchPage(hit.page), small: true, tone: WLabelTone.muted),
-        ]),
+            SizedBox(width: t.space.md),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  style: style,
+                  children: [
+                    TextSpan(text: hit.before.isEmpty ? '' : '…${hit.before}'),
+                    TextSpan(
+                      text: hit.match,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    TextSpan(text: hit.after.isEmpty ? '' : '${hit.after}…'),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(width: t.space.md),
+            WLabel(
+              l10n.searchPage(hit.page),
+              small: true,
+              tone: WLabelTone.muted,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -376,12 +455,15 @@ class _IconRow extends StatelessWidget {
       button: true,
       label: label,
       child: ExcludeSemantics(
-        child: Row(children: [
-          Icon(icon, size: t.density.icon - 2, color: t.colors.onFrame),
-          SizedBox(width: t.space.md),
-          Expanded(child: WLabel(label)),
-          if (shortcut case final s?) WLabel(s, small: true, tone: WLabelTone.muted),
-        ]),
+        child: Row(
+          children: [
+            Icon(icon, size: t.density.icon - 2, color: t.colors.onSurface),
+            SizedBox(width: t.space.md),
+            Expanded(child: WLabel(label)),
+            if (shortcut case final s?)
+              WLabel(s, small: true, tone: WLabelTone.muted),
+          ],
+        ),
       ),
     );
   }

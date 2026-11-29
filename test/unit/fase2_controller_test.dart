@@ -30,7 +30,8 @@ void main() {
   });
   tearDown(() => doc.dispose());
 
-  Map<String, dynamic> lastArgs() => jsonDecode(kit.unoArgs.last) as Map<String, dynamic>;
+  Map<String, dynamic> lastArgs() =>
+      jsonDecode(kit.unoArgs.last) as Map<String, dynamic>;
 
   group('estilos', () {
     test('a lista vem ao abrir, e os do autor se separam', () {
@@ -95,37 +96,61 @@ void main() {
   });
 
   group('menu de contexto', () {
-    test('o clique direito vai ao motor como botão 4, e o menu fica pendente', () {
-      kit.misspelled = {'erru': ['erro', 'errou']};
-      doc.insertText('um erru aqui');
-      doc.requestContextMenu(const Offset(3000, 1500));
-      expect(kit.mice.last, (MouseEventType.up, 3000, 1500, 1));
-      final menu = doc.contextMenu!;
-      expect(menu.twips, const Offset(3000, 1500));
-      expect(menu.items.first.text, 'erro');
-      doc.runEngineCommand(menu.items.first.command);
-      expect(kit.text, 'um erro aqui');
-      doc.clearContextMenu();
-      expect(doc.contextMenu, isNull);
-    });
+    test(
+      'o clique direito vai ao motor como botão 4, e o menu fica pendente',
+      () {
+        kit.misspelled = {
+          'erru': ['erro', 'errou'],
+        };
+        doc.insertText('um erru aqui');
+        doc.requestContextMenu(const Offset(3000, 1500));
+        expect(kit.mice.last, (MouseEventType.up, 3000, 1500, 1));
+        final menu = doc.contextMenu!;
+        expect(menu.twips, const Offset(3000, 1500));
+        expect(menu.items.first.text, 'erro');
+        doc.runEngineCommand(menu.items.first.command);
+        expect(kit.text, 'um erro aqui');
+        doc.clearContextMenu();
+        expect(doc.contextMenu, isNull);
+      },
+    );
 
     test('o menu junta as sugestões do motor e os comandos do Quill', () {
       final l10n = AppLocalizationsPt();
-      final entries = contextEntries(const [
-        EngineMenuItem(text: 'erro', command: '.uno:SpellCheckApplySuggestion?ApplyRule:string=Spelling_erro'),
-        EngineMenuItem.separator(),
-        EngineMenuItem(text: '~Ignorar', command: '.uno:SpellCheckIgnore?Type:string=Spelling'),
-        EngineMenuItem(text: 'Ignorar sempre', command: '.uno:SpellCheckIgnoreAll?Type:string=Spelling'),
-        EngineMenuItem(text: 'Ortografia…', command: '.uno:SpellingAndGrammarDialog'),
-      ], l10n, inTable: true, onImage: false);
+      final entries = contextEntries(
+        const [
+          EngineMenuItem(
+            text: 'erro',
+            command:
+                '.uno:SpellCheckApplySuggestion?ApplyRule:string=Spelling_erro',
+          ),
+          EngineMenuItem.separator(),
+          EngineMenuItem(
+            text: '~Ignorar',
+            command: '.uno:SpellCheckIgnore?Type:string=Spelling',
+          ),
+          EngineMenuItem(
+            text: 'Ignorar sempre',
+            command: '.uno:SpellCheckIgnoreAll?Type:string=Spelling',
+          ),
+          EngineMenuItem(
+            text: 'Ortografia…',
+            command: '.uno:SpellingAndGrammarDialog',
+          ),
+        ],
+        l10n,
+        inTable: true,
+        onImage: false,
+      );
       final labels = [
         for (final e in entries)
           switch (e) {
             EngineEntry(:final label) => label,
             CommandEntry(:final id) => id,
             SeparatorEntry() => '—',
-            SubmenuEntry(:final label, :final ids) => '$label › ${ids.join(' ')}',
-          }
+            SubmenuEntry(:final label, :final ids) =>
+              '$label › ${ids.join(' ')}',
+          },
       ];
       expect(labels.take(4), ['erro', 'Ignorar', 'Ignorar sempre', '—']);
       // O diálogo de ortografia do LibreOffice não aparece (não há janelas
@@ -134,11 +159,16 @@ void main() {
       expect(labels, contains('tabela.linhaAcima'));
       expect(labels, isNot(contains('imagem.emVolta')));
       // Os submenus de estilo e de parágrafo, com os pares de manter (D-061).
-      expect(labels, contains('Estilo › estilo.novo estilo.atualizar - estilo.gerenciar'));
       expect(
         labels,
-        contains('Parágrafo › paragrafo.manterComProximo paragrafo.separarDoProximo - '
-            'paragrafo.manterLinhas paragrafo.dividirLinhas - inserir.quebraPagina'),
+        contains('Estilo › estilo.novo estilo.atualizar - estilo.gerenciar'),
+      );
+      expect(
+        labels,
+        contains(
+          'Parágrafo › paragrafo.manterComProximo paragrafo.separarDoProximo - '
+          'paragrafo.manterLinhas paragrafo.dividirLinhas - inserir.quebraPagina',
+        ),
       );
       expect(labels.last, 'editar.selecionarTudo');
     });
@@ -157,7 +187,10 @@ void main() {
     test('arrastar a alça manda início e fim ao motor', () {
       doc.insertImage('/a.png');
       doc.dragGraphic(const Offset(4320, 4880), const Offset(5000, 5500));
-      expect(kit.graphicDrags, [(GraphicDrag.start, 4320, 4880), (GraphicDrag.end, 5000, 5500)]);
+      expect(kit.graphicDrags, [
+        (GraphicDrag.start, 4320, 4880),
+        (GraphicDrag.end, 5000, 5500),
+      ]);
       expect(doc.graphic!.bottomRight, const Offset(5000, 5500));
     });
 
@@ -174,8 +207,14 @@ void main() {
       const r = Rect.fromLTWH(100, 100, 200, 100);
       expect(graphicHandles(r), hasLength(8));
       expect(graphicHandles(r).last, const Offset(300, 200));
-      expect(graphicDragPreview(r, 7, const Offset(50, 20)), const Rect.fromLTWH(100, 100, 250, 120));
-      expect(graphicDragPreview(r, null, const Offset(10, 10)), const Rect.fromLTWH(110, 110, 200, 100));
+      expect(
+        graphicDragPreview(r, 7, const Offset(50, 20)),
+        const Rect.fromLTWH(100, 100, 250, 120),
+      );
+      expect(
+        graphicDragPreview(r, null, const Offset(10, 10)),
+        const Rect.fromLTWH(110, 110, 200, 100),
+      );
       expect(graphicDragPreview(r, 0, const Offset(-10, 0)).left, 90);
     });
   });
@@ -190,7 +229,10 @@ void main() {
     });
 
     test('os recuos e o entrelinhas vêm dos estados', () {
-      kit.emitState('.uno:LeftRightParaMargin', '{"left":"0,5","right":"0,0","firstline":"0,0","unit":"inch"}');
+      kit.emitState(
+        '.uno:LeftRightParaMargin',
+        '{"left":"0,5","right":"0,0","firstline":"0,0","unit":"inch"}',
+      );
       expect(doc.paragraphIndents['left'], closeTo(1.27, 1e-9));
       kit.emitState('.uno:SpacePara15', 'true');
       expect(doc.lineSpacing, 150);
@@ -218,8 +260,12 @@ void main() {
       // Os twips arredondam: 14800 volta como 14801, e fica nisso.
       expect(d.pageSizeMm100, (14801, 21001));
       d.setLandscape(true);
-      expect(k.unoCommands.reversed.take(2), ['.uno:AttributePage', '.uno:AttributePageSize']);
-      final size = jsonDecode(k.unoArgs[k.unoArgs.length - 2]) as Map<String, dynamic>;
+      expect(k.unoCommands.reversed.take(2), [
+        '.uno:AttributePage',
+        '.uno:AttributePageSize',
+      ]);
+      final size =
+          jsonDecode(k.unoArgs[k.unoArgs.length - 2]) as Map<String, dynamic>;
       expect((size['AttributePageSize.Width'] as Map)['value'], 21001);
       expect((size['AttributePageSize.Height'] as Map)['value'], 14801);
     });
@@ -239,40 +285,49 @@ void main() {
       expect(doc.stateRevision, greaterThan(r));
     });
 
-    test('a página e as palavras sobem só a revisão da barra de status', () async {
-      for (var i = 0; i < 20 && doc.snapshot.styles.isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-      final r = doc.stateRevision, s = doc.statusRevision;
-      kit.emitState('.uno:StatePageNumber', 'Página 7 de 30');
-      kit.emitState('.uno:StateWordCount', '120 palavras, 700 caracteres');
-      await Future<void>.delayed(Duration.zero);
-      expect(doc.stateRevision, r);
-      expect(doc.statusRevision, s + 2);
-      expect(doc.page, (7, 30));
-      kit.emitState('.uno:Italic', 'true');
-      await Future<void>.delayed(Duration.zero);
-      expect(doc.stateRevision, greaterThan(r));
-      expect(doc.statusRevision, s + 3);
-    });
+    test(
+      'a página e as palavras sobem só a revisão da barra de status',
+      () async {
+        for (var i = 0; i < 20 && doc.snapshot.styles.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        final r = doc.stateRevision, s = doc.statusRevision;
+        kit.emitState('.uno:StatePageNumber', 'Página 7 de 30');
+        kit.emitState('.uno:StateWordCount', '120 palavras, 700 caracteres');
+        await Future<void>.delayed(Duration.zero);
+        expect(doc.stateRevision, r);
+        expect(doc.statusRevision, s + 2);
+        expect(doc.page, (7, 30));
+        kit.emitState('.uno:Italic', 'true');
+        await Future<void>.delayed(Duration.zero);
+        expect(doc.stateRevision, greaterThan(r));
+        expect(doc.statusRevision, s + 3);
+      },
+    );
 
-    test('sem a contagem do motor, as palavras vêm da cópia; com ela, a do motor', () async {
-      for (var i = 0; i < 20 && doc.snapshot.styles.isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-      kit.emitState('.uno:StateWordCount', '');
-      await Future<void>.delayed(Duration.zero);
-      expect(doc.snapshot.words, isNotNull);
-      expect(doc.wordCount?.words, doc.snapshot.words);
-      expect(doc.wordCount?.selection, isFalse);
-      kit.emitState('.uno:StateWordCount', '120 palavras, 700 caracteres');
-      await Future<void>.delayed(Duration.zero);
-      expect(doc.wordCount?.words, 120);
-    });
+    test(
+      'sem a contagem do motor, as palavras vêm da cópia; com ela, a do motor',
+      () async {
+        for (var i = 0; i < 20 && doc.snapshot.styles.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        kit.emitState('.uno:StateWordCount', '');
+        await Future<void>.delayed(Duration.zero);
+        expect(doc.snapshot.words, isNotNull);
+        expect(doc.wordCount?.words, doc.snapshot.words);
+        expect(doc.wordCount?.selection, isFalse);
+        kit.emitState('.uno:StateWordCount', '120 palavras, 700 caracteres');
+        await Future<void>.delayed(Duration.zero);
+        expect(doc.wordCount?.words, 120);
+      },
+    );
 
     test('margens: duas chamadas, em centésimos de milímetro', () {
       doc.setPageMargins((left: 3, right: 2, top: 3, bottom: 2));
-      expect(kit.unoCommands.reversed.take(2), ['.uno:PageULMargin', '.uno:PageLRMargin']);
+      expect(kit.unoCommands.reversed.take(2), [
+        '.uno:PageULMargin',
+        '.uno:PageLRMargin',
+      ]);
       expect((lastArgs()['PageULMargin.Lower'] as Map)['value'], 2000);
     });
 
@@ -288,22 +343,55 @@ void main() {
 
   group('paleta e medidas', () {
     CommandRegistry registry() => CommandRegistry()
-      ..register(Command(id: 'a', label: 'Negrito', icon: Symbols.abc_rounded, run: () {}))
-      ..register(Command(id: 'b', label: 'Inserir quebra de página', icon: Symbols.abc_rounded, run: () {}))
-      ..register(Command(id: 'c', label: 'Ação desligada', icon: Symbols.abc_rounded, run: () {}, canRun: () => false));
+      ..register(
+        Command(
+          id: 'a',
+          label: 'Negrito',
+          icon: Symbols.abc_rounded,
+          run: () {},
+        ),
+      )
+      ..register(
+        Command(
+          id: 'b',
+          label: 'Inserir quebra de página',
+          icon: Symbols.abc_rounded,
+          run: () {},
+        ),
+      )
+      ..register(
+        Command(
+          id: 'c',
+          label: 'Ação desligada',
+          icon: Symbols.abc_rounded,
+          run: () {},
+          canRun: () => false,
+        ),
+      );
 
     test('sem acento, sem maiúsculas, o começo primeiro', () {
       expect(foldForSearch('Ação…'), 'acao');
       final r = registry();
-      expect(searchCommands(r, const [], 'NEG').map((e) => e.command.id), ['a']);
-      expect(searchCommands(r, const [], 'quebra pag').map((e) => e.command.id), ['b']);
-      expect(searchCommands(r, const [], 'acao'), isEmpty, reason: 'o que não pode rodar não aparece');
+      expect(searchCommands(r, const [], 'NEG').map((e) => e.command.id), [
+        'a',
+      ]);
+      expect(
+        searchCommands(r, const [], 'quebra pag').map((e) => e.command.id),
+        ['b'],
+      );
+      expect(
+        searchCommands(r, const [], 'acao'),
+        isEmpty,
+        reason: 'o que não pode rodar não aparece',
+      );
       expect(searchCommands(r, const [], ''), hasLength(2));
     });
 
     test('o nome do menu também casa', () {
       final r = registry();
-      final hits = searchCommands(r, const [MenuSpec('Formatar', ['a'])], 'formatar');
+      final hits = searchCommands(r, const [
+        MenuSpec('Formatar', ['a']),
+      ], 'formatar');
       expect(hits.single.menu, 'Formatar');
     });
 
@@ -328,7 +416,11 @@ void main() {
     test('com a proporção: a alça do canto, pela largura', () {
       final r = doc.graphic!;
       doc.setGraphicSizeCm(width: 5, keepRatio: true);
-      expect(kit.graphicDrags.first, (GraphicDrag.start, r.right.round(), r.bottom.round()));
+      expect(kit.graphicDrags.first, (
+        GraphicDrag.start,
+        r.right.round(),
+        r.bottom.round(),
+      ));
       final end = kit.graphicDrags.last;
       expect(end.$2, (r.left + 5 * cm).round());
       expect(end.$3, (r.top + 5 * cm * r.height / r.width).round());
@@ -346,7 +438,11 @@ void main() {
       // A altura vai quando o retângulo novo chega (um evento do motor).
       await Future<void>.delayed(Duration.zero);
       expect(kit.graphicDrags, hasLength(4));
-      expect(kit.graphicDrags[0], (GraphicDrag.start, r.right.round(), r.center.dy.round()));
+      expect(kit.graphicDrags[0], (
+        GraphicDrag.start,
+        r.right.round(),
+        r.center.dy.round(),
+      ));
       expect(kit.graphicDrags[3].$3, (r.top + 3 * cm).round());
       expect(doc.graphic!.width, closeTo(4 * cm, 1));
       expect(doc.graphic!.height, closeTo(3 * cm, 1));
@@ -367,33 +463,51 @@ void main() {
       }
     }
 
-    test('ao abrir: os estilos com as propriedades, e o arquivo some', () async {
-      await settle();
-      expect(kit.copies, hasLength(1));
-      expect(kit.copies.single.$2, 'fodt');
-      expect(doc.snapshot.styles['Heading 1']!.bold, isTrue);
-      expect(doc.snapshot.styles['Heading 1']!.sizePt, 18);
-      expect(doc.snapshot.fonts, ['Liberation Serif']);
-      expect(File(kit.copies.single.$1).existsSync(), isFalse, reason: 'a cópia tem o texto do livro');
-      expect(doc.modified, isFalse, reason: 'a cópia não é um salvamento');
-      expect(doc.message, isNull);
-    });
+    test(
+      'ao abrir: os estilos com as propriedades, e o arquivo some',
+      () async {
+        await settle();
+        expect(kit.copies, hasLength(1));
+        expect(kit.copies.single.$2, 'fodt');
+        expect(doc.snapshot.styles['Heading 1']!.bold, isTrue);
+        expect(doc.snapshot.styles['Heading 1']!.sizePt, 18);
+        expect(doc.snapshot.fonts, ['Liberation Serif']);
+        expect(
+          File(kit.copies.single.$1).existsSync(),
+          isFalse,
+          reason: 'a cópia tem o texto do livro',
+        );
+        expect(doc.modified, isFalse, reason: 'a cópia não é um salvamento');
+        expect(doc.message, isNull);
+      },
+    );
 
-    test('um estilo novo pede outra cópia; pedidos no meio esperam a vez', () async {
-      await settle();
-      kit.holdCopies = true;
-      doc.newStyleFromSelection('Cena');
-      doc.updateStyleFromSelection('Cena');
-      expect(kit.copies, hasLength(2), reason: 'a segunda espera a primeira terminar');
-      kit.holdCopies = false;
-      kit.finishCopy(kit.heldCopies.single);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(kit.copies, hasLength(3));
-      for (var i = 0; i < 20 && !doc.snapshot.styles.containsKey('Cena'); i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-      expect(doc.snapshot.styles, contains('Cena'));
-    });
+    test(
+      'um estilo novo pede outra cópia; pedidos no meio esperam a vez',
+      () async {
+        await settle();
+        kit.holdCopies = true;
+        doc.newStyleFromSelection('Cena');
+        doc.updateStyleFromSelection('Cena');
+        expect(
+          kit.copies,
+          hasLength(2),
+          reason: 'a segunda espera a primeira terminar',
+        );
+        kit.holdCopies = false;
+        kit.finishCopy(kit.heldCopies.single);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(kit.copies, hasLength(3));
+        for (
+          var i = 0;
+          i < 20 && !doc.snapshot.styles.containsKey('Cena');
+          i++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        expect(doc.snapshot.styles, contains('Cena'));
+      },
+    );
 
     test('salvar pede uma cópia nova; fechar esquece', () async {
       await settle();
@@ -406,7 +520,9 @@ void main() {
     });
 
     test('as cópias velhas de uma sessão que caiu são apagadas', () {
-      final old = File('${DocumentController.copyDir}/psito-quill-copia-1-0.fodt')..writeAsStringSync('x');
+      final old = File(
+        '${DocumentController.copyDir}/psito-quill-copia-1-0.fodt',
+      )..writeAsStringSync('x');
       DocumentController.cleanStaleCopies();
       expect(old.existsSync(), isFalse);
     });

@@ -47,7 +47,7 @@ class EditorTemplate extends StatelessWidget {
       ],
     );
     return ColoredBox(
-      color: c.frame,
+      color: c.surface,
       child: Column(
         children: [
           Expanded(
@@ -68,12 +68,22 @@ class EditorTemplate extends StatelessWidget {
                               ? Padding(
                                   padding: EdgeInsets.only(
                                     top: t.space.sm,
-                                    left: rail == null && leftPanel == null ? t.space.sm : 0,
-                                    right: sidePanel == null && rightRail == null ? t.space.sm : 0,
+                                    left: rail == null && leftPanel == null
+                                        ? t.space.sm
+                                        : 0,
+                                    right:
+                                        sidePanel == null && rightRail == null
+                                        ? t.space.sm
+                                        : 0,
                                   ),
                                   child: ClipRRect(
-                                    borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius.panel)),
-                                    child: ColoredBox(color: c.backdrop, child: page),
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(t.radius.panel),
+                                    ),
+                                    child: ColoredBox(
+                                      color: c.backdrop,
+                                      child: page,
+                                    ),
                                   ),
                                 )
                               : page,

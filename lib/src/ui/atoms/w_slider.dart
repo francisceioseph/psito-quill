@@ -49,14 +49,20 @@ class WSlider extends StatelessWidget {
           child: SliderTheme(
             data: SliderThemeData(
               trackHeight: modern ? 4 : 2,
-              activeTrackColor: modern ? c.accent : c.onFrame,
-              inactiveTrackColor: modern ? c.accentSoft : c.bevelDark,
-              thumbColor: modern ? c.accent : c.frameRaised,
-              overlayColor: c.accent.withValues(alpha: 0.12),
-              thumbShape: RoundSliderThumbShape(enabledThumbRadius: modern ? 7 : 6),
+              activeTrackColor: modern ? c.primary : c.onSurface,
+              inactiveTrackColor: modern ? c.secondaryContainer : c.bevelDark,
+              thumbColor: modern ? c.primary : c.surfaceContainerLow,
+              overlayColor: c.primary.withValues(alpha: 0.12),
+              thumbShape: RoundSliderThumbShape(
+                enabledThumbRadius: modern ? 7 : 6,
+              ),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-              valueIndicatorColor: c.onFrame,
-              valueIndicatorTextStyle: TextStyle(color: c.frame, fontSize: t.font.small, fontFamily: t.font.family),
+              valueIndicatorColor: c.onSurface,
+              valueIndicatorTextStyle: TextStyle(
+                color: c.surface,
+                fontSize: t.font.small,
+                fontFamily: t.font.family,
+              ),
               showValueIndicator: ShowValueIndicator.onDrag,
               // Sem marcas: o Material 3 de 2024 tira os pontinhos das divisões.
               tickMarkShape: SliderTickMarkShape.noTickMark,
@@ -67,7 +73,9 @@ class WSlider extends StatelessWidget {
               max: max,
               divisions: divisions,
               label: valueLabel,
-              semanticFormatterCallback: valueLabel == null ? null : (_) => valueLabel!,
+              semanticFormatterCallback: valueLabel == null
+                  ? null
+                  : (_) => valueLabel!,
               onChanged: onChanged,
               onChangeEnd: onChangeEnd,
             ),

@@ -7,7 +7,12 @@ import '../atoms/w_color_swatch.dart';
 import '../tokens/tokens.dart';
 
 /// Os dados de uma amostra (sem o tamanho, que a fileira escolhe).
-typedef SwatchSpec = ({int? rgb, String label, bool selected, VoidCallback? onPressed});
+typedef SwatchSpec = ({
+  int? rgb,
+  String label,
+  bool selected,
+  VoidCallback? onPressed,
+});
 
 class SwatchRow extends StatelessWidget {
   const SwatchRow({super.key, required this.swatches});
@@ -21,14 +26,28 @@ class SwatchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final gap = t.space.sm;
-    return LayoutBuilder(builder: (context, box) {
-      final n = swatches.length;
-      final fit = n == 0 ? t.density.control : (box.maxWidth - gap * (n - 1)) / n;
-      final size = fit.clamp(minSize, t.density.control);
-      return Wrap(spacing: gap, runSpacing: gap, children: [
-        for (final s in swatches)
-          WColorSwatch(rgb: s.rgb, label: s.label, selected: s.selected, onPressed: s.onPressed, size: size),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final n = swatches.length;
+        final fit = n == 0
+            ? t.density.control
+            : (box.maxWidth - gap * (n - 1)) / n;
+        final size = fit.clamp(minSize, t.density.control);
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final s in swatches)
+              WColorSwatch(
+                rgb: s.rgb,
+                label: s.label,
+                selected: s.selected,
+                onPressed: s.onPressed,
+                size: size,
+              ),
+          ],
+        );
+      },
+    );
   }
 }

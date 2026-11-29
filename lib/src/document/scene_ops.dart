@@ -41,7 +41,12 @@ extension SceneOps on DocumentController {
     kit.uno('.uno:InsertPara');
     kit.uno('.uno:InsertPara');
     kit.uno('.uno:GoUp');
-    kit.uno('.uno:InsertText', jsonEncode({'Text': {'type': 'string', 'value': sceneSeparatorText}}));
+    kit.uno(
+      '.uno:InsertText',
+      jsonEncode({
+        'Text': {'type': 'string', 'value': sceneSeparatorText},
+      }),
+    );
     applyParagraphStyle(sceneStyleName);
     kit.uno('.uno:GoDown');
     _edited();
@@ -57,7 +62,9 @@ extension SceneOps on DocumentController {
     var loose = 0;
     try {
       if (!await exportTo(copy, 'fodt')) return -1;
-      loose = await Isolate.run(() => odfLooseSeparators(File(copy).readAsStringSync()));
+      loose = await Isolate.run(
+        () => odfLooseSeparators(File(copy).readAsStringSync()),
+      );
     } on Object {
       return -1;
     } finally {
@@ -67,7 +74,13 @@ extension SceneOps on DocumentController {
     if (!await ensureSceneStyle() || !canEdit) return -1;
     // A resposta da busca não é do Localizar.
     _headingSearches++;
-    kit.uno('.uno:ExecuteSearch', searchArgs(const SearchQuery(_separatorRegex, regex: true), SearchCommand.all));
+    kit.uno(
+      '.uno:ExecuteSearch',
+      searchArgs(
+        const SearchQuery(_separatorRegex, regex: true),
+        SearchCommand.all,
+      ),
+    );
     applyParagraphStyle(sceneStyleName);
     _edited();
     refreshSnapshot();
@@ -88,11 +101,13 @@ extension SceneOps on DocumentController {
 
   /// Leva à cena [index] quando a cópia do documento [path] chegar (um
   /// capítulo que ainda vai abrir).
-  void goToSceneWhenOpen(String path, int index) => _pendingScene = (path: path, index: index, hit: null);
+  void goToSceneWhenOpen(String path, int index) =>
+      _pendingScene = (path: path, index: index, hit: null);
 
   /// Leva à ocorrência [hit] da busca no livro quando o documento [path]
   /// abrir (Fase 3, Etapa 6).
-  void goToHitWhenOpen(String path, TextHit hit) => _pendingScene = (path: path, index: null, hit: hit);
+  void goToHitWhenOpen(String path, TextHit hit) =>
+      _pendingScene = (path: path, index: null, hit: hit);
 
   /// O salto pendente, se é deste documento (um capítulo que já estava
   /// aberto numa aba).
@@ -116,14 +131,25 @@ extension SceneOps on DocumentController {
   /// antes ([whileWorking]).
   Future<bool> markAndCopy(String name, String copy) async {
     if (!canEdit) return false;
-    kit.uno('.uno:InsertBookmark', jsonEncode({'Bookmark': {'type': 'string', 'value': name}}));
+    kit.uno(
+      '.uno:InsertBookmark',
+      jsonEncode({
+        'Bookmark': {'type': 'string', 'value': name},
+      }),
+    );
     if (await exportTo(copy, 'fodt')) return true;
     removeBookmark(name);
     return false;
   }
 
   void removeBookmark(String name) {
-    if (isOpen) kit.uno('.uno:DeleteBookmark', jsonEncode({'Bookmark': {'type': 'string', 'value': name}}));
+    if (isOpen)
+      kit.uno(
+        '.uno:DeleteBookmark',
+        jsonEncode({
+          'Bookmark': {'type': 'string', 'value': name},
+        }),
+      );
   }
 
   /// Apaga do cursor (o marcador [name]) ao fim do documento, e tira o
@@ -143,7 +169,12 @@ extension SceneOps on DocumentController {
     if (!canEdit) return;
     kit.uno('.uno:GoToEndOfDoc');
     kit.uno('.uno:InsertPara');
-    kit.uno('.uno:InsertDoc', jsonEncode({'Name': {'type': 'string', 'value': Uri.file(file).toString()}}));
+    kit.uno(
+      '.uno:InsertDoc',
+      jsonEncode({
+        'Name': {'type': 'string', 'value': Uri.file(file).toString()},
+      }),
+    );
     _edited();
     refreshSnapshot();
   }
@@ -151,5 +182,6 @@ extension SceneOps on DocumentController {
   /// Uma cópia temporária com o nome deste processo (apagada pelo
   /// [deleteTempCopy]).
   String tempCopy(String what, String ext) => _tempCopy(what, ext);
-  static void deleteTempCopy(String path) => DocumentController._deleteCopy(path);
+  static void deleteTempCopy(String path) =>
+      DocumentController._deleteCopy(path);
 }

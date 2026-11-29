@@ -35,7 +35,9 @@ class SidePanel extends StatelessWidget {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final bevel = t.component == ComponentStyle.bevel;
-    final edge = BorderSide(color: bevel ? c.border : c.border.withValues(alpha: 0.5));
+    final edge = BorderSide(
+      color: bevel ? c.outlineVariant : c.outlineVariant.withValues(alpha: 0.5),
+    );
     final horiz = t.space.lg + t.space.sm; // 12 + 4 = 16 px equilibrados
     return Semantics(
       container: true,
@@ -44,21 +46,35 @@ class SidePanel extends StatelessWidget {
       child: Container(
         width: width,
         decoration: BoxDecoration(
-          color: c.frame,
+          color: c.surface,
           border: Border(
             left: side == AxisDirection.right ? edge : BorderSide.none,
             right: side == AxisDirection.left ? edge : BorderSide.none,
           ),
         ),
         padding: EdgeInsets.fromLTRB(horiz, t.space.md, horiz, t.space.md),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: Semantics(header: true, child: WLabel(title, heading: true))),
-            WButton(icon: Symbols.close_rounded, label: closeLabel, onPressed: onClose),
-          ]),
-          SizedBox(height: t.space.sm),
-          Expanded(child: child),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: WLabel(title, heading: true),
+                  ),
+                ),
+                WButton(
+                  icon: Symbols.close_rounded,
+                  label: closeLabel,
+                  onPressed: onClose,
+                ),
+              ],
+            ),
+            SizedBox(height: t.space.sm),
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }

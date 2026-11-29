@@ -71,7 +71,9 @@ class WSegmented<T> extends StatelessWidget {
                     compact: compact,
                     segment: segments[i],
                     selected: segments[i].value == selected,
-                    onPressed: onChanged == null ? null : () => onChanged!(segments[i].value),
+                    onPressed: onChanged == null
+                        ? null
+                        : () => onChanged!(segments[i].value),
                   ),
                 )
               else
@@ -80,7 +82,9 @@ class WSegmented<T> extends StatelessWidget {
                     compact: compact,
                     segment: segments[i],
                     selected: segments[i].value == selected,
-                    onPressed: onChanged == null ? null : () => onChanged!(segments[i].value),
+                    onPressed: onChanged == null
+                        ? null
+                        : () => onChanged!(segments[i].value),
                   ),
                 ),
             ],
@@ -92,7 +96,12 @@ class WSegmented<T> extends StatelessWidget {
 }
 
 class _Segment<T> extends StatefulWidget {
-  const _Segment({required this.segment, required this.selected, required this.onPressed, this.compact = false});
+  const _Segment({
+    required this.segment,
+    required this.selected,
+    required this.onPressed,
+    this.compact = false,
+  });
   final WSegment<T> segment;
   final bool compact;
   final bool selected;
@@ -113,44 +122,70 @@ class _SegmentState<T> extends State<_Segment<T>> {
     final modern = t.component == ComponentStyle.modern;
     final enabled = widget.onPressed != null;
     final fg = !enabled
-        ? c.onFrame.withValues(alpha: 0.38)
+        ? c.onSurface.withValues(alpha: 0.38)
         : widget.selected && modern
-            ? c.onAccentSoft
-            : c.onFrame;
+        ? c.onSecondaryContainer
+        : c.onSurface;
     final bg = widget.selected
-        ? (modern ? c.accentSoft : c.surfaceHighest)
+        ? (modern ? c.secondaryContainer : c.surfaceHighest)
         : _hover
-            ? c.surfaceHigh
-            : null;
+        ? c.surfaceHigh
+        : null;
     final showText = !s.iconOnly || s.icon == null;
-    final child = Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-      if (s.icon case final icon?)
-        Icon(icon, size: t.density.icon - 2, color: fg, fill: widget.selected && modern ? 1 : 0),
-      if (s.icon != null && showText) SizedBox(width: t.space.sm),
-      if (showText)
-        Flexible(
-          child: Text(s.label,
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (s.icon case final icon?)
+          Icon(
+            icon,
+            size: t.density.icon - 2,
+            color: fg,
+            fill: widget.selected && modern ? 1 : 0,
+          ),
+        if (s.icon != null && showText) SizedBox(width: t.space.sm),
+        if (showText)
+          Flexible(
+            child: Text(
+              s.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: fg, fontSize: t.font.small, fontWeight: FontWeight.w500, fontFamily: t.font.family)),
-        ),
-    ]);
+              style: TextStyle(
+                color: fg,
+                fontSize: t.font.small,
+                fontWeight: FontWeight.w500,
+                fontFamily: t.font.family,
+              ),
+            ),
+          ),
+      ],
+    );
     final body = FocusableActionDetector(
       enabled: enabled,
-      mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      mouseCursor: enabled
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
       onShowHoverHighlight: (v) => setState(() => _hover = v),
       onShowFocusHighlight: (v) => setState(() => _focused = v),
       actions: {
-        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-          widget.onPressed?.call();
-          return null;
-        }),
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            widget.onPressed?.call();
+            return null;
+          },
+        ),
       },
       child: GestureDetector(
         onTap: widget.onPressed,
         child: Container(
-          constraints: BoxConstraints(minWidth: widget.compact ? t.density.control : t.density.control + t.space.md),
-          padding: EdgeInsets.symmetric(horizontal: widget.compact ? t.space.sm : t.space.lg),
+          constraints: BoxConstraints(
+            minWidth: widget.compact
+                ? t.density.control
+                : t.density.control + t.space.md,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? t.space.sm : t.space.lg,
+          ),
           decoration: BoxDecoration(
             color: bg,
             border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
@@ -166,7 +201,13 @@ class _SegmentState<T> extends State<_Segment<T>> {
       selected: widget.selected,
       enabled: enabled,
       label: s.label,
-      child: s.iconOnly ? Tooltip(message: s.label, waitDuration: const Duration(milliseconds: 600), child: body) : body,
+      child: s.iconOnly
+          ? Tooltip(
+              message: s.label,
+              waitDuration: const Duration(milliseconds: 600),
+              child: body,
+            )
+          : body,
     );
   }
 }

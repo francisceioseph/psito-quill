@@ -72,7 +72,9 @@ class RecentFiles extends ChangeNotifier {
     }
     try {
       store.parent.createSync(recursive: true);
-      store.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(_paths));
+      store.writeAsStringSync(
+        const JsonEncoder.withIndent('  ').convert(_paths),
+      );
     } on FileSystemException {
       // Sem onde gravar: os recentes valem só para esta sessão.
     }

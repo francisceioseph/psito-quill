@@ -24,14 +24,28 @@ void main() {
     final dir = '${h.dir.path}/Dustland.psitobook';
     createBookDir(dir);
     for (final f in ['001-abertura', '002-a-poeira']) {
-      File('test/fixtures/capitulo-curto.odt').copySync('$dir/capitulos/$f.odt');
+      File('test/fixtures/capitulo-curto.odt')
+          .copySync('$dir/capitulos/$f.odt');
     }
     writeBook(
       dir,
-      Book(title: 'Dustland', nodes: [
-        BookNode(id: 'a', kind: BookNodeKind.chapter, title: 'Abertura', file: 'capitulos/001-abertura.odt'),
-        BookNode(id: 'b', kind: BookNodeKind.chapter, title: 'A poeira', file: 'capitulos/002-a-poeira.odt'),
-      ]),
+      Book(
+        title: 'Dustland',
+        nodes: [
+          BookNode(
+            id: 'a',
+            kind: BookNodeKind.chapter,
+            title: 'Abertura',
+            file: 'capitulos/001-abertura.odt',
+          ),
+          BookNode(
+            id: 'b',
+            kind: BookNodeKind.chapter,
+            title: 'A poeira',
+            file: 'capitulos/002-a-poeira.odt',
+          ),
+        ],
+      ),
     );
     return dir;
   }
@@ -42,7 +56,14 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     await tester.pump();
     return h;
   }
@@ -52,11 +73,19 @@ void main() {
     current = null;
   });
 
-  Finder inPanel(Finder f) => find.descendant(of: find.byType(NotesPanel), matching: f);
-  Finder field(String label) => inPanel(find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == label));
-  NotesPanelState panel(WidgetTester tester) => tester.state<NotesPanelState>(find.byType(NotesPanel));
+  Finder inPanel(Finder f) =>
+      find.descendant(of: find.byType(NotesPanel), matching: f);
+  Finder field(String label) => inPanel(
+    find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.hintText == label,
+    ),
+  );
+  NotesPanelState panel(WidgetTester tester) =>
+      tester.state<NotesPanelState>(find.byType(NotesPanel));
 
-  testWidgets('nova nota, gravar sozinho, as ligações e as menções', (tester) async {
+  testWidgets('nova nota, gravar sozinho, as ligações e as menções', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     final dir = makeBook(h);
     await tester.runAsync(() => h.workspace.openPath(dir));
@@ -76,8 +105,10 @@ void main() {
     expect(File('$dir/notas/ana-ruiz.md').existsSync(), isTrue);
 
     await tester.enterText(field('Apelidos, separados por vírgula'), 'Ruiva');
-    await tester.enterText(field('Escreva aqui. [[Nome]] liga a outra nota ou a um capítulo.'),
-        'Nasceu em [[Poço Fundo]]. Aparece em [[A poeira]].');
+    await tester.enterText(
+      field('Escreva aqui. [[Nome]] liga a outra nota ou a um capítulo.'),
+      'Nasceu em [[Poço Fundo]]. Aparece em [[A poeira]].',
+    );
     await tester.pump();
     // Ctrl+Z no campo é do campo, não do capítulo.
     h.kit.emitState('.uno:Undo', 'enabled');
@@ -92,7 +123,10 @@ void main() {
     expect(find.text('A poeira'), findsWidgets);
     // Grava sozinho, 1 s depois.
     await tester.pump(const Duration(milliseconds: 1100));
-    final saved = parseNote('ana-ruiz.md', File('$dir/notas/ana-ruiz.md').readAsStringSync());
+    final saved = parseNote(
+      'ana-ruiz.md',
+      File('$dir/notas/ana-ruiz.md').readAsStringSync(),
+    );
     expect(saved.aliases, ['Ruiva']);
     expect(saved.body, contains('[[Poço Fundo]]'));
 
@@ -130,41 +164,59 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('a linha do tempo mostra os eventos; apagar manda para a lixeira', (tester) async {
-    final h = await pumpApp(tester);
-    final dir = makeBook(h);
-    writeNote(
-      dir,
-      const Note(file: 'tempo.md', name: 'Cronologia', kind: NoteKind.timeline, body: '- Ano 1: o poço seca\n- Ano 3: a Poeira chega'),
-    );
-    await tester.runAsync(() => h.workspace.openPath(dir));
-    await tester.pump();
-    await tester.tap(find.text('Notas').first);
-    await tester.pumpAndSettle();
-    expect(inPanel(find.text('Cronologia')), findsOneWidget);
-    await tester.tap(inPanel(find.text('Cronologia')));
-    await tester.pumpAndSettle();
-    // Com eventos, abre na vista da linha do tempo.
-    expect(inPanel(find.text('Ano 1')), findsOneWidget);
-    expect(inPanel(find.text('a Poeira chega')), findsOneWidget);
+  testWidgets(
+    'a linha do tempo mostra os eventos; apagar manda para a lixeira',
+    (tester) async {
+      final h = await pumpApp(tester);
+      final dir = makeBook(h);
+      writeNote(
+        dir,
+        const Note(
+          file: 'tempo.md',
+          name: 'Cronologia',
+          kind: NoteKind.timeline,
+          body: '- Ano 1: o poço seca\n- Ano 3: a Poeira chega',
+        ),
+      );
+      await tester.runAsync(() => h.workspace.openPath(dir));
+      await tester.pump();
+      await tester.tap(find.text('Notas').first);
+      await tester.pumpAndSettle();
+      expect(inPanel(find.text('Cronologia')), findsOneWidget);
+      await tester.tap(inPanel(find.text('Cronologia')));
+      await tester.pumpAndSettle();
+      // Com eventos, abre na vista da linha do tempo.
+      expect(inPanel(find.text('Ano 1')), findsOneWidget);
+      expect(inPanel(find.text('a Poeira chega')), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Mandar a nota para a lixeira'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Mandar para a lixeira'));
-    await tester.pumpAndSettle();
-    expect(File('$dir/notas/tempo.md').existsSync(), isFalse);
-    expect(File('$dir/lixeira/tempo.md').existsSync(), isTrue);
-    expect(find.textContaining('Nenhuma nota ainda'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Mandar a nota para a lixeira'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Mandar para a lixeira'),
+      );
+      await tester.pumpAndSettle();
+      expect(File('$dir/notas/tempo.md').existsSync(), isFalse);
+      expect(File('$dir/lixeira/tempo.md').existsSync(), isTrue);
+      expect(find.textContaining('Nenhuma nota ainda'), findsOneWidget);
 
-    // O trilho fecha o painel aberto.
-    await tester.tap(find.text('Notas').first);
-    await tester.pumpAndSettle();
-    expect(find.byType(NotesPanel), findsNothing);
-    await tester.pump(const Duration(seconds: 3));
-  });
+      // O trilho fecha o painel aberto.
+      await tester.tap(find.text('Notas').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(NotesPanel), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
 
   test('o menu Livro do Clássico 97 tem as notas', () {
-    final book = editorMenus(AppLocalizationsPt()).firstWhere((m) => m.items.contains(BookCommandIds.newChapter));
-    expect(book.items, containsAllInOrder([BookCommandIds.notes, BookCommandIds.newNote, BookCommandIds.closeBook]));
+    final book = editorMenus(AppLocalizationsPt())
+        .firstWhere((m) => m.items.contains(BookCommandIds.newChapter));
+    expect(
+      book.items,
+      containsAllInOrder([
+        BookCommandIds.notes,
+        BookCommandIds.newNote,
+        BookCommandIds.closeBook,
+      ]),
+    );
   });
 }

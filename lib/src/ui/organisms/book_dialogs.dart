@@ -30,8 +30,13 @@ String defaultBookLocation() {
 }
 
 /// O livro novo: o título e a pasta (a do livro, já com o `.psitobook`).
-Future<(String title, String dir)?> showNewBookDialog(BuildContext context, FileDialogs dialogs) =>
-    showDialog<(String, String)>(context: context, builder: (_) => _NewBookDialog(dialogs: dialogs));
+Future<(String title, String dir)?> showNewBookDialog(
+  BuildContext context,
+  FileDialogs dialogs,
+) => showDialog<(String, String)>(
+  context: context,
+  builder: (_) => _NewBookDialog(dialogs: dialogs),
+);
 
 class _NewBookDialog extends StatefulWidget {
   const _NewBookDialog({required this.dialogs});
@@ -55,7 +60,10 @@ class _NewBookDialogState extends State<_NewBookDialog> {
 
   void _create() {
     if (!_ready) return;
-    Navigator.pop(context, (_title.text.trim(), '$_location/${bookFolderName(_title.text)}'));
+    Navigator.pop(context, (
+      _title.text.trim(),
+      '$_location/${bookFolderName(_title.text)}',
+    ));
   }
 
   @override
@@ -90,15 +98,26 @@ class _NewBookDialogState extends State<_NewBookDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.dialogCancel)),
-        FilledButton(onPressed: _ready ? _create : null, child: Text(l10n.createButton)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.dialogCancel),
+        ),
+        FilledButton(
+          onPressed: _ready ? _create : null,
+          child: Text(l10n.createButton),
+        ),
       ],
     );
   }
 }
 
 class _LocationField extends StatelessWidget {
-  const _LocationField({required this.location, required this.folder, required this.dialogs, required this.onChanged});
+  const _LocationField({
+    required this.location,
+    required this.folder,
+    required this.dialogs,
+    required this.onChanged,
+  });
   final String location, folder;
   final FileDialogs dialogs;
   final ValueChanged<String> onChanged;
@@ -119,7 +138,10 @@ class _LocationField extends StatelessWidget {
             SizedBox(width: t.space.sm),
             TextButton(
               onPressed: () async {
-                final picked = await dialogs.pickDirectory(label: l10n.chooseFolderButton, initialDirectory: location);
+                final picked = await dialogs.pickDirectory(
+                  label: l10n.chooseFolderButton,
+                  initialDirectory: location,
+                );
                 if (picked != null) onChanged(picked);
               },
               child: Text(l10n.chooseFolder),
@@ -127,7 +149,12 @@ class _LocationField extends StatelessWidget {
           ],
         ),
         SizedBox(height: t.space.xs),
-        WLabel(l10n.bookLocationNote(folder), small: true, tone: WLabelTone.muted, maxLines: 3),
+        WLabel(
+          l10n.bookLocationNote(folder),
+          small: true,
+          tone: WLabelTone.muted,
+          maxLines: 3,
+        ),
       ],
     );
   }
@@ -140,15 +167,22 @@ Future<(String dir, Book book)?> showImportDialog(
   required String manuscript,
   required DocxImporter importer,
   required FileDialogs dialogs,
-}) =>
-    showDialog<(String, Book)>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _ImportDialog(manuscript: manuscript, importer: importer, dialogs: dialogs),
-    );
+}) => showDialog<(String, Book)>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => _ImportDialog(
+    manuscript: manuscript,
+    importer: importer,
+    dialogs: dialogs,
+  ),
+);
 
 class _ImportDialog extends StatefulWidget {
-  const _ImportDialog({required this.manuscript, required this.importer, required this.dialogs});
+  const _ImportDialog({
+    required this.manuscript,
+    required this.importer,
+    required this.dialogs,
+  });
   final String manuscript;
   final DocxImporter importer;
   final FileDialogs dialogs;
@@ -184,11 +218,11 @@ class _ImportDialogState extends State<_ImportDialog> {
   }
 
   String _message(AppLocalizations l10n, ImportError e) => switch (e) {
-        ImportError.unreadable => l10n.importErrorUnreadable,
-        ImportError.emptyManuscript => l10n.importErrorEmpty,
-        ImportError.bookExists => l10n.bookErrorExists,
-        ImportError.writeFailed => l10n.bookErrorWrite,
-      };
+    ImportError.unreadable => l10n.importErrorUnreadable,
+    ImportError.emptyManuscript => l10n.importErrorEmpty,
+    ImportError.bookExists => l10n.bookErrorExists,
+    ImportError.writeFailed => l10n.bookErrorWrite,
+  };
 
   Future<void> _read() async {
     try {
@@ -200,7 +234,10 @@ class _ImportDialogState extends State<_ImportDialog> {
         _drafts = m.chapters(_level);
       });
     } on ImportException catch (e) {
-      if (mounted) setState(() => _error = _message(AppLocalizations.of(context), e.error));
+      if (mounted)
+        setState(
+          () => _error = _message(AppLocalizations.of(context), e.error),
+        );
     }
   }
 
@@ -251,58 +288,108 @@ class _ImportDialogState extends State<_ImportDialog> {
             ? Center(
                 child: _error != null
                     ? WLabel(_error!, maxLines: 4)
-                    : Column(mainAxisSize: MainAxisSize.min, children: [
-                        const SizedBox(width: 32, height: 32, child: CircularProgressIndicator()),
-                        SizedBox(height: t.space.md),
-                        Semantics(liveRegion: true, child: WLabel(l10n.importReading)),
-                      ]),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: CircularProgressIndicator(),
+                          ),
+                          SizedBox(height: t.space.md),
+                          Semantics(
+                            liveRegion: true,
+                            child: WLabel(l10n.importReading),
+                          ),
+                        ],
+                      ),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  WLabel(l10n.bookTitleLabel, small: true, tone: WLabelTone.muted),
+                  WLabel(
+                    l10n.bookTitleLabel,
+                    small: true,
+                    tone: WLabelTone.muted,
+                  ),
                   SizedBox(height: t.space.xs),
-                  WTextField(label: l10n.bookTitleLabel, controller: _title, onChanged: (_) => setState(() {})),
+                  WTextField(
+                    label: l10n.bookTitleLabel,
+                    controller: _title,
+                    onChanged: (_) => setState(() {}),
+                  ),
                   SizedBox(height: t.space.md),
                   if (m.headingLevels.length > 1) ...[
-                    WLabel(l10n.importLevel, small: true, tone: WLabelTone.muted),
+                    WLabel(
+                      l10n.importLevel,
+                      small: true,
+                      tone: WLabelTone.muted,
+                    ),
                     SizedBox(height: t.space.xs),
                     WSegmented<int>(
                       label: l10n.importLevel,
-                      segments: [for (final l in m.headingLevels.take(4)) WSegment(l, l10n.importLevelN(l))],
+                      segments: [
+                        for (final l in m.headingLevels.take(4))
+                          WSegment(l, l10n.importLevelN(l)),
+                      ],
                       selected: _level,
                       onChanged: busy
                           ? null
                           : (l) => setState(() {
-                                _level = l;
-                                _drafts = m.chapters(l);
-                              }),
+                              _level = l;
+                              _drafts = m.chapters(l);
+                            }),
                     ),
                     if (_level > m.headingLevels.first) ...[
                       SizedBox(height: t.space.xs),
-                      WLabel(l10n.importPartsNote, small: true, tone: WLabelTone.muted, maxLines: 2),
+                      WLabel(
+                        l10n.importPartsNote,
+                        small: true,
+                        tone: WLabelTone.muted,
+                        maxLines: 2,
+                      ),
                     ],
                     SizedBox(height: t.space.md),
                   ],
-                  WLabel(l10n.importFound(_drafts.length), small: true, tone: WLabelTone.muted),
+                  WLabel(
+                    l10n.importFound(_drafts.length),
+                    small: true,
+                    tone: WLabelTone.muted,
+                  ),
                   if (m.sceneSeparators > 0)
-                    WLabel(l10n.importScenes(m.sceneSeparators), small: true, tone: WLabelTone.muted, maxLines: 2),
+                    WLabel(
+                      l10n.importScenes(m.sceneSeparators),
+                      small: true,
+                      tone: WLabelTone.muted,
+                      maxLines: 2,
+                    ),
                   SizedBox(height: t.space.xs),
                   Expanded(
                     child: DecoratedBox(
-                      decoration: BoxDecoration(border: Border.all(color: t.colors.border), borderRadius: BorderRadius.circular(t.radius.control)),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: t.colors.outlineVariant),
+                        borderRadius: BorderRadius.circular(t.radius.control),
+                      ),
                       child: ListView.builder(
                         itemCount: _drafts.length,
                         itemExtent: t.density.control,
                         padding: EdgeInsets.symmetric(horizontal: t.space.md),
                         itemBuilder: (context, i) {
                           final d = _drafts[i];
-                          final newPart = d.part != null && (i == 0 || _drafts[i - 1].part != d.part);
-                          final title = d.title?.isNotEmpty == true ? d.title! : l10n.importUntitled;
+                          final newPart =
+                              d.part != null &&
+                              (i == 0 || _drafts[i - 1].part != d.part);
+                          final title = d.title?.isNotEmpty == true
+                              ? d.title!
+                              : l10n.importUntitled;
                           return Align(
                             alignment: Alignment.centerLeft,
                             child: WLabel(
-                              '${newPart ? '${d.part} › ' : d.part != null ? '    ' : ''}${l10n.importChapterWords(title, d.words)}',
+                              '${newPart
+                                  ? '${d.part} › '
+                                  : d.part != null
+                                  ? '    '
+                                  : ''}${l10n.importChapterWords(title, d.words)}',
                             ),
                           );
                         },
@@ -318,9 +405,17 @@ class _ImportDialogState extends State<_ImportDialog> {
                   ),
                   if (busy) ...[
                     SizedBox(height: t.space.md),
-                    LinearProgressIndicator(value: _drafts.isEmpty ? null : done / _drafts.length),
+                    LinearProgressIndicator(
+                      value: _drafts.isEmpty ? null : done / _drafts.length,
+                    ),
                     SizedBox(height: t.space.xs),
-                    Semantics(liveRegion: true, child: WLabel(l10n.importProgress(done, _drafts.length), small: true)),
+                    Semantics(
+                      liveRegion: true,
+                      child: WLabel(
+                        l10n.importProgress(done, _drafts.length),
+                        small: true,
+                      ),
+                    ),
                   ],
                   if (_error != null) ...[
                     SizedBox(height: t.space.sm),
@@ -330,9 +425,15 @@ class _ImportDialogState extends State<_ImportDialog> {
               ),
       ),
       actions: [
-        TextButton(onPressed: busy ? null : () => Navigator.pop(context), child: Text(l10n.dialogCancel)),
+        TextButton(
+          onPressed: busy ? null : () => Navigator.pop(context),
+          child: Text(l10n.dialogCancel),
+        ),
         FilledButton(
-          onPressed: m == null || busy || _drafts.isEmpty || _title.text.trim().isEmpty ? null : _import,
+          onPressed:
+              m == null || busy || _drafts.isEmpty || _title.text.trim().isEmpty
+              ? null
+              : _import,
           child: Text(l10n.importButton),
         ),
       ],

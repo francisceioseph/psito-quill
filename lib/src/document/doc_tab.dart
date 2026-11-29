@@ -61,5 +61,6 @@ class DocTab {
   /// A rolagem da página (pixels lógicos), que a vista devolve ao voltar.
   Offset scroll = Offset.zero;
 
-  bool get modified => commandStates['.uno:ModifiedStatus'] == 'true' || recovered != null;
+  bool get modified =>
+      commandStates['.uno:ModifiedStatus'] == 'true' || recovered != null;
 }

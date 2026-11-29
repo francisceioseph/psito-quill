@@ -7,7 +7,8 @@ import 'package:psito_quill/src/kit/quill_kit.dart';
 import 'package:psito_quill/src/ui/organisms/changes_panel.dart';
 
 // O que a 24.2 mandou na sonda (D-089), na ordem do motor.
-const _list = '{ "redlines": [ { "index": 2, "author": "Ana Teste", "type": "Delete", "comment": "", '
+const _list =
+    '{ "redlines": [ { "index": 2, "author": "Ana Teste", "type": "Delete", "comment": "", '
     '"description": "Excluir “Era ”", "dateTime": "2026-11-25T10:09:48", "textRange": "1418, 1418, 393, 275"}, '
     '{ "index": 1, "author": "Ana Teste", "type": "Insert", "comment": "", "description": "Inserir “Ele miava.”", '
     '"dateTime": "2026-11-25T10:09:48", "textRange": "3517, 1418, 1026, 275"}, '
@@ -30,8 +31,14 @@ void main() {
   });
 
   test('os callbacks 30 e 31 viram um aviso só', () {
-    expect(LokQuillKit.translate(30, '{"redline": {"action": "Add"}}'), isA<TrackedChangesChanged>());
-    expect(LokQuillKit.translate(31, '{"redline": {"action": "Modify"}}'), isA<TrackedChangesChanged>());
+    expect(
+      LokQuillKit.translate(30, '{"redline": {"action": "Add"}}'),
+      isA<TrackedChangesChanged>(),
+    );
+    expect(
+      LokQuillKit.translate(31, '{"redline": {"action": "Modify"}}'),
+      isA<TrackedChangesChanged>(),
+    );
   });
 
   test('na ordem do texto, e as sem trecho no fim', () {

@@ -14,7 +14,13 @@ import '../tokens/tokens.dart';
 import 'outline_panel.dart' show PanelListItem;
 
 class StylesPanel extends StatelessWidget {
-  const StylesPanel({super.key, required this.doc, required this.commands, required this.onClose, required this.onRan});
+  const StylesPanel({
+    super.key,
+    required this.doc,
+    required this.commands,
+    required this.onClose,
+    required this.onRan,
+  });
 
   final DocumentController doc;
   final CommandRegistry commands;
@@ -37,34 +43,43 @@ class StylesPanel extends StatelessWidget {
       onClose: onClose,
       side: AxisDirection.left,
       width: 280,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(
-          child: ListView.builder(
-            itemCount: styles.length,
-            itemExtent: t.density.control + t.space.sm,
-            padding: EdgeInsets.only(bottom: t.space.sm),
-            itemBuilder: (context, i) => PanelListItem(
-              text: styleLabel(l10n, styles[i]),
-              selected: styles[i] == current,
-              onPressed: doc.canEdit
-                  ? () {
-                      doc.applyParagraphStyle(styles[i]);
-                      onRan();
-                    }
-                  : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView.builder(
+              itemCount: styles.length,
+              itemExtent: t.density.control + t.space.sm,
+              padding: EdgeInsets.only(bottom: t.space.sm),
+              itemBuilder: (context, i) => PanelListItem(
+                text: styleLabel(l10n, styles[i]),
+                selected: styles[i] == current,
+                onPressed: doc.canEdit
+                    ? () {
+                        doc.applyParagraphStyle(styles[i]);
+                        onRan();
+                      }
+                    : null,
+              ),
             ),
           ),
-        ),
-        // As ações: uma por linha, na largura do painel (D-056).
-        Padding(
-          padding: EdgeInsets.only(top: t.space.md, bottom: t.space.sm),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            PanelAction(commands: commands, id: ViewCommandIds.newStyle),
-            SizedBox(height: t.space.sm),
-            PanelAction(commands: commands, id: ViewCommandIds.manageStyles),
-          ]),
-        ),
-      ]),
+          // As ações: uma por linha, na largura do painel (D-056).
+          Padding(
+            padding: EdgeInsets.only(top: t.space.md, bottom: t.space.sm),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PanelAction(commands: commands, id: ViewCommandIds.newStyle),
+                SizedBox(height: t.space.sm),
+                PanelAction(
+                  commands: commands,
+                  id: ViewCommandIds.manageStyles,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

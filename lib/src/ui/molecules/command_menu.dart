@@ -13,38 +13,69 @@ import '../tokens/tokens.dart';
 const commandMenuDivider = '-';
 
 /// Os itens de menu para os comandos [ids] ([commandMenuDivider] separa).
-List<Widget> commandMenuItems(BuildContext context, CommandRegistry commands, List<String> ids, {VoidCallback? onRan}) {
+List<Widget> commandMenuItems(
+  BuildContext context,
+  CommandRegistry commands,
+  List<String> ids, {
+  VoidCallback? onRan,
+}) {
   final t = QuillTokens.of(context);
   final c = t.colors;
   final items = <Widget>[];
   for (final id in ids) {
     if (id == commandMenuDivider) {
-      if (items.isNotEmpty && items.last is! Divider) items.add(Divider(height: t.space.md, color: c.border));
+      if (items.isNotEmpty && items.last is! Divider)
+        items.add(Divider(height: t.space.md, color: c.outlineVariant));
       continue;
     }
     final cmd = commands[id];
     if (cmd == null) continue;
     final shortcut = commands.shortcutLabelOf(id);
     final on = cmd.active;
-    final fg = cmd.enabled ? c.onFrame : c.onFrame.withValues(alpha: 0.38);
-    items.add(MenuItemButton(
-      leadingIcon: Icon(cmd.icon, size: t.density.icon - 2, color: fg, fill: on ? 1 : 0),
-      trailingIcon: on
-          ? Icon(Symbols.check_rounded, size: t.density.icon - 4, color: c.accent)
-          : shortcut == null
-              ? null
-              : Padding(
-                  padding: EdgeInsets.only(left: t.space.xl),
-                  child: Text(shortcut, style: TextStyle(color: c.onFrameMuted, fontSize: t.font.small, fontFamily: t.font.family)),
+    final fg = cmd.enabled ? c.onSurface : c.onSurface.withValues(alpha: 0.38);
+    items.add(
+      MenuItemButton(
+        leadingIcon: Icon(
+          cmd.icon,
+          size: t.density.icon - 2,
+          color: fg,
+          fill: on ? 1 : 0,
+        ),
+        trailingIcon: on
+            ? Icon(
+                Symbols.check_rounded,
+                size: t.density.icon - 4,
+                color: c.primary,
+              )
+            : shortcut == null
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(left: t.space.xl),
+                child: Text(
+                  shortcut,
+                  style: TextStyle(
+                    color: c.onSurfaceVariant,
+                    fontSize: t.font.small,
+                    fontFamily: t.font.family,
+                  ),
                 ),
-      onPressed: cmd.enabled
-          ? () {
-              commands.run(id);
-              onRan?.call();
-            }
-          : null,
-      child: Text(cmd.label, style: TextStyle(color: fg, fontSize: t.font.ui, fontFamily: t.font.family)),
-    ));
+              ),
+        onPressed: cmd.enabled
+            ? () {
+                commands.run(id);
+                onRan?.call();
+              }
+            : null,
+        child: Text(
+          cmd.label,
+          style: TextStyle(
+            color: fg,
+            fontSize: t.font.ui,
+            fontFamily: t.font.family,
+          ),
+        ),
+      ),
+    );
   }
   if (items.isNotEmpty && items.last is Divider) items.removeLast();
   return items;
@@ -52,17 +83,40 @@ List<Widget> commandMenuItems(BuildContext context, CommandRegistry commands, Li
 
 /// Um item de menu que não é um comando do registro (um idioma, um zoom),
 /// com o mesmo desenho: o ícone, o texto e a marca de escolhido.
-Widget plainMenuItem(BuildContext context, String label, {IconData? icon, bool checked = false, VoidCallback? onPressed}) {
+Widget plainMenuItem(
+  BuildContext context,
+  String label, {
+  IconData? icon,
+  bool checked = false,
+  VoidCallback? onPressed,
+}) {
   final t = QuillTokens.of(context);
   final c = t.colors;
-  final fg = onPressed != null ? c.onFrame : c.onFrame.withValues(alpha: 0.38);
+  final fg = onPressed != null
+      ? c.onSurface
+      : c.onSurface.withValues(alpha: 0.38);
   return MenuItemButton(
-    leadingIcon: icon == null ? SizedBox(width: t.density.icon - 2) : Icon(icon, size: t.density.icon - 2, color: fg),
-    trailingIcon: checked ? Icon(Symbols.check_rounded, size: t.density.icon - 4, color: c.accent) : null,
+    leadingIcon: icon == null
+        ? SizedBox(width: t.density.icon - 2)
+        : Icon(icon, size: t.density.icon - 2, color: fg),
+    trailingIcon: checked
+        ? Icon(
+            Symbols.check_rounded,
+            size: t.density.icon - 4,
+            color: c.primary,
+          )
+        : null,
     onPressed: onPressed,
     child: Semantics(
       checked: checked ? true : null,
-      child: Text(label, style: TextStyle(color: fg, fontSize: t.font.ui, fontFamily: t.font.family)),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: fg,
+          fontSize: t.font.ui,
+          fontFamily: t.font.family,
+        ),
+      ),
     ),
   );
 }
@@ -96,10 +150,21 @@ class CommandMenuButton extends StatelessWidget {
       onClose: onRan,
       menuChildren: commandMenuItems(context, commands, ids),
       builder: (context, controller, _) {
-        void toggle() => controller.isOpen ? controller.close() : controller.open();
+        void toggle() =>
+            controller.isOpen ? controller.close() : controller.open();
         return big
-            ? WBigButton(icon: icon, label: label, width: width, dropdown: true, onPressed: enabled ? toggle : null)
-            : WButton(icon: icon, label: label, onPressed: enabled ? toggle : null);
+            ? WBigButton(
+                icon: icon,
+                label: label,
+                width: width,
+                dropdown: true,
+                onPressed: enabled ? toggle : null,
+              )
+            : WButton(
+                icon: icon,
+                label: label,
+                onPressed: enabled ? toggle : null,
+              );
       },
     );
   }

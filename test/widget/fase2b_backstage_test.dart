@@ -19,7 +19,14 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     if (open) {
       await h.workspace.openPath(h.file('capitulo-1.odt'));
       await tester.pump();
@@ -40,7 +47,9 @@ void main() {
     expect(formatFileSize(1468006, l10n), '1,4 MB');
   });
 
-  testWidgets('com um arquivo salvo, o Arquivo abre nas Informações', (tester) async {
+  testWidgets('com um arquivo salvo, o Arquivo abre nas Informações', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     h.kit.emitState('.uno:StateWordCount', '250 palavras, 1400 caracteres');
     await tester.pump();
@@ -62,7 +71,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Recentes: a tabela com a pasta, e o que sumiu fica apagado', (tester) async {
+  testWidgets('Recentes: a tabela com a pasta, e o que sumiu fica apagado', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     h.recents.add('/nao/existe/velho.odt');
     await tester.tap(find.text('Arquivo'));
@@ -73,26 +84,39 @@ void main() {
     expect(find.text('Não encontrado'), findsOneWidget);
     await tester.tap(find.text('velho.odt'));
     await tester.pumpAndSettle();
-    expect(h.kit.opened.last, isNot('/nao/existe/velho.odt'), reason: 'apagado, não abre');
+    expect(
+      h.kit.opened.last,
+      isNot('/nao/existe/velho.odt'),
+      reason: 'apagado, não abre',
+    );
   });
 
-  testWidgets('Fechar a última aba leva à tela inicial; o cartão abre um documento', (tester) async {
-    final h = await pumpApp(tester);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
-    expect(h.doc.tabs, isEmpty);
-    expect(find.byType(StartScreen), findsOneWidget);
-    expect(find.text('capitulo-1.odt'), findsOneWidget, reason: 'nos recentes');
-    await tester.tap(find.text('Documento em branco'));
-    await tester.pump();
-    await tester.pump();
-    expect(h.doc.tabs, hasLength(1));
-    expect(find.byType(StartScreen), findsNothing);
-  });
+  testWidgets(
+    'Fechar a última aba leva à tela inicial; o cartão abre um documento',
+    (tester) async {
+      final h = await pumpApp(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(h.doc.tabs, isEmpty);
+      expect(find.byType(StartScreen), findsOneWidget);
+      expect(
+        find.text('capitulo-1.odt'),
+        findsOneWidget,
+        reason: 'nos recentes',
+      );
+      await tester.tap(find.text('Documento em branco'));
+      await tester.pump();
+      await tester.pump();
+      expect(h.doc.tabs, hasLength(1));
+      expect(find.byType(StartScreen), findsNothing);
+    },
+  );
 
-  testWidgets('"Mais informações…" das palavras abre as Informações', (tester) async {
+  testWidgets('"Mais informações…" das palavras abre as Informações', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await tester.tap(find.textContaining('palavra'));
     await tester.pumpAndSettle();

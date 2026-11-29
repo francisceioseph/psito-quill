@@ -78,8 +78,20 @@ void registerBookCommands(
   bool editable() => ready() && doc.canEdit && doc.busy == null;
   bool inChapter() => editable() && workspace.book.chapterAt(doc.path) != null;
   for (final c in [
-    Command(id: BookCommandIds.newBook, label: l10n.commandNewBook, icon: Symbols.library_add_rounded, run: view.newBook, canRun: ready),
-    Command(id: BookCommandIds.openBook, label: l10n.commandOpenBook, icon: Symbols.book_rounded, run: view.openBook, canRun: ready),
+    Command(
+      id: BookCommandIds.newBook,
+      label: l10n.commandNewBook,
+      icon: Symbols.library_add_rounded,
+      run: view.newBook,
+      canRun: ready,
+    ),
+    Command(
+      id: BookCommandIds.openBook,
+      label: l10n.commandOpenBook,
+      icon: Symbols.book_rounded,
+      run: view.openBook,
+      canRun: ready,
+    ),
     Command(
       id: BookCommandIds.importManuscript,
       label: l10n.commandImportManuscript,
@@ -149,7 +161,10 @@ void registerBookCommands(
       label: l10n.commandTakeSnapshot,
       icon: Symbols.add_a_photo_rounded,
       run: view.takeSnapshot,
-      canRun: () => ready() && doc.busy == null && workspace.book.chapterAt(doc.path) != null,
+      canRun: () =>
+          ready() &&
+          doc.busy == null &&
+          workspace.book.chapterAt(doc.path) != null,
     ),
     Command(
       id: BookCommandIds.snapshots,

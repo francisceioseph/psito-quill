@@ -58,7 +58,10 @@ class StatusInfoRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 220),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: t.space.lg, vertical: t.space.sm),
+          padding: EdgeInsets.symmetric(
+            horizontal: t.space.lg,
+            vertical: t.space.sm,
+          ),
           child: Row(
             children: [
               Expanded(child: WLabel(label, tone: WLabelTone.muted)),
@@ -138,7 +141,10 @@ class _StatusButtonState extends State<_StatusButton> {
     Widget content = widget.child;
     if (widget.bevel) {
       content = Container(
-        padding: EdgeInsets.symmetric(horizontal: t.space.sm, vertical: t.space.xs),
+        padding: EdgeInsets.symmetric(
+          horizontal: t.space.sm,
+          vertical: t.space.xs,
+        ),
         decoration: BoxDecoration(
           color: _focus ? t.colors.surfaceHigh : null,
           border: Border(
@@ -158,7 +164,7 @@ class _StatusButtonState extends State<_StatusButton> {
         decoration: BoxDecoration(
           color: lit ? t.colors.surfaceHigh : null,
           borderRadius: BorderRadius.circular(t.radius.control / 2),
-          border: _focus ? Border.all(color: t.colors.accent, width: 2) : null,
+          border: _focus ? Border.all(color: t.colors.primary, width: 2) : null,
         ),
         child: content,
       );
@@ -171,10 +177,19 @@ class _StatusButtonState extends State<_StatusButton> {
         onShowHoverHighlight: (v) => setState(() => _hover = v),
         onShowFocusHighlight: (v) => setState(() => _focus = v),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _activate()),
-          if (_open) DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) => _menu.close()),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _activate(),
+          ),
+          if (_open)
+            DismissIntent: CallbackAction<DismissIntent>(
+              onInvoke: (_) => _menu.close(),
+            ),
         },
-        child: GestureDetector(onTap: _activate, behavior: HitTestBehavior.opaque, child: content),
+        child: GestureDetector(
+          onTap: _activate,
+          behavior: HitTestBehavior.opaque,
+          child: content,
+        ),
       );
     }
 
@@ -208,7 +223,12 @@ class _StatusButtonState extends State<_StatusButton> {
 /// com a barra, determinada se o motor manda números. É uma região viva: o
 /// leitor de tela lê quando muda.
 class StatusProgress extends StatelessWidget {
-  const StatusProgress({super.key, required this.label, this.percent, required this.percentLabel});
+  const StatusProgress({
+    super.key,
+    required this.label,
+    this.percent,
+    required this.percentLabel,
+  });
 
   final String label;
 
@@ -226,29 +246,40 @@ class StatusProgress extends StatelessWidget {
       liveRegion: true,
       label: p == null ? label : '$label ${percentLabel(p)}',
       excludeSemantics: true,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Flexible(child: WLabel(label, small: true)),
-        SizedBox(width: t.space.sm),
-        SizedBox(
-          width: 120,
-          child: LinearProgressIndicator(
-            // Sem animação pedida, a barra sem número fica parada pela metade.
-            value: p == null ? (reduce ? 0.5 : null) : p / 100,
-            minHeight: 4,
-            color: t.colors.accent,
-            backgroundColor: t.colors.surfaceHigh,
-            borderRadius: BorderRadius.circular(2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: WLabel(label, small: true)),
+          SizedBox(width: t.space.sm),
+          SizedBox(
+            width: 120,
+            child: LinearProgressIndicator(
+              // Sem animação pedida, a barra sem número fica parada pela metade.
+              value: p == null ? (reduce ? 0.5 : null) : p / 100,
+              minHeight: 4,
+              color: t.colors.primary,
+              backgroundColor: t.colors.surfaceHigh,
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
-        ),
-        if (p != null) ...[SizedBox(width: t.space.sm), WLabel(percentLabel(p), small: true)],
-      ]),
+          if (p != null) ...[
+            SizedBox(width: t.space.sm),
+            WLabel(percentLabel(p), small: true),
+          ],
+        ],
+      ),
     );
   }
 }
 
 /// A barra de status: campos de texto e, no fim, controles (o zoom).
 class StatusBar extends StatelessWidget {
-  const StatusBar({super.key, required this.fields, this.trailing = const [], this.progress});
+  const StatusBar({
+    super.key,
+    required this.fields,
+    this.trailing = const [],
+    this.progress,
+  });
 
   final List<StatusField> fields;
   final List<Widget> trailing;
@@ -260,8 +291,14 @@ class StatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final bevel = t.component == ComponentStyle.bevel;
-    final fixed = [for (final f in fields) if (!f.flex) f];
-    final message = [for (final f in fields) if (f.flex && f.text.isNotEmpty) f].firstOrNull;
+    final fixed = [
+      for (final f in fields)
+        if (!f.flex) f,
+    ];
+    final message = [
+      for (final f in fields)
+        if (f.flex && f.text.isNotEmpty) f,
+    ].firstOrNull;
 
     return Container(
       height: t.density.statusBar + t.space.sm,
@@ -270,10 +307,12 @@ class StatusBar extends StatelessWidget {
         vertical: bevel ? t.space.xs : 0,
       ),
       decoration: BoxDecoration(
-        color: t.colors.frame,
+        color: t.colors.surface,
         border: Border(
           top: BorderSide(
-            color: bevel ? t.colors.border : t.colors.border.withValues(alpha: 0.5),
+            color: bevel
+                ? t.colors.outlineVariant
+                : t.colors.outlineVariant.withValues(alpha: 0.5),
           ),
         ),
       ),
@@ -284,7 +323,9 @@ class StatusBar extends StatelessWidget {
           // (página e contagem de palavras) não sejam truncados nem causem overflow.
           final visibleFixed = [
             for (final f in fixed)
-              if (f.priority == 1 || (f.priority == 2 && width >= 750) || (f.priority >= 3 && width >= 980))
+              if (f.priority == 1 ||
+                  (f.priority == 2 && width >= 750) ||
+                  (f.priority >= 3 && width >= 980))
                 f,
           ];
 
@@ -314,24 +355,33 @@ class StatusBar extends StatelessWidget {
                         ),
                       ],
                       if (progress case final p?) ...[
-                        SizedBox(width: width >= 1050 ? t.space.lg : t.space.sm),
+                        SizedBox(
+                          width: width >= 1050 ? t.space.lg : t.space.sm,
+                        ),
                         Flexible(flex: 3, child: p),
                       ]
                       // Depois, a mensagem ("Salvo"), só quando existe.
                       else if (message != null) ...[
-                        SizedBox(width: width >= 1050 ? t.space.lg : t.space.sm),
+                        SizedBox(
+                          width: width >= 1050 ? t.space.lg : t.space.sm,
+                        ),
                         Flexible(
                           flex: 3,
                           child: Semantics(
                             liveRegion: true,
-                            child: _StatusButton(bevel: bevel, label: message.text, child: _text(t, message)),
+                            child: _StatusButton(
+                              bevel: bevel,
+                              label: message.text,
+                              child: _text(t, message),
+                            ),
                           ),
                         ),
                       ],
                     ],
                   ),
                 ),
-                if (trailing.isNotEmpty) SizedBox(width: width >= 1050 ? t.space.md : t.space.sm),
+                if (trailing.isNotEmpty)
+                  SizedBox(width: width >= 1050 ? t.space.md : t.space.sm),
                 ...trailing,
               ],
             ),
@@ -342,14 +392,15 @@ class StatusBar extends StatelessWidget {
   }
 
   /// A largura da barra de status (0 fora dela).
-  static double widthOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_StatusWidth>()?.width ?? 0;
+  static double widthOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_StatusWidth>()?.width ?? 0;
 
   static Widget _text(QuillTokens t, StatusField f) => f.icon == null
       ? WLabel(f.text, tone: f.tone, small: true)
       : Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(f.icon, size: 16, color: t.colors.onFrameMuted),
+            Icon(f.icon, size: 16, color: t.colors.onSurfaceVariant),
             SizedBox(width: t.space.xs),
             Flexible(child: WLabel(f.text, tone: f.tone, small: true)),
           ],
@@ -396,7 +447,10 @@ class ZoomControl extends StatelessWidget {
           menu: menu,
           bevel: t.component == ComponentStyle.bevel,
           // A largura de "500 %", para os botões não pularem quando o número muda.
-          child: SizedBox(width: 48, child: Center(child: WLabel(text, small: true))),
+          child: SizedBox(
+            width: 48,
+            child: Center(child: WLabel(text, small: true)),
+          ),
         ),
         zoomIn,
         SizedBox(width: t.space.xs),
@@ -438,7 +492,11 @@ class _MemoryLabelState extends State<MemoryLabel> {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(Symbols.memory_rounded, size: 16, color: QuillTokens.of(context).colors.onFrameMuted),
+      Icon(
+        Symbols.memory_rounded,
+        size: 16,
+        color: QuillTokens.of(context).colors.onSurfaceVariant,
+      ),
       WLabel(widget.format(_mb), small: true, tone: WLabelTone.muted),
     ],
   );
@@ -449,5 +507,6 @@ class _StatusWidth extends InheritedWidget {
   final double width;
 
   @override
-  bool updateShouldNotify(_StatusWidth old) => (old.width >= 1050) != (width >= 1050);
+  bool updateShouldNotify(_StatusWidth old) =>
+      (old.width >= 1050) != (width >= 1050);
 }

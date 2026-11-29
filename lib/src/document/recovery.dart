@@ -20,7 +20,13 @@ import '../settings/config_dir.dart';
 
 /// Uma cópia de uma sessão que caiu.
 class RecoveryEntry {
-  const RecoveryEntry({required this.id, required this.copy, required this.savedAt, this.original, this.title});
+  const RecoveryEntry({
+    required this.id,
+    required this.copy,
+    required this.savedAt,
+    this.original,
+    this.title,
+  });
 
   final String id;
 
@@ -44,17 +50,20 @@ class RecoveryEntry {
 }
 
 class RecoveryStore {
-  RecoveryStore(this.dir, {String? session}) : session = session ?? _newSession();
+  RecoveryStore(this.dir, {String? session})
+    : session = session ?? _newSession();
 
   /// `~/.config/psito-quill/recuperacao`.
-  factory RecoveryStore.standard() => RecoveryStore(Directory('${quillConfigDir().path}/recuperacao'));
+  factory RecoveryStore.standard() =>
+      RecoveryStore(Directory('${quillConfigDir().path}/recuperacao'));
 
   final Directory dir;
 
   /// Único por sessão (o pid se repete depois de reiniciar o computador).
   final String session;
 
-  static String _newSession() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+  static String _newSession() =>
+      DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   String idFor(int tab) => '$session-$tab';
 
@@ -89,11 +98,13 @@ class RecoveryStore {
     try {
       File(writingPath(id)).renameSync(_copy(id));
       final meta = File('${_meta(id)}.tmp')
-        ..writeAsStringSync(jsonEncode({
-          'arquivo': original,
-          'titulo': title,
-          'em': (at ?? DateTime.now()).toIso8601String(),
-        }));
+        ..writeAsStringSync(
+          jsonEncode({
+            'arquivo': original,
+            'titulo': title,
+            'em': (at ?? DateTime.now()).toIso8601String(),
+          }),
+        );
       meta.renameSync(_meta(id));
     } on FileSystemException {
       // Sem gravar: a cópia anterior, se houver, continua.
@@ -134,17 +145,23 @@ class RecoveryStore {
       }
       Map<String, Object?> meta;
       try {
-        meta = jsonDecode(File(_meta(id)).readAsStringSync()) as Map<String, Object?>;
+        meta = jsonDecode(
+          File(_meta(id)).readAsStringSync(),
+        ) as Map<String, Object?>;
       } on Object {
         meta = const {};
       }
-      out.add(RecoveryEntry(
-        id: id,
-        copy: copy.path,
-        original: meta['arquivo'] as String?,
-        title: meta['titulo'] as String?,
-        savedAt: DateTime.tryParse(meta['em'] as String? ?? '') ?? copy.lastModifiedSync(),
-      ));
+      out.add(
+        RecoveryEntry(
+          id: id,
+          copy: copy.path,
+          original: meta['arquivo'] as String?,
+          title: meta['titulo'] as String?,
+          savedAt:
+              DateTime.tryParse(meta['em'] as String? ?? '') ??
+              copy.lastModifiedSync(),
+        ),
+      );
     }
     out.sort((a, b) => b.savedAt.compareTo(a.savedAt));
     return out;

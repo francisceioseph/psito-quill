@@ -15,7 +15,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart'
-    show GestureBinding, PointerScrollEvent, PointerSignalEvent, kPrimaryMouseButton, kSecondaryMouseButton;
+    show
+        GestureBinding,
+        PointerScrollEvent,
+        PointerSignalEvent,
+        kPrimaryMouseButton,
+        kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -34,15 +39,15 @@ import '../templates/ui_zoom.dart';
 /// lados, como o LibreOffice as numera (1 a 8, da esquerda para a direita e
 /// de cima para baixo).
 List<Offset> graphicHandles(Rect r) => [
-      r.topLeft,
-      r.topCenter,
-      r.topRight,
-      r.centerLeft,
-      r.centerRight,
-      r.bottomLeft,
-      r.bottomCenter,
-      r.bottomRight,
-    ];
+  r.topLeft,
+  r.topCenter,
+  r.topRight,
+  r.centerLeft,
+  r.centerRight,
+  r.bottomLeft,
+  r.bottomCenter,
+  r.bottomRight,
+];
 
 /// Para onde a imagem iria ao arrastar a alça [handle] (ou o corpo, com
 /// null) por [delta] (twips). Só para a prévia: o motor decide o resultado
@@ -54,23 +59,36 @@ Rect graphicDragPreview(Rect r, int? handle, Offset delta) {
   if ({2, 4, 7}.contains(handle)) rt += delta.dx;
   if ({0, 1, 2}.contains(handle)) t += delta.dy;
   if ({5, 6, 7}.contains(handle)) b += delta.dy;
-  return Rect.fromLTRB(math.min(l, rt), math.min(t, b), math.max(l, rt), math.max(t, b));
+  return Rect.fromLTRB(
+    math.min(l, rt),
+    math.min(t, b),
+    math.max(l, rt),
+    math.max(t, b),
+  );
 }
 
 /// Lado do ladrilho em twips para a escala (igual ao nativo, tile_cache.cc).
-double tileTwips(int scaleMilli, int tileSize) => tileSize * twipsPerPixel * 1000 / scaleMilli;
+double tileTwips(int scaleMilli, int tileSize) =>
+    tileSize * twipsPerPixel * 1000 / scaleMilli;
 
 /// Retângulo do ladrilho em twips, com as bordas arredondadas como no nativo.
 Rect tileRectTwips(TileKey k, int tileSize) {
   final t = tileTwips(k.scaleMilli, tileSize);
-  final x0 = (k.col * t).roundToDouble(), x1 = ((k.col + 1) * t).roundToDouble();
-  final y0 = (k.row * t).roundToDouble(), y1 = ((k.row + 1) * t).roundToDouble();
+  final x0 = (k.col * t).roundToDouble(),
+      x1 = ((k.col + 1) * t).roundToDouble();
+  final y0 = (k.row * t).roundToDouble(),
+      y1 = ((k.row + 1) * t).roundToDouble();
   return Rect.fromLTRB(x0, y0, x1, y1);
 }
 
 /// A geometria da vista: converte entre pixels lógicos do conteúdo e twips.
 class PageGeometry {
-  const PageGeometry({required this.zoom, required this.viewSize, required this.documentTwips, this.padding = 24});
+  const PageGeometry({
+    required this.zoom,
+    required this.viewSize,
+    required this.documentTwips,
+    this.padding = 24,
+  });
 
   final double zoom;
   final Size viewSize;
@@ -80,7 +98,8 @@ class PageGeometry {
   double get pxPerTwip => zoom / twipsPerPixel;
   double get documentWidth => documentTwips.width * pxPerTwip;
   double get documentHeight => documentTwips.height * pxPerTwip;
-  double get contentWidth => math.max(viewSize.width, documentWidth + 2 * padding);
+  double get contentWidth =>
+      math.max(viewSize.width, documentWidth + 2 * padding);
   double get contentHeight => documentHeight + 2 * padding;
 
   /// Onde começa o documento dentro do conteúdo (centralizado na largura).
@@ -101,14 +120,21 @@ class PageGeometry {
     final left = (scrollX - origin.dx) / pxPerTwip;
     final top = (scrollY - origin.dy) / pxPerTwip;
     final x = math.max(0.0, left), y = math.max(0.0, top);
-    final width = math.min(viewSize.width / pxPerTwip + math.min(0.0, left), documentTwips.width - x);
-    final height = math.min(viewSize.height / pxPerTwip + math.min(0.0, top), documentTwips.height - y);
+    final width = math.min(
+      viewSize.width / pxPerTwip + math.min(0.0, left),
+      documentTwips.width - x,
+    );
+    final height = math.min(
+      viewSize.height / pxPerTwip + math.min(0.0, top),
+      documentTwips.height - y,
+    );
     return Rect.fromLTWH(x, y, math.max(0.0, width), math.max(0.0, height));
   }
 
   /// A rolagem que põe o ponto [twips] do documento sob o ponto [anchor] da
   /// tela (para o zoom não fazer a página pular).
-  Offset scrollFor(Offset twips, Offset anchor) => origin + twips * pxPerTwip - anchor;
+  Offset scrollFor(Offset twips, Offset anchor) =>
+      origin + twips * pxPerTwip - anchor;
 }
 
 /// O zoom que faz a fileira de páginas caber na largura da vista ([whole]:
@@ -116,10 +142,18 @@ class PageGeometry {
 /// (a fileira, com o espaço em volta) e [pageHeightTwips] a altura de uma
 /// página com o espaço de cima. O zoom é arredondado para baixo, em passos
 /// de 5 %, como o do controlador.
-double fitZoom(Size view, {required double rowTwips, required double pageHeightTwips, required bool whole, double padding = 24}) {
+double fitZoom(
+  Size view, {
+  required double rowTwips,
+  required double pageHeightTwips,
+  required bool whole,
+  double padding = 24,
+}) {
   if (rowTwips <= 0 || view.isEmpty) return 1;
   final w = (view.width - 2 * padding) * twipsPerPixel / rowTwips;
-  final h = pageHeightTwips <= 0 ? w : (view.height - padding) * twipsPerPixel / pageHeightTwips;
+  final h = pageHeightTwips <= 0
+      ? w
+      : (view.height - padding) * twipsPerPixel / pageHeightTwips;
   final z = whole ? math.min(w, h) : w;
   return (z * 20).floorToDouble() / 20;
 }
@@ -129,13 +163,22 @@ double fitZoom(Size view, {required double rowTwips, required double pageHeightT
 /// e a escala. As réguas só se repintam com isto; nada se reconstrói.
 @immutable
 class DocViewport {
-  const DocViewport({required this.left, required this.top, required this.pxPerTwip, required this.viewSize});
+  const DocViewport({
+    required this.left,
+    required this.top,
+    required this.pxPerTwip,
+    required this.viewSize,
+  });
   final double left, top, pxPerTwip;
   final Size viewSize;
 
   @override
   bool operator ==(Object other) =>
-      other is DocViewport && other.left == left && other.top == top && other.pxPerTwip == pxPerTwip && other.viewSize == viewSize;
+      other is DocViewport &&
+      other.left == left &&
+      other.top == top &&
+      other.pxPerTwip == pxPerTwip &&
+      other.viewSize == viewSize;
 
   @override
   int get hashCode => Object.hash(left, top, pxPerTwip, viewSize);
@@ -189,7 +232,8 @@ class DocumentView extends StatefulWidget {
 
 class _DocumentViewState extends State<DocumentView> with TextInputClient {
   late ScrollController _scroll = widget.scrollController ?? ScrollController();
-  late FocusNode _focus = widget.focusNode ?? FocusNode(debugLabel: 'documento');
+  late FocusNode _focus =
+      widget.focusNode ?? FocusNode(debugLabel: 'documento');
   PageGeometry? _geometry;
   int _scaleMilli = 1000;
   Timer? _blink;
@@ -232,7 +276,8 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
       old.doc.removeListener(_onDoc);
       widget.doc.addListener(_onDoc);
     }
-    if (old.scrollController != widget.scrollController && widget.scrollController != null) {
+    if (old.scrollController != widget.scrollController &&
+        widget.scrollController != null) {
       _scroll.removeListener(_pushViewport);
       _scroll = widget.scrollController!;
       _scroll.addListener(_pushViewport);
@@ -266,7 +311,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
   /// Trocou de aba (D-054): volta à rolagem dela, com o tamanho dela já na
   /// tela, e pede os ladrilhos.
   void _restoreTabScroll(Offset want) {
-    for (final (controller, value) in [(_hscroll, want.dx), (_scroll, want.dy)]) {
+    for (final (controller, value) in [
+      (_hscroll, want.dx),
+      (_scroll, want.dy),
+    ]) {
       if (!controller.hasClients) continue;
       final p = controller.position;
       controller.jumpTo(value.clamp(p.minScrollExtent, p.maxScrollExtent));
@@ -289,7 +337,8 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (status != _lastStatus) {
       _lastStatus = status;
       // Documento novo: a tela inteira precisa de ladrilhos.
-      if (status == DocStatus.open) WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
+      if (status == DocStatus.open)
+        WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
       _syncInput();
     }
     if (widget.doc.contextMenu != null && !_menuShowing) {
@@ -333,8 +382,8 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
       final target = far
           ? (lo + hi) / 2 - size / 2
           : lo < start + margin
-              ? lo - margin
-              : hi - size + margin;
+          ? lo - margin
+          : hi - size + margin;
       final clamped = target.clamp(p.minScrollExtent, p.maxScrollExtent);
       if ((clamped - p.pixels).abs() > 1) {
         controller.jumpTo(clamped);
@@ -350,7 +399,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     final c = widget.doc.cursor;
     if (g == null || c == Rect.zero || !_scroll.hasClients) return;
     final p = _scroll.position;
-    final target = (g.toLocal(c).center.dy - g.viewSize.height / 2).clamp(p.minScrollExtent, p.maxScrollExtent);
+    final target = (g.toLocal(c).center.dy - g.viewSize.height / 2).clamp(
+      p.minScrollExtent,
+      p.maxScrollExtent,
+    );
     if ((target - p.pixels).abs() > 1) _scroll.jumpTo(target);
   }
 
@@ -394,7 +446,11 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
   /// Toca [sound] (antes de mandar ao motor, para soar junto com a tecla).
   void _sound(TypewriterSound? sound) {
-    if (sound == null || !widget.sounds || !widget.doc.canEdit || widget.doc.busy != null) return;
+    if (sound == null ||
+        !widget.sounds ||
+        !widget.doc.canEdit ||
+        widget.doc.busy != null)
+      return;
     widget.doc.kit.playTypewriterSound(sound);
     _bellArmed = sound != TypewriterSound.backspace;
   }
@@ -424,7 +480,12 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     final input = _input;
     final g = _geometry;
     final box = _boxKey.currentContext?.findRenderObject() as RenderBox?;
-    if (input == null || !input.attached || g == null || box == null || !box.attached) return;
+    if (input == null ||
+        !input.attached ||
+        g == null ||
+        box == null ||
+        !box.attached)
+      return;
     input.setEditableSizeAndTransform(box.size, box.getTransformTo(null));
     final caret = g.toLocal(widget.doc.cursor).shift(-_scrollOffset);
     input.setCaretRect(caret);
@@ -489,8 +550,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     });
   }
 
-  Offset get _scrollOffset =>
-      Offset(_hscroll.hasClients ? _hscroll.offset : 0, _scroll.hasClients ? _scroll.offset : 0);
+  Offset get _scrollOffset => Offset(
+    _hscroll.hasClients ? _hscroll.offset : 0,
+    _scroll.hasClients ? _scroll.offset : 0,
+  );
 
   void _pushViewport() {
     final g = _geometry;
@@ -509,12 +572,17 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
   /// O zoom mudou: rola para o ponto que estava sob a âncora continuar lá.
   void _keepAnchor(PageGeometry before, PageGeometry after) {
-    final anchor = _zoomAnchor ?? Offset(before.viewSize.width / 2, before.viewSize.height / 2);
+    final anchor =
+        _zoomAnchor ??
+        Offset(before.viewSize.width / 2, before.viewSize.height / 2);
     _zoomAnchor = null;
     final point = before.toTwips(anchor + _scrollOffset);
     final target = after.scrollFor(point, anchor);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final (controller, value) in [(_hscroll, target.dx), (_scroll, target.dy)]) {
+      for (final (controller, value) in [
+        (_hscroll, target.dx),
+        (_scroll, target.dy),
+      ]) {
         if (!controller.hasClients) continue;
         final p = controller.position;
         controller.jumpTo(value.clamp(p.minScrollExtent, p.maxScrollExtent));
@@ -536,12 +604,18 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     }
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     // A Leitura (D-089): as setas, o espaço e o Page Down folheiam.
-    if (widget.doc.reading && !keyboard.isControlPressed && !keyboard.isAltPressed) {
+    if (widget.doc.reading &&
+        !keyboard.isControlPressed &&
+        !keyboard.isAltPressed) {
       final k = event.logicalKey;
       final page = switch (k) {
-        LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.arrowRight || LogicalKeyboardKey.space ||
+        LogicalKeyboardKey.arrowDown ||
+        LogicalKeyboardKey.arrowRight ||
+        LogicalKeyboardKey.space ||
         LogicalKeyboardKey.pageDown => VclKey.pageDown,
-        LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.pageUp => VclKey.pageUp,
+        LogicalKeyboardKey.arrowUp ||
+        LogicalKeyboardKey.arrowLeft ||
+        LogicalKeyboardKey.pageUp => VclKey.pageUp,
         _ => null,
       };
       if (page != null) {
@@ -549,7 +623,11 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         return KeyEventResult.handled;
       }
     }
-    final route = routeKey(event, control: keyboard.isControlPressed, alt: keyboard.isAltPressed);
+    final route = routeKey(
+      event,
+      control: keyboard.isControlPressed,
+      alt: keyboard.isAltPressed,
+    );
     switch (route) {
       case KeyRoute.textInput:
         // Sem conexão com o IME (testes, ou o sistema não deu), o caractere
@@ -574,7 +652,8 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         );
         if (stroke == null) return KeyEventResult.ignored;
         // Só leitura: só navegar (setas, Page Up…), não apagar.
-        if (!widget.doc.canEdit && !isNavigationKey(event.logicalKey)) return KeyEventResult.handled;
+        if (!widget.doc.canEdit && !isNavigationKey(event.logicalKey))
+          return KeyEventResult.handled;
         _sound(soundForVclKey(stroke.keyCode));
         widget.doc.postKey(stroke.charCode, stroke.keyCode);
         _restartBlink();
@@ -601,10 +680,13 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     final menu = widget.doc.contextMenu;
     final g = _geometry;
     final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
-    if (menu == null || g == null || box == null || _menuShowing || !mounted) return;
+    if (menu == null || g == null || box == null || _menuShowing || !mounted)
+      return;
     _menuShowing = true;
     widget.doc.clearContextMenu();
-    final local = g.toLocal(Rect.fromLTWH(menu.twips.dx, menu.twips.dy, 0, 0)).topLeft;
+    final local = g
+        .toLocal(Rect.fromLTWH(menu.twips.dx, menu.twips.dy, 0, 0))
+        .topLeft;
     await showEngineContextMenu(
       context,
       position: box.localToGlobal(local),
@@ -622,7 +704,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (r == null) return null;
     final handles = graphicHandles(r);
     for (var i = 0; i < handles.length; i++) {
-      final p = g.toLocal(Rect.fromLTWH(handles[i].dx, handles[i].dy, 0, 0)).topLeft;
+      final p = g
+          .toLocal(Rect.fromLTWH(handles[i].dx, handles[i].dy, 0, 0))
+          .topLeft;
       if ((p - local).distance <= 8) return i;
     }
     return g.toLocal(r).contains(local) ? -1 : null;
@@ -634,21 +718,37 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     final drag = _graphicDrag;
     switch (type) {
       case MouseEventType.down:
-        if (!widget.doc.canEdit || e.buttons != kPrimaryMouseButton) return false;
+        if (!widget.doc.canEdit || e.buttons != kPrimaryMouseButton)
+          return false;
         final hit = _graphicHit(g, e.localPosition);
         if (hit == null) return false;
-        final from = hit >= 0 ? graphicHandles(widget.doc.graphic!)[hit] : g.toTwips(e.localPosition);
-        setState(() => _graphicDrag = (from: from, handle: hit >= 0 ? hit : null, to: from));
+        final from = hit >= 0
+            ? graphicHandles(widget.doc.graphic!)[hit]
+            : g.toTwips(e.localPosition);
+        setState(
+          () => _graphicDrag = (
+            from: from,
+            handle: hit >= 0 ? hit : null,
+            to: from,
+          ),
+        );
         _focus.requestFocus();
         return true;
       case MouseEventType.move:
         if (drag == null) return false;
-        setState(() => _graphicDrag = (from: drag.from, handle: drag.handle, to: g.toTwips(e.localPosition)));
+        setState(
+          () => _graphicDrag = (
+            from: drag.from,
+            handle: drag.handle,
+            to: g.toTwips(e.localPosition),
+          ),
+        );
         return true;
       case MouseEventType.up:
         if (drag == null) return false;
         setState(() => _graphicDrag = null);
-        if ((drag.to - drag.from).distance * g.pxPerTwip > 3) widget.doc.dragGraphic(drag.from, drag.to);
+        if ((drag.to - drag.from).distance * g.pxPerTwip > 3)
+          widget.doc.dragGraphic(drag.from, drag.to);
         return true;
     }
   }
@@ -674,7 +774,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (type == MouseEventType.down) {
       _focus.requestFocus();
       final clicks = _clickCounter.down(DateTime.now(), e.localPosition);
-      _clicks = lokClickCount(clicks, control: HardwareKeyboard.instance.isControlPressed);
+      _clicks = lokClickCount(
+        clicks,
+        control: HardwareKeyboard.instance.isControlPressed,
+      );
       // Ctrl+clique (D-076): primeiro um clique simples; se o cursor parar
       // num link, a página pergunta se abre; senão, seleciona a frase, como
       // antes.
@@ -683,13 +786,19 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     }
     if (type == MouseEventType.move && e.buttons == 0) return;
     final at = g.toTwips(e.localPosition);
-    widget.doc.postMouse(type, at, count: type == MouseEventType.move ? 1 : _clicks);
+    widget.doc.postMouse(
+      type,
+      at,
+      count: type == MouseEventType.move ? 1 : _clicks,
+    );
     if (type == MouseEventType.up && _linkProbe) {
       _linkProbe = false;
-      widget.doc.expectLinkClick(otherwise: () {
-        widget.doc.postMouse(MouseEventType.down, at, count: 3);
-        widget.doc.postMouse(MouseEventType.up, at, count: 3);
-      });
+      widget.doc.expectLinkClick(
+        otherwise: () {
+          widget.doc.postMouse(MouseEventType.down, at, count: 3);
+          widget.doc.postMouse(MouseEventType.up, at, count: 3);
+        },
+      );
     }
     _restartBlink();
   }
@@ -705,10 +814,17 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final g = PageGeometry(zoom: zoom, viewSize: constraints.biggest, documentTwips: doc.documentSize);
+        final g = PageGeometry(
+          zoom: zoom,
+          viewSize: constraints.biggest,
+          documentTwips: doc.documentSize,
+        );
         final scaleMilli = (dpr * zoom * 1000).round();
         final before = _geometry;
-        if (before != null && before.zoom != g.zoom && !before.documentTwips.isEmpty) _keepAnchor(before, g);
+        if (before != null &&
+            before.zoom != g.zoom &&
+            !before.documentTwips.isEmpty)
+          _keepAnchor(before, g);
         final changed =
             _geometry == null ||
             _geometry!.zoom != g.zoom ||
@@ -717,7 +833,8 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
             _scaleMilli != scaleMilli;
         _geometry = g;
         _scaleMilli = scaleMilli;
-        if (changed) WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
+        if (changed)
+          WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
 
         final tileSize = doc.kit.tileSize;
         final children = <Widget>[
@@ -727,13 +844,19 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
             if (tile.textureId >= 0)
               Positioned.fromRect(
                 rect: g.toLocal(tileRectTwips(tile.key, tileSize)),
-                child: Texture(textureId: tile.textureId, filterQuality: FilterQuality.low),
+                child: Texture(
+                  textureId: tile.textureId,
+                  filterQuality: FilterQuality.low,
+                ),
               ),
           for (final tile in doc.tiles)
             Positioned.fromRect(
               rect: g.toLocal(tileRectTwips(tile.key, tileSize)),
               child: tile.textureId >= 0
-                  ? Texture(textureId: tile.textureId, filterQuality: FilterQuality.none)
+                  ? Texture(
+                      textureId: tile.textureId,
+                      filterQuality: FilterQuality.none,
+                    )
                   : ColoredBox(color: t.colors.paper),
             ),
           // Os trechos comentados e ainda abertos (D-088): o motor não os
@@ -746,8 +869,15 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
                   child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: t.colors.tertiaryContainer.withValues(alpha: 0.55),
-                        border: Border(bottom: BorderSide(color: t.colors.tertiary, width: 2)),
+                        color: t.colors.tertiaryContainer.withValues(
+                          alpha: 0.55,
+                        ),
+                        border: Border(
+                          bottom: BorderSide(
+                            color: t.colors.tertiary,
+                            width: 2,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -756,7 +886,11 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
           for (final r in doc.searchHighlights)
             Positioned.fromRect(
               rect: g.toLocal(r),
-              child: IgnorePointer(child: ColoredBox(color: t.colors.accentSoft.withValues(alpha: 0.5))),
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: t.colors.secondaryContainer.withValues(alpha: 0.5),
+                ),
+              ),
             ),
           for (final r in doc.selection)
             Positioned.fromRect(
@@ -765,27 +899,46 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
             ),
           if (doc.graphic case final r?) ..._graphicFrame(t, g, r),
           // O foco do modo zen: o papel por cima do que está longe do cursor.
-          if (widget.focusLines > 0 && doc.cursor != Rect.zero) ...() {
-            final r = g.toLocal(doc.cursor);
-            final band = r.height * (widget.focusLines + 0.5);
-            final dim = t.colors.paper.withValues(alpha: 0.72);
-            final page = g.toLocal(Offset.zero & doc.documentSize);
-            return [
-              Positioned.fromRect(
-                rect: Rect.fromLTRB(page.left, page.top, page.right, math.max(page.top, r.center.dy - band)),
-                child: IgnorePointer(child: ColoredBox(color: dim)),
-              ),
-              Positioned.fromRect(
-                rect: Rect.fromLTRB(page.left, math.min(page.bottom, r.center.dy + band), page.right, page.bottom),
-                child: IgnorePointer(child: ColoredBox(color: dim)),
-              ),
-            ];
-          }(),
-          if (doc.cursorVisible && doc.cursor != Rect.zero && _caretOn && _focus.hasFocus)
+          if (widget.focusLines > 0 && doc.cursor != Rect.zero)
+            ...() {
+              final r = g.toLocal(doc.cursor);
+              final band = r.height * (widget.focusLines + 0.5);
+              final dim = t.colors.paper.withValues(alpha: 0.72);
+              final page = g.toLocal(Offset.zero & doc.documentSize);
+              return [
+                Positioned.fromRect(
+                  rect: Rect.fromLTRB(
+                    page.left,
+                    page.top,
+                    page.right,
+                    math.max(page.top, r.center.dy - band),
+                  ),
+                  child: IgnorePointer(child: ColoredBox(color: dim)),
+                ),
+                Positioned.fromRect(
+                  rect: Rect.fromLTRB(
+                    page.left,
+                    math.min(page.bottom, r.center.dy + band),
+                    page.right,
+                    page.bottom,
+                  ),
+                  child: IgnorePointer(child: ColoredBox(color: dim)),
+                ),
+              ];
+            }(),
+          if (doc.cursorVisible &&
+              doc.cursor != Rect.zero &&
+              _caretOn &&
+              _focus.hasFocus)
             Positioned.fromRect(
               rect: () {
                 final r = g.toLocal(doc.cursor);
-                return Rect.fromLTWH(r.left, r.top, math.max(widget.caretWidth, r.width), r.height);
+                return Rect.fromLTWH(
+                  r.left,
+                  r.top,
+                  math.max(widget.caretWidth, r.width),
+                  r.height,
+                );
               }(),
               child: ColoredBox(color: t.colors.cursor),
             ),
@@ -828,7 +981,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
                             key: _contentKey,
                             width: g.contentWidth,
                             height: g.contentHeight,
-                            child: Stack(clipBehavior: Clip.hardEdge, children: children),
+                            child: Stack(
+                              clipBehavior: Clip.hardEdge,
+                              children: children,
+                            ),
                           ),
                         ),
                       ),
@@ -846,22 +1002,35 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
   /// A moldura e as alças da imagem selecionada; ao arrastar, a prévia.
   List<Widget> _graphicFrame(QuillTokens t, PageGeometry g, Rect twips) {
     final drag = _graphicDrag;
-    final r = drag == null ? twips : graphicDragPreview(twips, drag.handle, drag.to - drag.from);
+    final r = drag == null
+        ? twips
+        : graphicDragPreview(twips, drag.handle, drag.to - drag.from);
     final local = g.toLocal(r);
     const h = 8.0;
     return [
       Positioned.fromRect(
         rect: local,
         child: IgnorePointer(
-          child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: t.colors.accent, width: 1.5))),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: t.colors.primary, width: 1.5),
+            ),
+          ),
         ),
       ),
       for (final p in graphicHandles(r))
         Positioned.fromRect(
-          rect: Rect.fromCenter(center: g.toLocal(Rect.fromLTWH(p.dx, p.dy, 0, 0)).topLeft, width: h, height: h),
+          rect: Rect.fromCenter(
+            center: g.toLocal(Rect.fromLTWH(p.dx, p.dy, 0, 0)).topLeft,
+            width: h,
+            height: h,
+          ),
           child: IgnorePointer(
             child: DecoratedBox(
-              decoration: BoxDecoration(color: t.colors.paper, border: Border.all(color: t.colors.accent, width: 1.5)),
+              decoration: BoxDecoration(
+                color: t.colors.paper,
+                border: Border.all(color: t.colors.primary, width: 1.5),
+              ),
             ),
           ),
         ),
@@ -890,15 +1059,32 @@ class DocumentSemantics extends SingleChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderDocumentSemantics(label, readOnly, text, caret, Directionality.of(context));
+      _RenderDocumentSemantics(
+        label,
+        readOnly,
+        text,
+        caret,
+        Directionality.of(context),
+      );
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderDocumentSemantics).update(label, readOnly, text, caret);
+      (renderObject as _RenderDocumentSemantics).update(
+        label,
+        readOnly,
+        text,
+        caret,
+      );
 }
 
 class _RenderDocumentSemantics extends RenderProxyBox {
-  _RenderDocumentSemantics(this._label, this._readOnly, this._text, this._caret, this._direction);
+  _RenderDocumentSemantics(
+    this._label,
+    this._readOnly,
+    this._text,
+    this._caret,
+    this._direction,
+  );
 
   String _label;
   bool _readOnly;
@@ -907,7 +1093,11 @@ class _RenderDocumentSemantics extends RenderProxyBox {
   final TextDirection _direction;
 
   void update(String label, bool readOnly, String? text, int caret) {
-    if (label == _label && readOnly == _readOnly && text == _text && caret == _caret) return;
+    if (label == _label &&
+        readOnly == _readOnly &&
+        text == _text &&
+        caret == _caret)
+      return;
     _label = label;
     _readOnly = readOnly;
     _text = text;
@@ -929,7 +1119,9 @@ class _RenderDocumentSemantics extends RenderProxyBox {
     if (text != null) {
       config
         ..value = text
-        ..textSelection = TextSelection.collapsed(offset: _caret.clamp(0, text.length));
+        ..textSelection = TextSelection.collapsed(
+          offset: _caret.clamp(0, text.length),
+        );
     }
   }
 }

@@ -66,23 +66,26 @@ void main() {
     expect(doc.tabs, hasLength(2));
   });
 
-  test('fechar a aba da tela traz a vizinha; fechar a última não deixa nenhuma', () async {
-    doc.open('/a.odt');
-    doc.open('/b.odt');
-    doc.open('/c.odt');
-    doc.activateTab(doc.tabs[1]);
-    await doc.closeTab(doc.currentTab!);
-    expect(doc.tabs.map(doc.tabPath), ['/a.odt', '/c.odt']);
-    expect(doc.path, '/c.odt');
-    expect(kit.activeId, doc.currentTab!.engineId);
-    await doc.closeTab(doc.tabs.first);
-    expect(doc.tabs, hasLength(1));
-    expect(doc.path, '/c.odt');
-    await doc.closeTab(doc.currentTab!);
-    expect(doc.tabs, isEmpty);
-    expect(doc.docStatus, DocStatus.none);
-    expect(kit.openIds, isEmpty);
-  });
+  test(
+    'fechar a aba da tela traz a vizinha; fechar a última não deixa nenhuma',
+    () async {
+      doc.open('/a.odt');
+      doc.open('/b.odt');
+      doc.open('/c.odt');
+      doc.activateTab(doc.tabs[1]);
+      await doc.closeTab(doc.currentTab!);
+      expect(doc.tabs.map(doc.tabPath), ['/a.odt', '/c.odt']);
+      expect(doc.path, '/c.odt');
+      expect(kit.activeId, doc.currentTab!.engineId);
+      await doc.closeTab(doc.tabs.first);
+      expect(doc.tabs, hasLength(1));
+      expect(doc.path, '/c.odt');
+      await doc.closeTab(doc.currentTab!);
+      expect(doc.tabs, isEmpty);
+      expect(doc.docStatus, DocStatus.none);
+      expect(kit.openIds, isEmpty);
+    },
+  );
 
   test('fechar tudo fecha todos no motor', () async {
     doc.open('/a.odt');
@@ -93,21 +96,24 @@ void main() {
     expect(doc.docStatus, DocStatus.none);
   });
 
-  test('até o motor confirmar a troca, os eventos do documento anterior saem', () {
-    final slow = _SlowKit();
-    final d = DocumentController(slow)..start();
-    d.open('/a.odt');
-    d.open('/b.odt');
-    d.activateTab(d.tabs.first);
-    // Atrasado, do /b.odt: não pode cair no /a.odt.
-    slow.emitState('.uno:Bold', 'true');
-    slow.emit(const CursorMoved(Rect.fromLTWH(9, 9, 20, 280)));
-    expect(d.isOn('.uno:Bold'), isFalse);
-    slow.confirm();
-    slow.emitState('.uno:Italic', 'true');
-    expect(d.isOn('.uno:Italic'), isTrue);
-    d.dispose();
-  });
+  test(
+    'até o motor confirmar a troca, os eventos do documento anterior saem',
+    () {
+      final slow = _SlowKit();
+      final d = DocumentController(slow)..start();
+      d.open('/a.odt');
+      d.open('/b.odt');
+      d.activateTab(d.tabs.first);
+      // Atrasado, do /b.odt: não pode cair no /a.odt.
+      slow.emitState('.uno:Bold', 'true');
+      slow.emit(const CursorMoved(Rect.fromLTWH(9, 9, 20, 280)));
+      expect(d.isOn('.uno:Bold'), isFalse);
+      slow.confirm();
+      slow.emitState('.uno:Italic', 'true');
+      expect(d.isOn('.uno:Italic'), isTrue);
+      d.dispose();
+    },
+  );
 
   test('o limite: além de 8, a aba salva usada há mais tempo sai do motor e reabre ao voltar', () {
     for (var i = 0; i < DocumentController.maxLoadedTabs + 1; i++) {

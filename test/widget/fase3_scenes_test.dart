@@ -28,17 +28,25 @@ void main() {
     }
     writeBook(
       dir,
-      Book(title: 'Dustland', nodes: [
-        BookNode(id: 'a', kind: BookNodeKind.chapter, title: 'Abertura', file: 'capitulos/001-abertura.odt'),
-        BookNode(
-          id: 'b',
-          kind: BookNodeKind.chapter,
-          title: 'A poeira',
-          file: 'capitulos/002-a-poeira.odt',
-          words: 2000,
-          scenes: ['A estrada vazia', 'O vento parou'],
-        ),
-      ]),
+      Book(
+        title: 'Dustland',
+        nodes: [
+          BookNode(
+            id: 'a',
+            kind: BookNodeKind.chapter,
+            title: 'Abertura',
+            file: 'capitulos/001-abertura.odt',
+          ),
+          BookNode(
+            id: 'b',
+            kind: BookNodeKind.chapter,
+            title: 'A poeira',
+            file: 'capitulos/002-a-poeira.odt',
+            words: 2000,
+            scenes: ['A estrada vazia', 'O vento parou'],
+          ),
+        ],
+      ),
     );
     return dir;
   }
@@ -49,7 +57,14 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     await tester.pump();
     return h;
   }
@@ -59,53 +74,70 @@ void main() {
     current = null;
   });
 
-  testWidgets('as cenas de um capítulo fechado: → mostra, o clique abre o capítulo, ← esconde', (tester) async {
-    final h = await pumpApp(tester);
-    final dir = makeBook(h);
-    await tester.runAsync(() => h.workspace.openPath(dir));
-    await tester.pump();
-    await tester.pump();
-    // Fechadas: o capítulo diz quantas tem, e as linhas não estão lá.
-    expect(find.bySemanticsLabel(RegExp(r'^A poeira, Rascunho, 2000 palavras, 2 cenas$')), findsOneWidget);
-    expect(find.text('A estrada vazia'), findsNothing);
-    expect(h.doc.isOn('.uno:ModifiedStatus'), isFalse);
+  testWidgets(
+    'as cenas de um capítulo fechado: → mostra, o clique abre o capítulo, ← esconde',
+    (tester) async {
+      final h = await pumpApp(tester);
+      final dir = makeBook(h);
+      await tester.runAsync(() => h.workspace.openPath(dir));
+      await tester.pump();
+      await tester.pump();
+      // Fechadas: o capítulo diz quantas tem, e as linhas não estão lá.
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'^A poeira, Rascunho, 2000 palavras, 2 cenas$'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('A estrada vazia'), findsNothing);
+      expect(h.doc.isOn('.uno:ModifiedStatus'), isFalse);
 
-    await tester.tap(find.text('Abertura'));
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump();
-    expect(find.text('A estrada vazia'), findsOneWidget);
-    expect(find.text('O vento parou'), findsOneWidget);
-    expect(find.bySemanticsLabel('Cena 2, O vento parou'), findsOneWidget);
-    expect(h.doc.path, '$dir/capitulos/001-abertura.odt', reason: 'a seta só mostra, não abre');
+      await tester.tap(find.text('Abertura'));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(find.text('A estrada vazia'), findsOneWidget);
+      expect(find.text('O vento parou'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cena 2, O vento parou'), findsOneWidget);
+      expect(
+        h.doc.path,
+        '$dir/capitulos/001-abertura.odt',
+        reason: 'a seta só mostra, não abre',
+      );
 
-    await tester.tap(find.text('O vento parou'));
-    await tester.pump();
-    await tester.pump();
-    expect(h.doc.path, '$dir/capitulos/002-a-poeira.odt');
+      await tester.tap(find.text('O vento parou'));
+      await tester.pump();
+      await tester.pump();
+      expect(h.doc.path, '$dir/capitulos/002-a-poeira.odt');
 
-    // ← numa cena volta ao capítulo e esconde as cenas (o capítulo da tela
-    // começa com elas à mostra; as dele vêm da cópia, que o falso não tem).
-    await tester.tap(find.text('Abertura'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('A estrada vazia'), findsOneWidget);
-    await tester.tap(find.text('A estrada vazia'));
-    await tester.pump();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pump();
-    expect(find.text('A estrada vazia'), findsNothing);
-    expect(tester.takeException(), isNull);
-    // Os timers da interface (as dicas, a pausa da Estrutura ao vivo) terminam.
-    await tester.pump(const Duration(seconds: 3));
-  });
+      // ← numa cena volta ao capítulo e esconde as cenas (o capítulo da tela
+      // começa com elas à mostra; as dele vêm da cópia, que o falso não tem).
+      await tester.tap(find.text('Abertura'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('A estrada vazia'), findsOneWidget);
+      await tester.tap(find.text('A estrada vazia'));
+      await tester.pump();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      expect(find.text('A estrada vazia'), findsNothing);
+      expect(tester.takeException(), isNull);
+      // Os timers da interface (as dicas, a pausa da Estrutura ao vivo) terminam.
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
 
   test('o menu Livro do Clássico 97 tem os comandos das cenas, e o Inserir a nova cena', () {
     final menus = editorMenus(AppLocalizationsPt());
-    final book = menus.firstWhere((m) => m.items.contains(BookCommandIds.newChapter));
-    expect(menus.firstWhere((m) => m.title == 'Inserir').items, contains(BookCommandIds.newScene));
+    final book = menus.firstWhere(
+      (m) => m.items.contains(BookCommandIds.newChapter),
+    );
+    expect(
+      menus.firstWhere((m) => m.title == 'Inserir').items,
+      contains(BookCommandIds.newScene),
+    );
     expect(
       book.items,
       containsAllInOrder([
@@ -118,13 +150,22 @@ void main() {
   });
 
   group('soltar com as cenas à mostra', () {
-    Book book() => Book(title: 'x', nodes: [
-          BookNode(id: 'a', kind: BookNodeKind.chapter, title: 'A', scenes: ['1', '2']),
-          BookNode(id: 'b', kind: BookNodeKind.chapter, title: 'B'),
-          BookNode(id: 'c', kind: BookNodeKind.chapter, title: 'C'),
-        ]);
+    Book book() => Book(
+      title: 'x',
+      nodes: [
+        BookNode(
+          id: 'a',
+          kind: BookNodeKind.chapter,
+          title: 'A',
+          scenes: ['1', '2'],
+        ),
+        BookNode(id: 'b', kind: BookNodeKind.chapter, title: 'B'),
+        BookNode(id: 'c', kind: BookNodeKind.chapter, title: 'C'),
+      ],
+    );
     // As linhas: A(0) a1(1) a2(2) B(3) C(4).
-    List<BinderRow> rows(Book b) => binderRows(b, scenesOf: (c) => c.scenes.length);
+    List<BinderRow> rows(Book b) =>
+        binderRows(b, scenesOf: (c) => c.scenes.length);
 
     test('as cenas ficam embaixo do capítulo delas', () {
       final b = book();

@@ -10,7 +10,8 @@ abstract interface class AppWindow {
 }
 
 class NativeAppWindow implements AppWindow {
-  NativeAppWindow([NativeQuillKit? native]) : _native = native ?? NativeQuillKit.open();
+  NativeAppWindow([NativeQuillKit? native])
+    : _native = native ?? NativeQuillKit.open();
   final NativeQuillKit _native;
   String? _last;
 

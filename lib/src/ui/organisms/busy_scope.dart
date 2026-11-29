@@ -26,7 +26,11 @@ class BusyScope extends StatelessWidget {
             child: MouseRegion(
               cursor: SystemMouseCursors.wait,
               opaque: true,
-              child: ExcludeSemantics(child: ColoredBox(color: t.colors.frame.withValues(alpha: 0.35))),
+              child: ExcludeSemantics(
+                child: ColoredBox(
+                  color: t.colors.surface.withValues(alpha: 0.35),
+                ),
+              ),
             ),
           ),
       ],

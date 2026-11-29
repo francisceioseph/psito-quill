@@ -7,7 +7,12 @@ import '../../commands/command_registry.dart';
 import '../atoms/w_button.dart';
 
 class PanelAction extends StatelessWidget {
-  const PanelAction({super.key, required this.commands, required this.id, this.onRan});
+  const PanelAction({
+    super.key,
+    required this.commands,
+    required this.id,
+    this.onRan,
+  });
 
   final CommandRegistry commands;
   final String id;
@@ -31,7 +36,13 @@ class PanelAction extends StatelessWidget {
                 onRan?.call();
               }
             : null,
-        semantics: (child) => Semantics(container: true, button: true, enabled: c.enabled, label: c.label, child: child),
+        semantics: (child) => Semantics(
+          container: true,
+          button: true,
+          enabled: c.enabled,
+          label: c.label,
+          child: child,
+        ),
       ),
     );
   }

@@ -46,29 +46,59 @@ void main() {
     // Sem rodapé, nada de rodapé da primeira página.
     expect(on, isNot(contains('footer-first')));
     // Ligar de novo não duplica.
-    expect('<style:header-first>'.allMatches(xmlFirstDifferent(on, true)).length, 1);
-    expect(parsePageSetup(xmlFirstDifferent(on, false)).firstDifferent, isFalse);
+    expect(
+      '<style:header-first>'.allMatches(xmlFirstDifferent(on, true)).length,
+      1,
+    );
+    expect(
+      parsePageSetup(xmlFirstDifferent(on, false)).firstDifferent,
+      isFalse,
+    );
   });
 
   test('as pares diferentes começam iguais às ímpares', () {
     final on = xmlLeftDifferent(_page, true);
     expect(parsePageSetup(on).leftDifferent, isTrue);
-    expect(on, contains('<style:header-left><text:p text:style-name="Header">Dustland</text:p></style:header-left>'));
+    expect(
+      on,
+      contains(
+        '<style:header-left><text:p text:style-name="Header">Dustland</text:p></style:header-left>',
+      ),
+    );
     expect(parsePageSetup(xmlLeftDifferent(on, false)).leftDifferent, isFalse);
   });
 
-  test('a hifenização do documento: o padrão e os estilos, menos os títulos', () {
-    final on = xmlDocumentHyphenation(_page, true);
-    expect(parsePageSetup(on).hyphenation, isTrue);
-    expect(on, contains('style:display-name="Citação" style:family="paragraph"><style:text-properties fo:hyphenate="true"/>'));
-    expect(on, contains('style:default-outline-level="1"><style:text-properties fo:hyphenate="false"/>'));
-    expect(parsePageSetup(xmlDocumentHyphenation(on, false)).hyphenation, isFalse);
-  });
+  test(
+    'a hifenização do documento: o padrão e os estilos, menos os títulos',
+    () {
+      final on = xmlDocumentHyphenation(_page, true);
+      expect(parsePageSetup(on).hyphenation, isTrue);
+      expect(
+        on,
+        contains(
+          'style:display-name="Citação" style:family="paragraph"><style:text-properties fo:hyphenate="true"/>',
+        ),
+      );
+      expect(
+        on,
+        contains(
+          'style:default-outline-level="1"><style:text-properties fo:hyphenate="false"/>',
+        ),
+      );
+      expect(
+        parsePageSetup(xmlDocumentHyphenation(on, false)).hyphenation,
+        isFalse,
+      );
+    },
+  );
 
   test('a hifenização entra num estilo padrão sem propriedades de texto', () {
     const bare = '<style:default-style style:family="paragraph"/>';
     final on = xmlDocumentHyphenation(bare, true);
-    expect(on, '<style:default-style style:family="paragraph"><style:text-properties fo:hyphenate="true"/></style:default-style>');
+    expect(
+      on,
+      '<style:default-style style:family="paragraph"><style:text-properties fo:hyphenate="true"/></style:default-style>',
+    );
   });
 
   test('encodeStyleName guarda as letras com acento, como o LibreOffice', () {
@@ -84,11 +114,21 @@ void main() {
   });
 
   test('a capitular: um estilo filho, que troca o de antes', () {
-    final (xml, name) = addDropCapStyle(_page, base: 'Citação', label: 'Citação', lines: 3);
+    final (xml, name) = addDropCapStyle(
+      _page,
+      base: 'Citação',
+      label: 'Citação',
+      lines: 3,
+    );
     expect(name, 'Citação · capitular 3');
     expect(xml, contains('style:parent-style-name="Cita_c3_a7_c3_a3_o"'));
     expect(xml, contains('<style:drop-cap style:lines="3"'));
-    final (again, _) = addDropCapStyle(xml, base: 'Citação', label: 'Citação', lines: 3);
+    final (again, _) = addDropCapStyle(
+      xml,
+      base: 'Citação',
+      label: 'Citação',
+      lines: 3,
+    );
     expect('style:lines="3"'.allMatches(again).length, 1);
     expect(dropCapBase(name), 'Citação');
     expect(dropCapBase('Citação'), isNull);

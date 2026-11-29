@@ -21,14 +21,21 @@ Future<(BookmarkVerb, String)?> showBookmarkDialog(
   required List<String> bookmarks,
   required ValueChanged<String> onDelete,
   bool canEdit = true,
-}) =>
-    showDialog<(BookmarkVerb, String)>(
-      context: context,
-      builder: (_) => _BookmarkDialog(bookmarks: bookmarks, onDelete: onDelete, canEdit: canEdit),
-    );
+}) => showDialog<(BookmarkVerb, String)>(
+  context: context,
+  builder: (_) => _BookmarkDialog(
+    bookmarks: bookmarks,
+    onDelete: onDelete,
+    canEdit: canEdit,
+  ),
+);
 
 class _BookmarkDialog extends StatefulWidget {
-  const _BookmarkDialog({required this.bookmarks, required this.onDelete, required this.canEdit});
+  const _BookmarkDialog({
+    required this.bookmarks,
+    required this.onDelete,
+    required this.canEdit,
+  });
   final List<String> bookmarks;
   final ValueChanged<String> onDelete;
   final bool canEdit;
@@ -63,65 +70,81 @@ class _BookmarkDialogState extends State<_BookmarkDialog> {
       title: Text(l10n.bookmarkDialogTitle),
       content: SizedBox(
         width: 420,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (widget.canEdit) ...[
-            WLabel(l10n.bookmarkName, small: true, tone: WLabelTone.muted),
-            SizedBox(height: t.space.xs),
-            WTextField(
-              label: l10n.bookmarkName,
-              controller: _name,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _insert(),
-            ),
-            if (problem != null) ...[
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.canEdit) ...[
+              WLabel(l10n.bookmarkName, small: true, tone: WLabelTone.muted),
               SizedBox(height: t.space.xs),
-              WLabel(
-                switch (problem) {
-                  BookmarkNameProblem.empty => l10n.bookmarkName,
-                  BookmarkNameProblem.characters => l10n.bookmarkBadName,
-                  BookmarkNameProblem.exists => l10n.bookmarkExists,
-                },
-                small: true,
-                tone: WLabelTone.danger,
+              WTextField(
+                label: l10n.bookmarkName,
+                controller: _name,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _insert(),
               ),
+              if (problem != null) ...[
+                SizedBox(height: t.space.xs),
+                WLabel(
+                  switch (problem) {
+                    BookmarkNameProblem.empty => l10n.bookmarkName,
+                    BookmarkNameProblem.characters => l10n.bookmarkBadName,
+                    BookmarkNameProblem.exists => l10n.bookmarkExists,
+                  },
+                  small: true,
+                  tone: WLabelTone.danger,
+                ),
+              ],
+              SizedBox(height: t.space.md),
             ],
-            SizedBox(height: t.space.md),
-          ],
-          WLabel(l10n.bookmarkListTitle, small: true, tone: WLabelTone.muted),
-          SizedBox(height: t.space.xs),
-          if (_list.isEmpty)
-            WLabel(l10n.bookmarkNone, small: true, tone: WLabelTone.muted)
-          else
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 260),
-              child: ListView(shrinkWrap: true, children: [
-                for (final b in _list)
-                  Row(children: [
-                    Expanded(child: WLabel(b, maxLines: 1)),
-                    WButton(
-                      icon: Symbols.arrow_forward_rounded,
-                      label: l10n.bookmarkGo(b),
-                      onPressed: () => Navigator.pop(context, (BookmarkVerb.go, b)),
-                    ),
-                    if (widget.canEdit)
-                      WButton(
-                        icon: Symbols.delete_rounded,
-                        label: l10n.bookmarkDelete(b),
-                        onPressed: () {
-                          widget.onDelete(b);
-                          setState(() => _list.remove(b));
-                        },
+            WLabel(l10n.bookmarkListTitle, small: true, tone: WLabelTone.muted),
+            SizedBox(height: t.space.xs),
+            if (_list.isEmpty)
+              WLabel(l10n.bookmarkNone, small: true, tone: WLabelTone.muted)
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 260),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final b in _list)
+                      Row(
+                        children: [
+                          Expanded(child: WLabel(b, maxLines: 1)),
+                          WButton(
+                            icon: Symbols.arrow_forward_rounded,
+                            label: l10n.bookmarkGo(b),
+                            onPressed: () =>
+                                Navigator.pop(context, (BookmarkVerb.go, b)),
+                          ),
+                          if (widget.canEdit)
+                            WButton(
+                              icon: Symbols.delete_rounded,
+                              label: l10n.bookmarkDelete(b),
+                              onPressed: () {
+                                widget.onDelete(b);
+                                setState(() => _list.remove(b));
+                              },
+                            ),
+                        ],
                       ),
-                  ]),
-              ]),
-            ),
-        ]),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.dialogCancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.dialogCancel),
+        ),
         if (widget.canEdit)
-          FilledButton(onPressed: _problem == null ? _insert : null, child: Text(l10n.bookmarkInsert)),
+          FilledButton(
+            onPressed: _problem == null ? _insert : null,
+            child: Text(l10n.bookmarkInsert),
+          ),
       ],
     );
   }
@@ -158,19 +181,23 @@ Future<(CrossRefTarget, RefFormat)?> showCrossRefDialog(
   required List<String> bookmarks,
   required List<CaptionEntry> captions,
   Future<List<(String, String)>>? otherBookmarks,
-}) =>
-    showDialog<(CrossRefTarget, RefFormat)>(
-      context: context,
-      builder: (_) => _CrossRefDialog(
-        headings: headings,
-        bookmarks: bookmarks,
-        captions: captions,
-        otherBookmarks: otherBookmarks,
-      ),
-    );
+}) => showDialog<(CrossRefTarget, RefFormat)>(
+  context: context,
+  builder: (_) => _CrossRefDialog(
+    headings: headings,
+    bookmarks: bookmarks,
+    captions: captions,
+    otherBookmarks: otherBookmarks,
+  ),
+);
 
 class _CrossRefDialog extends StatefulWidget {
-  const _CrossRefDialog({required this.headings, required this.bookmarks, required this.captions, this.otherBookmarks});
+  const _CrossRefDialog({
+    required this.headings,
+    required this.bookmarks,
+    required this.captions,
+    this.otherBookmarks,
+  });
   final List<OutlineEntry> headings;
   final List<String> bookmarks;
   final List<CaptionEntry> captions;
@@ -190,7 +217,9 @@ class _CrossRefDialogState extends State<_CrossRefDialog> {
   void initState() {
     super.initState();
     if (widget.headings.isEmpty) {
-      _kind = widget.bookmarks.isNotEmpty ? _RefKind.bookmark : (widget.captions.isNotEmpty ? _RefKind.caption : _kind);
+      _kind = widget.bookmarks.isNotEmpty
+          ? _RefKind.bookmark
+          : (widget.captions.isNotEmpty ? _RefKind.caption : _kind);
     }
     widget.otherBookmarks?.then((list) {
       if (mounted) setState(() => _others = list);
@@ -198,16 +227,21 @@ class _CrossRefDialogState extends State<_CrossRefDialog> {
   }
 
   /// Os itens da lista: o rótulo e o alvo.
-  List<(String, CrossRefTarget)> _items(AppLocalizations l10n) => switch (_kind) {
+  List<(String, CrossRefTarget)> _items(AppLocalizations l10n) =>
+      switch (_kind) {
         _RefKind.heading => [
-            for (final (i, h) in widget.headings.indexed) ('${'  ' * (h.level - 1)}${h.text}', HeadingTarget(i)),
-          ],
+          for (final (i, h) in widget.headings.indexed)
+            ('${'  ' * (h.level - 1)}${h.text}', HeadingTarget(i)),
+        ],
         _RefKind.bookmark => [
-            for (final b in widget.bookmarks) (b, BookmarkTarget(b)),
-            for (final (chapter, b) in _others)
-              if (!widget.bookmarks.contains(b)) (l10n.crossRefOtherChapter(b, chapter), BookmarkTarget(b)),
-          ],
-        _RefKind.caption => [for (final c in widget.captions) (c.text, CaptionTarget(c))],
+          for (final b in widget.bookmarks) (b, BookmarkTarget(b)),
+          for (final (chapter, b) in _others)
+            if (!widget.bookmarks.contains(b))
+              (l10n.crossRefOtherChapter(b, chapter), BookmarkTarget(b)),
+        ],
+        _RefKind.caption => [
+          for (final c in widget.captions) (c.text, CaptionTarget(c)),
+        ],
       };
 
   void _insert(List<(String, CrossRefTarget)> items) {
@@ -225,66 +259,83 @@ class _CrossRefDialogState extends State<_CrossRefDialog> {
       title: Text(l10n.crossRefTitle),
       content: SizedBox(
         width: 460,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          WSegmented<_RefKind>(
-            label: l10n.crossRefKind,
-            expanded: true,
-            segments: [
-              WSegment(_RefKind.heading, l10n.crossRefHeadings),
-              WSegment(_RefKind.bookmark, l10n.crossRefBookmarks),
-              WSegment(_RefKind.caption, l10n.crossRefCaptions),
-            ],
-            selected: _kind,
-            onChanged: (k) => setState(() {
-              _kind = k;
-              _selected = null;
-            }),
-          ),
-          SizedBox(height: t.space.md),
-          SizedBox(
-            height: 240,
-            child: items.isEmpty
-                ? Align(
-                    alignment: Alignment.topLeft,
-                    child: WLabel(
-                      switch (_kind) {
-                        _RefKind.heading => l10n.crossRefNoHeadings,
-                        _RefKind.bookmark => l10n.bookmarkNone,
-                        _RefKind.caption => l10n.crossRefNoCaptions,
-                      },
-                      small: true,
-                      tone: WLabelTone.muted,
-                    ),
-                  )
-                : ListView(children: [
-                    for (final (i, (label, _)) in items.indexed)
-                      WTextButton(
-                        label: label,
-                        pill: false,
-                        selected: _selected == i,
-                        onPressed: () => setState(() => _selected = i),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WSegmented<_RefKind>(
+              label: l10n.crossRefKind,
+              expanded: true,
+              segments: [
+                WSegment(_RefKind.heading, l10n.crossRefHeadings),
+                WSegment(_RefKind.bookmark, l10n.crossRefBookmarks),
+                WSegment(_RefKind.caption, l10n.crossRefCaptions),
+              ],
+              selected: _kind,
+              onChanged: (k) => setState(() {
+                _kind = k;
+                _selected = null;
+              }),
+            ),
+            SizedBox(height: t.space.md),
+            SizedBox(
+              height: 240,
+              child: items.isEmpty
+                  ? Align(
+                      alignment: Alignment.topLeft,
+                      child: WLabel(
+                        switch (_kind) {
+                          _RefKind.heading => l10n.crossRefNoHeadings,
+                          _RefKind.bookmark => l10n.bookmarkNone,
+                          _RefKind.caption => l10n.crossRefNoCaptions,
+                        },
+                        small: true,
+                        tone: WLabelTone.muted,
                       ),
-                  ]),
-          ),
-          SizedBox(height: t.space.md),
-          WLabel(l10n.crossRefInsertAs, small: true, tone: WLabelTone.muted),
-          SizedBox(height: t.space.xs),
-          WSegmented<RefFormat>(
-            label: l10n.crossRefInsertAs,
-            expanded: true,
-            segments: [
-              WSegment(RefFormat.text, _kind == _RefKind.caption ? l10n.crossRefFormatCaption : l10n.crossRefFormatText),
-              WSegment(RefFormat.page, l10n.crossRefFormatPage),
-              WSegment(RefFormat.aboveBelow, l10n.crossRefFormatAboveBelow),
-            ],
-            selected: _format,
-            onChanged: (f) => setState(() => _format = f),
-          ),
-        ]),
+                    )
+                  : ListView(
+                      children: [
+                        for (final (i, (label, _)) in items.indexed)
+                          WTextButton(
+                            label: label,
+                            pill: false,
+                            selected: _selected == i,
+                            onPressed: () => setState(() => _selected = i),
+                          ),
+                      ],
+                    ),
+            ),
+            SizedBox(height: t.space.md),
+            WLabel(l10n.crossRefInsertAs, small: true, tone: WLabelTone.muted),
+            SizedBox(height: t.space.xs),
+            WSegmented<RefFormat>(
+              label: l10n.crossRefInsertAs,
+              expanded: true,
+              segments: [
+                WSegment(
+                  RefFormat.text,
+                  _kind == _RefKind.caption
+                      ? l10n.crossRefFormatCaption
+                      : l10n.crossRefFormatText,
+                ),
+                WSegment(RefFormat.page, l10n.crossRefFormatPage),
+                WSegment(RefFormat.aboveBelow, l10n.crossRefFormatAboveBelow),
+              ],
+              selected: _format,
+              onChanged: (f) => setState(() => _format = f),
+            ),
+          ],
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.dialogCancel)),
-        FilledButton(onPressed: _selected == null ? null : () => _insert(items), child: Text(l10n.crossRefInsert)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.dialogCancel),
+        ),
+        FilledButton(
+          onPressed: _selected == null ? null : () => _insert(items),
+          child: Text(l10n.crossRefInsert),
+        ),
       ],
     );
   }

@@ -23,11 +23,24 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
     h.kit
-      ..headings = [(1, 'Capítulo um'), (2, 'Parte a'), (2, 'Parte b'), (1, 'Capítulo dois')]
+      ..headings = [
+        (1, 'Capítulo um'),
+        (2, 'Parte a'),
+        (2, 'Parte b'),
+        (1, 'Capítulo dois'),
+      ]
       ..bodyParagraphs = ['O gato.']
-      ..extraMetaXml = '<dc:title>Dustland</dc:title><meta:keyword>deserto</meta:keyword>';
+      ..extraMetaXml =
+          '<dc:title>Dustland</dc:title><meta:keyword>deserto</meta:keyword>';
     h.settings.inspector = false;
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.pumpAndSettle();
     return h;
@@ -39,7 +52,9 @@ void main() {
   });
 
   Future<void> waitCopy(WidgetTester tester) async {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -51,12 +66,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder inDialog(Finder f) => find.descendant(of: find.byType(AlertDialog), matching: f);
+  Finder inDialog(Finder f) =>
+      find.descendant(of: find.byType(AlertDialog), matching: f);
 
-  testWidgets('a Estrutura: o início do documento, recolher e o nível', (tester) async {
+  testWidgets('a Estrutura: o início do documento, recolher e o nível', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     await waitCopy(tester);
-    await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w is NavRail), matching: find.bySemanticsLabel('Estrutura')).first);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byWidgetPredicate((w) => w is NavRail),
+            matching: find.bySemanticsLabel('Estrutura'),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     expect(find.byType(OutlinePanel), findsOneWidget);
     expect(find.text('Parte b'), findsOneWidget);
@@ -91,14 +116,22 @@ void main() {
     await tapRibbon(tester, 'Parágrafo…');
     expect(find.text('Parágrafo'), findsWidgets);
     final apply = inDialog(find.widgetWithText(FilledButton, 'Aplicar'));
-    expect(tester.widget<FilledButton>(apply).onPressed, isNull, reason: 'sem mudança, nada a aplicar');
+    expect(
+      tester.widget<FilledButton>(apply).onPressed,
+      isNull,
+      reason: 'sem mudança, nada a aplicar',
+    );
     await tester.tap(inDialog(find.bySemanticsLabel('Amarelo')));
     await tester.pump();
     await tester.tap(apply);
     await tester.pumpAndSettle();
     expect(h.kit.unoCommands.last, '.uno:BackgroundColor');
     expect(h.kit.unoArgs.last, contains('16776960'));
-    expect(h.kit.unoCommands.where((c) => c.startsWith('macro:')), isEmpty, reason: 'o resto ficou como estava');
+    expect(
+      h.kit.unoCommands.where((c) => c.startsWith('macro:')),
+      isEmpty,
+      reason: 'o resto ficou como estava',
+    );
 
     // As bordas: em volta, média.
     await tapRibbon(tester, 'Parágrafo…');
@@ -109,15 +142,27 @@ void main() {
     await tester.pump();
     await tester.tap(inDialog(find.widgetWithText(FilledButton, 'Aplicar')));
     await tester.pumpAndSettle();
-    expect(h.kit.unoCommands.last, quillMacro('Bordas', [BorderSides.box, BorderWeight.medium.mm100, 0, 100]));
+    expect(
+      h.kit.unoCommands.last,
+      quillMacro('Bordas', [
+        BorderSides.box,
+        BorderWeight.medium.mm100,
+        0,
+        100,
+      ]),
+    );
 
     // As tabulações, pela régua: remover a única volta às do estilo.
-    h.kit.emit(const RulerUpdated(RulerInfo(
-      pageWidth: 21000,
-      leftMargin: 2000,
-      textWidth: 17000,
-      tabs: [(position: 3000, style: 0), (position: 5002, style: 4)],
-    )));
+    h.kit.emit(
+      const RulerUpdated(
+        RulerInfo(
+          pageWidth: 21000,
+          leftMargin: 2000,
+          textWidth: 17000,
+          tabs: [(position: 3000, style: 0), (position: 5002, style: 4)],
+        ),
+      ),
+    );
     await tester.pump();
     await tapRibbon(tester, 'Parágrafo…');
     await tester.tap(inDialog(find.bySemanticsLabel('Tabulações')));
@@ -131,7 +176,10 @@ void main() {
     await tester.pump();
     await tester.tap(inDialog(find.widgetWithText(FilledButton, 'Aplicar')));
     await tester.pumpAndSettle();
-    expect(h.kit.unoCommands.last, quillMacro('Tabulacoes', [MacroName('1_4500_0_32')]));
+    expect(
+      h.kit.unoCommands.last,
+      quillMacro('Tabulacoes', [MacroName('1_4500_0_32')]),
+    );
   });
 
   testWidgets('as Informações: as contagens e as propriedades', (tester) async {
@@ -140,7 +188,11 @@ void main() {
     await tester.tap(find.text('Arquivo'));
     await tester.pumpAndSettle();
     expect(find.text('Parágrafos'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget, reason: 'os quatro títulos e o parágrafo');
+    expect(
+      find.text('5'),
+      findsOneWidget,
+      reason: 'os quatro títulos e o parágrafo',
+    );
     expect(find.text('Caracteres (sem espaços)'), findsOneWidget);
 
     final title = find.widgetWithText(TextField, 'Dustland');
@@ -152,7 +204,14 @@ void main() {
     await tester.pump();
     expect(
       h.kit.unoCommands,
-      contains(propertiesMacro(const DocProperties(title: 'Dustland, o livro', keywords: ['deserto']))),
+      contains(
+        propertiesMacro(
+          const DocProperties(
+            title: 'Dustland, o livro',
+            keywords: ['deserto'],
+          ),
+        ),
+      ),
     );
     await waitCopy(tester);
   });

@@ -7,18 +7,23 @@ import '../atoms/w_label.dart';
 import '../tokens/tokens.dart';
 
 /// "Salvar as alterações?" — Salvar, Não salvar, Cancelar. Esc cancela.
-Future<UnsavedChoice> showUnsavedDialog(BuildContext context, String name) async {
+Future<UnsavedChoice> showUnsavedDialog(
+  BuildContext context,
+  String name,
+) async {
   final choice = await showDialog<UnsavedChoice>(
     context: context,
     builder: (context) {
       final t = QuillTokens.of(context);
       final l10n = AppLocalizations.of(context);
       return Dialog(
-        backgroundColor: t.colors.frameRaised,
-        surfaceTintColor: t.colors.frameRaised,
+        backgroundColor: t.colors.surfaceContainerLow,
+        surfaceTintColor: t.colors.surfaceContainerLow,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(t.component == ComponentStyle.modern ? t.radius.panel : 0),
-          side: BorderSide(color: t.colors.border),
+          borderRadius: BorderRadius.circular(
+            t.component == ComponentStyle.modern ? t.radius.panel : 0,
+          ),
+          side: BorderSide(color: t.colors.outlineVariant),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
@@ -28,7 +33,10 @@ Future<UnsavedChoice> showUnsavedDialog(BuildContext context, String name) async
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(header: true, child: WLabel(l10n.unsavedTitle, heading: true)),
+                Semantics(
+                  header: true,
+                  child: WLabel(l10n.unsavedTitle, heading: true),
+                ),
                 SizedBox(height: t.space.md),
                 WLabel(l10n.unsavedBody(name), maxLines: 3),
                 SizedBox(height: t.space.xl),
@@ -41,17 +49,20 @@ Future<UnsavedChoice> showUnsavedDialog(BuildContext context, String name) async
                   children: [
                     WTextButton(
                       label: l10n.unsavedCancel,
-                      onPressed: () => Navigator.pop(context, UnsavedChoice.cancel),
+                      onPressed: () =>
+                          Navigator.pop(context, UnsavedChoice.cancel),
                     ),
                     WTextButton(
                       label: l10n.unsavedDiscard,
-                      onPressed: () => Navigator.pop(context, UnsavedChoice.discard),
+                      onPressed: () =>
+                          Navigator.pop(context, UnsavedChoice.discard),
                     ),
                     WTextButton(
                       label: l10n.unsavedSave,
                       selected: true,
                       autofocus: true,
-                      onPressed: () => Navigator.pop(context, UnsavedChoice.save),
+                      onPressed: () =>
+                          Navigator.pop(context, UnsavedChoice.save),
                     ),
                   ],
                 ),

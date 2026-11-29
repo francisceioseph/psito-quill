@@ -38,14 +38,42 @@ import 'inspector.dart' show colorName, marginPresets, pageSizeLabel;
 import 'styles_dialog.dart' show showStylesDropdown;
 
 /// Os tamanhos de fonte da lista, como no Word.
-const fontSizes = [8.0, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72];
+const fontSizes = [
+  8.0,
+  9,
+  10,
+  10.5,
+  11,
+  12,
+  14,
+  16,
+  18,
+  20,
+  22,
+  24,
+  28,
+  32,
+  36,
+  48,
+  72,
+];
 
 String formatPoints(double v, String locale) {
   final s = v == v.roundToDouble() ? v.toInt().toString() : v.toString();
   return locale.startsWith('pt') ? s.replaceAll('.', ',') : s;
 }
 
-enum RibbonTab { home, insert, layout, styles, references, review, view, table, image }
+enum RibbonTab {
+  home,
+  insert,
+  layout,
+  styles,
+  references,
+  review,
+  view,
+  table,
+  image,
+}
 
 /// A faixa do desenho da Fase 2B (Etapa 2): a fileira de abas sobre o tom
 /// `surfaceContainer`, com o Arquivo preenchido, as abas de contexto na cor
@@ -68,7 +96,11 @@ class Ribbon extends StatelessWidget {
     this.recentFonts = const [],
     this.onFontUsed,
     this.trailing = const [],
-    this.quickAccess = const [CommandIds.save, CommandIds.undo, CommandIds.redo],
+    this.quickAccess = const [
+      CommandIds.save,
+      CommandIds.undo,
+      CommandIds.redo,
+    ],
   });
 
   /// As fontes escolhidas por último (as preferências), e quem guarda a
@@ -117,7 +149,13 @@ class Ribbon extends StatelessWidget {
     final current = shownTab;
     final contextual = current == RibbonTab.table || current == RibbonTab.image;
     Widget tabButton(RibbonTab id, String label, {WTone tone = WTone.normal}) =>
-        WTextButton(label: label, tone: tone, tab: true, selected: !fileOpen && current == id, onPressed: () => onTab(id));
+        WTextButton(
+          label: label,
+          tone: tone,
+          tab: true,
+          selected: !fileOpen && current == id,
+          onPressed: () => onTab(id),
+        );
     final tabs = Container(
       height: t.density.control + t.space.lg,
       color: c.surfaceContainer,
@@ -143,7 +181,12 @@ class Ribbon extends StatelessWidget {
                           // Acesso rápido, como no Word e no OnlyOffice: salvar,
                           // desfazer e refazer, antes do Arquivo (D-049).
                           for (final id in quickAccess)
-                            if (commands[id] != null) CommandButton(commands: commands, id: id, onRan: onRan),
+                            if (commands[id] != null)
+                              CommandButton(
+                                commands: commands,
+                                id: id,
+                                onRan: onRan,
+                              ),
                           SizedBox(width: t.space.md),
                           WTextButton(
                             label: l10n.ribbonFile,
@@ -162,14 +205,25 @@ class Ribbon extends StatelessWidget {
                             (RibbonTab.references, l10n.ribbonReferences),
                             (RibbonTab.review, l10n.ribbonReview),
                             (RibbonTab.view, l10n.ribbonView),
-                          ]) ...[tabButton(id, label), SizedBox(width: t.space.xs)],
+                          ]) ...[
+                            tabButton(id, label),
+                            SizedBox(width: t.space.xs),
+                          ],
                           if (doc.inTable) ...[
                             SizedBox(width: t.space.sm),
-                            tabButton(RibbonTab.table, l10n.ribbonTable, tone: WTone.context),
+                            tabButton(
+                              RibbonTab.table,
+                              l10n.ribbonTable,
+                              tone: WTone.context,
+                            ),
                           ],
                           if (doc.graphic != null) ...[
                             SizedBox(width: t.space.sm),
-                            tabButton(RibbonTab.image, l10n.ribbonImage, tone: WTone.context),
+                            tabButton(
+                              RibbonTab.image,
+                              l10n.ribbonImage,
+                              tone: WTone.context,
+                            ),
                           ],
                         ],
                       ),
@@ -195,7 +249,9 @@ class Ribbon extends StatelessWidget {
               SizedBox(width: t.space.sm),
               if (onToggleCollapsed != null && narrow)
                 WButton(
-                  icon: collapsed ? Symbols.expand_more_rounded : Symbols.expand_less_rounded,
+                  icon: collapsed
+                      ? Symbols.expand_more_rounded
+                      : Symbols.expand_less_rounded,
                   label: l10n.ribbonCollapse,
                   tooltip: commands.tooltipOf(ViewCommandIds.collapseRibbon),
                   onPressed: onToggleCollapsed,
@@ -203,7 +259,9 @@ class Ribbon extends StatelessWidget {
               else if (onToggleCollapsed != null)
                 WChip(
                   label: l10n.ribbonCollapse,
-                  icon: collapsed ? Symbols.expand_more_rounded : Symbols.expand_less_rounded,
+                  icon: collapsed
+                      ? Symbols.expand_more_rounded
+                      : Symbols.expand_less_rounded,
                   selected: collapsed,
                   onPressed: onToggleCollapsed,
                 ),
@@ -212,7 +270,11 @@ class Ribbon extends StatelessWidget {
         },
       ),
     );
-    if (fileOpen || collapsed) return ListenableBuilder(listenable: commands, builder: (context, _) => tabs);
+    if (fileOpen || collapsed)
+      return ListenableBuilder(
+        listenable: commands,
+        builder: (context, _) => tabs,
+      );
     return ListenableBuilder(
       listenable: commands,
       builder: (context, _) => Column(
@@ -225,11 +287,20 @@ class Ribbon extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(t.space.md, 0, t.space.md, t.space.sm),
             child: Container(
               decoration: BoxDecoration(
-                color: c.frameRaised,
-                borderRadius: BorderRadius.circular(t.component == ComponentStyle.modern ? t.radius.panel : 0),
-                border: contextual ? Border(top: BorderSide(color: c.tertiaryContainer, width: 3)) : null,
+                color: c.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(
+                  t.component == ComponentStyle.modern ? t.radius.panel : 0,
+                ),
+                border: contextual
+                    ? Border(
+                        top: BorderSide(color: c.tertiaryContainer, width: 3),
+                      )
+                    : null,
               ),
-              padding: EdgeInsets.symmetric(vertical: t.space.sm, horizontal: t.space.xs),
+              padding: EdgeInsets.symmetric(
+                vertical: t.space.sm,
+                horizontal: t.space.xs,
+              ),
               child: Semantics(
                 container: true,
                 explicitChildNodes: true,
@@ -256,72 +327,151 @@ class Ribbon extends StatelessWidget {
                         onFontUsed: onFontUsed,
                       )
                     : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: IntrinsicHeight(
-                    child: switch (current) {
-                      RibbonTab.home => const SizedBox.shrink(),
-                      RibbonTab.insert => _InsertTab(commands: commands, onRan: onRan),
-                      RibbonTab.layout => _LayoutTab(commands: commands, doc: doc, onRan: onRan),
-                      RibbonTab.styles => _StylesTab(
-                        commands: commands,
-                        doc: doc,
-                        onRan: onRan,
-                        onStylesPanel: onStylesPanel,
+                        scrollDirection: Axis.horizontal,
+                        child: IntrinsicHeight(
+                          child: switch (current) {
+                            RibbonTab.home => const SizedBox.shrink(),
+                            RibbonTab.insert => _InsertTab(
+                              commands: commands,
+                              onRan: onRan,
+                            ),
+                            RibbonTab.layout => _LayoutTab(
+                              commands: commands,
+                              doc: doc,
+                              onRan: onRan,
+                            ),
+                            RibbonTab.styles => _StylesTab(
+                              commands: commands,
+                              doc: doc,
+                              onRan: onRan,
+                              onStylesPanel: onStylesPanel,
+                            ),
+                            RibbonTab.references => _groups(commands, onRan, [
+                              (
+                                l10n.groupToc,
+                                [
+                                  ReferenceCommandIds.toc,
+                                  ReferenceCommandIds.updateIndexes,
+                                ],
+                              ),
+                              (
+                                l10n.groupCaptions,
+                                [
+                                  ReferenceCommandIds.caption,
+                                  ReferenceCommandIds.figureTable,
+                                  ReferenceCommandIds.tableTable,
+                                ],
+                              ),
+                              (
+                                l10n.groupBookmarks,
+                                [
+                                  ReferenceCommandIds.bookmark,
+                                  ReferenceCommandIds.crossReference,
+                                ],
+                              ),
+                              (
+                                l10n.groupIndex,
+                                [
+                                  ReferenceCommandIds.markEntry,
+                                  ReferenceCommandIds.markAll,
+                                  ReferenceCommandIds.index,
+                                ],
+                              ),
+                              (
+                                l10n.groupNotes,
+                                [
+                                  PageCommandIds.footnote,
+                                  PageCommandIds.endnote,
+                                  PageCommandIds.jumpFootnote,
+                                ],
+                              ),
+                            ]),
+                            RibbonTab.review => _groups(commands, onRan, [
+                              (l10n.groupProofing, [CommandIds.spellOnline]),
+                              (
+                                l10n.groupComments,
+                                [
+                                  ViewCommandIds.newComment,
+                                  ViewCommandIds.comments,
+                                ],
+                              ),
+                              (
+                                l10n.groupTracking,
+                                [
+                                  ViewCommandIds.modeReview,
+                                  ViewCommandIds.showChanges,
+                                  ViewCommandIds.changes,
+                                ],
+                              ),
+                              (
+                                l10n.groupChanges,
+                                [
+                                  ViewCommandIds.previousChange,
+                                  ViewCommandIds.nextChange,
+                                  ViewCommandIds.acceptChange,
+                                  ViewCommandIds.rejectChange,
+                                  ViewCommandIds.acceptAll,
+                                  ViewCommandIds.rejectAll,
+                                ],
+                              ),
+                              (l10n.groupReading, [ViewCommandIds.modeReading]),
+                              (
+                                l10n.groupEditing,
+                                [ViewCommandIds.find, ViewCommandIds.replace],
+                              ),
+                            ]),
+                            RibbonTab.view => _ViewTab(
+                              commands: commands,
+                              onRan: onRan,
+                            ),
+                            RibbonTab.table => _groups(commands, onRan, [
+                              (
+                                l10n.groupRowsColumns,
+                                [
+                                  CommandIds.rowAbove,
+                                  CommandIds.rowBelow,
+                                  CommandIds.columnLeft,
+                                  CommandIds.columnRight,
+                                ],
+                              ),
+                              (l10n.groupMerge, [CommandIds.mergeCells]),
+                              (
+                                l10n.ribbonTable,
+                                [
+                                  CommandIds.deleteRow,
+                                  CommandIds.deleteColumn,
+                                  CommandIds.deleteTable,
+                                ],
+                              ),
+                            ]),
+                            RibbonTab.image => Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ImageSizeGroup(doc: doc, onRan: onRan),
+                                _groups(commands, onRan, [
+                                  (
+                                    l10n.groupArrange,
+                                    [
+                                      CommandIds.wrapOff,
+                                      CommandIds.wrapIdeal,
+                                      CommandIds.wrapThrough,
+                                    ],
+                                  ),
+                                  (
+                                    l10n.fieldPageSize,
+                                    [
+                                      CommandIds.imageLeft,
+                                      CommandIds.imageCenter,
+                                      CommandIds.imageRight,
+                                    ],
+                                  ),
+                                  (l10n.groupOrder, LayoutCommandIds.arrange),
+                                ]),
+                              ],
+                            ),
+                          },
+                        ),
                       ),
-                      RibbonTab.references => _groups(commands, onRan, [
-                        (l10n.groupToc, [ReferenceCommandIds.toc, ReferenceCommandIds.updateIndexes]),
-                        (
-                          l10n.groupCaptions,
-                          [ReferenceCommandIds.caption, ReferenceCommandIds.figureTable, ReferenceCommandIds.tableTable],
-                        ),
-                        (l10n.groupBookmarks, [ReferenceCommandIds.bookmark, ReferenceCommandIds.crossReference]),
-                        (
-                          l10n.groupIndex,
-                          [ReferenceCommandIds.markEntry, ReferenceCommandIds.markAll, ReferenceCommandIds.index],
-                        ),
-                        (l10n.groupNotes, [PageCommandIds.footnote, PageCommandIds.endnote, PageCommandIds.jumpFootnote]),
-                      ]),
-                      RibbonTab.review => _groups(commands, onRan, [
-                        (l10n.groupProofing, [CommandIds.spellOnline]),
-                        (l10n.groupComments, [ViewCommandIds.newComment, ViewCommandIds.comments]),
-                        (l10n.groupTracking, [ViewCommandIds.modeReview, ViewCommandIds.showChanges, ViewCommandIds.changes]),
-                        (
-                          l10n.groupChanges,
-                          [
-                            ViewCommandIds.previousChange,
-                            ViewCommandIds.nextChange,
-                            ViewCommandIds.acceptChange,
-                            ViewCommandIds.rejectChange,
-                            ViewCommandIds.acceptAll,
-                            ViewCommandIds.rejectAll,
-                          ],
-                        ),
-                        (l10n.groupReading, [ViewCommandIds.modeReading]),
-                        (l10n.groupEditing, [ViewCommandIds.find, ViewCommandIds.replace]),
-                      ]),
-                      RibbonTab.view => _ViewTab(commands: commands, onRan: onRan),
-                      RibbonTab.table => _groups(commands, onRan, [
-                        (
-                          l10n.groupRowsColumns,
-                          [CommandIds.rowAbove, CommandIds.rowBelow, CommandIds.columnLeft, CommandIds.columnRight],
-                        ),
-                        (l10n.groupMerge, [CommandIds.mergeCells]),
-                        (l10n.ribbonTable, [CommandIds.deleteRow, CommandIds.deleteColumn, CommandIds.deleteTable]),
-                      ]),
-                      RibbonTab.image => Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ImageSizeGroup(doc: doc, onRan: onRan),
-                          _groups(commands, onRan, [
-                            (l10n.groupArrange, [CommandIds.wrapOff, CommandIds.wrapIdeal, CommandIds.wrapThrough]),
-                            (l10n.fieldPageSize, [CommandIds.imageLeft, CommandIds.imageCenter, CommandIds.imageRight]),
-                            (l10n.groupOrder, LayoutCommandIds.arrange),
-                          ]),
-                        ],
-                      ),
-                    },
-                  ),
-                ),
               ),
             ),
           ),
@@ -334,7 +484,11 @@ class Ribbon extends StatelessWidget {
 /// A pesquisa da ponta direita da fileira de abas. Parece um campo, mas só
 /// abre a paleta de comandos (que tem o campo de verdade).
 class _SearchButton extends StatelessWidget {
-  const _SearchButton({required this.label, required this.shortcut, required this.onPressed});
+  const _SearchButton({
+    required this.label,
+    required this.shortcut,
+    required this.onPressed,
+  });
   final String label;
 
   /// A dica da paleta, com o atalho ("Paleta de comandos (Ctrl+K)").
@@ -352,17 +506,31 @@ class _SearchButton extends StatelessWidget {
       pill: true,
       width: 300,
       onPressed: onPressed,
-      semantics: (child) => Semantics(container: true, button: true, label: label, hint: shortcut, child: child),
+      semantics: (child) => Semantics(
+        container: true,
+        button: true,
+        label: label,
+        hint: shortcut,
+        child: child,
+      ),
       child: Row(
         children: [
-          Icon(Symbols.search_rounded, size: t.density.icon - 2, color: c.onFrameMuted),
+          Icon(
+            Symbols.search_rounded,
+            size: t.density.icon - 2,
+            color: c.onSurfaceVariant,
+          ),
           SizedBox(width: t.space.sm),
           Expanded(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.onFrameMuted, fontSize: t.font.ui, fontFamily: t.font.family),
+              style: TextStyle(
+                color: c.onSurfaceVariant,
+                fontSize: t.font.ui,
+                fontFamily: t.font.family,
+              ),
             ),
           ),
         ],
@@ -372,7 +540,11 @@ class _SearchButton extends StatelessWidget {
 }
 
 /// Grupos só de botões de comando.
-Widget _groups(CommandRegistry commands, VoidCallback onRan, List<(String, List<String>)> groups) => Row(
+Widget _groups(
+  CommandRegistry commands,
+  VoidCallback onRan,
+  List<(String, List<String>)> groups,
+) => Row(
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: [
     for (final (i, (title, ids)) in groups.indexed)
@@ -380,14 +552,25 @@ Widget _groups(CommandRegistry commands, VoidCallback onRan, List<(String, List<
         title: title,
         last: i == groups.length - 1,
         firstRow: [
-          for (final id in ids) CommandButton(commands: commands, id: id, onRan: onRan, showLabel: ids.length <= 2),
+          for (final id in ids)
+            CommandButton(
+              commands: commands,
+              id: id,
+              onRan: onRan,
+              showLabel: ids.length <= 2,
+            ),
         ],
       ),
   ],
 );
 
 /// Um comando do registro como botão grande (ícone em cima do nome).
-Widget _big(CommandRegistry commands, String id, VoidCallback onRan, {double? width}) {
+Widget _big(
+  CommandRegistry commands,
+  String id,
+  VoidCallback onRan, {
+  double? width,
+}) {
   final c = commands[id];
   if (c == null) return const SizedBox.shrink();
   return WBigButton(
@@ -414,15 +597,25 @@ class _ViewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    Widget check(String id) => CommandCheck(commands: commands, id: id, onRan: onRan);
-    Widget cmd(String id) => CommandButton(commands: commands, id: id, onRan: onRan);
+    Widget check(String id) =>
+        CommandCheck(commands: commands, id: id, onRan: onRan);
+    Widget cmd(String id) =>
+        CommandButton(commands: commands, id: id, onRan: onRan);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         RibbonGroup(
           title: l10n.groupShow,
-          firstRow: [check(ViewCommandIds.ruler), check(ViewCommandIds.statusBar), check(CommandIds.formattingMarks)],
-          secondRow: [check(ViewCommandIds.outline), check(ViewCommandIds.inspector), check(ViewCommandIds.reveal)],
+          firstRow: [
+            check(ViewCommandIds.ruler),
+            check(ViewCommandIds.statusBar),
+            check(CommandIds.formattingMarks),
+          ],
+          secondRow: [
+            check(ViewCommandIds.outline),
+            check(ViewCommandIds.inspector),
+            check(ViewCommandIds.reveal),
+          ],
         ),
         RibbonGroup(
           title: l10n.groupPageLayout,
@@ -440,13 +633,25 @@ class _ViewTab extends StatelessWidget {
             _big(commands, ViewCommandIds.fitWidth, onRan),
           ],
           secondRow: null,
-          leading: Column(mainAxisAlignment: MainAxisAlignment.center, children: [cmd(CommandIds.zoomIn), cmd(CommandIds.zoomOut)]),
+          leading: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [cmd(CommandIds.zoomIn), cmd(CommandIds.zoomOut)],
+          ),
         ),
-        RibbonGroup(title: l10n.groupModes, firstRow: [_big(commands, ViewCommandIds.zen, onRan), _big(commands, BookCommandIds.corkboard, onRan)]),
+        RibbonGroup(
+          title: l10n.groupModes,
+          firstRow: [
+            _big(commands, ViewCommandIds.zen, onRan),
+            _big(commands, BookCommandIds.corkboard, onRan),
+          ],
+        ),
         RibbonGroup(
           title: l10n.groupWindow,
           last: true,
-          firstRow: [_big(commands, ViewCommandIds.palette, onRan), _big(commands, ViewCommandIds.collapseRibbon, onRan)],
+          firstRow: [
+            _big(commands, ViewCommandIds.palette, onRan),
+            _big(commands, ViewCommandIds.collapseRibbon, onRan),
+          ],
         ),
       ],
     );
@@ -462,7 +667,14 @@ class _InsertTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     Widget menu(String label, IconData icon, List<String> ids) =>
-        CommandMenuButton(commands: commands, ids: ids, icon: icon, label: label, big: true, onRan: onRan);
+        CommandMenuButton(
+          commands: commands,
+          ids: ids,
+          icon: icon,
+          label: label,
+          big: true,
+          onRan: onRan,
+        );
     // A Etapa 3 e a 4 da Fase 3 (D-075, D-076): o cabeçalho e o rodapé, as
     // notas, os links e os símbolos, como no OnlyOffice.
     return SingleChildScrollView(
@@ -470,54 +682,86 @@ class _InsertTab extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RibbonGroup(title: l10n.groupPages, firstRow: [
-            _big(commands, CommandIds.pageBreak, onRan),
-            _big(commands, BookCommandIds.newScene, onRan),
-            menu(l10n.groupBreaks, Symbols.insert_page_break_rounded, const [
-              CommandIds.pageBreak,
-              PageCommandIds.blankPage,
-              PageCommandIds.columnBreak,
-            ]),
-          ]),
-          RibbonGroup(title: l10n.groupTables, firstRow: [_big(commands, ViewCommandIds.insertTable, onRan)]),
-          RibbonGroup(title: l10n.groupIllustrations, firstRow: [_big(commands, ViewCommandIds.insertImage, onRan)]),
-          RibbonGroup(title: l10n.groupHeaderFooter, firstRow: [
-            menu(l10n.commandHeader, Symbols.vertical_align_top_rounded, const [
-              PageCommandIds.header,
-              PageCommandIds.removeHeader,
-              commandMenuDivider,
-              PageCommandIds.firstPageDifferent,
-              PageCommandIds.leftRightDifferent,
-            ]),
-            menu(l10n.commandFooter, Symbols.vertical_align_bottom_rounded, const [
-              PageCommandIds.footer,
-              PageCommandIds.removeFooter,
-              commandMenuDivider,
-              PageCommandIds.firstPageDifferent,
-              PageCommandIds.leftRightDifferent,
-            ]),
-            menu(l10n.groupFields, Symbols.tag_rounded, const [
-              PageCommandIds.pageNumber,
-              PageCommandIds.pageCount,
-              PageCommandIds.date,
-              PageCommandIds.time,
-            ]),
-          ]),
-          RibbonGroup(title: l10n.groupNotes, firstRow: [
-            _big(commands, PageCommandIds.footnote, onRan),
-            menu(l10n.groupNotes, Symbols.more_horiz_rounded, const [
-              PageCommandIds.footnote,
-              PageCommandIds.endnote,
-              commandMenuDivider,
-              PageCommandIds.jumpFootnote,
-            ]),
-          ]),
-          RibbonGroup(title: l10n.groupLinks, firstRow: [_big(commands, PageCommandIds.link, onRan)]),
+          RibbonGroup(
+            title: l10n.groupPages,
+            firstRow: [
+              _big(commands, CommandIds.pageBreak, onRan),
+              _big(commands, BookCommandIds.newScene, onRan),
+              menu(l10n.groupBreaks, Symbols.insert_page_break_rounded, const [
+                CommandIds.pageBreak,
+                PageCommandIds.blankPage,
+                PageCommandIds.columnBreak,
+              ]),
+            ],
+          ),
+          RibbonGroup(
+            title: l10n.groupTables,
+            firstRow: [_big(commands, ViewCommandIds.insertTable, onRan)],
+          ),
+          RibbonGroup(
+            title: l10n.groupIllustrations,
+            firstRow: [_big(commands, ViewCommandIds.insertImage, onRan)],
+          ),
+          RibbonGroup(
+            title: l10n.groupHeaderFooter,
+            firstRow: [
+              menu(
+                l10n.commandHeader,
+                Symbols.vertical_align_top_rounded,
+                const [
+                  PageCommandIds.header,
+                  PageCommandIds.removeHeader,
+                  commandMenuDivider,
+                  PageCommandIds.firstPageDifferent,
+                  PageCommandIds.leftRightDifferent,
+                ],
+              ),
+              menu(
+                l10n.commandFooter,
+                Symbols.vertical_align_bottom_rounded,
+                const [
+                  PageCommandIds.footer,
+                  PageCommandIds.removeFooter,
+                  commandMenuDivider,
+                  PageCommandIds.firstPageDifferent,
+                  PageCommandIds.leftRightDifferent,
+                ],
+              ),
+              menu(l10n.groupFields, Symbols.tag_rounded, const [
+                PageCommandIds.pageNumber,
+                PageCommandIds.pageCount,
+                PageCommandIds.date,
+                PageCommandIds.time,
+              ]),
+            ],
+          ),
+          RibbonGroup(
+            title: l10n.groupNotes,
+            firstRow: [
+              _big(commands, PageCommandIds.footnote, onRan),
+              menu(l10n.groupNotes, Symbols.more_horiz_rounded, const [
+                PageCommandIds.footnote,
+                PageCommandIds.endnote,
+                commandMenuDivider,
+                PageCommandIds.jumpFootnote,
+              ]),
+            ],
+          ),
+          RibbonGroup(
+            title: l10n.groupLinks,
+            firstRow: [_big(commands, PageCommandIds.link, onRan)],
+          ),
           // A caixa de texto e a data e a hora como campo (D-092).
-          RibbonGroup(title: l10n.groupText, firstRow: [
-            _big(commands, LayoutCommandIds.textBox, onRan),
-            menu(l10n.commandDateTime, Symbols.calendar_today_rounded, const [PageCommandIds.date, PageCommandIds.time]),
-          ]),
+          RibbonGroup(
+            title: l10n.groupText,
+            firstRow: [
+              _big(commands, LayoutCommandIds.textBox, onRan),
+              menu(l10n.commandDateTime, Symbols.calendar_today_rounded, const [
+                PageCommandIds.date,
+                PageCommandIds.time,
+              ]),
+            ],
+          ),
           RibbonGroup(
             title: l10n.groupTypography,
             last: true,
@@ -537,7 +781,11 @@ class _InsertTab extends StatelessWidget {
 }
 
 class _LayoutTab extends StatelessWidget {
-  const _LayoutTab({required this.commands, required this.doc, required this.onRan});
+  const _LayoutTab({
+    required this.commands,
+    required this.doc,
+    required this.onRan,
+  });
   final CommandRegistry commands;
   final DocumentController doc;
   final VoidCallback onRan;
@@ -545,103 +793,159 @@ class _LayoutTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    Widget cmd(String id) => CommandButton(commands: commands, id: id, onRan: onRan);
+    Widget cmd(String id) =>
+        CommandButton(commands: commands, id: id, onRan: onRan);
     final editable = doc.canEdit;
     final margins = marginPresets(l10n);
     Widget menu(String label, IconData icon, List<String> ids) =>
-        CommandMenuButton(commands: commands, ids: ids, icon: icon, label: label, big: true, onRan: onRan);
+        CommandMenuButton(
+          commands: commands,
+          ids: ids,
+          icon: icon,
+          label: label,
+          big: true,
+          onRan: onRan,
+        );
     final page = doc.snapshot.page;
     final pageColor = page.pageColor;
     final pagePalette = pageColorChoices(l10n);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RibbonGroup(
-          title: l10n.groupPageSetup,
-          firstRow: [
-            WDropdown<PageSize>(
-              label: l10n.fieldPageSize,
-              text: l10n.fieldPageSize,
-              width: 150,
-              items: [for (final s in pageSizes) WDropdownItem(s, pageSizeLabel(l10n, s))],
-              onSelected: editable ? doc.setPageSize : null,
-              onClosed: onRan,
-            ),
-            WDropdown<int>(
-              label: l10n.fieldMargins,
-              text: l10n.fieldMargins,
-              width: 150,
-              items: [for (final (i, (label, _)) in margins.indexed) WDropdownItem(i, label)],
-              onSelected: editable ? (i) => doc.setPageMargins(margins[i].$2) : null,
-              onClosed: onRan,
-            ),
-          ],
-          secondRow: [cmd(CommandIds.portrait), cmd(CommandIds.landscape)],
-        ),
-        // As colunas e os números de linha (D-092).
-        RibbonGroup(
-          title: l10n.groupColumns,
-          firstRow: [
-            menu(l10n.groupColumns, Symbols.view_column_rounded, LayoutCommandIds.columns),
-            CommandCheck(commands: commands, id: LayoutCommandIds.lineNumbers, onRan: onRan),
-          ],
-        ),
-        RibbonGroup(
-          title: l10n.groupPageBackground,
-          firstRow: [
-            ColorMenuButton(
-              icon: Symbols.format_color_fill_rounded,
-              label: l10n.pageColor,
-              current: pageColor,
-              currentName: pageColor == null
-                  ? l10n.pageColorNone
-                  : pagePalette.where((c) => c.$2 == pageColor).map((c) => c.$1).firstOrNull ??
-                      '#${pageColor.toRadixString(16).padLeft(6, '0').toUpperCase()}',
-              noneLabel: l10n.pageColorNone,
-              choices: pagePalette,
-              onSelected: editable ? doc.setPageColor : null,
-              onClosed: onRan,
-            ),
-            menu(l10n.commandWatermark, Symbols.branding_watermark_rounded,
-                const [LayoutCommandIds.watermark, LayoutCommandIds.removeWatermark]),
-          ],
-        ),
-        RibbonGroup(
-          title: l10n.groupHyphenation,
-          firstRow: [CommandCheck(commands: commands, id: PageCommandIds.hyphenation, onRan: onRan)],
-          secondRow: [cmd(PageCommandIds.hyphenateParagraph), cmd(PageCommandIds.noHyphenateParagraph)],
-        ),
-        RibbonGroup(
-          title: l10n.groupSpacing,
-          firstRow: [
-            cmd(CommandIds.indentLess),
-            cmd(CommandIds.indentMore),
-            cmd(CommandIds.spaceLess),
-            cmd(CommandIds.spaceMore),
-          ],
-          secondRow: [cmd(CommandIds.lineSpacing1), cmd(CommandIds.lineSpacing15), cmd(CommandIds.lineSpacing2)],
-        ),
-        // Organizar a imagem selecionada (o agrupar fica de fora: a 24.2 só
-        // agrupa formas de desenho).
-        RibbonGroup(
-          title: l10n.groupOrder,
-          last: true,
-          firstRow: [for (final id in LayoutCommandIds.arrange) cmd(id)],
-          secondRow: [cmd(CommandIds.imageLeft), cmd(CommandIds.imageCenter), cmd(CommandIds.imageRight)],
-        ),
-      ],
-    ));
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RibbonGroup(
+            title: l10n.groupPageSetup,
+            firstRow: [
+              WDropdown<PageSize>(
+                label: l10n.fieldPageSize,
+                text: l10n.fieldPageSize,
+                width: 150,
+                items: [
+                  for (final s in pageSizes)
+                    WDropdownItem(s, pageSizeLabel(l10n, s)),
+                ],
+                onSelected: editable ? doc.setPageSize : null,
+                onClosed: onRan,
+              ),
+              WDropdown<int>(
+                label: l10n.fieldMargins,
+                text: l10n.fieldMargins,
+                width: 150,
+                items: [
+                  for (final (i, (label, _)) in margins.indexed)
+                    WDropdownItem(i, label),
+                ],
+                onSelected: editable
+                    ? (i) => doc.setPageMargins(margins[i].$2)
+                    : null,
+                onClosed: onRan,
+              ),
+            ],
+            secondRow: [cmd(CommandIds.portrait), cmd(CommandIds.landscape)],
+          ),
+          // As colunas e os números de linha (D-092).
+          RibbonGroup(
+            title: l10n.groupColumns,
+            firstRow: [
+              menu(
+                l10n.groupColumns,
+                Symbols.view_column_rounded,
+                LayoutCommandIds.columns,
+              ),
+              CommandCheck(
+                commands: commands,
+                id: LayoutCommandIds.lineNumbers,
+                onRan: onRan,
+              ),
+            ],
+          ),
+          RibbonGroup(
+            title: l10n.groupPageBackground,
+            firstRow: [
+              ColorMenuButton(
+                icon: Symbols.format_color_fill_rounded,
+                label: l10n.pageColor,
+                current: pageColor,
+                currentName: pageColor == null
+                    ? l10n.pageColorNone
+                    : pagePalette
+                              .where((c) => c.$2 == pageColor)
+                              .map((c) => c.$1)
+                              .firstOrNull ??
+                          '#${pageColor.toRadixString(16).padLeft(6, '0').toUpperCase()}',
+                noneLabel: l10n.pageColorNone,
+                choices: pagePalette,
+                onSelected: editable ? doc.setPageColor : null,
+                onClosed: onRan,
+              ),
+              menu(
+                l10n.commandWatermark,
+                Symbols.branding_watermark_rounded,
+                const [
+                  LayoutCommandIds.watermark,
+                  LayoutCommandIds.removeWatermark,
+                ],
+              ),
+            ],
+          ),
+          RibbonGroup(
+            title: l10n.groupHyphenation,
+            firstRow: [
+              CommandCheck(
+                commands: commands,
+                id: PageCommandIds.hyphenation,
+                onRan: onRan,
+              ),
+            ],
+            secondRow: [
+              cmd(PageCommandIds.hyphenateParagraph),
+              cmd(PageCommandIds.noHyphenateParagraph),
+            ],
+          ),
+          RibbonGroup(
+            title: l10n.groupSpacing,
+            firstRow: [
+              cmd(CommandIds.indentLess),
+              cmd(CommandIds.indentMore),
+              cmd(CommandIds.spaceLess),
+              cmd(CommandIds.spaceMore),
+            ],
+            secondRow: [
+              cmd(CommandIds.lineSpacing1),
+              cmd(CommandIds.lineSpacing15),
+              cmd(CommandIds.lineSpacing2),
+            ],
+          ),
+          // Organizar a imagem selecionada (o agrupar fica de fora: a 24.2 só
+          // agrupa formas de desenho).
+          RibbonGroup(
+            title: l10n.groupOrder,
+            last: true,
+            firstRow: [for (final id in LayoutCommandIds.arrange) cmd(id)],
+            secondRow: [
+              cmd(CommandIds.imageLeft),
+              cmd(CommandIds.imageCenter),
+              cmd(CommandIds.imageRight),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
 /// As cores da página: claras, para o texto continuar legível.
 List<(String, int)> pageColorChoices(AppLocalizations l10n) => [
-      for (final (i, name) in [l10n.pageColorCream, l10n.pageColorGray, l10n.pageColorBlue, l10n.pageColorGreen, l10n.pageColorYellow]
-          .indexed)
-        (name, pageColorValues[i]),
-    ];
+  for (final (i, name) in [
+    l10n.pageColorCream,
+    l10n.pageColorGray,
+    l10n.pageColorBlue,
+    l10n.pageColorGreen,
+    l10n.pageColorYellow,
+  ].indexed)
+    (name, pageColorValues[i]),
+];
 
 /// A amostra de um estilo para os cartões: as propriedades da cópia
 /// temporária (D-044), se já chegaram; senão, uma genérica pelo tipo.
@@ -710,7 +1014,15 @@ class StyleGallery extends StatelessWidget {
 
   /// Quando não cabem todos, ficam os mais usados num livro (na ordem da
   /// galeria), e o atual sempre.
-  static const _mostUsed = ['Text body', 'Heading 1', 'Heading 2', 'Title', 'First line indent', 'Quotations', 'Subtitle'];
+  static const _mostUsed = [
+    'Text body',
+    'Heading 1',
+    'Heading 2',
+    'Title',
+    'First line indent',
+    'Quotations',
+    'Subtitle',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -722,7 +1034,8 @@ class StyleGallery extends StatelessWidget {
         if (doc.paragraphStyles.isEmpty || doc.paragraphStyles.contains(s)) s,
       ...doc.customParagraphStyles,
     ];
-    if (max case final m? when styles.length > m) styles = styles.take(m).toList();
+    if (max case final m? when styles.length > m)
+      styles = styles.take(m).toList();
     if (width case final w?) {
       final fit = ((w - sideWidth(t)) / cardStep(t)).floor().clamp(1, 1 << 20);
       if (styles.length > fit) {
@@ -732,7 +1045,10 @@ class StyleGallery extends StatelessWidget {
             if (styles.contains(s)) s,
           ...styles,
         }.take(fit).toSet();
-        styles = [for (final s in styles) if (keep.contains(s)) s];
+        styles = [
+          for (final s in styles)
+            if (keep.contains(s)) s,
+        ];
       }
     }
     return Row(
@@ -767,12 +1083,23 @@ class StyleGallery extends StatelessWidget {
                   final box = context.findRenderObject() as RenderBox?;
                   if (box == null || !box.hasSize) return;
                   final anchor = box.localToGlobal(Offset.zero) & box.size;
-                  unawaited(showStylesDropdown(buttonContext, doc, anchor: anchor, commands: commands).then((_) => onRan()));
+                  unawaited(
+                    showStylesDropdown(
+                      buttonContext,
+                      doc,
+                      anchor: anchor,
+                      commands: commands,
+                    ).then((_) => onRan()),
+                  );
                 },
               ),
             ),
             if (onStylesPanel != null)
-              WButton(icon: Symbols.style_rounded, label: l10n.commandStylesPanel, onPressed: onStylesPanel),
+              WButton(
+                icon: Symbols.style_rounded,
+                label: l10n.commandStylesPanel,
+                onPressed: onStylesPanel,
+              ),
           ],
         ),
       ],
@@ -781,7 +1108,12 @@ class StyleGallery extends StatelessWidget {
 }
 
 class _StylesTab extends StatelessWidget {
-  const _StylesTab({required this.commands, required this.doc, required this.onRan, this.onStylesPanel});
+  const _StylesTab({
+    required this.commands,
+    required this.doc,
+    required this.onRan,
+    this.onStylesPanel,
+  });
   final CommandRegistry commands;
   final DocumentController doc;
   final VoidCallback onRan;
@@ -795,16 +1127,40 @@ class _StylesTab extends StatelessWidget {
       children: [
         RibbonGroup(
           title: l10n.groupStyles,
-          firstRow: [StyleGallery(commands: commands, doc: doc, onRan: onRan, onStylesPanel: onStylesPanel)],
+          firstRow: [
+            StyleGallery(
+              commands: commands,
+              doc: doc,
+              onRan: onRan,
+              onStylesPanel: onStylesPanel,
+            ),
+          ],
         ),
         RibbonGroup(
           title: l10n.ribbonStyles,
           last: true,
           firstRow: [
-            CommandButton(commands: commands, id: ViewCommandIds.newStyle, onRan: onRan, showLabel: true),
-            CommandButton(commands: commands, id: ViewCommandIds.manageStyles, onRan: onRan, showLabel: true),
+            CommandButton(
+              commands: commands,
+              id: ViewCommandIds.newStyle,
+              onRan: onRan,
+              showLabel: true,
+            ),
+            CommandButton(
+              commands: commands,
+              id: ViewCommandIds.manageStyles,
+              onRan: onRan,
+              showLabel: true,
+            ),
           ],
-          secondRow: [CommandButton(commands: commands, id: ViewCommandIds.updateStyle, onRan: onRan, showLabel: true)],
+          secondRow: [
+            CommandButton(
+              commands: commands,
+              id: ViewCommandIds.updateStyle,
+              onRan: onRan,
+              showLabel: true,
+            ),
+          ],
         ),
       ],
     );
@@ -849,14 +1205,19 @@ class _HomeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    Widget cmd(String id) => CommandButton(commands: commands, id: id, onRan: onRan);
+    Widget cmd(String id) =>
+        CommandButton(commands: commands, id: id, onRan: onRan);
     final editable = doc.canEdit;
     final size = doc.fontSize;
     final fontColor = doc.fontColor;
     final highlight = doc.highlightColor;
-    String nameOf(List<(DocColorName, int)> list, int? rgb, String none) => rgb == null
+    String nameOf(List<(DocColorName, int)> list, int? rgb, String none) =>
+        rgb == null
         ? none
-        : list.where((c) => c.$2 == rgb).map((c) => colorName(l10n, c.$1)).firstOrNull ??
+        : list
+                  .where((c) => c.$2 == rgb)
+                  .map((c) => colorName(l10n, c.$1))
+                  .firstOrNull ??
               '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
     final t = QuillTokens.of(context);
@@ -867,7 +1228,9 @@ class _HomeTab extends StatelessWidget {
       current: fontColor,
       currentName: nameOf(fontColorChoices, fontColor, l10n.colorAutomatic),
       noneLabel: l10n.colorAutomatic,
-      choices: [for (final (n, rgb) in fontColorChoices) (colorName(l10n, n), rgb)],
+      choices: [
+        for (final (n, rgb) in fontColorChoices) (colorName(l10n, n), rgb),
+      ],
       onSelected: editable ? doc.setFontColor : null,
       onClosed: onRan,
     );
@@ -879,7 +1242,9 @@ class _HomeTab extends StatelessWidget {
       currentName: '',
       knowsCurrent: false,
       noneLabel: l10n.paragraphBackgroundNone,
-      choices: [for (final (n, rgb) in highlightChoices) (colorName(l10n, n), rgb)],
+      choices: [
+        for (final (n, rgb) in highlightChoices) (colorName(l10n, n), rgb),
+      ],
       onSelected: editable ? doc.setParagraphBackground : null,
       onClosed: onRan,
     );
@@ -889,7 +1254,9 @@ class _HomeTab extends StatelessWidget {
       current: highlight,
       currentName: nameOf(highlightChoices, highlight, l10n.highlightNone),
       noneLabel: l10n.highlightNone,
-      choices: [for (final (n, rgb) in highlightChoices) (colorName(l10n, n), rgb)],
+      choices: [
+        for (final (n, rgb) in highlightChoices) (colorName(l10n, n), rgb),
+      ],
       onSelected: editable ? doc.setHighlight : null,
       onClosed: onRan,
     );
@@ -898,70 +1265,86 @@ class _HomeTab extends StatelessWidget {
     const sizeWidth = 64.0;
     // O Aa (D-092) fecha a linha: o OnlyOffice o põe ao lado do tamanho.
     final fixedFontRow = 3 * m.button + sizeWidth + 4 * m.gap;
-    Widget fontRow(double width) => Row(mainAxisSize: MainAxisSize.min, children: [
-          FontPicker(
-            width: width - fixedFontRow,
-            current: doc.fontName,
-            fonts: doc.fonts,
-            inDocument: doc.snapshot.fonts,
-            recent: recentFonts,
-            classes: doc.fontClasses,
-            onSelected: editable && doc.fonts.isNotEmpty
-                ? (f) {
-                    doc.setFontName(f);
-                    onFontUsed?.call(f);
-                  }
-                : null,
-            onClosed: onRan,
-          ),
-          SizedBox(width: m.gap),
-          WButton(
-            icon: Symbols.remove_rounded,
-            label: l10n.fontShrink,
-            onPressed: editable
-                ? () {
-                    doc.setFontSize(nextFontSize(size, up: false));
-                    onRan();
-                  }
-                : null,
-          ),
-          SizedBox(width: m.gap),
-          WDropdown<double>(
-            label: l10n.fieldFontSize,
-            text: size == null ? '' : formatPoints(size, locale),
-            width: sizeWidth,
-            items: [for (final s in fontSizes) WDropdownItem(s.toDouble(), formatPoints(s.toDouble(), locale))],
-            onSelected: editable ? doc.setFontSize : null,
-            onClosed: onRan,
-          ),
-          SizedBox(width: m.gap),
-          WButton(
-            icon: Symbols.add_rounded,
-            label: l10n.fontGrow,
-            onPressed: editable
-                ? () {
-                    doc.setFontSize(nextFontSize(size, up: true));
-                    onRan();
-                  }
-                : null,
-          ),
-          SizedBox(width: m.gap),
-          CommandMenuButton(
-            commands: commands,
-            ids: LayoutCommandIds.cases,
-            icon: Symbols.match_case_rounded,
-            label: l10n.commandChangeCase,
-            onRan: onRan,
-          ),
-        ]);
-    Widget line(List<Widget> items) => Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final (i, w) in items.indexed) ...[if (i > 0) SizedBox(width: m.gap), w],
-        ]);
+    Widget fontRow(double width) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FontPicker(
+          width: width - fixedFontRow,
+          current: doc.fontName,
+          fonts: doc.fonts,
+          inDocument: doc.snapshot.fonts,
+          recent: recentFonts,
+          classes: doc.fontClasses,
+          onSelected: editable && doc.fonts.isNotEmpty
+              ? (f) {
+                  doc.setFontName(f);
+                  onFontUsed?.call(f);
+                }
+              : null,
+          onClosed: onRan,
+        ),
+        SizedBox(width: m.gap),
+        WButton(
+          icon: Symbols.remove_rounded,
+          label: l10n.fontShrink,
+          onPressed: editable
+              ? () {
+                  doc.setFontSize(nextFontSize(size, up: false));
+                  onRan();
+                }
+              : null,
+        ),
+        SizedBox(width: m.gap),
+        WDropdown<double>(
+          label: l10n.fieldFontSize,
+          text: size == null ? '' : formatPoints(size, locale),
+          width: sizeWidth,
+          items: [
+            for (final s in fontSizes)
+              WDropdownItem(s.toDouble(), formatPoints(s.toDouble(), locale)),
+          ],
+          onSelected: editable ? doc.setFontSize : null,
+          onClosed: onRan,
+        ),
+        SizedBox(width: m.gap),
+        WButton(
+          icon: Symbols.add_rounded,
+          label: l10n.fontGrow,
+          onPressed: editable
+              ? () {
+                  doc.setFontSize(nextFontSize(size, up: true));
+                  onRan();
+                }
+              : null,
+        ),
+        SizedBox(width: m.gap),
+        CommandMenuButton(
+          commands: commands,
+          ids: LayoutCommandIds.cases,
+          icon: Symbols.match_case_rounded,
+          label: l10n.commandChangeCase,
+          onRan: onRan,
+        ),
+      ],
+    );
+    Widget line(List<Widget> items) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, w) in items.indexed) ...[
+          if (i > 0) SizedBox(width: m.gap),
+          w,
+        ],
+      ],
+    );
     Widget rows(Widget first, Widget second) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [first, SizedBox(height: m.gap), second],
-        );
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        first,
+        SizedBox(height: m.gap),
+        second,
+      ],
+    );
     const paragraphIds = [
       CommandIds.bullets,
       CommandIds.numbering,
@@ -975,161 +1358,236 @@ class _HomeTab extends StatelessWidget {
     ];
     final multilevel = CommandMenuButton(
       commands: commands,
-      ids: const [...LayoutCommandIds.lists, commandMenuDivider, LayoutCommandIds.listLevelDown, LayoutCommandIds.listLevelUp],
+      ids: const [
+        ...LayoutCommandIds.lists,
+        commandMenuDivider,
+        LayoutCommandIds.listLevelDown,
+        LayoutCommandIds.listLevelUp,
+      ],
       icon: Symbols.format_list_numbered_rounded,
       label: l10n.commandMultilevelList,
       onRan: onRan,
     );
     final fontWide = m.row(9);
-    final fontNarrow = [m.row(7), 150 + fixedFontRow].reduce((a, b) => a > b ? a : b);
+    final fontNarrow = [
+      m.row(7),
+      150 + fixedFontRow,
+    ].reduce((a, b) => a > b ? a : b);
 
-    return AdaptiveRibbon(groups: [
-      RibbonGroupSpec(title: l10n.groupClipboard, priority: 1, levels: [
-        // O pincel (D-092) ao lado de recortar e copiar.
-        RibbonLevel(m.big + 2 * (m.gap + m.button), (_) => line([
-              _big(commands, CommandIds.paste, onRan, width: m.big),
-              Column(mainAxisSize: MainAxisSize.min, children: [cmd(CommandIds.cut), SizedBox(height: m.gap), cmd(CommandIds.copy)]),
-              Column(mainAxisSize: MainAxisSize.min, children: [cmd(LayoutCommandIds.paintbrush)]),
-            ])),
-        // Sem espaço, o recortar sai (fica no Ctrl+X, no Editar e no menu de
-        // contexto), e o pincel continua.
-        RibbonLevel(m.big + m.gap + m.button, (_) => line([
-              _big(commands, CommandIds.paste, onRan, width: m.big),
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                cmd(CommandIds.copy),
-                SizedBox(height: m.gap),
-                cmd(LayoutCommandIds.paintbrush),
-              ]),
-            ])),
-        // O menor: colar e o pincel, pequenos, um sobre o outro.
-        RibbonLevel(m.button, (_) => Column(mainAxisSize: MainAxisSize.min, children: [
-              cmd(CommandIds.paste),
-              SizedBox(height: m.gap),
-              cmd(LayoutCommandIds.paintbrush),
-            ])),
-      ]),
-      RibbonGroupSpec(title: l10n.groupFont, priority: 9, levels: [
-        RibbonLevel(fontWide, (_) => rows(
-              fontRow(fontWide),
-              line([
-                cmd(CommandIds.bold),
-                cmd(CommandIds.italic),
-                cmd(CommandIds.underline),
-                cmd(CommandIds.strikeout),
-                cmd(CommandIds.superscript),
-                cmd(CommandIds.subscript),
-                colorFont,
-                colorHighlight,
-                cmd(CommandIds.clearFormatting),
-              ]),
-            )),
-        // Sem espaço: sobrescrito, subscrito e limpar vão para o "mais".
-        RibbonLevel(fontNarrow, (_) => rows(
-              fontRow(fontNarrow),
-              line([
-                cmd(CommandIds.bold),
-                cmd(CommandIds.italic),
-                cmd(CommandIds.underline),
-                cmd(CommandIds.strikeout),
-                colorFont,
-                colorHighlight,
-                CommandMenuButton(
-                  commands: commands,
-                  ids: const [
-                    CommandIds.superscript,
-                    CommandIds.subscript,
-                    commandMenuDivider,
-                    CommandIds.clearFormatting,
+    return AdaptiveRibbon(
+      groups: [
+        RibbonGroupSpec(
+          title: l10n.groupClipboard,
+          priority: 1,
+          levels: [
+            // O pincel (D-092) ao lado de recortar e copiar.
+            RibbonLevel(
+              m.big + 2 * (m.gap + m.button),
+              (_) => line([
+                _big(commands, CommandIds.paste, onRan, width: m.big),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    cmd(CommandIds.cut),
+                    SizedBox(height: m.gap),
+                    cmd(CommandIds.copy),
                   ],
-                  icon: Symbols.more_horiz_rounded,
-                  label: l10n.ribbonMoreFont,
-                  onRan: onRan,
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [cmd(LayoutCommandIds.paintbrush)],
                 ),
               ]),
-            )),
-      ]),
-      RibbonGroupSpec(title: l10n.groupParagraph, priority: 3, levels: [
-        RibbonLevel(m.row(7), (_) => rows(
-              line([
-                cmd(CommandIds.bullets),
-                cmd(CommandIds.numbering),
-                multilevel,
-                cmd(CommandIds.indentLess),
-                cmd(CommandIds.indentMore),
-                _LineSpacingMenu(commands: commands, onRan: onRan),
-                colorParagraph,
+            ),
+            // Sem espaço, o recortar sai (fica no Ctrl+X, no Editar e no menu de
+            // contexto), e o pincel continua.
+            RibbonLevel(
+              m.big + m.gap + m.button,
+              (_) => line([
+                _big(commands, CommandIds.paste, onRan, width: m.big),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    cmd(CommandIds.copy),
+                    SizedBox(height: m.gap),
+                    cmd(LayoutCommandIds.paintbrush),
+                  ],
+                ),
               ]),
-              line([
-                cmd(CommandIds.alignLeft),
-                cmd(CommandIds.alignCenter),
-                cmd(CommandIds.alignRight),
-                cmd(CommandIds.justify),
-                cmd(CommandIds.formattingMarks),
-                cmd(PageCommandIds.paragraph),
-              ]),
-            )),
-        // Sem o fundo e a janela do parágrafo (ficam no menu recolhido e no
-        // Formatar).
-        RibbonLevel(m.row(5), (_) => rows(
-              line([
-                cmd(CommandIds.bullets),
-                cmd(CommandIds.numbering),
-                cmd(CommandIds.indentLess),
-                cmd(CommandIds.indentMore),
-                _LineSpacingMenu(commands: commands, onRan: onRan),
-              ]),
-              line([
-                cmd(CommandIds.alignLeft),
-                cmd(CommandIds.alignCenter),
-                cmd(CommandIds.alignRight),
-                cmd(CommandIds.justify),
-                cmd(CommandIds.formattingMarks),
-              ]),
-            )),
-        // Recolhido: um botão com o nome do grupo, que abre tudo num menu.
-        RibbonLevel(m.big, (_) => CommandMenuButton(
-              commands: commands,
-              ids: const [
-                ...paragraphIds,
-                commandMenuDivider,
-                CommandIds.lineSpacing1,
-                CommandIds.lineSpacing15,
-                CommandIds.lineSpacing2,
-                commandMenuDivider,
-                ...LayoutCommandIds.lists,
-                commandMenuDivider,
-                PageCommandIds.paragraph,
-              ],
-              icon: Symbols.format_align_left_rounded,
-              label: l10n.groupParagraph,
-              big: true,
-              width: m.big,
-              onRan: onRan,
-            )),
-      ]),
-      RibbonGroupSpec(
-        title: l10n.groupStyles,
-        minFill: StyleGallery.minWidth(t),
-        fill: (context, width) => StyleGallery(
-          commands: commands,
-          doc: doc,
-          onRan: onRan,
-          onStylesPanel: onStylesPanel,
-          width: width,
+            ),
+            // O menor: colar e o pincel, pequenos, um sobre o outro.
+            RibbonLevel(
+              m.button,
+              (_) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  cmd(CommandIds.paste),
+                  SizedBox(height: m.gap),
+                  cmd(LayoutCommandIds.paintbrush),
+                ],
+              ),
+            ),
+          ],
         ),
-      ),
-      RibbonGroupSpec(title: l10n.groupEditing, priority: 2, levels: [
-        RibbonLevel(2 * m.big + m.gap, (_) => line([
-              _big(commands, ViewCommandIds.find, onRan, width: m.big),
-              _big(commands, ViewCommandIds.replace, onRan, width: m.big),
-            ])),
-        RibbonLevel(m.button, (_) => Column(mainAxisSize: MainAxisSize.min, children: [
-              cmd(ViewCommandIds.find),
-              SizedBox(height: m.gap),
-              cmd(ViewCommandIds.replace),
-            ])),
-      ]),
-    ]);
+        RibbonGroupSpec(
+          title: l10n.groupFont,
+          priority: 9,
+          levels: [
+            RibbonLevel(
+              fontWide,
+              (_) => rows(
+                fontRow(fontWide),
+                line([
+                  cmd(CommandIds.bold),
+                  cmd(CommandIds.italic),
+                  cmd(CommandIds.underline),
+                  cmd(CommandIds.strikeout),
+                  cmd(CommandIds.superscript),
+                  cmd(CommandIds.subscript),
+                  colorFont,
+                  colorHighlight,
+                  cmd(CommandIds.clearFormatting),
+                ]),
+              ),
+            ),
+            // Sem espaço: sobrescrito, subscrito e limpar vão para o "mais".
+            RibbonLevel(
+              fontNarrow,
+              (_) => rows(
+                fontRow(fontNarrow),
+                line([
+                  cmd(CommandIds.bold),
+                  cmd(CommandIds.italic),
+                  cmd(CommandIds.underline),
+                  cmd(CommandIds.strikeout),
+                  colorFont,
+                  colorHighlight,
+                  CommandMenuButton(
+                    commands: commands,
+                    ids: const [
+                      CommandIds.superscript,
+                      CommandIds.subscript,
+                      commandMenuDivider,
+                      CommandIds.clearFormatting,
+                    ],
+                    icon: Symbols.more_horiz_rounded,
+                    label: l10n.ribbonMoreFont,
+                    onRan: onRan,
+                  ),
+                ]),
+              ),
+            ),
+          ],
+        ),
+        RibbonGroupSpec(
+          title: l10n.groupParagraph,
+          priority: 3,
+          levels: [
+            RibbonLevel(
+              m.row(7),
+              (_) => rows(
+                line([
+                  cmd(CommandIds.bullets),
+                  cmd(CommandIds.numbering),
+                  multilevel,
+                  cmd(CommandIds.indentLess),
+                  cmd(CommandIds.indentMore),
+                  _LineSpacingMenu(commands: commands, onRan: onRan),
+                  colorParagraph,
+                ]),
+                line([
+                  cmd(CommandIds.alignLeft),
+                  cmd(CommandIds.alignCenter),
+                  cmd(CommandIds.alignRight),
+                  cmd(CommandIds.justify),
+                  cmd(CommandIds.formattingMarks),
+                  cmd(PageCommandIds.paragraph),
+                ]),
+              ),
+            ),
+            // Sem o fundo e a janela do parágrafo (ficam no menu recolhido e no
+            // Formatar).
+            RibbonLevel(
+              m.row(5),
+              (_) => rows(
+                line([
+                  cmd(CommandIds.bullets),
+                  cmd(CommandIds.numbering),
+                  cmd(CommandIds.indentLess),
+                  cmd(CommandIds.indentMore),
+                  _LineSpacingMenu(commands: commands, onRan: onRan),
+                ]),
+                line([
+                  cmd(CommandIds.alignLeft),
+                  cmd(CommandIds.alignCenter),
+                  cmd(CommandIds.alignRight),
+                  cmd(CommandIds.justify),
+                  cmd(CommandIds.formattingMarks),
+                ]),
+              ),
+            ),
+            // Recolhido: um botão com o nome do grupo, que abre tudo num menu.
+            RibbonLevel(
+              m.big,
+              (_) => CommandMenuButton(
+                commands: commands,
+                ids: const [
+                  ...paragraphIds,
+                  commandMenuDivider,
+                  CommandIds.lineSpacing1,
+                  CommandIds.lineSpacing15,
+                  CommandIds.lineSpacing2,
+                  commandMenuDivider,
+                  ...LayoutCommandIds.lists,
+                  commandMenuDivider,
+                  PageCommandIds.paragraph,
+                ],
+                icon: Symbols.format_align_left_rounded,
+                label: l10n.groupParagraph,
+                big: true,
+                width: m.big,
+                onRan: onRan,
+              ),
+            ),
+          ],
+        ),
+        RibbonGroupSpec(
+          title: l10n.groupStyles,
+          minFill: StyleGallery.minWidth(t),
+          fill: (context, width) => StyleGallery(
+            commands: commands,
+            doc: doc,
+            onRan: onRan,
+            onStylesPanel: onStylesPanel,
+            width: width,
+          ),
+        ),
+        RibbonGroupSpec(
+          title: l10n.groupEditing,
+          priority: 2,
+          levels: [
+            RibbonLevel(
+              2 * m.big + m.gap,
+              (_) => line([
+                _big(commands, ViewCommandIds.find, onRan, width: m.big),
+                _big(commands, ViewCommandIds.replace, onRan, width: m.big),
+              ]),
+            ),
+            RibbonLevel(
+              m.button,
+              (_) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  cmd(ViewCommandIds.find),
+                  SizedBox(height: m.gap),
+                  cmd(ViewCommandIds.replace),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -1170,7 +1628,9 @@ class _ImageSizeGroupState extends State<ImageSizeGroup> {
             value: size?.width,
             unit: l10n.unitCm,
             onDone: widget.onRan,
-            onChanged: editable ? (v) => doc.setGraphicSizeCm(width: v, keepRatio: _lock) : null,
+            onChanged: editable
+                ? (v) => doc.setGraphicSizeCm(width: v, keepRatio: _lock)
+                : null,
           ),
         ),
       ],
@@ -1182,7 +1642,9 @@ class _ImageSizeGroupState extends State<ImageSizeGroup> {
             value: size?.height,
             unit: l10n.unitCm,
             onDone: widget.onRan,
-            onChanged: editable ? (v) => doc.setGraphicSizeCm(height: v, keepRatio: _lock) : null,
+            onChanged: editable
+                ? (v) => doc.setGraphicSizeCm(height: v, keepRatio: _lock)
+                : null,
           ),
         ),
       ],
@@ -1201,7 +1663,11 @@ class _LineSpacingMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    final ids = [CommandIds.lineSpacing1, CommandIds.lineSpacing15, CommandIds.lineSpacing2];
+    final ids = [
+      CommandIds.lineSpacing1,
+      CommandIds.lineSpacing15,
+      CommandIds.lineSpacing2,
+    ];
     final enabled = ids.any((id) => commands[id]?.enabled ?? false);
     return MenuAnchor(
       onClose: onRan,
@@ -1209,18 +1675,28 @@ class _LineSpacingMenu extends StatelessWidget {
         for (final id in ids)
           if (commands[id] case final c?)
             MenuItemButton(
-              leadingIcon: Icon(c.active ? Symbols.check_rounded : null, size: 16, color: t.colors.onFrame),
+              leadingIcon: Icon(
+                c.active ? Symbols.check_rounded : null,
+                size: 16,
+                color: t.colors.onSurface,
+              ),
               onPressed: c.enabled ? () => commands.run(id) : null,
               child: Text(
                 c.label,
-                style: TextStyle(color: t.colors.onFrame, fontSize: t.font.ui, fontFamily: t.font.family),
+                style: TextStyle(
+                  color: t.colors.onSurface,
+                  fontSize: t.font.ui,
+                  fontFamily: t.font.family,
+                ),
               ),
             ),
       ],
       builder: (context, controller, _) => WButton(
         icon: Symbols.format_line_spacing_rounded,
         label: l10n.commandLineSpacingMenu,
-        onPressed: enabled ? () => controller.isOpen ? controller.close() : controller.open() : null,
+        onPressed: enabled
+            ? () => controller.isOpen ? controller.close() : controller.open()
+            : null,
       ),
     );
   }

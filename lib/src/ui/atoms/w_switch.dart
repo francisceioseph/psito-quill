@@ -7,7 +7,12 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../tokens/tokens.dart';
 
 class WSwitch extends StatefulWidget {
-  const WSwitch({super.key, required this.value, required this.label, this.onChanged});
+  const WSwitch({
+    super.key,
+    required this.value,
+    required this.label,
+    this.onChanged,
+  });
 
   final bool value;
 
@@ -32,12 +37,23 @@ class _WSwitchState extends State<WSwitch> {
     final enabled = widget.onChanged != null;
     final Widget face;
     if (t.component == ComponentStyle.bevel) {
-      final hi = BorderSide(color: c.bevelDark, width: 1.5), lo = BorderSide(color: c.bevelLight, width: 1.5);
+      final hi = BorderSide(color: c.bevelDark, width: 1.5),
+          lo = BorderSide(color: c.bevelLight, width: 1.5);
       face = Container(
         width: 16,
         height: 16,
-        decoration: BoxDecoration(color: c.surfaceLowest, border: Border(top: hi, left: hi, bottom: lo, right: lo)),
-        child: on ? Icon(Symbols.check_rounded, size: 14, color: c.onFrame, weight: 700) : null,
+        decoration: BoxDecoration(
+          color: c.surfaceLowest,
+          border: Border(top: hi, left: hi, bottom: lo, right: lo),
+        ),
+        child: on
+            ? Icon(
+                Symbols.check_rounded,
+                size: 14,
+                color: c.onSurface,
+                weight: 700,
+              )
+            : null,
       );
     } else {
       final knob = on ? 24.0 : 16.0;
@@ -48,15 +64,18 @@ class _WSwitchState extends State<WSwitch> {
         padding: EdgeInsets.symmetric(horizontal: on ? 2 : 6),
         alignment: on ? Alignment.centerRight : Alignment.centerLeft,
         decoration: BoxDecoration(
-          color: on ? c.accent : c.surfaceHighest,
+          color: on ? c.primary : c.surfaceHighest,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: on ? c.accent : c.outline, width: 2),
+          border: Border.all(color: on ? c.primary : c.outline, width: 2),
         ),
         child: AnimatedContainer(
           duration: t.motion.fast,
           width: knob,
           height: knob,
-          decoration: BoxDecoration(color: on ? c.onAccent : c.outline, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: on ? c.onPrimary : c.outline,
+            shape: BoxShape.circle,
+          ),
         ),
       );
     }
@@ -67,22 +86,31 @@ class _WSwitchState extends State<WSwitch> {
       label: widget.label,
       child: FocusableActionDetector(
         enabled: enabled,
-        mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-            _toggle();
-            return null;
-          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _toggle();
+              return null;
+            },
+          ),
         },
         child: GestureDetector(
           onTap: enabled ? _toggle : null,
           child: Container(
             padding: const EdgeInsets.all(2),
             decoration: _focused
-                ? BoxDecoration(border: Border.all(color: c.focusRing, width: 2), borderRadius: BorderRadius.circular(20))
+                ? BoxDecoration(
+                    border: Border.all(color: c.focusRing, width: 2),
+                    borderRadius: BorderRadius.circular(20),
+                  )
                 : null,
-            child: ExcludeSemantics(child: Opacity(opacity: enabled ? 1 : 0.38, child: face)),
+            child: ExcludeSemantics(
+              child: Opacity(opacity: enabled ? 1 : 0.38, child: face),
+            ),
           ),
         ),
       ),

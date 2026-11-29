@@ -18,7 +18,8 @@ class UiZoom extends StatelessWidget {
   final Widget child;
 
   /// O zoom da interface acima de [context] (1 sem ele).
-  static double of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_UiZoomScope>()?.zoom ?? 1;
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_UiZoomScope>()?.zoom ?? 1;
 
   @override
   Widget build(BuildContext context) {

@@ -123,9 +123,12 @@ void registerViewCommands(
   required EditorViewActions view,
   required AppLocalizations l10n,
 }) {
-  SingleActivator ctrl(LogicalKeyboardKey k) => SingleActivator(k, control: true);
-  Map<ShortcutScheme, SingleActivator> schemes(SingleActivator pt, SingleActivator en) =>
-      {ShortcutScheme.wordPt: pt, ShortcutScheme.wordEn: en};
+  SingleActivator ctrl(LogicalKeyboardKey k) =>
+      SingleActivator(k, control: true);
+  Map<ShortcutScheme, SingleActivator> schemes(
+    SingleActivator pt,
+    SingleActivator en,
+  ) => {ShortcutScheme.wordPt: pt, ShortcutScheme.wordEn: en};
   Map<ShortcutScheme, SingleActivator> both(SingleActivator a) => schemes(a, a);
   bool editable() => doc.canEdit;
   bool open() => doc.isOpen;
@@ -139,7 +142,10 @@ void registerViewCommands(
       // A busca única (D-050): o texto e os comandos num campo só.
       run: view.openPalette,
       canRun: open,
-      shortcuts: schemes(ctrl(LogicalKeyboardKey.keyL), ctrl(LogicalKeyboardKey.keyF)),
+      shortcuts: schemes(
+        ctrl(LogicalKeyboardKey.keyL),
+        ctrl(LogicalKeyboardKey.keyF),
+      ),
     ),
     Command(
       id: ViewCommandIds.replace,
@@ -147,7 +153,10 @@ void registerViewCommands(
       icon: Symbols.find_replace_rounded,
       run: () => view.openFind(replace: true),
       canRun: editable,
-      shortcuts: schemes(ctrl(LogicalKeyboardKey.keyU), ctrl(LogicalKeyboardKey.keyH)),
+      shortcuts: schemes(
+        ctrl(LogicalKeyboardKey.keyU),
+        ctrl(LogicalKeyboardKey.keyH),
+      ),
     ),
     // O Ctrl+K nunca conflita com outro atalho (PLANO 5.4).
     Command(
@@ -173,7 +182,9 @@ void registerViewCommands(
       run: view.toggleReveal,
       isActive: () => view.revealOpen,
       canRun: open,
-      shortcuts: both(const SingleActivator(LogicalKeyboardKey.f1, shift: true)),
+      shortcuts: both(
+        const SingleActivator(LogicalKeyboardKey.f1, shift: true),
+      ),
     ),
     Command(
       id: ViewCommandIds.insertImage,
@@ -232,7 +243,13 @@ void registerViewCommands(
       icon: Symbols.add_comment_rounded,
       run: view.newComment,
       canRun: editable,
-      shortcuts: both(const SingleActivator(LogicalKeyboardKey.keyC, control: true, alt: true)),
+      shortcuts: both(
+        const SingleActivator(
+          LogicalKeyboardKey.keyC,
+          control: true,
+          alt: true,
+        ),
+      ),
     ),
     Command(
       id: ViewCommandIds.comments,
@@ -255,16 +272,26 @@ void registerViewCommands(
       id: ViewCommandIds.modeReview,
       label: l10n.modeReview,
       icon: Symbols.rate_review_rounded,
-      run: () => view.setEditMode(view.editMode == EditMode.review ? EditMode.editing : EditMode.review),
+      run: () => view.setEditMode(
+        view.editMode == EditMode.review ? EditMode.editing : EditMode.review,
+      ),
       isActive: () => view.editMode == EditMode.review,
       canRun: () => doc.isOpen && !doc.readOnly,
-      shortcuts: both(const SingleActivator(LogicalKeyboardKey.keyE, control: true, shift: true)),
+      shortcuts: both(
+        const SingleActivator(
+          LogicalKeyboardKey.keyE,
+          control: true,
+          shift: true,
+        ),
+      ),
     ),
     Command(
       id: ViewCommandIds.modeReading,
       label: l10n.modeReading,
       icon: Symbols.chrome_reader_mode_rounded,
-      run: () => view.setEditMode(view.editMode == EditMode.reading ? EditMode.editing : EditMode.reading),
+      run: () => view.setEditMode(
+        view.editMode == EditMode.reading ? EditMode.editing : EditMode.reading,
+      ),
       isActive: () => view.editMode == EditMode.reading,
       canRun: open,
     ),
@@ -382,9 +409,24 @@ void registerViewCommands(
       isActive: () => view.statusBarShown,
     ),
     for (final (id, value, label, icon) in [
-      (ViewCommandIds.layoutSingle, 'uma', l10n.layoutSingle, Symbols.description_rounded),
-      (ViewCommandIds.layoutMulti, 'varias', l10n.layoutMulti, Symbols.view_module_rounded),
-      (ViewCommandIds.layoutBook, 'livro', l10n.layoutBook, Symbols.menu_book_rounded),
+      (
+        ViewCommandIds.layoutSingle,
+        'uma',
+        l10n.layoutSingle,
+        Symbols.description_rounded,
+      ),
+      (
+        ViewCommandIds.layoutMulti,
+        'varias',
+        l10n.layoutMulti,
+        Symbols.view_module_rounded,
+      ),
+      (
+        ViewCommandIds.layoutBook,
+        'livro',
+        l10n.layoutBook,
+        Symbols.menu_book_rounded,
+      ),
     ])
       Command(
         id: id,

@@ -8,21 +8,39 @@ import 'package:psito_quill/src/kit/quill_kit.dart';
 
 void main() {
   test('os lados com borda, pelo estado .uno:BorderOuter', () {
-    expect(borderSidesFromState('{"top": "true", "bottom": "false", "left": "false", "right": "false"}'), BorderSides.top);
-    expect(borderSidesFromState('{"top": "true", "bottom": "true", "left": "true", "right": "true"}'), BorderSides.box);
+    expect(
+      borderSidesFromState(
+        '{"top": "true", "bottom": "false", "left": "false", "right": "false"}',
+      ),
+      BorderSides.top,
+    );
+    expect(
+      borderSidesFromState(
+        '{"top": "true", "bottom": "true", "left": "true", "right": "true"}',
+      ),
+      BorderSides.box,
+    );
     expect(borderSidesFromState(null), isNull);
     expect(borderSidesFromState('disabled'), isNull);
-    expect(BorderPreset.of(BorderSides.top | BorderSides.bottom), BorderPreset.topBottom);
+    expect(
+      BorderPreset.of(BorderSides.top | BorderSides.bottom),
+      BorderPreset.topBottom,
+    );
     expect(BorderPreset.of(BorderSides.right), isNull);
   });
 
   test('as tabulações da régua, sem as automáticas', () {
-    const ruler = RulerInfo(pageWidth: 21000, leftMargin: 2000, textWidth: 17000, tabs: [
-      (position: 3000, style: 0),
-      (position: 7999, style: 1),
-      (position: 9000, style: 3),
-      (position: 10005, style: 4),
-    ]);
+    const ruler = RulerInfo(
+      pageWidth: 21000,
+      leftMargin: 2000,
+      textWidth: 17000,
+      tabs: [
+        (position: 3000, style: 0),
+        (position: 7999, style: 1),
+        (position: 9000, style: 3),
+        (position: 10005, style: 4),
+      ],
+    );
     expect(tabsFromRuler(ruler), const [
       TabStopSpec(positionMm100: 3000),
       TabStopSpec(positionMm100: 7999, align: TabAlign.right),
@@ -34,13 +52,20 @@ void main() {
   test('o argumento das tabulações: em ordem, e "0" volta às do estilo', () {
     expect(
       tabsMacroArg(const [
-        TabStopSpec(positionMm100: 8000, align: TabAlign.right, leader: TabLeader.dots),
+        TabStopSpec(
+          positionMm100: 8000,
+          align: TabAlign.right,
+          leader: TabLeader.dots,
+        ),
         TabStopSpec(positionMm100: 3000),
       ]).name,
       '2_3000_0_32_8000_2_46',
     );
     expect(tabsMacroArg(const []).name, '0');
-    expect(quillMacro('Tabulacoes', [tabsMacroArg(const [])]), 'macro:///PsitoQuill.Referencias.Tabulacoes("0")');
+    expect(
+      quillMacro('Tabulacoes', [tabsMacroArg(const [])]),
+      'macro:///PsitoQuill.Referencias.Tabulacoes("0")',
+    );
   });
 
   test('a janela não muda nada sem mudanças', () {
@@ -50,15 +75,27 @@ void main() {
   });
 
   test('as etiquetas e a macro das propriedades, com os textos em hexadecimal', () {
-    expect(parseKeywords(' livro, ficção ,, deserto '), ['livro', 'ficção', 'deserto']);
-    final m = propertiesMacro(const DocProperties(title: 'Dustland "1"', keywords: ['a', 'b']));
-    expect(m, startsWith('macro:///PsitoQuill.Referencias.Propriedades("${basicHex('Dustland "1"')}","",""'));
+    expect(parseKeywords(' livro, ficção ,, deserto '), [
+      'livro',
+      'ficção',
+      'deserto',
+    ]);
+    final m = propertiesMacro(
+      const DocProperties(title: 'Dustland "1"', keywords: ['a', 'b']),
+    );
+    expect(
+      m,
+      startsWith(
+        'macro:///PsitoQuill.Referencias.Propriedades("${basicHex('Dustland "1"')}","",""',
+      ),
+    );
     expect(m, contains('"${basicHex('a\nb')}"'));
     expect(m, isNot(contains('Dustland')));
   });
 
   test('a cópia: as propriedades, as contagens e o intervalo do estilo', () {
-    const xml = '<office:document><office:meta><dc:title>O rio &amp; o mar</dc:title><dc:subject>Assunto</dc:subject>'
+    const xml =
+        '<office:document><office:meta><dc:title>O rio &amp; o mar</dc:title><dc:subject>Assunto</dc:subject>'
         '<meta:initial-creator>Fulana</meta:initial-creator><dc:creator>Outra</dc:creator>'
         '<dc:description>Um comentário</dc:description><meta:keyword>um</meta:keyword><meta:keyword>dois</meta:keyword>'
         '<meta:document-statistic meta:paragraph-count="2" meta:word-count="2" meta:character-count="7" '
@@ -72,7 +109,13 @@ void main() {
     final snap = parseFodt(xml);
     expect(
       snap.properties,
-      const DocProperties(title: 'O rio & o mar', subject: 'Assunto', author: 'Fulana', keywords: ['um', 'dois'], comment: 'Um comentário'),
+      const DocProperties(
+        title: 'O rio & o mar',
+        subject: 'Assunto',
+        author: 'Fulana',
+        keywords: ['um', 'dois'],
+        comment: 'Um comentário',
+      ),
     );
     expect(snap.paragraphs, 2);
     expect(snap.charactersNoSpaces, 6);
@@ -84,7 +127,13 @@ void main() {
 
   test('o módulo Basic tem as macros do parágrafo', () {
     final xml = quillMacroModuleXml();
-    for (final sub in ['Sub Intervalo', 'Sub Bordas', 'Sub Tabulacoes', 'Sub Propriedades', 'Function Trecho']) {
+    for (final sub in [
+      'Sub Intervalo',
+      'Sub Bordas',
+      'Sub Tabulacoes',
+      'Sub Propriedades',
+      'Function Trecho',
+    ]) {
       expect(xml, contains(sub));
     }
     // As bordas pelos nomes sem "Para" (os com ele não fazem nada na 24.2).

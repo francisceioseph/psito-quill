@@ -8,7 +8,14 @@ import '../tokens/tokens.dart';
 import 'w_label.dart';
 
 class WCheckbox extends StatefulWidget {
-  const WCheckbox({super.key, required this.value, required this.label, this.onChanged, this.trailing, this.muted = false});
+  const WCheckbox({
+    super.key,
+    required this.value,
+    required this.label,
+    this.onChanged,
+    this.trailing,
+    this.muted = false,
+  });
 
   final bool value;
 
@@ -39,23 +46,41 @@ class _WCheckboxState extends State<WCheckbox> {
     final enabled = widget.onChanged != null;
     final Widget box;
     if (t.component == ComponentStyle.bevel) {
-      final hi = BorderSide(color: c.bevelDark, width: 1.5), lo = BorderSide(color: c.bevelLight, width: 1.5);
+      final hi = BorderSide(color: c.bevelDark, width: 1.5),
+          lo = BorderSide(color: c.bevelLight, width: 1.5);
       box = Container(
         width: 16,
         height: 16,
-        decoration: BoxDecoration(color: c.surfaceLowest, border: Border(top: hi, left: hi, bottom: lo, right: lo)),
-        child: on ? Icon(Symbols.check_rounded, size: 14, color: c.onFrame, weight: 700) : null,
+        decoration: BoxDecoration(
+          color: c.surfaceLowest,
+          border: Border(top: hi, left: hi, bottom: lo, right: lo),
+        ),
+        child: on
+            ? Icon(
+                Symbols.check_rounded,
+                size: 14,
+                color: c.onSurface,
+                weight: 700,
+              )
+            : null,
       );
     } else {
       box = Container(
         width: 18,
         height: 18,
         decoration: BoxDecoration(
-          color: on ? c.accent : null,
+          color: on ? c.primary : null,
           borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: on ? c.accent : c.outline, width: 2),
+          border: Border.all(color: on ? c.primary : c.outline, width: 2),
         ),
-        child: on ? Icon(Symbols.check_rounded, size: 14, color: c.onAccent, weight: 700) : null,
+        child: on
+            ? Icon(
+                Symbols.check_rounded,
+                size: 14,
+                color: c.onPrimary,
+                weight: 700,
+              )
+            : null,
       );
     }
     return Semantics(
@@ -65,31 +90,55 @@ class _WCheckboxState extends State<WCheckbox> {
       label: widget.label,
       child: FocusableActionDetector(
         enabled: enabled,
-        mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-            _toggle();
-            return null;
-          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _toggle();
+              return null;
+            },
+          ),
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: enabled ? _toggle : null,
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: t.space.xs, vertical: t.space.xs),
+            padding: EdgeInsets.symmetric(
+              horizontal: t.space.xs,
+              vertical: t.space.xs,
+            ),
             decoration: _focused
-                ? BoxDecoration(border: Border.all(color: c.focusRing, width: 2), borderRadius: BorderRadius.circular(t.radius.control))
+                ? BoxDecoration(
+                    border: Border.all(color: c.focusRing, width: 2),
+                    borderRadius: BorderRadius.circular(t.radius.control),
+                  )
                 : null,
             child: ExcludeSemantics(
               child: Opacity(
                 opacity: enabled ? 1 : 0.38,
-                child: Row(children: [
-                  box,
-                  SizedBox(width: t.space.sm),
-                  Expanded(child: WLabel(widget.label, tone: widget.muted ? WLabelTone.muted : WLabelTone.normal)),
-                  if (widget.trailing != null) WLabel(widget.trailing!, small: true, tone: WLabelTone.muted),
-                ]),
+                child: Row(
+                  children: [
+                    box,
+                    SizedBox(width: t.space.sm),
+                    Expanded(
+                      child: WLabel(
+                        widget.label,
+                        tone: widget.muted
+                            ? WLabelTone.muted
+                            : WLabelTone.normal,
+                      ),
+                    ),
+                    if (widget.trailing != null)
+                      WLabel(
+                        widget.trailing!,
+                        small: true,
+                        tone: WLabelTone.muted,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

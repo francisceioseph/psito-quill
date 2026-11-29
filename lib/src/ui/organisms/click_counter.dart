@@ -6,7 +6,10 @@
 import 'dart:ui' show Offset;
 
 class ClickCounter {
-  ClickCounter({this.interval = const Duration(milliseconds: 500), this.slop = 6});
+  ClickCounter({
+    this.interval = const Duration(milliseconds: 500),
+    this.slop = 6,
+  });
 
   /// Tempo máximo entre um clique e o próximo da mesma série. O padrão do
   /// GTK é 400 ms; 500 perdoa quem clica devagar.
@@ -22,7 +25,9 @@ class ClickCounter {
   /// Registra um botão apertado e devolve quantos cliques seguidos já são
   /// (1, 2 ou 3; o quarto recomeça).
   int down(DateTime now, Offset position) {
-    final sameSeries = now.difference(_last) <= interval && (position - _lastPos).distance <= slop;
+    final sameSeries =
+        now.difference(_last) <= interval &&
+        (position - _lastPos).distance <= slop;
     _clicks = sameSeries ? (_clicks % 3) + 1 : 1;
     _last = now;
     _lastPos = position;

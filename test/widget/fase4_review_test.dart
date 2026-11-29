@@ -24,7 +24,14 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.pumpAndSettle();
     return h;
@@ -35,7 +42,8 @@ void main() {
     current = null;
   });
 
-  Finder inPanel(Finder f) => find.descendant(of: find.byType(ChangesPanel), matching: f);
+  Finder inPanel(Finder f) =>
+      find.descendant(of: find.byType(ChangesPanel), matching: f);
 
   Future<void> ctrlShiftE(WidgetTester tester) async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -46,7 +54,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a Revisão, o painel Alterações, aceitar e rejeitar', (tester) async {
+  testWidgets('a Revisão, o painel Alterações, aceitar e rejeitar', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     h.kit.author = 'Ana';
 
@@ -82,7 +92,10 @@ void main() {
     h.kit.mice.clear();
     await tester.tap(inPanel(find.text('Inserir “Um ”')));
     await tester.pumpAndSettle();
-    expect(h.kit.mice.map((m) => m.$1), [MouseEventType.down, MouseEventType.up]);
+    expect(h.kit.mice.map((m) => m.$1), [
+      MouseEventType.down,
+      MouseEventType.up,
+    ]);
 
     // Aceitar uma pelo índice; rejeitar todas.
     await tester.tap(inPanel(find.bySemanticsLabel('Aceitar')).first);
@@ -92,13 +105,18 @@ void main() {
     await tester.tap(inPanel(find.text('Rejeitar todas')));
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(h.kit.unoCommands.last, '.uno:RejectAllTrackedChanges');
-    expect(inPanel(find.textContaining('Nenhuma alteração neste capítulo')), findsOneWidget);
+    expect(
+      inPanel(find.textContaining('Nenhuma alteração neste capítulo')),
+      findsOneWidget,
+    );
 
     // Mostrar na página alterna no motor; a chave da Revisão desliga.
     await tester.tap(inPanel(find.text('Mostrar na página')));
     await tester.pumpAndSettle();
     expect(h.kit.showChanges, isFalse);
-    await tester.tap(inPanel(find.bySemanticsLabel('Revisão: marcar o que eu mudar')));
+    await tester.tap(
+      inPanel(find.bySemanticsLabel('Revisão: marcar o que eu mudar')),
+    );
     await tester.pumpAndSettle();
     expect(h.kit.tracking, isFalse);
 
@@ -108,45 +126,55 @@ void main() {
     expect(h.doc.liveChanges, isFalse);
   });
 
-  testWidgets('a Leitura: sem a faixa, nada se digita, as setas folheiam, o Esc sai', (tester) async {
-    final h = await pumpApp(tester);
-    h.doc.insertText('Texto');
-    await tester.pumpAndSettle();
-    expect(find.byType(Ribbon), findsOneWidget);
+  testWidgets(
+    'a Leitura: sem a faixa, nada se digita, as setas folheiam, o Esc sai',
+    (tester) async {
+      final h = await pumpApp(tester);
+      h.doc.insertText('Texto');
+      await tester.pumpAndSettle();
+      expect(find.byType(Ribbon), findsOneWidget);
 
-    // Pela barra de status.
-    await tester.tap(find.bySemanticsLabel('Leitura').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(ReadingView), findsOneWidget);
-    expect(find.byType(Ribbon), findsNothing);
-    expect(h.doc.reading, isTrue);
-    expect(h.doc.canEdit, isFalse);
+      // Pela barra de status.
+      await tester.tap(find.bySemanticsLabel('Leitura').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReadingView), findsOneWidget);
+      expect(find.byType(Ribbon), findsNothing);
+      expect(h.doc.reading, isTrue);
+      expect(h.doc.canEdit, isFalse);
 
-    final before = h.kit.text;
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.pumpAndSettle();
-    expect(h.kit.text, before);
+      final before = h.kit.text;
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pumpAndSettle();
+      expect(h.kit.text, before);
 
-    h.kit.keys.clear();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pumpAndSettle();
-    expect(h.kit.keys.where((k) => k.$1 == KeyEventType.input).map((k) => k.$3), [VclKey.pageDown, VclKey.pageDown, VclKey.pageUp]);
+      h.kit.keys.clear();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(
+        h.kit.keys.where((k) => k.$1 == KeyEventType.input).map((k) => k.$3),
+        [VclKey.pageDown, VclKey.pageDown, VclKey.pageUp],
+      );
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(ReadingView), findsNothing);
-    expect(find.byType(Ribbon), findsOneWidget);
-    expect(h.doc.canEdit, isTrue);
-  });
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReadingView), findsNothing);
+      expect(find.byType(Ribbon), findsOneWidget);
+      expect(h.doc.canEdit, isTrue);
+    },
+  );
 
-  testWidgets('a Leitura guarda a Revisão, e o botão sair volta a ela', (tester) async {
+  testWidgets('a Leitura guarda a Revisão, e o botão sair volta a ela', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     await ctrlShiftE(tester);
     expect(h.kit.tracking, isTrue);
-    final state = tester.state(find.byWidgetPredicate((w) => w.runtimeType.toString() == 'EditorPage')) as EditorViewActions;
+    final state = tester.state(
+      find.byWidgetPredicate((w) => w.runtimeType.toString() == 'EditorPage'),
+    ) as EditorViewActions;
     state.setEditMode(EditMode.reading);
     await tester.pumpAndSettle();
     expect(state.editMode, EditMode.reading);

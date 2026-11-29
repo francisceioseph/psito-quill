@@ -47,17 +47,23 @@ class BenchRunner {
   final Map<String, Object?> _out = {};
   final List<FrameTiming> _frames = [];
 
-  static double _mb(int bytes) => double.parse((bytes / 1048576).toStringAsFixed(1));
+  static double _mb(int bytes) =>
+      double.parse((bytes / 1048576).toStringAsFixed(1));
 
-  Future<void> _until(bool Function() test, {Duration timeout = const Duration(seconds: 60)}) async {
+  Future<void> _until(
+    bool Function() test, {
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
     final end = DateTime.now().add(timeout);
     while (!test()) {
-      if (DateTime.now().isAfter(end)) throw TimeoutException('bench: esperou demais');
+      if (DateTime.now().isAfter(end))
+        throw TimeoutException('bench: esperou demais');
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
   }
 
-  Future<void> _idle([int ms = 1500]) => Future<void>.delayed(Duration(milliseconds: ms));
+  Future<void> _idle([int ms = 1500]) =>
+      Future<void>.delayed(Duration(milliseconds: ms));
 
   /// RSS do processo inteiro (Flutter + motor), lido do /proc.
   int get _rss => ProcessInfo.currentRss;
@@ -70,7 +76,8 @@ class BenchRunner {
       _out['ok'] = false;
       _out['erro'] = '$e\n$st';
     }
-    File(outputPath).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(_out));
+    File(outputPath)
+        .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(_out));
     exit(_out['ok'] == true ? 0 : 1);
   }
 
@@ -113,12 +120,23 @@ class BenchRunner {
     _out['rss_30p_depois_do_trim_mb'] = _mb(_rss);
 
     // Rolar até o fim e voltar, medindo os quadros.
-    await _until(() => scroll.hasClients && scroll.position.maxScrollExtent > 0);
+    await _until(
+      () => scroll.hasClients && scroll.position.maxScrollExtent > 0,
+    );
     SchedulerBinding.instance.addTimingsCallback(_frames.addAll);
     final max = scroll.position.maxScrollExtent;
-    final rolarMs = (max / 3).round(); // ~3000 px/s, uma rolagem rápida de leitura
-    await scroll.animateTo(max, duration: Duration(milliseconds: rolarMs), curve: Curves.linear);
-    await scroll.animateTo(0, duration: Duration(milliseconds: rolarMs), curve: Curves.linear);
+    final rolarMs = (max / 3)
+        .round(); // ~3000 px/s, uma rolagem rápida de leitura
+    await scroll.animateTo(
+      max,
+      duration: Duration(milliseconds: rolarMs),
+      curve: Curves.linear,
+    );
+    await scroll.animateTo(
+      0,
+      duration: Duration(milliseconds: rolarMs),
+      curve: Curves.linear,
+    );
     await _idle(500);
     SchedulerBinding.instance.removeTimingsCallback(_frames.addAll);
     _out['rolar'] = _frameStats(_frames, px: max * 2, ms: rolarMs * 2);
@@ -153,7 +171,10 @@ class BenchRunner {
     doc.postKey(0, VclKey.left | VclKey.shift | VclKey.mod1);
     await _idle(300);
     doc.uno('.uno:Bold');
-    await _until(() => doc.isOn('.uno:Bold'), timeout: const Duration(seconds: 5));
+    await _until(
+      () => doc.isOn('.uno:Bold'),
+      timeout: const Duration(seconds: 5),
+    );
     _out['negrito'] = true;
 
     // Salvar uma cópia (nunca por cima do arquivo de teste).
@@ -168,7 +189,8 @@ class BenchRunner {
     // luminância dos ladrilhos e pela resposta do .uno:ChangeTheme.
     final results = <String>[];
     final sub = doc.kit.events.listen((e) {
-      if (e is OtherKitEvent && e.payload.contains('ChangeTheme')) results.add(e.payload);
+      if (e is OtherKitEvent && e.payload.contains('ChangeTheme'))
+        results.add(e.payload);
     });
     final lumaClaro = doc.kit.debugTilesLuma();
     app.currentState!.setTheme(escuro);
@@ -184,14 +206,22 @@ class BenchRunner {
       'luma_claro': double.parse(lumaClaro.toStringAsFixed(1)),
       'luma_escuro': double.parse(lumaEscuro.toStringAsFixed(1)),
       'luma_de_volta_ao_claro': double.parse(lumaDeVolta.toStringAsFixed(1)),
-      'change_theme_ok': results.isNotEmpty && results.every((r) => r.contains("'success': true") || r.contains('"success": true')),
+      'change_theme_ok':
+          results.isNotEmpty &&
+          results.every(
+            (r) =>
+                r.contains("'success': true") || r.contains('"success": true'),
+          ),
       'respostas': results,
     };
     _out['rss_escuro_mb'] = _mb(_rss);
 
     // Lua.
     doc.kit.runLua('psito.log("olá do bench")', 'bench.lua');
-    await _until(() => doc.message is PluginMessage, timeout: const Duration(seconds: 5));
+    await _until(
+      () => doc.message is PluginMessage,
+      timeout: const Duration(seconds: 5),
+    );
     _out['lua'] = (doc.message as PluginMessage).text;
     _out['rss_final_mb'] = _mb(_rss);
     doc.kit.trimMemory();
@@ -199,18 +229,31 @@ class BenchRunner {
     _out['rss_final_depois_do_trim_mb'] = _mb(_rss);
   }
 
-  static Map<String, Object> _frameStats(List<FrameTiming> frames, {double? px, int? ms}) {
+  static Map<String, Object> _frameStats(
+    List<FrameTiming> frames, {
+    double? px,
+    int? ms,
+  }) {
     if (frames.isEmpty) return {'quadros': 0};
-    List<double> sorted(Iterable<Duration> d) => d.map((x) => x.inMicroseconds / 1000).toList()..sort();
-    double pct(List<double> v, double p) => v[((p * v.length).ceil() - 1).clamp(0, v.length - 1)];
+    List<double> sorted(Iterable<Duration> d) =>
+        d.map((x) => x.inMicroseconds / 1000).toList()..sort();
+    double pct(List<double> v, double p) =>
+        v[((p * v.length).ceil() - 1).clamp(0, v.length - 1)];
     final build = sorted(frames.map((f) => f.buildDuration));
     final raster = sorted(frames.map((f) => f.rasterDuration));
     final total = sorted(frames.map((f) => f.totalSpan));
     // Um quadro "perdido" é o que não coube em 16,7 ms (60 Hz).
-    final lost = frames.where((f) => f.buildDuration + f.rasterDuration > const Duration(microseconds: 16667));
+    final lost = frames.where(
+      (f) =>
+          f.buildDuration + f.rasterDuration >
+          const Duration(microseconds: 16667),
+    );
     return {
       'quadros': frames.length,
-      if (ms != null) 'fps_medio': double.parse((frames.length / (ms / 1000)).toStringAsFixed(1)),
+      if (ms != null)
+        'fps_medio': double.parse(
+          (frames.length / (ms / 1000)).toStringAsFixed(1),
+        ),
       'build_p95_ms': pct(build, .95),
       'raster_p50_ms': pct(raster, .5),
       'raster_p95_ms': pct(raster, .95),

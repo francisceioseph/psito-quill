@@ -91,72 +91,95 @@ class _ZenViewState extends State<ZenView> {
       onHover: (_) => _showBar(),
       child: ColoredBox(
         color: c.paper,
-        child: Stack(children: [
-          Positioned.fill(child: widget.child),
-          // A barrinha de opções, por cima da página.
-          Positioned(
-            top: t.space.md,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: ValueListenableBuilder<bool>(
-                valueListenable: _barVisible,
-                builder: (context, visible, bar) => AnimatedOpacity(
-                  opacity: visible ? 1 : 0,
-                  duration: t.motion.normal,
-                  // Escondida, não recebe clique (nem o leitor de tela a perde:
-                  // as opções continuam na paleta Ctrl+K).
-                  child: IgnorePointer(ignoring: !visible, child: bar),
-                ),
-                child: Semantics(
-                  container: true,
-                  explicitChildNodes: true,
-                  label: l10n.zenOptions,
-                  child: Container(
-                    padding: EdgeInsets.all(t.space.xs),
-                    decoration: BoxDecoration(color: c.surfaceHigh, borderRadius: BorderRadius.circular(22)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      WTextButton(label: l10n.zenFocus, icon: Symbols.segment_rounded, selected: widget.focus, onPressed: widget.onFocus),
-                      WTextButton(
-                        label: l10n.zenTypewriter,
-                        icon: Symbols.vertical_align_center_rounded,
-                        selected: widget.typewriter,
-                        onPressed: widget.onTypewriter,
+        child: Stack(
+          children: [
+            Positioned.fill(child: widget.child),
+            // A barrinha de opções, por cima da página.
+            Positioned(
+              top: t.space.md,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _barVisible,
+                  builder: (context, visible, bar) => AnimatedOpacity(
+                    opacity: visible ? 1 : 0,
+                    duration: t.motion.normal,
+                    // Escondida, não recebe clique (nem o leitor de tela a perde:
+                    // as opções continuam na paleta Ctrl+K).
+                    child: IgnorePointer(ignoring: !visible, child: bar),
+                  ),
+                  child: Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    label: l10n.zenOptions,
+                    child: Container(
+                      padding: EdgeInsets.all(t.space.xs),
+                      decoration: BoxDecoration(
+                        color: c.surfaceHigh,
+                        borderRadius: BorderRadius.circular(22),
                       ),
-                      if (widget.onSound case final onSound?)
-                        WTextButton(
-                          label: l10n.zenSound,
-                          icon: widget.sound ? Symbols.volume_up_rounded : Symbols.volume_off_rounded,
-                          selected: widget.sound && widget.typewriter,
-                          onPressed: widget.typewriter ? onSound : null,
-                        ),
-                      WTextButton(label: l10n.zenPaper, icon: Symbols.contrast_rounded, onPressed: widget.onPaper),
-                      SizedBox(width: t.space.md),
-                      WLabel(l10n.zenExitHint, small: true, tone: WLabelTone.muted),
-                      SizedBox(width: t.space.md),
-                    ]),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          WTextButton(
+                            label: l10n.zenFocus,
+                            icon: Symbols.segment_rounded,
+                            selected: widget.focus,
+                            onPressed: widget.onFocus,
+                          ),
+                          WTextButton(
+                            label: l10n.zenTypewriter,
+                            icon: Symbols.vertical_align_center_rounded,
+                            selected: widget.typewriter,
+                            onPressed: widget.onTypewriter,
+                          ),
+                          if (widget.onSound case final onSound?)
+                            WTextButton(
+                              label: l10n.zenSound,
+                              icon: widget.sound
+                                  ? Symbols.volume_up_rounded
+                                  : Symbols.volume_off_rounded,
+                              selected: widget.sound && widget.typewriter,
+                              onPressed: widget.typewriter ? onSound : null,
+                            ),
+                          WTextButton(
+                            label: l10n.zenPaper,
+                            icon: Symbols.contrast_rounded,
+                            onPressed: widget.onPaper,
+                          ),
+                          SizedBox(width: t.space.md),
+                          WLabel(
+                            l10n.zenExitHint,
+                            small: true,
+                            tone: WLabelTone.muted,
+                          ),
+                          SizedBox(width: t.space.md),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          // Embaixo: as palavras e o tempo da sessão.
-          Positioned(
-            bottom: t.space.md,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: ValueListenableBuilder<int>(
-                valueListenable: _minutes,
-                builder: (context, minutes, _) => WLabel(
-                  [?widget.words, l10n.zenSession(minutes)].join(' · '),
-                  small: true,
-                  tone: WLabelTone.muted,
+            // Embaixo: as palavras e o tempo da sessão.
+            Positioned(
+              bottom: t.space.md,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _minutes,
+                  builder: (context, minutes, _) => WLabel(
+                    [?widget.words, l10n.zenSession(minutes)].join(' · '),
+                    small: true,
+                    tone: WLabelTone.muted,
+                  ),
                 ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }

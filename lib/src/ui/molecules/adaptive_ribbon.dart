@@ -21,7 +21,13 @@ class RibbonLevel {
 
 /// Um grupo da faixa adaptável.
 class RibbonGroupSpec {
-  const RibbonGroupSpec({required this.title, this.levels = const [], this.priority = 0, this.fill, this.minFill = 0});
+  const RibbonGroupSpec({
+    required this.title,
+    this.levels = const [],
+    this.priority = 0,
+    this.fill,
+    this.minFill = 0,
+  });
 
   final String title;
 
@@ -41,10 +47,10 @@ class RibbonGroupSpec {
 /// As medidas comuns para calcular as larguras dos tamanhos.
 class RibbonMetrics {
   RibbonMetrics(QuillTokens t)
-      : button = t.density.control,
-        gap = RibbonGroup.gapOf(t),
-        big = RibbonGroup.bigWidthOf(t),
-        chrome = RibbonGroup.chromeOf(t);
+    : button = t.density.control,
+      gap = RibbonGroup.gapOf(t),
+      big = RibbonGroup.bigWidthOf(t),
+      chrome = RibbonGroup.chromeOf(t);
 
   /// Um botão de ícone, o espaço entre dois, um botão grande e a moldura de
   /// um grupo (as margens e a divisória).
@@ -54,7 +60,9 @@ class RibbonMetrics {
   double row(int n) => n <= 0 ? 0 : n * button + (n - 1) * gap;
 
   /// Várias peças de larguras conhecidas numa linha.
-  double sum(List<double> widths) => widths.isEmpty ? 0 : widths.reduce((a, b) => a + b) + (widths.length - 1) * gap;
+  double sum(List<double> widths) => widths.isEmpty
+      ? 0
+      : widths.reduce((a, b) => a + b) + (widths.length - 1) * gap;
 }
 
 /// A largura do nome de cada grupo (embaixo dos controles), medida uma vez
@@ -64,21 +72,34 @@ class RibbonMetrics {
 final _titleWidths = <(String, double, String?, double?), double>{};
 
 double ribbonTitleWidth(String title, QuillTokens t, TextStyle base) =>
-    _titleWidths.putIfAbsent((title, t.font.small, t.font.family, base.letterSpacing), () {
-      final p = TextPainter(
-        text: TextSpan(text: title, style: base.merge(TextStyle(fontSize: t.font.small, fontFamily: t.font.family))),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
-      final w = p.width.ceilToDouble() + 1;
-      p.dispose();
-      return w;
-    });
+    _titleWidths.putIfAbsent(
+      (title, t.font.small, t.font.family, base.letterSpacing),
+      () {
+        final p = TextPainter(
+          text: TextSpan(
+            text: title,
+            style: base.merge(
+              TextStyle(fontSize: t.font.small, fontFamily: t.font.family),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout();
+        final w = p.width.ceilToDouble() + 1;
+        p.dispose();
+        return w;
+      },
+    );
 
 /// Escolhe o tamanho de cada grupo para caber em [available]. Devolve o
 /// índice do tamanho de cada um (0 é o maior; os elásticos ficam em 0).
 /// [titles] é a largura do nome de cada grupo (o mínimo de cada um).
-List<int> chooseRibbonLevels(List<RibbonGroupSpec> groups, double available, double chrome, [List<double>? titles]) {
+List<int> chooseRibbonLevels(
+  List<RibbonGroupSpec> groups,
+  double available,
+  double chrome, [
+  List<double>? titles,
+]) {
   final level = List<int>.filled(groups.length, 0);
   double total() {
     var w = 0.0;
@@ -93,10 +114,16 @@ List<int> chooseRibbonLevels(List<RibbonGroupSpec> groups, double available, dou
   final order = [for (var i = 0; i < groups.length; i++) i]
     ..sort((a, b) {
       final p = groups[a].priority.compareTo(groups[b].priority);
-      return p != 0 ? p : b.compareTo(a); // na mesma prioridade, o da direita primeiro
+      return p != 0
+          ? p
+          : b.compareTo(a); // na mesma prioridade, o da direita primeiro
     });
   while (total() > available) {
-    final i = order.where((i) => !groups[i].elastic && level[i] < groups[i].levels.length - 1).firstOrNull;
+    final i = order
+        .where(
+          (i) => !groups[i].elastic && level[i] < groups[i].levels.length - 1,
+        )
+        .firstOrNull;
     if (i == null) break;
     level[i]++;
   }
@@ -112,39 +139,69 @@ class AdaptiveRibbon extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final chrome = RibbonGroup.chromeOf(t);
-    return LayoutBuilder(builder: (context, box) {
-      final available = box.maxWidth;
-      final base = DefaultTextStyle.of(context).style;
-      final titles = [for (final g in groups) ribbonTitleWidth(g.title, t, base)];
-      final level = chooseRibbonLevels(groups, available, chrome, titles);
-      double widthOf(int i) {
-        final w = groups[i].levels[level[i]].width;
-        return w > titles[i] ? w : titles[i];
-      }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final available = box.maxWidth;
+        final base = DefaultTextStyle.of(context).style;
+        final titles = [
+          for (final g in groups) ribbonTitleWidth(g.title, t, base),
+        ];
+        final level = chooseRibbonLevels(groups, available, chrome, titles);
+        double widthOf(int i) {
+          final w = groups[i].levels[level[i]].width;
+          return w > titles[i] ? w : titles[i];
+        }
 
-      var used = 0.0;
-      for (final (i, g) in groups.indexed) {
-        used += chrome + (g.elastic ? 0 : widthOf(i));
-      }
-      final elastic = groups.where((g) => g.elastic).length;
-      final share = elastic == 0 ? 0.0 : ((available - used) / elastic).floorToDouble();
-      final row = IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, g) in groups.indexed)
-            RibbonGroup(
-              title: g.title,
-              last: i == groups.length - 1,
-              firstRow: [
-                if (g.fill case final fill?)
-                  SizedBox(width: share < g.minFill ? g.minFill : share, child: fill(context, share < g.minFill ? g.minFill : share))
-                else
-                  SizedBox(width: widthOf(i), child: Center(child: g.levels[level[i]].build(context))),
-              ],
-            ),
-        ]),
-      );
-      final fits = used + (elastic == 0 ? 0 : groups.where((g) => g.elastic).fold(0.0, (a, g) => a + g.minFill)) <= available;
-      return fits ? row : SingleChildScrollView(scrollDirection: Axis.horizontal, child: row);
-    });
+        var used = 0.0;
+        for (final (i, g) in groups.indexed) {
+          used += chrome + (g.elastic ? 0 : widthOf(i));
+        }
+        final elastic = groups.where((g) => g.elastic).length;
+        final share = elastic == 0
+            ? 0.0
+            : ((available - used) / elastic).floorToDouble();
+        final row = IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, g) in groups.indexed)
+                RibbonGroup(
+                  title: g.title,
+                  last: i == groups.length - 1,
+                  firstRow: [
+                    if (g.fill case final fill?)
+                      SizedBox(
+                        width: share < g.minFill ? g.minFill : share,
+                        child: fill(
+                          context,
+                          share < g.minFill ? g.minFill : share,
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        width: widthOf(i),
+                        child: Center(child: g.levels[level[i]].build(context)),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        );
+        final fits =
+            used +
+                (elastic == 0
+                    ? 0
+                    : groups
+                          .where((g) => g.elastic)
+                          .fold(0.0, (a, g) => a + g.minFill)) <=
+            available;
+        return fits
+            ? row
+            : SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: row,
+              );
+      },
+    );
   }
 }

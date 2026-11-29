@@ -85,23 +85,35 @@ class FindPanelState extends State<FindPanel> {
 
   bool get _bookScope => _inBook && widget.searchBook != null;
 
-  SearchQuery get query => SearchQuery(_find.text, matchCase: _matchCase, wholeWord: _wholeWord, regex: _regex);
+  SearchQuery get query => SearchQuery(
+    _find.text,
+    matchCase: _matchCase,
+    wholeWord: _wholeWord,
+    regex: _regex,
+  );
 
   /// A lista mostrada é a desta pergunta, neste lugar.
-  bool get _current => _asked == query && _askedInBook == _bookScope && !_searching;
+  bool get _current =>
+      _asked == query && _askedInBook == _bookScope && !_searching;
 
   @override
   void initState() {
     super.initState();
     _find.text = widget.initialText;
-    _find.selection = TextSelection(baseOffset: 0, extentOffset: _find.text.length);
+    _find.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _find.text.length,
+    );
     _list();
   }
 
   /// Volta o foco ao campo e seleciona o texto (Ctrl+H com o painel aberto).
   void focusField() {
     _findFocus.requestFocus();
-    _find.selection = TextSelection(baseOffset: 0, extentOffset: _find.text.length);
+    _find.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _find.text.length,
+    );
   }
 
   @override
@@ -138,7 +150,9 @@ class FindPanelState extends State<FindPanel> {
       return;
     }
     // O livro lê todos os capítulos: espera um pouco mais pela digitação.
-    final pause = now ? Duration.zero : Duration(milliseconds: _bookScope ? 500 : 300);
+    final pause = now
+        ? Duration.zero
+        : Duration(milliseconds: _bookScope ? 500 : 300);
     _debounce = Timer(pause, () {
       if (!mounted) return;
       if (_bookScope) {
@@ -203,7 +217,8 @@ class FindPanelState extends State<FindPanel> {
     _list(now: true);
   }
 
-  void _next({bool backward = false}) => widget.doc.find(query, backward: backward);
+  void _next({bool backward = false}) =>
+      widget.doc.find(query, backward: backward);
 
   void _close() {
     widget.doc.clearSearch();
@@ -240,11 +255,18 @@ class FindPanelState extends State<FindPanel> {
           listenable: doc,
           builder: (context, _) {
             final s = doc.search;
-            final bad = _current && (_bookScope ? _bookResult.badPattern : _result.badPattern);
+            final bad =
+                _current &&
+                (_bookScope ? _bookResult.badPattern : _result.badPattern);
             final status = bad
                 ? l10n.findBadRegex
                 : _bookScope
-                ? (_current ? l10n.bookHitsCount(_bookResult.total, _bookResult.chapters.length) : '')
+                ? (_current
+                      ? l10n.bookHitsCount(
+                          _bookResult.total,
+                          _bookResult.chapters.length,
+                        )
+                      : '')
                 : s.query != query
                 ? (_current ? l10n.searchHitsCount(_result.total) : '')
                 : s.replaced != null
@@ -308,7 +330,11 @@ class FindPanelState extends State<FindPanel> {
                           label: l10n.findPrevious,
                           onPressed: () => _next(backward: true),
                         ),
-                        WButton(icon: Symbols.keyboard_arrow_down_rounded, label: l10n.findNext, onPressed: _next),
+                        WButton(
+                          icon: Symbols.keyboard_arrow_down_rounded,
+                          label: l10n.findNext,
+                          onPressed: _next,
+                        ),
                         WButton(
                           icon: Symbols.select_all_rounded,
                           label: l10n.findAll,
@@ -324,13 +350,15 @@ class FindPanelState extends State<FindPanel> {
                           icon: Symbols.text_fields_rounded,
                           label: l10n.findMatchCase,
                           value: _matchCase,
-                          onPressed: () => _option(() => _matchCase = !_matchCase),
+                          onPressed: () =>
+                              _option(() => _matchCase = !_matchCase),
                         ),
                         WToggle(
                           icon: Symbols.space_bar_rounded,
                           label: l10n.findWholeWord,
                           value: _wholeWord,
-                          onPressed: () => _option(() => _wholeWord = !_wholeWord),
+                          onPressed: () =>
+                              _option(() => _wholeWord = !_wholeWord),
                         ),
                         WToggle(
                           icon: Symbols.data_object_rounded,
@@ -349,7 +377,12 @@ class FindPanelState extends State<FindPanel> {
                   spacing: t.space.sm,
                   runSpacing: t.space.xs,
                   children: [
-                    WTextButton(label: l10n.replaceOne, onPressed: doc.canEdit ? () => doc.replace(query, _replace.text) : null),
+                    WTextButton(
+                      label: l10n.replaceOne,
+                      onPressed: doc.canEdit
+                          ? () => doc.replace(query, _replace.text)
+                          : null,
+                    ),
                     WTextButton(
                       label: l10n.replaceAll,
                       onPressed: doc.canEdit
@@ -367,11 +400,13 @@ class FindPanelState extends State<FindPanel> {
                   child: WLabel(
                     status,
                     small: true,
-                    tone: bad || (!_bookScope && s.notFound && s.query == query) ? WLabelTone.danger : WLabelTone.muted,
+                    tone: bad || (!_bookScope && s.notFound && s.query == query)
+                        ? WLabelTone.danger
+                        : WLabelTone.muted,
                   ),
                 ),
                 SizedBox(height: t.space.sm),
-                Divider(height: 1, color: t.colors.border),
+                Divider(height: 1, color: t.colors.outlineVariant),
                 Expanded(child: _hits(context, l10n, t)),
               ],
             );
@@ -390,7 +425,10 @@ class FindPanelState extends State<FindPanel> {
     if (_find.text.trim().length < 2) return const SizedBox.shrink();
     if (!_current) return _note(l10n.searchSearching, t);
     if (_bookScope) return _bookHits(context, l10n, t);
-    if (_result.hits.isEmpty) return _result.badPattern ? const SizedBox.shrink() : _note(l10n.searchNoHits, t);
+    if (_result.hits.isEmpty)
+      return _result.badPattern
+          ? const SizedBox.shrink()
+          : _note(l10n.searchNoHits, t);
     final more = _result.total - _result.hits.length;
     return Semantics(
       container: true,
@@ -403,13 +441,20 @@ class FindPanelState extends State<FindPanel> {
           if (i == _result.hits.length) {
             return Padding(
               padding: EdgeInsets.all(t.space.md),
-              child: WLabel(l10n.searchMoreHits(more), small: true, tone: WLabelTone.muted),
+              child: WLabel(
+                l10n.searchMoreHits(more),
+                small: true,
+                tone: WLabelTone.muted,
+              ),
             );
           }
           final hit = _result.hits[i];
           return _HitTile(
             hit: hit,
-            label: l10n.searchHitLabel('${hit.before}${hit.match}${hit.after}'.trim(), hit.page),
+            label: l10n.searchHitLabel(
+              '${hit.before}${hit.match}${hit.after}'.trim(),
+              hit.page,
+            ),
             selected: _picked == '$i',
             onPressed: () {
               setState(() => _picked = '$i');
@@ -428,7 +473,12 @@ class FindPanelState extends State<FindPanel> {
     final r = _bookResult;
     if (r.chapters.isEmpty) {
       if (r.badPattern) return const SizedBox.shrink();
-      return _note(r.unread > 0 ? '${l10n.searchNoHits}. ${l10n.bookUnread(r.unread)}' : l10n.searchNoHits, t);
+      return _note(
+        r.unread > 0
+            ? '${l10n.searchNoHits}. ${l10n.bookUnread(r.unread)}'
+            : l10n.searchNoHits,
+        t,
+      );
     }
     final rows = <(ChapterHits, int)>[]; // -1: o nome; hits.length: "mais"
     for (final c in r.chapters) {
@@ -450,7 +500,11 @@ class FindPanelState extends State<FindPanel> {
           if (n == rows.length) {
             return Padding(
               padding: EdgeInsets.all(t.space.md),
-              child: WLabel(l10n.bookUnread(r.unread), small: true, tone: WLabelTone.muted),
+              child: WLabel(
+                l10n.bookUnread(r.unread),
+                small: true,
+                tone: WLabelTone.muted,
+              ),
             );
           }
           final (c, i) = rows[n];
@@ -460,7 +514,11 @@ class FindPanelState extends State<FindPanel> {
               label: l10n.bookChapterHits(c.title, c.total),
               child: ExcludeSemantics(
                 child: Padding(
-                  padding: EdgeInsets.only(top: n == 0 ? 0 : t.space.md, bottom: t.space.xs, left: t.space.xs),
+                  padding: EdgeInsets.only(
+                    top: n == 0 ? 0 : t.space.md,
+                    bottom: t.space.xs,
+                    left: t.space.xs,
+                  ),
                   child: Row(
                     children: [
                       Expanded(child: WLabel(c.title, heading: true)),
@@ -473,15 +531,26 @@ class FindPanelState extends State<FindPanel> {
           }
           if (i == c.hits.length) {
             return Padding(
-              padding: EdgeInsets.symmetric(horizontal: t.space.md, vertical: t.space.xs),
-              child: WLabel(l10n.bookMoreHits(c.total - c.hits.length), small: true, tone: WLabelTone.muted),
+              padding: EdgeInsets.symmetric(
+                horizontal: t.space.md,
+                vertical: t.space.xs,
+              ),
+              child: WLabel(
+                l10n.bookMoreHits(c.total - c.hits.length),
+                small: true,
+                tone: WLabelTone.muted,
+              ),
             );
           }
           final hit = c.hits[i];
           final key = '${c.id}#$i';
           return _HitTile(
             hit: hit,
-            label: l10n.bookHitLabel('${hit.before}${hit.match}${hit.after}'.trim(), c.title, hit.page),
+            label: l10n.bookHitLabel(
+              '${hit.before}${hit.match}${hit.after}'.trim(),
+              c.title,
+              hit.page,
+            ),
             selected: _picked == key,
             onPressed: () {
               setState(() => _picked = key);
@@ -496,7 +565,12 @@ class FindPanelState extends State<FindPanel> {
 
 /// Uma ocorrência: a página em cima e o trecho com o achado em negrito.
 class _HitTile extends StatefulWidget {
-  const _HitTile({required this.hit, required this.label, required this.selected, required this.onPressed});
+  const _HitTile({
+    required this.hit,
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
   final TextHit hit;
 
   /// O nome para o leitor de tela (o trecho e a página; no livro, também o
@@ -519,8 +593,13 @@ class _HitTileState extends State<_HitTile> {
     final c = t.colors;
     final hit = widget.hit;
     final modern = t.component == ComponentStyle.modern;
-    final fg = widget.selected && modern ? c.onAccentSoft : c.onFrame;
-    final style = TextStyle(color: fg, fontSize: t.font.ui, fontFamily: t.font.family, height: 1.35);
+    final fg = widget.selected && modern ? c.onSecondaryContainer : c.onSurface;
+    final style = TextStyle(
+      color: fg,
+      fontSize: t.font.ui,
+      fontFamily: t.font.family,
+      height: 1.35,
+    );
     return Semantics(
       button: true,
       selected: widget.selected,
@@ -542,31 +621,46 @@ class _HitTileState extends State<_HitTile> {
           child: ExcludeSemantics(
             child: Container(
               margin: EdgeInsets.only(bottom: t.space.xs),
-              padding: EdgeInsets.symmetric(horizontal: t.space.md, vertical: t.space.sm),
+              padding: EdgeInsets.symmetric(
+                horizontal: t.space.md,
+                vertical: t.space.sm,
+              ),
               decoration: BoxDecoration(
                 color: widget.selected
-                    ? c.accentSoft
+                    ? c.secondaryContainer
                     : _hover
                     ? c.surfaceHigh
                     : null,
-                borderRadius: BorderRadius.circular(modern ? t.radius.control : 0),
-                border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
+                borderRadius: BorderRadius.circular(
+                  modern ? t.radius.control : 0,
+                ),
+                border: _focused
+                    ? Border.all(color: c.focusRing, width: 2)
+                    : null,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WLabel(l10n.searchPage(hit.page), small: true, tone: WLabelTone.muted),
+                  WLabel(
+                    l10n.searchPage(hit.page),
+                    small: true,
+                    tone: WLabelTone.muted,
+                  ),
                   SizedBox(height: t.space.xs),
                   Text.rich(
                     TextSpan(
                       style: style,
                       children: [
-                        TextSpan(text: hit.before.isEmpty ? '' : '…${hit.before}'),
+                        TextSpan(
+                          text: hit.before.isEmpty ? '' : '…${hit.before}',
+                        ),
                         TextSpan(
                           text: hit.match,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        TextSpan(text: hit.after.isEmpty ? '' : '${hit.after}…'),
+                        TextSpan(
+                          text: hit.after.isEmpty ? '' : '${hit.after}…',
+                        ),
                       ],
                     ),
                     maxLines: 2,

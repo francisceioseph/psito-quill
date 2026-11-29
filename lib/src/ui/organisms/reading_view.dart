@@ -10,7 +10,13 @@ import '../atoms/w_label.dart';
 import '../tokens/tokens.dart';
 
 class ReadingView extends StatelessWidget {
-  const ReadingView({super.key, required this.title, required this.page, required this.onExit, required this.child});
+  const ReadingView({
+    super.key,
+    required this.title,
+    required this.page,
+    required this.onExit,
+    required this.child,
+  });
 
   final String title;
 
@@ -28,27 +34,50 @@ class ReadingView extends StatelessWidget {
     final c = t.colors;
     return ColoredBox(
       color: c.backdrop,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Semantics(
-          container: true,
-          explicitChildNodes: true,
-          label: l10n.modeReading,
-          child: Container(
-            color: c.frame,
-            padding: EdgeInsets.symmetric(horizontal: t.space.lg, vertical: t.space.xs),
-            child: Row(children: [
-              Icon(Symbols.chrome_reader_mode_rounded, size: t.density.icon, color: c.onFrameMuted),
-              SizedBox(width: t.space.sm),
-              Expanded(child: WLabel(title, maxLines: 1)),
-              if (page case final p?) ...[WLabel(p, small: true, tone: WLabelTone.muted), SizedBox(width: t.space.lg)],
-              WLabel(l10n.modeReadingHint, small: true, tone: WLabelTone.muted),
-              SizedBox(width: t.space.md),
-              WTextButton(label: l10n.modeReadingExit, icon: Symbols.close_rounded, onPressed: onExit),
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: l10n.modeReading,
+            child: Container(
+              color: c.surface,
+              padding: EdgeInsets.symmetric(
+                horizontal: t.space.lg,
+                vertical: t.space.xs,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Symbols.chrome_reader_mode_rounded,
+                    size: t.density.icon,
+                    color: c.onSurfaceVariant,
+                  ),
+                  SizedBox(width: t.space.sm),
+                  Expanded(child: WLabel(title, maxLines: 1)),
+                  if (page case final p?) ...[
+                    WLabel(p, small: true, tone: WLabelTone.muted),
+                    SizedBox(width: t.space.lg),
+                  ],
+                  WLabel(
+                    l10n.modeReadingHint,
+                    small: true,
+                    tone: WLabelTone.muted,
+                  ),
+                  SizedBox(width: t.space.md),
+                  WTextButton(
+                    label: l10n.modeReadingExit,
+                    icon: Symbols.close_rounded,
+                    onPressed: onExit,
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        Expanded(child: child),
-      ]),
+          Expanded(child: child),
+        ],
+      ),
     );
   }
 }

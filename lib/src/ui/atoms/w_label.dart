@@ -6,7 +6,14 @@ enum WLabelTone { normal, muted, danger }
 
 /// Texto da interface (não do documento), com o tipo e a cor do tema.
 class WLabel extends StatelessWidget {
-  const WLabel(this.text, {super.key, this.tone = WLabelTone.normal, this.small = false, this.heading = false, this.maxLines = 1});
+  const WLabel(
+    this.text, {
+    super.key,
+    this.tone = WLabelTone.normal,
+    this.small = false,
+    this.heading = false,
+    this.maxLines = 1,
+  });
 
   final String text;
   final WLabelTone tone;
@@ -20,8 +27,8 @@ class WLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final color = switch (tone) {
-      WLabelTone.normal => t.colors.onFrame,
-      WLabelTone.muted => t.colors.onFrameMuted,
+      WLabelTone.normal => t.colors.onSurface,
+      WLabelTone.muted => t.colors.onSurfaceVariant,
       WLabelTone.danger => t.colors.danger,
     };
     return Text(

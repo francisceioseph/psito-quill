@@ -20,7 +20,14 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.pump();
     await tester.pump();
@@ -33,12 +40,20 @@ void main() {
   });
 
   test('o idioma e a lista do motor', () {
-    expect(parseLanguage('Português (Brasil);pt-BR'), (name: 'Português (Brasil)', tag: 'pt-BR'));
+    expect(parseLanguage('Português (Brasil);pt-BR'), (
+      name: 'Português (Brasil)',
+      tag: 'pt-BR',
+    ));
     expect(parseLanguage('[Nenhum];-'), (name: '[Nenhum]', tag: '-'));
     expect(parseLanguage('sem etiqueta'), isNull);
     expect(
-      parseLanguageList('{"commandName":".uno:LanguageStatus","commandValues":["Português (Brasil);pt-BR","Inglês (EUA);en-US"]}'),
-      [(name: 'Inglês (EUA)', tag: 'en-US'), (name: 'Português (Brasil)', tag: 'pt-BR')],
+      parseLanguageList(
+        '{"commandName":".uno:LanguageStatus","commandValues":["Português (Brasil);pt-BR","Inglês (EUA);en-US"]}',
+      ),
+      [
+        (name: 'Inglês (EUA)', tag: 'en-US'),
+        (name: 'Português (Brasil)', tag: 'pt-BR'),
+      ],
     );
     expect(parseLanguageList('{"commandValues":{}}'), isEmpty);
   });
@@ -46,15 +61,30 @@ void main() {
   test('o zoom que faz caber a largura e a página', () {
     // A4 em pé: 11906 twips de largura, 16838 de altura (mais o espaço).
     const row = 11906 + 2 * 284.0, page = 16838 + 284.0;
-    final width = fitZoom(const Size(1000, 700), rowTwips: row, pageHeightTwips: page, whole: false);
+    final width = fitZoom(
+      const Size(1000, 700),
+      rowTwips: row,
+      pageHeightTwips: page,
+      whole: false,
+    );
     expect(width, closeTo((1000 - 48) * 15 / row, 0.05));
-    final whole = fitZoom(const Size(1000, 700), rowTwips: row, pageHeightTwips: page, whole: true);
+    final whole = fitZoom(
+      const Size(1000, 700),
+      rowTwips: row,
+      pageHeightTwips: page,
+      whole: true,
+    );
     expect(whole, lessThan(width), reason: 'a página inteira cabe na altura');
     expect((whole * 20) % 1, 0, reason: 'em passos de 5 %');
-    expect(fitZoom(Size.zero, rowTwips: row, pageHeightTwips: page, whole: true), 1);
+    expect(
+      fitZoom(Size.zero, rowTwips: row, pageHeightTwips: page, whole: true),
+      1,
+    );
   });
 
-  testWidgets('o idioma abre o menu com os do motor e troca o do parágrafo', (tester) async {
+  testWidgets('o idioma abre o menu com os do motor e troca o do parágrafo', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     expect(h.doc.languages.map((l) => l.tag), ['en-US', 'pt-BR']);
     await tester.tap(find.text('Português (Brasil)'));

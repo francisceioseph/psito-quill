@@ -24,17 +24,43 @@ void main() {
     final dir = '${h.dir.path}/Dustland.psitobook';
     createBookDir(dir);
     for (final f in ['001-abertura', '002-a-poeira', '003-o-poco']) {
-      File('test/fixtures/capitulo-curto.odt').copySync('$dir/capitulos/$f.odt');
+      File('test/fixtures/capitulo-curto.odt')
+          .copySync('$dir/capitulos/$f.odt');
     }
     writeBook(
       dir,
-      Book(title: 'Dustland', nodes: [
-        BookNode(id: 'a', kind: BookNodeKind.chapter, title: 'Abertura', file: 'capitulos/001-abertura.odt', synopsis: 'A Ana chega.'),
-        BookNode(id: 'p', kind: BookNodeKind.part, title: 'Parte dois', children: [
-          BookNode(id: 'b', kind: BookNodeKind.chapter, title: 'A poeira', file: 'capitulos/002-a-poeira.odt'),
-          BookNode(id: 'c', kind: BookNodeKind.chapter, title: 'O poço', file: 'capitulos/003-o-poco.odt', label: 1),
-        ]),
-      ]),
+      Book(
+        title: 'Dustland',
+        nodes: [
+          BookNode(
+            id: 'a',
+            kind: BookNodeKind.chapter,
+            title: 'Abertura',
+            file: 'capitulos/001-abertura.odt',
+            synopsis: 'A Ana chega.',
+          ),
+          BookNode(
+            id: 'p',
+            kind: BookNodeKind.part,
+            title: 'Parte dois',
+            children: [
+              BookNode(
+                id: 'b',
+                kind: BookNodeKind.chapter,
+                title: 'A poeira',
+                file: 'capitulos/002-a-poeira.odt',
+              ),
+              BookNode(
+                id: 'c',
+                kind: BookNodeKind.chapter,
+                title: 'O poço',
+                file: 'capitulos/003-o-poco.odt',
+                label: 1,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
     return dir;
   }
@@ -45,7 +71,14 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     await tester.pump();
     return h;
   }
@@ -55,8 +88,11 @@ void main() {
     current = null;
   });
 
-  Finder card(String title) => find.descendant(of: find.byType(Corkboard), matching: find.text(title));
-  List<String> order(Harness h) => [for (final c in h.workspace.book.book!.chapters) c.id];
+  Finder card(String title) =>
+      find.descendant(of: find.byType(Corkboard), matching: find.text(title));
+  List<String> order(Harness h) => [
+    for (final c in h.workspace.book.book!.chapters) c.id,
+  ];
 
   Future<void> openCork(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Cortiça').first);
@@ -64,14 +100,20 @@ void main() {
     expect(find.byType(Corkboard), findsOneWidget);
   }
 
-  testWidgets('os cartões no lugar da página; arrastar e Alt+setas reordenam', (tester) async {
+  testWidgets('os cartões no lugar da página; arrastar e Alt+setas reordenam', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     final dir = makeBook(h);
     await tester.runAsync(() => h.workspace.openPath(dir));
     await tester.pump();
     // Pelo fichário (que abre com o livro).
     await openCork(tester);
-    expect(find.byType(DocumentView), findsNothing, reason: 'a página sai da tela');
+    expect(
+      find.byType(DocumentView),
+      findsNothing,
+      reason: 'a página sai da tela',
+    );
     expect(card('Abertura'), findsOneWidget);
     expect(card('A Ana chega.'), findsOneWidget);
     expect(card('Sem sinopse'), findsNWidgets(2));
@@ -98,7 +140,13 @@ void main() {
     // F2 edita a sinopse; Ctrl+Enter grava.
     await tester.sendKeyEvent(LogicalKeyboardKey.f2);
     await tester.pumpAndSettle();
-    await tester.enterText(find.descendant(of: find.byType(Corkboard), matching: find.byType(EditableText)), 'O poço seca.');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(Corkboard),
+        matching: find.byType(EditableText),
+      ),
+      'O poço seca.',
+    );
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -113,7 +161,9 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('o escopo de uma parte e o duplo clique que abre o capítulo', (tester) async {
+  testWidgets('o escopo de uma parte e o duplo clique que abre o capítulo', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     final dir = makeBook(h);
     await tester.runAsync(() => h.workspace.openPath(dir));
@@ -137,22 +187,37 @@ void main() {
   });
 
   test('onde um cartão cai', () {
-    final book = Book(title: 'D', nodes: [
-      BookNode(id: 'a', kind: BookNodeKind.chapter, title: 'a'),
-      BookNode(id: 'p', kind: BookNodeKind.part, title: 'p', children: [
-        BookNode(id: 'b', kind: BookNodeKind.chapter, title: 'b'),
-        BookNode(id: 'c', kind: BookNodeKind.chapter, title: 'c'),
-      ]),
-    ]);
+    final book = Book(
+      title: 'D',
+      nodes: [
+        BookNode(id: 'a', kind: BookNodeKind.chapter, title: 'a'),
+        BookNode(
+          id: 'p',
+          kind: BookNodeKind.part,
+          title: 'p',
+          children: [
+            BookNode(id: 'b', kind: BookNodeKind.chapter, title: 'b'),
+            BookNode(id: 'c', kind: BookNodeKind.chapter, title: 'c'),
+          ],
+        ),
+      ],
+    );
     final cards = corkCards(book, null);
     expect(cards.map((c) => c.id), ['a', 'b', 'c']);
     expect(corkCards(book, 'p').map((c) => c.id), ['b', 'c']);
-    expect(corkDrop(book, cards, 0, 2), (partId: 'p', index: 2), reason: 'para a frente: depois do destino');
-    expect(corkDrop(book, cards, 2, 0), (partId: null, index: 0), reason: 'para trás: antes');
+    expect(corkDrop(book, cards, 0, 2), (
+      partId: 'p',
+      index: 2,
+    ), reason: 'para a frente: depois do destino');
+    expect(corkDrop(book, cards, 2, 0), (
+      partId: null,
+      index: 0,
+    ), reason: 'para trás: antes');
   });
 
   test('o menu Livro do Clássico 97 tem a cortiça', () {
-    final book = editorMenus(AppLocalizationsPt()).firstWhere((m) => m.items.contains(BookCommandIds.newChapter));
+    final book = editorMenus(AppLocalizationsPt())
+        .firstWhere((m) => m.items.contains(BookCommandIds.newChapter));
     expect(book.items, contains(BookCommandIds.corkboard));
   });
 }

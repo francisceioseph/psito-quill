@@ -28,7 +28,8 @@ class FontListItem {
   final bool header;
 
   @override
-  bool operator ==(Object other) => other is FontListItem && other.text == text && other.header == header;
+  bool operator ==(Object other) =>
+      other is FontListItem && other.text == text && other.header == header;
 
   @override
   int get hashCode => Object.hash(text, header);
@@ -119,7 +120,9 @@ class FontPicker extends StatelessWidget {
         outlined: true,
         width: width,
         trailingIcon: Symbols.arrow_drop_down_rounded,
-        onPressed: onSelected == null ? null : () => controller.isOpen ? controller.close() : controller.open(),
+        onPressed: onSelected == null
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open(),
         semantics: (child) => Semantics(
           container: true,
           button: true,
@@ -129,17 +132,27 @@ class FontPicker extends StatelessWidget {
           child: child,
         ),
         // O nome atual na própria fonte, como no Word.
-        child: Row(children: [
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: t.colors.onFrame, fontSize: t.font.ui, fontFamily: name.isEmpty ? t.font.family : name),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: t.colors.onSurface,
+                  fontSize: t.font.ui,
+                  fontFamily: name.isEmpty ? t.font.family : name,
+                ),
+              ),
             ),
-          ),
-          Icon(Symbols.arrow_drop_down_rounded, size: t.density.icon - 2, color: t.colors.onFrameMuted),
-        ]),
+            Icon(
+              Symbols.arrow_drop_down_rounded,
+              size: t.density.icon - 2,
+              color: t.colors.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -175,14 +188,18 @@ class _FontPanelState extends State<_FontPanel> {
   }
 
   List<FontListItem> _items(AppLocalizations l10n) => fontListItems(
-        all: widget.fonts,
-        inDocument: widget.inDocument,
-        recent: widget.recent,
-        classes: widget.classes,
-        query: _query.text,
-        filter: _filter,
-        titles: (inDocument: l10n.fontInDocument, recent: l10n.fontRecent, all: l10n.fontAll),
-      );
+    all: widget.fonts,
+    inDocument: widget.inDocument,
+    recent: widget.recent,
+    classes: widget.classes,
+    query: _query.text,
+    filter: _filter,
+    titles: (
+      inDocument: l10n.fontInDocument,
+      recent: l10n.fontRecent,
+      all: l10n.fontAll,
+    ),
+  );
 
   void _pick(String font) {
     widget.onSelected(font);
@@ -201,76 +218,109 @@ class _FontPanelState extends State<_FontPanel> {
       height: 420,
       child: Padding(
         padding: EdgeInsets.all(t.space.md),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          WTextField(
-            label: l10n.fontSearch,
-            controller: _query,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-            // Enter: a primeira fonte que sobrou.
-            onSubmitted: (_) {
-              // Pela busca de agora, não pela da última construção.
-              final first = _items(l10n).where((i) => !i.header).firstOrNull;
-              if (first != null) _pick(first.text);
-            },
-          ),
-          SizedBox(height: t.space.sm),
-          Semantics(
-            container: true,
-            label: l10n.fontFilters,
-            child: Wrap(spacing: t.space.xs, runSpacing: t.space.xs, children: [
-              for (final (f, label) in [
-                (FontFilter.all, l10n.fontAll),
-                (FontFilter.serif, l10n.fontSerif),
-                (FontFilter.sans, l10n.fontSans),
-                (FontFilter.mono, l10n.fontMono),
-              ])
-                WChip(label: label, selected: _filter == f, onPressed: () => setState(() => _filter = f)),
-            ]),
-          ),
-          SizedBox(height: t.space.sm),
-          Expanded(
-            child: items.isEmpty
-                ? Padding(
-                    padding: EdgeInsets.only(top: t.space.md),
-                    child: WLabel(l10n.fontNone, tone: WLabelTone.muted),
-                  )
-                // primary: false — o menu já tem a rolagem dele.
-                : ListView.builder(
-                    primary: false,
-                    itemCount: items.length,
-                    itemExtent: rowHeight,
-                    itemBuilder: (context, i) {
-                      final item = items[i];
-                      if (item.header) {
-                        return Align(
-                          alignment: Alignment.bottomLeft,
-                          child: Padding(
-                            padding: EdgeInsets.only(left: t.space.md, bottom: t.space.xs),
-                            child: Semantics(header: true, child: WLabel(item.text, small: true, tone: WLabelTone.muted)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WTextField(
+              label: l10n.fontSearch,
+              controller: _query,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              // Enter: a primeira fonte que sobrou.
+              onSubmitted: (_) {
+                // Pela busca de agora, não pela da última construção.
+                final first = _items(l10n).where((i) => !i.header).firstOrNull;
+                if (first != null) _pick(first.text);
+              },
+            ),
+            SizedBox(height: t.space.sm),
+            Semantics(
+              container: true,
+              label: l10n.fontFilters,
+              child: Wrap(
+                spacing: t.space.xs,
+                runSpacing: t.space.xs,
+                children: [
+                  for (final (f, label) in [
+                    (FontFilter.all, l10n.fontAll),
+                    (FontFilter.serif, l10n.fontSerif),
+                    (FontFilter.sans, l10n.fontSans),
+                    (FontFilter.mono, l10n.fontMono),
+                  ])
+                    WChip(
+                      label: label,
+                      selected: _filter == f,
+                      onPressed: () => setState(() => _filter = f),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(height: t.space.sm),
+            Expanded(
+              child: items.isEmpty
+                  ? Padding(
+                      padding: EdgeInsets.only(top: t.space.md),
+                      child: WLabel(l10n.fontNone, tone: WLabelTone.muted),
+                    )
+                  // primary: false — o menu já tem a rolagem dele.
+                  : ListView.builder(
+                      primary: false,
+                      itemCount: items.length,
+                      itemExtent: rowHeight,
+                      itemBuilder: (context, i) {
+                        final item = items[i];
+                        if (item.header) {
+                          return Align(
+                            alignment: Alignment.bottomLeft,
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                left: t.space.md,
+                                bottom: t.space.xs,
+                              ),
+                              child: Semantics(
+                                header: true,
+                                child: WLabel(
+                                  item.text,
+                                  small: true,
+                                  tone: WLabelTone.muted,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        final on = item.text == widget.current;
+                        return WControlSurface(
+                          tooltip: null,
+                          selected: on,
+                          onPressed: () => _pick(item.text),
+                          semantics: (child) => Semantics(
+                            container: true,
+                            button: true,
+                            selected: on,
+                            label: item.text,
+                            child: child,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              item.text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: on
+                                    ? c.onSecondaryContainer
+                                    : c.onSurface,
+                                fontSize: 15,
+                                fontFamily: item.text,
+                              ),
+                            ),
                           ),
                         );
-                      }
-                      final on = item.text == widget.current;
-                      return WControlSurface(
-                        tooltip: null,
-                        selected: on,
-                        onPressed: () => _pick(item.text),
-                        semantics: (child) => Semantics(container: true, button: true, selected: on, label: item.text, child: child),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            item.text,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: on ? c.onAccentSoft : c.onFrame, fontSize: 15, fontFamily: item.text),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ]),
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

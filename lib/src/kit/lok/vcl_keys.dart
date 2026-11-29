@@ -23,7 +23,9 @@ class VclKeyStroke {
 
   @override
   bool operator ==(Object other) =>
-      other is VclKeyStroke && other.charCode == charCode && other.keyCode == keyCode;
+      other is VclKeyStroke &&
+      other.charCode == charCode &&
+      other.keyCode == keyCode;
 
   @override
   int get hashCode => Object.hash(charCode, keyCode);
@@ -52,8 +54,16 @@ final Map<LogicalKeyboardKey, (int, int)> _special = {
 
 /// Converte uma tecla. null quando não é para o motor (só um modificador,
 /// por exemplo).
-VclKeyStroke? vclKeyFor(KeyEvent event, {required bool shift, required bool control, required bool alt}) {
-  final mods = (shift ? VclKey.shift : 0) | (control ? VclKey.mod1 : 0) | (alt ? VclKey.mod2 : 0);
+VclKeyStroke? vclKeyFor(
+  KeyEvent event, {
+  required bool shift,
+  required bool control,
+  required bool alt,
+}) {
+  final mods =
+      (shift ? VclKey.shift : 0) |
+      (control ? VclKey.mod1 : 0) |
+      (alt ? VclKey.mod2 : 0);
   final key = event.logicalKey;
 
   final special = _special[key];
@@ -67,8 +77,10 @@ VclKeyStroke? vclKeyFor(KeyEvent event, {required bool shift, required bool cont
     final label = key.keyLabel.toLowerCase();
     if (label.length == 1) {
       final c = label.codeUnitAt(0);
-      if (c >= 0x61 && c <= 0x7a) return VclKeyStroke(0, (VclKey.a + c - 0x61) | mods);
-      if (c >= 0x30 && c <= 0x39) return VclKeyStroke(0, (VclKey.num0 + c - 0x30) | mods);
+      if (c >= 0x61 && c <= 0x7a)
+        return VclKeyStroke(0, (VclKey.a + c - 0x61) | mods);
+      if (c >= 0x30 && c <= 0x39)
+        return VclKeyStroke(0, (VclKey.num0 + c - 0x30) | mods);
     }
     return null;
   }
@@ -85,9 +97,18 @@ VclKeyStroke? vclKeyFor(KeyEvent event, {required bool shift, required bool cont
 }
 
 final List<LogicalKeyboardKey> _functionKeys = [
-  LogicalKeyboardKey.f1, LogicalKeyboardKey.f2, LogicalKeyboardKey.f3, LogicalKeyboardKey.f4,
-  LogicalKeyboardKey.f5, LogicalKeyboardKey.f6, LogicalKeyboardKey.f7, LogicalKeyboardKey.f8,
-  LogicalKeyboardKey.f9, LogicalKeyboardKey.f10, LogicalKeyboardKey.f11, LogicalKeyboardKey.f12,
+  LogicalKeyboardKey.f1,
+  LogicalKeyboardKey.f2,
+  LogicalKeyboardKey.f3,
+  LogicalKeyboardKey.f4,
+  LogicalKeyboardKey.f5,
+  LogicalKeyboardKey.f6,
+  LogicalKeyboardKey.f7,
+  LogicalKeyboardKey.f8,
+  LogicalKeyboardKey.f9,
+  LogicalKeyboardKey.f10,
+  LogicalKeyboardKey.f11,
+  LogicalKeyboardKey.f12,
 ];
 
 /// Para onde vai uma tecla que não é atalho do Quill.
@@ -105,7 +126,8 @@ enum KeyRoute {
 
 KeyRoute routeKey(KeyEvent event, {required bool control, required bool alt}) {
   final key = event.logicalKey;
-  if (_special.containsKey(key) || _functionKeys.contains(key)) return KeyRoute.engine;
+  if (_special.containsKey(key) || _functionKeys.contains(key))
+    return KeyRoute.engine;
   if (control) return KeyRoute.swallow;
   // O AltGr do ABNT2 conta como Alt, mas traz caractere (AltGr+Q = "/").
   final ch = event.character;
@@ -121,12 +143,12 @@ KeyRoute routeKey(KeyEvent event, {required bool control, required bool alt}) {
 bool isNavigationKey(LogicalKeyboardKey key) => _navigation.contains(key);
 
 final Set<LogicalKeyboardKey> _navigation = {
-      LogicalKeyboardKey.arrowDown,
-      LogicalKeyboardKey.arrowUp,
-      LogicalKeyboardKey.arrowLeft,
-      LogicalKeyboardKey.arrowRight,
-      LogicalKeyboardKey.home,
-      LogicalKeyboardKey.end,
-      LogicalKeyboardKey.pageUp,
-      LogicalKeyboardKey.pageDown,
-    };
+  LogicalKeyboardKey.arrowDown,
+  LogicalKeyboardKey.arrowUp,
+  LogicalKeyboardKey.arrowLeft,
+  LogicalKeyboardKey.arrowRight,
+  LogicalKeyboardKey.home,
+  LogicalKeyboardKey.end,
+  LogicalKeyboardKey.pageUp,
+  LogicalKeyboardKey.pageDown,
+};

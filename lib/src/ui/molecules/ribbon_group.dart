@@ -9,7 +9,14 @@ import '../tokens/tokens.dart';
 ///
 /// [leading] fica à esquerda das linhas, na altura toda (o Colar grande).
 class RibbonGroup extends StatelessWidget {
-  const RibbonGroup({super.key, required this.title, required this.firstRow, this.secondRow, this.leading, this.last = false});
+  const RibbonGroup({
+    super.key,
+    required this.title,
+    required this.firstRow,
+    this.secondRow,
+    this.leading,
+    this.last = false,
+  });
 
   final String title;
   final List<Widget> firstRow;
@@ -33,31 +40,55 @@ class RibbonGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
-    Widget row(List<Widget> items) => Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final (i, c) in items.indexed) ...[
-            if (i > 0) SizedBox(width: gapOf(t)),
-            c,
-          ],
-        ]);
+    Widget row(List<Widget> items) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, c) in items.indexed) ...[
+          if (i > 0) SizedBox(width: gapOf(t)),
+          c,
+        ],
+      ],
+    );
     final second = secondRow;
-    final rows = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      row(firstRow),
-      if (second != null) ...[SizedBox(height: gapOf(t)), row(second)],
-    ]);
+    final rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row(firstRow),
+        if (second != null) ...[SizedBox(height: gapOf(t)), row(second)],
+      ],
+    );
     return Semantics(
       container: true,
       label: title,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: _padOf(t)),
-        decoration: BoxDecoration(border: Border(right: BorderSide(color: last ? t.colors.border.withValues(alpha: 0) : t.colors.border))),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (leading case final l?) ...[l, SizedBox(width: t.space.sm)],
-            rows,
-          ]),
-          SizedBox(height: t.space.xs),
-          ExcludeSemantics(child: WLabel(title, small: true, tone: WLabelTone.muted)),
-        ]),
+        decoration: BoxDecoration(
+          border: Border(
+            right: BorderSide(
+              color: last
+                  ? t.colors.outlineVariant.withValues(alpha: 0)
+                  : t.colors.outlineVariant,
+            ),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (leading case final l?) ...[l, SizedBox(width: t.space.sm)],
+                rows,
+              ],
+            ),
+            SizedBox(height: t.space.xs),
+            ExcludeSemantics(
+              child: WLabel(title, small: true, tone: WLabelTone.muted),
+            ),
+          ],
+        ),
       ),
     );
   }

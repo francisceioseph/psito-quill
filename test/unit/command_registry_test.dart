@@ -9,15 +9,22 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../support/harness.dart';
 
 void main() {
-  Command cmd(String id, VoidCallback run, {bool Function()? canRun}) => Command(
+  Command cmd(String id, VoidCallback run, {bool Function()? canRun}) =>
+      Command(
         id: id,
         label: id,
         icon: Symbols.circle_rounded,
         run: run,
         canRun: canRun,
         shortcuts: const {
-          ShortcutScheme.wordPt: SingleActivator(LogicalKeyboardKey.keyN, control: true),
-          ShortcutScheme.wordEn: SingleActivator(LogicalKeyboardKey.keyB, control: true),
+          ShortcutScheme.wordPt: SingleActivator(
+            LogicalKeyboardKey.keyN,
+            control: true,
+          ),
+          ShortcutScheme.wordEn: SingleActivator(
+            LogicalKeyboardKey.keyB,
+            control: true,
+          ),
         },
       );
 
@@ -29,7 +36,8 @@ void main() {
   test('run respeita o canRun', () {
     var ran = 0;
     var allowed = false;
-    final r = CommandRegistry()..register(cmd('a', () => ran++, canRun: () => allowed));
+    final r = CommandRegistry()
+      ..register(cmd('a', () => ran++, canRun: () => allowed));
     expect(r.run('a'), isFalse);
     allowed = true;
     expect(r.run('a'), isTrue);
@@ -49,7 +57,10 @@ void main() {
     final keyboard = HardwareKeyboard.instance;
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     const n = KeyDownEvent(
-        physicalKey: PhysicalKeyboardKey.keyN, logicalKey: LogicalKeyboardKey.keyN, timeStamp: Duration.zero);
+      physicalKey: PhysicalKeyboardKey.keyN,
+      logicalKey: LogicalKeyboardKey.keyN,
+      timeStamp: Duration.zero,
+    );
     expect(r.match(n, keyboard)?.id, 'negrito');
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     expect(r.match(n, keyboard), isNull);
@@ -73,7 +84,12 @@ void main() {
     setUp(() {
       h = Harness();
       r = CommandRegistry();
-      registerEditorCommands(r, doc: h.doc, workspace: h.workspace, l10n: lookupAppLocalizations(const Locale('pt')));
+      registerEditorCommands(
+        r,
+        doc: h.doc,
+        workspace: h.workspace,
+        l10n: lookupAppLocalizations(const Locale('pt')),
+      );
     });
     tearDown(() {
       r.dispose();
@@ -87,7 +103,11 @@ void main() {
           final a = c.shortcuts[scheme];
           if (a == null) continue;
           final key = '${a.control}${a.alt}${a.shift}${a.trigger.keyId}';
-          expect(seen[key], isNull, reason: '${c.id} e ${seen[key]} têm o mesmo atalho');
+          expect(
+            seen[key],
+            isNull,
+            reason: '${c.id} e ${seen[key]} têm o mesmo atalho',
+          );
           seen[key] = c.id;
         }
       });
@@ -114,7 +134,11 @@ void main() {
     test('sem documento, os comandos de edição ficam desligados', () {
       expect(r[CommandIds.bold]!.enabled, isFalse);
       expect(r[CommandIds.paste]!.enabled, isFalse);
-      expect(r[CommandIds.newDocument]!.enabled, isTrue, reason: 'o motor está ligado');
+      expect(
+        r[CommandIds.newDocument]!.enabled,
+        isTrue,
+        reason: 'o motor está ligado',
+      );
     });
 
     test('Título 1 aplica o estilo pelo nome do LibreOffice', () {

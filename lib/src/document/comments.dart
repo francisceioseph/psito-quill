@@ -19,7 +19,10 @@ class CommentThread {
 /// coluna. Uma resposta cujo comentário sumiu vira conversa sozinha.
 List<CommentThread> commentThreads(List<DocComment> comments) {
   final ids = {for (final c in comments) c.id};
-  final roots = [for (final c in comments) if (!c.isReply || !ids.contains(c.parentId)) c];
+  final roots = [
+    for (final c in comments)
+      if (!c.isReply || !ids.contains(c.parentId)) c,
+  ];
   // A resposta de uma resposta conta na conversa do comentário de cima.
   final parent = {for (final c in comments) c.id: c.parentId};
   String top(DocComment c) {
@@ -37,11 +40,14 @@ List<CommentThread> commentThreads(List<DocComment> comments) {
   for (final c in comments) {
     if (c.isReply && ids.contains(c.parentId)) (replies[top(c)] ??= []).add(c);
   }
-  final threads = [for (final r in roots) CommentThread(r, replies[r.id] ?? const [])];
+  final threads = [
+    for (final r in roots) CommentThread(r, replies[r.id] ?? const []),
+  ];
   threads.sort((a, b) {
     final pa = a.root.range.firstOrNull?.topLeft ?? a.root.anchor?.topLeft;
     final pb = b.root.range.firstOrNull?.topLeft ?? b.root.anchor?.topLeft;
-    if (pa == null || pb == null) return (pa == null ? 1 : 0) - (pb == null ? 1 : 0);
+    if (pa == null || pb == null)
+      return (pa == null ? 1 : 0) - (pb == null ? 1 : 0);
     // Na mesma linha (o topo perto), vale a coluna.
     if ((pa.dy - pb.dy).abs() > 20) return pa.dy.compareTo(pb.dy);
     return pa.dx.compareTo(pb.dx);
@@ -50,7 +56,10 @@ List<CommentThread> commentThreads(List<DocComment> comments) {
 }
 
 /// A lista depois de um callback 32.
-List<DocComment> applyCommentChange(List<DocComment> comments, CommentChanged e) {
+List<DocComment> applyCommentChange(
+  List<DocComment> comments,
+  CommentChanged e,
+) {
   final i = comments.indexWhere((c) => c.id == e.comment.id);
   if (e.action == CommentAction.remove) {
     if (i < 0) return comments;
@@ -62,9 +71,9 @@ List<DocComment> applyCommentChange(List<DocComment> comments, CommentChanged e)
 
 /// Os argumentos de um comando de comentário, em JSON do LibreOffice.
 String commentArgs({String? id, String? text}) => jsonEncode({
-      if (id != null) 'Id': {'type': 'string', 'value': id},
-      if (text != null) 'Text': {'type': 'string', 'value': text},
-    });
+  if (id != null) 'Id': {'type': 'string', 'value': id},
+  if (text != null) 'Text': {'type': 'string', 'value': text},
+});
 
 /// Quantos comentários abertos (não resolvidos, sem contar as respostas) há
 /// no `content.xml` de um capítulo fechado: os `office:annotation` sem

@@ -12,7 +12,12 @@ enum SearchCommand { next, all, replace, replaceAll }
 
 @immutable
 class SearchQuery {
-  const SearchQuery(this.text, {this.matchCase = false, this.wholeWord = false, this.regex = false});
+  const SearchQuery(
+    this.text, {
+    this.matchCase = false,
+    this.wholeWord = false,
+    this.regex = false,
+  });
 
   final String text;
   final bool matchCase, wholeWord, regex;
@@ -32,8 +37,16 @@ class SearchQuery {
 }
 
 /// O JSON do `.uno:ExecuteSearch`.
-String searchArgs(SearchQuery q, SearchCommand command, {String replacement = '', bool backward = false}) {
-  Map<String, Object> v(String type, Object value) => {'type': type, 'value': value};
+String searchArgs(
+  SearchQuery q,
+  SearchCommand command, {
+  String replacement = '',
+  bool backward = false,
+}) {
+  Map<String, Object> v(String type, Object value) => {
+    'type': type,
+    'value': value,
+  };
   return jsonEncode({
     'SearchItem.SearchString': v('string', q.text),
     'SearchItem.ReplaceString': v('string', replacement),

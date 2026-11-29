@@ -54,7 +54,11 @@ enum Arrange {
 /// A marca d'água (o `.uno:Watermark`, no cabeçalho de cada página).
 @immutable
 class WatermarkSpec {
-  const WatermarkSpec({required this.text, this.color = 0xC0C0C0, this.diagonal = true});
+  const WatermarkSpec({
+    required this.text,
+    this.color = 0xC0C0C0,
+    this.diagonal = true,
+  });
   final String text;
 
   /// RGB.
@@ -74,8 +78,10 @@ extension LayoutFormat on DocumentController {
 
   void changeCase(TextCase c) => uno(c.command);
 
-  void setMultilevelList(MultilevelList l) =>
-      uno('.uno:SetOutline', '{"SetOutline":{"type":"unsigned short","value":${l.outline}}}');
+  void setMultilevelList(MultilevelList l) => uno(
+    '.uno:SetOutline',
+    '{"SetOutline":{"type":"unsigned short","value":${l.outline}}}',
+  );
 
   /// Um nível abaixo (o item vira um subitem) ou acima, na lista do cursor.
   void listLevelDown() => uno('.uno:DecrementLevel');
@@ -84,9 +90,12 @@ extension LayoutFormat on DocumentController {
   // ----------------------------------------------------------------- o Layout --
 
   /// As colunas da página do cursor, pelo estado `.uno:PageColumnType`.
-  int? get pageColumns => int.tryParse(commandStates['.uno:PageColumnType'] ?? '');
-  void setPageColumns(int n) =>
-      uno('.uno:PageColumnType', '{"PageColumnType":{"type":"short","value":${n.clamp(1, 3)}}}');
+  int? get pageColumns =>
+      int.tryParse(commandStates['.uno:PageColumnType'] ?? '');
+  void setPageColumns(int n) => uno(
+    '.uno:PageColumnType',
+    '{"PageColumnType":{"type":"short","value":${n.clamp(1, 3)}}}',
+  );
 
   void setLineNumbers(bool on) {
     uno(quillMacro('Linhas', [on]));

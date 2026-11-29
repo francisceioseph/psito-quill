@@ -16,20 +16,31 @@ void main() {
     return p;
   }
 
-  test('grava e lista, do mais novo ao mais velho, com o nome e as palavras', () {
-    final a = DateTime(2026, 11, 20, 9), b = DateTime(2026, 11, 24, 14, 2, 10);
-    recordSnapshot(book.path, 'c1', write(a), at: a, name: ' primeira versão ', words: 120);
-    final pb = write(b);
-    expect(pb, endsWith('versoes/c1/20261124-140210.odt'));
-    recordSnapshot(book.path, 'c1', pb, at: b, auto: true, words: 130);
-    final list = listSnapshots(book.path, 'c1');
-    expect(list.map((s) => s.at), [b, a]);
-    expect(list.last.name, 'primeira versão');
-    expect(list.first.auto, isTrue);
-    expect(list.first.words, 130);
-    expect(snapshotPath(book.path, 'c1', list.first), pb);
-    expect(listSnapshots(book.path, 'outro'), isEmpty);
-  });
+  test(
+    'grava e lista, do mais novo ao mais velho, com o nome e as palavras',
+    () {
+      final a = DateTime(2026, 11, 20, 9),
+          b = DateTime(2026, 11, 24, 14, 2, 10);
+      recordSnapshot(
+        book.path,
+        'c1',
+        write(a),
+        at: a,
+        name: ' primeira versão ',
+        words: 120,
+      );
+      final pb = write(b);
+      expect(pb, endsWith('versoes/c1/20261124-140210.odt'));
+      recordSnapshot(book.path, 'c1', pb, at: b, auto: true, words: 130);
+      final list = listSnapshots(book.path, 'c1');
+      expect(list.map((s) => s.at), [b, a]);
+      expect(list.last.name, 'primeira versão');
+      expect(list.first.auto, isTrue);
+      expect(list.first.words, 130);
+      expect(snapshotPath(book.path, 'c1', list.first), pb);
+      expect(listSnapshots(book.path, 'outro'), isEmpty);
+    },
+  );
 
   test('dois no mesmo segundo não se sobrescrevem', () {
     final at = DateTime(2026, 11, 24, 14);
@@ -49,9 +60,17 @@ void main() {
     expect(list.where((s) => s.auto), hasLength(autoSnapshotsKept));
     expect(list.where((s) => s.name == 'guardar'), hasLength(1));
     // Os dois mais velhos saíram do disco também.
-    expect(File('${snapshotDir(book.path, 'c1')}/20260201-000000.odt').existsSync(), isFalse);
-    expect(Directory(snapshotDir(book.path, 'c1')).listSync().whereType<File>().where((f) => f.path.endsWith('.odt')),
-        hasLength(autoSnapshotsKept + 1));
+    expect(
+      File('${snapshotDir(book.path, 'c1')}/20260201-000000.odt').existsSync(),
+      isFalse,
+    );
+    expect(
+      Directory(snapshotDir(book.path, 'c1'))
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.odt')),
+      hasLength(autoSnapshotsKept + 1),
+    );
   });
 
   test('apagar manda para a lixeira do livro', () {
@@ -59,18 +78,31 @@ void main() {
     final s = recordSnapshot(book.path, 'c1', write(at), at: at);
     removeSnapshot(book.path, 'c1', s);
     expect(listSnapshots(book.path, 'c1'), isEmpty);
-    expect(File('${book.path}/lixeira/20261124-100000.odt').existsSync(), isTrue);
+    expect(
+      File('${book.path}/lixeira/20261124-100000.odt').existsSync(),
+      isTrue,
+    );
   });
 
-  test('o automático do dia; o índice estragado ou o arquivo sumido não quebram', () {
-    final at = DateTime(2026, 11, 24, 8);
-    final p = write(at);
-    recordSnapshot(book.path, 'c1', p, at: at, auto: true);
-    expect(hasAutoSnapshotOn(book.path, 'c1', DateTime(2026, 11, 24, 23)), isTrue);
-    expect(hasAutoSnapshotOn(book.path, 'c1', DateTime(2026, 11, 25, 1)), isFalse);
-    File(p).deleteSync();
-    expect(listSnapshots(book.path, 'c1'), isEmpty);
-    File('${snapshotDir(book.path, 'c1')}/versoes.json').writeAsStringSync('{não é json');
-    expect(listSnapshots(book.path, 'c1'), isEmpty);
-  });
+  test(
+    'o automático do dia; o índice estragado ou o arquivo sumido não quebram',
+    () {
+      final at = DateTime(2026, 11, 24, 8);
+      final p = write(at);
+      recordSnapshot(book.path, 'c1', p, at: at, auto: true);
+      expect(
+        hasAutoSnapshotOn(book.path, 'c1', DateTime(2026, 11, 24, 23)),
+        isTrue,
+      );
+      expect(
+        hasAutoSnapshotOn(book.path, 'c1', DateTime(2026, 11, 25, 1)),
+        isFalse,
+      );
+      File(p).deleteSync();
+      expect(listSnapshots(book.path, 'c1'), isEmpty);
+      File('${snapshotDir(book.path, 'c1')}/versoes.json')
+          .writeAsStringSync('{não é json');
+      expect(listSnapshots(book.path, 'c1'), isEmpty);
+    },
+  );
 }

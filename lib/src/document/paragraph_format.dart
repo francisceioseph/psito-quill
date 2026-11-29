@@ -33,7 +33,8 @@ enum BorderPreset {
   final int sides;
 
   /// A escolha com estes lados; null se nenhuma tem exatamente esses.
-  static BorderPreset? of(int sides) => values.where((p) => p.sides == sides).firstOrNull;
+  static BorderPreset? of(int sides) =>
+      values.where((p) => p.sides == sides).firstOrNull;
 }
 
 /// A largura da linha, em 1/100 mm (0,5 pt, 1,5 pt e 3 pt).
@@ -48,7 +49,12 @@ enum BorderWeight {
 
 @immutable
 class BorderSpec {
-  const BorderSpec({required this.sides, this.weight = BorderWeight.thin, this.color = 0x000000, this.distanceMm100 = 100});
+  const BorderSpec({
+    required this.sides,
+    this.weight = BorderWeight.thin,
+    this.color = 0x000000,
+    this.distanceMm100 = 100,
+  });
 
   /// A soma dos [BorderSides].
   final int sides;
@@ -102,12 +108,12 @@ enum TabAlign {
   /// Pelo estilo da régua do motor (o `SvxTabAdjust`: 0 esquerda, 1 direita,
   /// 2 decimal, 3 centro; o 4 são as automáticas). null: uma automática.
   static TabAlign? fromRuler(int style) => switch (style) {
-        0 => left,
-        1 => right,
-        2 => decimal,
-        3 => center,
-        _ => null,
-      };
+    0 => left,
+    1 => right,
+    2 => decimal,
+    3 => center,
+    _ => null,
+  };
 }
 
 /// O que preenche o espaço antes da tabulação.
@@ -125,7 +131,11 @@ enum TabLeader {
 
 @immutable
 class TabStopSpec {
-  const TabStopSpec({required this.positionMm100, this.align = TabAlign.left, this.leader = TabLeader.none});
+  const TabStopSpec({
+    required this.positionMm100,
+    this.align = TabAlign.left,
+    this.leader = TabLeader.none,
+  });
 
   /// Desde o recuo esquerdo do parágrafo, em 1/100 mm.
   final int positionMm100;
@@ -134,7 +144,10 @@ class TabStopSpec {
 
   @override
   bool operator ==(Object other) =>
-      other is TabStopSpec && other.positionMm100 == positionMm100 && other.align == align && other.leader == leader;
+      other is TabStopSpec &&
+      other.positionMm100 == positionMm100 &&
+      other.align == align &&
+      other.leader == leader;
 
   @override
   int get hashCode => Object.hash(positionMm100, align, leader);
@@ -143,24 +156,38 @@ class TabStopSpec {
 /// As tabulações do parágrafo do cursor, pela régua (sem as automáticas). A
 /// régua não diz o preenchimento: elas vêm sem.
 List<TabStopSpec> tabsFromRuler(RulerInfo? ruler) => [
-      for (final t in ruler?.tabs ?? const <({int position, int style})>[])
-        if (TabAlign.fromRuler(t.style) case final a?) TabStopSpec(positionMm100: t.position, align: a),
-    ];
+  for (final t in ruler?.tabs ?? const <({int position, int style})>[])
+    if (TabAlign.fromRuler(t.style) case final a?)
+      TabStopSpec(positionMm100: t.position, align: a),
+];
 
 /// O argumento da macro `Tabulacoes`: "n_posição_alinhamento_preenchimento_...",
 /// em ordem de posição. "0" volta às do estilo.
 MacroName tabsMacroArg(List<TabStopSpec> tabs) {
-  final sorted = [...tabs]..sort((a, b) => a.positionMm100.compareTo(b.positionMm100));
-  return MacroName([
-    sorted.length,
-    for (final t in sorted) ...[t.positionMm100.clamp(0, 999999), t.align.api, t.leader.char],
-  ].join('_'));
+  final sorted = [...tabs]
+    ..sort((a, b) => a.positionMm100.compareTo(b.positionMm100));
+  return MacroName(
+    [
+      sorted.length,
+      for (final t in sorted) ...[
+        t.positionMm100.clamp(0, 999999),
+        t.align.api,
+        t.leader.char,
+      ],
+    ].join('_'),
+  );
 }
 
 /// O que a janela do parágrafo devolve: só o que mudou (null fica como está).
 @immutable
 class ParagraphChanges {
-  const ParagraphChanges({this.background, this.clearBackground = false, this.noSpaceSameStyle, this.borders, this.tabs});
+  const ParagraphChanges({
+    this.background,
+    this.clearBackground = false,
+    this.noSpaceSameStyle,
+    this.borders,
+    this.tabs,
+  });
 
   /// A cor de fundo nova (RGB); com [clearBackground], sem cor.
   final int? background;
@@ -169,13 +196,24 @@ class ParagraphChanges {
   final BorderSpec? borders;
   final List<TabStopSpec>? tabs;
 
-  bool get isEmpty => background == null && !clearBackground && noSpaceSameStyle == null && borders == null && tabs == null;
+  bool get isEmpty =>
+      background == null &&
+      !clearBackground &&
+      noSpaceSameStyle == null &&
+      borders == null &&
+      tabs == null;
 }
 
 /// As propriedades do documento (as Informações): o `office:meta` da cópia.
 @immutable
 class DocProperties {
-  const DocProperties({this.title = '', this.subject = '', this.author = '', this.keywords = const [], this.comment = ''});
+  const DocProperties({
+    this.title = '',
+    this.subject = '',
+    this.author = '',
+    this.keywords = const [],
+    this.comment = '',
+  });
 
   final String title, subject;
 
@@ -197,19 +235,22 @@ class DocProperties {
       other.comment == comment;
 
   @override
-  int get hashCode => Object.hash(title, subject, author, Object.hashAll(keywords), comment);
+  int get hashCode =>
+      Object.hash(title, subject, author, Object.hashAll(keywords), comment);
 }
 
 /// As etiquetas como a pessoa escreve: separadas por vírgula.
-List<String> parseKeywords(String text) =>
-    [for (final k in text.split(',')) if (k.trim().isNotEmpty) k.trim().replaceAll('\n', ' ')];
+List<String> parseKeywords(String text) => [
+  for (final k in text.split(','))
+    if (k.trim().isNotEmpty) k.trim().replaceAll('\n', ' '),
+];
 
 /// A chamada da macro `Propriedades`. Os textos vão em hexadecimal; as
 /// etiquetas, separadas por quebras de linha.
 String propertiesMacro(DocProperties p) => quillMacro('Propriedades', [
-      MacroText(p.title),
-      MacroText(p.subject),
-      MacroText(p.author),
-      MacroText(p.keywords.join('\n')),
-      MacroText(p.comment),
-    ]);
+  MacroText(p.title),
+  MacroText(p.subject),
+  MacroText(p.author),
+  MacroText(p.keywords.join('\n')),
+  MacroText(p.comment),
+]);

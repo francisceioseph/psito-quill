@@ -8,7 +8,13 @@ import 'package:flutter/material.dart';
 import '../tokens/tokens.dart';
 
 class GoalsChart extends StatelessWidget {
-  const GoalsChart({super.key, required this.days, this.goal, required this.semanticLabel, this.height = 96});
+  const GoalsChart({
+    super.key,
+    required this.days,
+    this.goal,
+    required this.semanticLabel,
+    this.height = 96,
+  });
 
   /// As palavras por dia, o mais antigo primeiro (o último é hoje).
   final List<int> days;
@@ -32,11 +38,11 @@ class GoalsChart extends StatelessWidget {
             painter: _ChartPainter(
               days: days,
               goal: goal,
-              bar: c.accent,
+              bar: c.primary,
               met: c.tertiary,
-              today: c.accentContainer,
+              today: c.primaryContainer,
               line: c.outline,
-              base: c.border,
+              base: c.outlineVariant,
             ),
           ),
         ),
@@ -73,12 +79,22 @@ class _ChartPainter extends CustomPainter {
         if (v <= 0) continue;
         final h = size.height * v / top;
         final isToday = i == days.length - 1;
-        paint.color = goal != null && v >= goal! ? met : (isToday ? today : bar);
-        canvas.drawRect(Rect.fromLTWH(i * slot + gap / 2, size.height - h, slot - gap, h), paint);
+        paint.color = goal != null && v >= goal!
+            ? met
+            : (isToday ? today : bar);
+        canvas.drawRect(
+          Rect.fromLTWH(i * slot + gap / 2, size.height - h, slot - gap, h),
+          paint,
+        );
         if (isToday && paint.color == today) {
           // Hoje ainda está em andamento: o contorno da barra na cor das outras.
           canvas.drawRect(
-            Rect.fromLTWH(i * slot + gap / 2, size.height - h, slot - gap, h).deflate(0.5),
+            Rect.fromLTWH(
+              i * slot + gap / 2,
+              size.height - h,
+              slot - gap,
+              h,
+            ).deflate(0.5),
             Paint()
               ..color = bar
               ..style = PaintingStyle.stroke,
@@ -87,14 +103,22 @@ class _ChartPainter extends CustomPainter {
       }
     }
     // A linha de base e a da meta, tracejada.
-    canvas.drawLine(Offset(0, size.height - 0.5), Offset(size.width, size.height - 0.5), Paint()..color = base);
+    canvas.drawLine(
+      Offset(0, size.height - 0.5),
+      Offset(size.width, size.height - 0.5),
+      Paint()..color = base,
+    );
     if (goal != null && top > 0) {
       final y = size.height - size.height * goal! / top + 0.5;
       final dash = Paint()
         ..color = line
         ..strokeWidth = 1;
       for (var x = 0.0; x < size.width; x += 6) {
-        canvas.drawLine(Offset(x, y), Offset(math.min(x + 3, size.width), y), dash);
+        canvas.drawLine(
+          Offset(x, y),
+          Offset(math.min(x + 3, size.width), y),
+          dash,
+        );
       }
     }
   }

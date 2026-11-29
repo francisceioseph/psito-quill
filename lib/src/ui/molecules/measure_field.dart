@@ -15,8 +15,9 @@ String formatCm(double v, String locale) {
 }
 
 /// Lê "1,5", "1.5" ou "1,5 cm". null se não é um número.
-double? parseCm(String text) =>
-    double.tryParse(text.replaceAll(RegExp(r'[^\d,.\-]'), '').replaceAll(',', '.'));
+double? parseCm(String text) => double.tryParse(
+  text.replaceAll(RegExp(r'[^\d,.\-]'), '').replaceAll(',', '.'),
+);
 
 class MeasureField extends StatefulWidget {
   const MeasureField({
@@ -78,7 +79,9 @@ class _MeasureFieldState extends State<MeasureField> {
 
   void _sync() {
     final v = widget.value;
-    _controller.text = v == null ? '' : formatCm(v, Localizations.localeOf(context).toLanguageTag());
+    _controller.text = v == null
+        ? ''
+        : formatCm(v, Localizations.localeOf(context).toLanguageTag());
   }
 
   void _commit() {
@@ -87,7 +90,8 @@ class _MeasureFieldState extends State<MeasureField> {
       _sync();
       return;
     }
-    if (widget.value == null || (v - widget.value!).abs() > 0.005) widget.onChanged!(v);
+    if (widget.value == null || (v - widget.value!).abs() > 0.005)
+      widget.onChanged!(v);
   }
 
   @override
@@ -101,17 +105,17 @@ class _MeasureFieldState extends State<MeasureField> {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     Widget field(double? width) => WTextField(
-          label: widget.label,
-          hint: '',
-          controller: _controller,
-          focusNode: _focus,
-          width: width,
-          textAlign: TextAlign.end,
-          onSubmitted: (_) {
-            _commit();
-            widget.onDone?.call();
-          },
-        );
+      label: widget.label,
+      hint: '',
+      controller: _controller,
+      focusNode: _focus,
+      width: width,
+      textAlign: TextAlign.end,
+      onSubmitted: (_) {
+        _commit();
+        widget.onDone?.call();
+      },
+    );
     final unit = WLabel(widget.unit, small: true, tone: WLabelTone.muted);
     if (widget.caption case final caption?) {
       // O rótulo em cima, colado no campo (o nome inteiro fica no campo,
@@ -119,18 +123,39 @@ class _MeasureFieldState extends State<MeasureField> {
       return Semantics(
         container: true,
         label: widget.label,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          ExcludeSemantics(child: WLabel(caption, small: true, tone: WLabelTone.muted, maxLines: 1)),
-          SizedBox(height: t.space.xs),
-          Row(children: [Expanded(child: field(null)), SizedBox(width: t.space.xs), unit]),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: WLabel(
+                caption,
+                small: true,
+                tone: WLabelTone.muted,
+                maxLines: 1,
+              ),
+            ),
+            SizedBox(height: t.space.xs),
+            Row(
+              children: [
+                Expanded(child: field(null)),
+                SizedBox(width: t.space.xs),
+                unit,
+              ],
+            ),
+          ],
+        ),
       );
     }
-    return Row(children: [
-      Expanded(child: WLabel(widget.label, small: true, tone: WLabelTone.muted)),
-      field(64),
-      SizedBox(width: t.space.sm),
-      unit,
-    ]);
+    return Row(
+      children: [
+        Expanded(
+          child: WLabel(widget.label, small: true, tone: WLabelTone.muted),
+        ),
+        field(64),
+        SizedBox(width: t.space.sm),
+        unit,
+      ],
+    );
   }
 }

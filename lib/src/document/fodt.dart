@@ -54,18 +54,18 @@ class StyleProps {
 
   /// Os valores deste por cima dos de [base] (o pai).
   StyleProps over(StyleProps base) => StyleProps(
-        family: family,
-        parent: parent,
-        fontName: fontName ?? base.fontName,
-        sizePt: sizePt ?? base.sizePt,
-        bold: bold ?? base.bold,
-        italic: italic ?? base.italic,
-        color: color ?? base.color,
-        align: align ?? base.align,
-        indentLeftCm: indentLeftCm ?? base.indentLeftCm,
-        firstLineCm: firstLineCm ?? base.firstLineCm,
-        noSpaceSameStyle: noSpaceSameStyle ?? base.noSpaceSameStyle,
-      );
+    family: family,
+    parent: parent,
+    fontName: fontName ?? base.fontName,
+    sizePt: sizePt ?? base.sizePt,
+    bold: bold ?? base.bold,
+    italic: italic ?? base.italic,
+    color: color ?? base.color,
+    align: align ?? base.align,
+    indentLeftCm: indentLeftCm ?? base.indentLeftCm,
+    firstLineCm: firstLineCm ?? base.firstLineCm,
+    noSpaceSameStyle: noSpaceSameStyle ?? base.noSpaceSameStyle,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -82,14 +82,29 @@ class StyleProps {
       other.noSpaceSameStyle == noSpaceSameStyle;
 
   @override
-  int get hashCode =>
-      Object.hash(family, fontName, sizePt, bold, italic, color, align, indentLeftCm, firstLineCm, noSpaceSameStyle);
+  int get hashCode => Object.hash(
+    family,
+    fontName,
+    sizePt,
+    bold,
+    italic,
+    color,
+    align,
+    indentLeftCm,
+    firstLineCm,
+    noSpaceSameStyle,
+  );
 }
 
 /// O que sai de uma cópia.
 /// As margens da página em cm (do estilo de página "Standard", o de quase
 /// todo o livro): a régua vertical usa as de cima e de baixo (D-046).
-typedef PageMarginsCm = ({double top, double bottom, double left, double right});
+typedef PageMarginsCm = ({
+  double top,
+  double bottom,
+  double left,
+  double right,
+});
 
 @immutable
 class FodtSnapshot {
@@ -147,19 +162,27 @@ class FodtSnapshot {
 
 final _attr = RegExp(r'([\w:-]+)="([^"]*)"');
 final _fontFace = RegExp(r'<style:font-face\s([^>]*?)/?>');
-final _style = RegExp(r'<style:(style|default-style)\s([^>]*?)(/>|>([\s\S]*?)</style:\1>)');
+final _style = RegExp(
+  r'<style:(style|default-style)\s([^>]*?)(/>|>([\s\S]*?)</style:\1>)',
+);
 final _textProps = RegExp(r'<style:text-properties\s([^>]*?)/?>');
 final _paraProps = RegExp(r'<style:paragraph-properties\s([^>]*?)/?>');
-final _bodyMarks = RegExp(r'(<text:soft-page-break\s*/>)|<text:h\s([^>]*)>([\s\S]*?)</text:h>');
+final _bodyMarks = RegExp(
+  r'(<text:soft-page-break\s*/>)|<text:h\s([^>]*)>([\s\S]*?)</text:h>',
+);
 final _tag = RegExp(r'<[^>]+>');
 final _docStatistic = RegExp(r'<meta:document-statistic\s([^>]*?)/?>');
 
-Map<String, String> _attrs(String s) => {for (final m in _attr.allMatches(s)) m[1]!: m[2]!};
+Map<String, String> _attrs(String s) => {
+  for (final m in _attr.allMatches(s)) m[1]!: m[2]!,
+};
 
 /// "Heading_20_1" → "Heading 1" (o ODF escreve os caracteres especiais como
 /// `_XX_`, em hexadecimal).
-String decodeStyleName(String name) =>
-    name.replaceAllMapped(RegExp(r'_([0-9a-fA-F]{2})_'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)));
+String decodeStyleName(String name) => name.replaceAllMapped(
+  RegExp(r'_([0-9a-fA-F]{2})_'),
+  (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)),
+);
 
 String _unescape(String s) => s
     .replaceAll('&lt;', '<')
@@ -185,23 +208,30 @@ double? _points(String? v, {double? base}) {
 }
 
 double? _cm(String? v) => switch (_points(v)) {
-      final p? => p * 2.54 / 72,
-      null => null,
-    };
+  final p? => p * 2.54 / 72,
+  null => null,
+};
 
-int? _color(String? v) => v != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v) ? int.parse(v.substring(1), radix: 16) : null;
+int? _color(String? v) => v != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(v)
+    ? int.parse(v.substring(1), radix: 16)
+    : null;
 
 /// Lê o ODT plano inteiro. Só as seções que interessam: os estilos de
 /// `office:styles` (os com nome, que o autor escolhe) e os títulos do corpo.
 FodtSnapshot parseFodt(String xml) {
   final statMatch = _docStatistic.firstMatch(xml);
-  final statistic = statMatch == null ? const <String, String>{} : _attrs(statMatch[1]!);
+  final statistic = statMatch == null
+      ? const <String, String>{}
+      : _attrs(statMatch[1]!);
   final fonts = <String, String>{};
   for (final m in _fontFace.allMatches(xml)) {
     final a = _attrs(m[1]!);
     final name = a['style:name'];
     if (name == null) continue;
-    fonts[name] = (a['svg:font-family'] ?? name).replaceAll('&apos;', '').replaceAll("'", '').trim();
+    fonts[name] = (a['svg:font-family'] ?? name)
+        .replaceAll('&apos;', '')
+        .replaceAll("'", '')
+        .trim();
   }
 
   final start = xml.indexOf('<office:styles>');
@@ -215,13 +245,21 @@ FodtSnapshot parseFodt(String xml) {
     final a = _attrs(m[2]!);
     final family = a['style:family'] ?? 'paragraph';
     final inner = m[4] ?? '';
-    final t = _textProps.firstMatch(inner) == null ? const <String, String>{} : _attrs(_textProps.firstMatch(inner)![1]!);
-    final p = _paraProps.firstMatch(inner) == null ? const <String, String>{} : _attrs(_paraProps.firstMatch(inner)![1]!);
+    final t = _textProps.firstMatch(inner) == null
+        ? const <String, String>{}
+        : _attrs(_textProps.firstMatch(inner)![1]!);
+    final p = _paraProps.firstMatch(inner) == null
+        ? const <String, String>{}
+        : _attrs(_paraProps.firstMatch(inner)![1]!);
     final fontKey = t['style:font-name'];
     final props = StyleProps(
       family: family,
-      parent: a['style:parent-style-name'] == null ? null : decodeStyleName(a['style:parent-style-name']!),
-      fontName: fontKey == null ? (t['fo:font-family']?.replaceAll("'", '')) : fonts[fontKey] ?? fontKey,
+      parent: a['style:parent-style-name'] == null
+          ? null
+          : decodeStyleName(a['style:parent-style-name']!),
+      fontName: fontKey == null
+          ? (t['fo:font-family']?.replaceAll("'", ''))
+          : fonts[fontKey] ?? fontKey,
       // A porcentagem depende do pai: fica para a resolução, como texto.
       sizePt: _points(t['fo:font-size']),
       bold: switch (t['fo:font-weight']) {
@@ -251,11 +289,13 @@ FodtSnapshot parseFodt(String xml) {
       defaults[family] = props;
       continue;
     }
-    final name = a['style:display-name'] ?? decodeStyleName(a['style:name'] ?? '');
+    final name =
+        a['style:display-name'] ?? decodeStyleName(a['style:name'] ?? '');
     if (name.isEmpty) continue;
     raw[name] = props;
     final pct = t['fo:font-size'];
-    if (pct != null && pct.endsWith('%')) percent[name] = double.tryParse(pct.substring(0, pct.length - 1));
+    if (pct != null && pct.endsWith('%'))
+      percent[name] = double.tryParse(pct.substring(0, pct.length - 1));
   }
 
   final resolved = <String, StyleProps>{};
@@ -300,7 +340,8 @@ FodtSnapshot parseFodt(String xml) {
   // parágrafos, e cada ocorrência numa mesma linha conta.
   final paragraphs = [
     for (final p in _bodyParas.allMatches(body))
-      if (p[1] == null) (end: p.end, text: _paragraphText(_noteRemoved(p[4] ?? ''))),
+      if (p[1] == null)
+        (end: p.end, text: _paragraphText(_noteRemoved(p[4] ?? ''))),
   ];
   var before = 0;
   for (final m in _bodyMarks.allMatches(body)) {
@@ -321,13 +362,15 @@ FodtSnapshot parseFodt(String xml) {
         occurrence += _countOf(paragraphs[i].text, key);
       }
     }
-    outline.add(OutlineEntry(
-      level: int.tryParse(_attrs(m[2]!)['text:outline-level'] ?? '') ?? 1,
-      text: text,
-      page: page,
-      searchKey: key.isEmpty ? text : key,
-      occurrence: occurrence,
-    ));
+    outline.add(
+      OutlineEntry(
+        level: int.tryParse(_attrs(m[2]!)['text:outline-level'] ?? '') ?? 1,
+        text: text,
+        page: page,
+        searchKey: key.isEmpty ? text : key,
+        occurrence: occurrence,
+      ),
+    );
   }
 
   return FodtSnapshot(
@@ -338,7 +381,9 @@ FodtSnapshot parseFodt(String xml) {
     words: int.tryParse(statistic['meta:word-count'] ?? ''),
     characters: int.tryParse(statistic['meta:character-count'] ?? ''),
     paragraphs: int.tryParse(statistic['meta:paragraph-count'] ?? ''),
-    charactersNoSpaces: int.tryParse(statistic['meta:non-whitespace-character-count'] ?? ''),
+    charactersNoSpaces: int.tryParse(
+      statistic['meta:non-whitespace-character-count'] ?? '',
+    ),
     properties: odfProperties(xml),
     page: parsePageSetup(xml),
     scenes: odfScenes(xml),
@@ -362,13 +407,20 @@ DocProperties odfProperties(String xml) {
     title: one('dc:title'),
     subject: one('dc:subject'),
     author: one('meta:initial-creator'),
-    keywords: [for (final m in RegExp(r'<meta:keyword>([\s\S]*?)</meta:keyword>').allMatches(meta)) _unescape(m[1]!)],
+    keywords: [
+      for (final m in RegExp(
+        r'<meta:keyword>([\s\S]*?)</meta:keyword>',
+      ).allMatches(meta))
+        _unescape(m[1]!),
+    ],
     comment: one('dc:description'),
   );
 }
 
 final _masterPage = RegExp(r'<style:master-page\s([^>]*?)/?>');
-final _pageLayout = RegExp(r'<style:page-layout\s+style:name="([^"]*)"[^>]*>\s*<style:page-layout-properties\s([^>]*?)/?>');
+final _pageLayout = RegExp(
+  r'<style:page-layout\s+style:name="([^"]*)"[^>]*>\s*<style:page-layout-properties\s([^>]*?)/?>',
+);
 
 /// As margens do estilo de página "Standard" (ou do primeiro, se não há).
 PageMarginsCm? _pageMargins(String xml) {
@@ -386,7 +438,8 @@ PageMarginsCm? _pageMargins(String xml) {
     final a = _attrs(m[2]!);
     final top = _cm(a['fo:margin-top']), bottom = _cm(a['fo:margin-bottom']);
     final left = _cm(a['fo:margin-left']), right = _cm(a['fo:margin-right']);
-    if (top == null || bottom == null || left == null || right == null) return null;
+    if (top == null || bottom == null || left == null || right == null)
+      return null;
     return (top: top, bottom: bottom, left: left, right: right);
   }
   return null;
@@ -401,12 +454,17 @@ final _keyStop = RegExp(r'<text:(tab|line-break)\s*/>');
 /// primeira tabulação ou quebra de linha, com os espaços como estão.
 String headingSearchKey(String inner) {
   final stop = _keyStop.firstMatch(inner);
-  return _paragraphText(stop == null ? inner : inner.substring(0, stop.start)).trim();
+  return _paragraphText(stop == null ? inner : inner.substring(0, stop.start))
+      .trim();
 }
 
 int _countOf(String text, String key) {
   var n = 0;
-  for (var i = text.indexOf(key); i >= 0; i = text.indexOf(key, i + key.length)) {
+  for (
+    var i = text.indexOf(key);
+    i >= 0;
+    i = text.indexOf(key, i + key.length)
+  ) {
     n++;
   }
   return n;
@@ -417,7 +475,9 @@ String _headingText(String inner) {
       .replaceAll(RegExp(r'<text:s\s*/>'), ' ')
       .replaceAll(RegExp(r'<text:s\s+text:c="(\d+)"\s*/>'), ' ')
       .replaceAll(RegExp(r'<text:(tab|line-break)\s*/>'), ' ');
-  return _unescape(spaced.replaceAll(_tag, '')).replaceAll(RegExp(r'\s+'), ' ').trim();
+  return _unescape(spaced.replaceAll(_tag, ''))
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }
 
 // ------------------------------------------- a busca no texto (D-050) --
@@ -427,7 +487,12 @@ String _headingText(String inner) {
 /// parágrafo.
 @immutable
 class TextHit {
-  const TextHit({required this.page, required this.before, required this.match, required this.after});
+  const TextHit({
+    required this.page,
+    required this.before,
+    required this.match,
+    required this.after,
+  });
   final int page;
   final String before, match, after;
 
@@ -455,24 +520,33 @@ class TextSearchResult {
 }
 
 final _regexSpecial = RegExp(r'[\\^$.|?*+()\[\]{}]');
-String escapeRegex(String s) => s.replaceAllMapped(_regexSpecial, (m) => '\\${m[0]}');
+String escapeRegex(String s) =>
+    s.replaceAllMapped(_regexSpecial, (m) => '\\${m[0]}');
 
-final _bodyParas = RegExp(r'(<text:soft-page-break\s*/>)|<text:(p|h)(\s[^>]*)?>([\s\S]*?)</text:\2>|<text:(p|h)(\s[^>]*)?/>');
+final _bodyParas = RegExp(
+  r'(<text:soft-page-break\s*/>)|<text:(p|h)(\s[^>]*)?>([\s\S]*?)</text:\2>|<text:(p|h)(\s[^>]*)?/>',
+);
 final _softBreak = RegExp(r'<text:soft-page-break\s*/>');
 final _spaces = RegExp(r'<text:s(\s+text:c="(\d+)")?\s*/>');
 final _breakLike = RegExp(r'<text:(tab|line-break)\s*/>');
 
 /// O texto de um parágrafo do ODT plano, sem as marcas.
-String _paragraphText(String inner) => _unescape(inner
-    .replaceAllMapped(_spaces, (m) => ' ' * int.parse(m[2] ?? '1'))
-    .replaceAll(_breakLike, ' ')
-    .replaceAll(_tag, ''));
+String _paragraphText(String inner) => _unescape(
+  inner
+      .replaceAllMapped(_spaces, (m) => ' ' * int.parse(m[2] ?? '1'))
+      .replaceAll(_breakLike, ' ')
+      .replaceAll(_tag, ''),
+);
 
 /// Acha [query] no corpo da cópia, sem diferenciar maiúsculas (a busca
 /// única, D-050). O contexto tem até [context] caracteres de cada lado,
 /// cortado no parágrafo.
-TextSearchResult searchFodtText(String xml, String query, {int limit = 50, int context = 28}) =>
-    searchOdfText(xml, SearchQuery(query), limit: limit, context: context);
+TextSearchResult searchFodtText(
+  String xml,
+  String query, {
+  int limit = 50,
+  int context = 28,
+}) => searchOdfText(xml, SearchQuery(query), limit: limit, context: context);
 
 /// A expressão de [q] para o Dart: o texto escapado (ou a expressão, com
 /// [SearchQuery.regex]), a palavra inteira pelas letras do Unicode (o `\b`
@@ -494,7 +568,12 @@ RegExp? searchPattern(SearchQuery q) {
 /// página sai das quebras que o LibreOffice escreve; o contexto tem até
 /// [context] caracteres de cada lado, cortado no parágrafo. Uma expressão
 /// que não vale dá [TextSearchResult.invalid].
-TextSearchResult searchOdfText(String xml, SearchQuery q, {int limit = 50, int context = 28}) {
+TextSearchResult searchOdfText(
+  String xml,
+  SearchQuery q, {
+  int limit = 50,
+  int context = 28,
+}) {
   if ((q.regex ? q.text : q.text.trim()).isEmpty) return TextSearchResult.empty;
   final pattern = searchPattern(q);
   if (pattern == null) return TextSearchResult.invalid;
@@ -520,12 +599,14 @@ TextSearchResult searchOdfText(String xml, SearchQuery q, {int limit = 50, int c
       if (hits.length >= limit) continue;
       final from = (f.start - context).clamp(0, text.length);
       final to = (f.end + context).clamp(0, text.length);
-      hits.add(TextHit(
-        page: page,
-        before: text.substring(from, f.start),
-        match: text.substring(f.start, f.end),
-        after: text.substring(f.end, to),
-      ));
+      hits.add(
+        TextHit(
+          page: page,
+          before: text.substring(from, f.start),
+          match: text.substring(f.start, f.end),
+          after: text.substring(f.end, to),
+        ),
+      );
     }
     page += breaks;
   }
@@ -539,13 +620,17 @@ TextSearchResult searchOdfText(String xml, SearchQuery q, {int limit = 50, int c
 /// O texto de um título (o miolo do `text:h`), com os espaços resolvidos.
 String odfHeadingText(String inner) => _headingText(inner);
 
-final _wordBreaks = RegExp(r'</text:(p|h)>|<text:(tab|line-break)\s*/>|<text:s(\s[^>]*)?/>');
+final _wordBreaks = RegExp(
+  r'</text:(p|h)>|<text:(tab|line-break)\s*/>|<text:s(\s[^>]*)?/>',
+);
 
 /// As palavras de um trecho do corpo (ODT ou ODT plano). Os fins de
 /// parágrafo, as tabulações e os espaços do ODF separam palavras; as outras
 /// marcas (negrito, um link) não, para "pa<span>la</span>vra" ser uma só.
 int odfWordCount(String bodyXml) {
-  final text = _unescape(bodyXml.replaceAll(_wordBreaks, ' ').replaceAll(_tag, ''));
+  final text = _unescape(
+    bodyXml.replaceAll(_wordBreaks, ' ').replaceAll(_tag, ''),
+  );
   var words = 0;
   var inWord = false;
   for (final c in text.runes) {
@@ -569,7 +654,9 @@ const sceneStyleName = 'Cena';
 /// ("* * *", "***", "#", "⁂").
 bool isSceneSeparatorText(String text) {
   final t = text.trim();
-  return t.isNotEmpty && t.length <= 16 && RegExp(r'^[*#⁂](\s*[*#⁂])*$').hasMatch(t);
+  return t.isNotEmpty &&
+      t.length <= 16 &&
+      RegExp(r'^[*#⁂](\s*[*#⁂])*$').hasMatch(t);
 }
 
 final _paragraphStyleDecl = RegExp(r'<style:style\s([^>]*?)/?>');
@@ -589,7 +676,9 @@ Set<String> _sceneStyles(String xml) {
     if (name == null) continue;
     final display = a['style:display-name'] ?? decodeStyleName(name);
     final parent = a['style:parent-style-name'];
-    if (display == sceneStyleName || (parent != null && decodeStyleName(parent) == sceneStyleName)) out.add(name);
+    if (display == sceneStyleName ||
+        (parent != null && decodeStyleName(parent) == sceneStyleName))
+      out.add(name);
   }
   return out;
 }
@@ -634,7 +723,10 @@ List<SceneEntry> odfScenes(String xml) {
   var label = '';
   var started = false;
   void flush() {
-    if (started || label.isNotEmpty) scenes.add(SceneEntry(label: label, searchKey: key, occurrence: occurrence));
+    if (started || label.isNotEmpty)
+      scenes.add(
+        SceneEntry(label: label, searchKey: key, occurrence: occurrence),
+      );
   }
 
   for (final m in _bodyParas.allMatches(body)) {
@@ -650,7 +742,9 @@ List<SceneEntry> odfScenes(String xml) {
       label = '';
     } else if (label.isEmpty && (m[2] ?? m[5]) == 'p' && text.isNotEmpty) {
       final t = text.replaceAll(RegExp(r'\s+'), ' ');
-      label = t.length <= sceneLabelLength ? t : '${t.substring(0, sceneLabelLength).trimRight()}…';
+      label = t.length <= sceneLabelLength
+          ? t
+          : '${t.substring(0, sceneLabelLength).trimRight()}…';
     }
     for (final k in keys) {
       seen[k] = seen[k]! + _countOf(text, k);
@@ -666,7 +760,9 @@ int odfLooseSeparators(String xml) {
   final bodyStart = xml.indexOf('<office:text');
   if (bodyStart < 0) return 0;
   var n = 0;
-  for (final m in _bodyParas.allMatches(_noteRemoved(xml.substring(bodyStart)))) {
+  for (final m in _bodyParas.allMatches(
+    _noteRemoved(xml.substring(bodyStart)),
+  )) {
     if (m[2] != 'p') continue;
     final style = _styleNameAttr.firstMatch(m[3] ?? '')?[1];
     if (style != null && styles.contains(style)) continue;

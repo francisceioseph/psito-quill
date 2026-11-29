@@ -12,20 +12,34 @@ void main() {
   final inspector = LockInspector(profileUrl: ours, hostname: 'notebook');
 
   String doc() => (File('${dir.path}/cap 1.docx')..writeAsStringSync('x')).path;
-  void lock(String path, String content) => LoLock.fileFor(path).writeAsStringSync(content);
+  void lock(String path, String content) =>
+      LoLock.fileFor(path).writeAsStringSync(content);
 
   test('a trava fica ao lado, com o nome do arquivo', () {
-    expect(LoLock.fileFor('/livros/cap 1.docx').path, '/livros/.~lock.cap 1.docx#');
+    expect(
+      LoLock.fileFor('/livros/cap 1.docx').path,
+      '/livros/.~lock.cap 1.docx#',
+    );
   });
 
-  test('lê o formato do LibreOffice (nome vazio, usuário, máquina, data, perfil)', () {
-    final l = LoLock.parse(',francisco,notebook,22.11.2026 20:09,file:///tmp/perfil;')!;
-    expect((l.name, l.user, l.host, l.when, l.profileUrl),
-        ('', 'francisco', 'notebook', '22.11.2026 20:09', 'file:///tmp/perfil'));
-    expect(l.owner, 'francisco');
-    expect(LoLock.parse('Maria Souza,maria,pc,1,file:///x;')!.owner, 'Maria Souza');
-    expect(LoLock.parse('lixo'), isNull);
-  });
+  test(
+    'lê o formato do LibreOffice (nome vazio, usuário, máquina, data, perfil)',
+    () {
+      final l = LoLock.parse(
+        ',francisco,notebook,22.11.2026 20:09,file:///tmp/perfil;',
+      )!;
+      expect(
+        (l.name, l.user, l.host, l.when, l.profileUrl),
+        ('', 'francisco', 'notebook', '22.11.2026 20:09', 'file:///tmp/perfil'),
+      );
+      expect(l.owner, 'francisco');
+      expect(
+        LoLock.parse('Maria Souza,maria,pc,1,file:///x;')!.owner,
+        'Maria Souza',
+      );
+      expect(LoLock.parse('lixo'), isNull);
+    },
+  );
 
   test('sem trava: abre normal', () {
     expect(inspector.inspect(doc()), isA<Unlocked>());
@@ -44,18 +58,24 @@ void main() {
     expect(inspector.inspect(p), isA<StaleLockRemoved>());
   });
 
-  test('trava de outro perfil (um LibreOffice aberto): só leitura, e não apaga', () {
-    final p = doc();
-    lock(p, ',eu,notebook,1,file:///home/eu/.config/libreoffice/4;');
-    final v = inspector.inspect(p);
-    expect(v, isA<LockedBy>());
-    expect((v as LockedBy).lock.owner, 'eu');
-    expect(LoLock.fileFor(p).existsSync(), isTrue);
-  });
+  test(
+    'trava de outro perfil (um LibreOffice aberto): só leitura, e não apaga',
+    () {
+      final p = doc();
+      lock(p, ',eu,notebook,1,file:///home/eu/.config/libreoffice/4;');
+      final v = inspector.inspect(p);
+      expect(v, isA<LockedBy>());
+      expect((v as LockedBy).lock.owner, 'eu');
+      expect(LoLock.fileFor(p).existsSync(), isTrue);
+    },
+  );
 
-  test('trava do nosso perfil em outra máquina (pasta em rede): só leitura', () {
-    final p = doc();
-    lock(p, ',eu,outro-pc,1,$ours;');
-    expect(inspector.inspect(p), isA<LockedBy>());
-  });
+  test(
+    'trava do nosso perfil em outra máquina (pasta em rede): só leitura',
+    () {
+      final p = doc();
+      lock(p, ',eu,outro-pc,1,$ours;');
+      expect(inspector.inspect(p), isA<LockedBy>());
+    },
+  );
 }

@@ -13,7 +13,12 @@ import 'lok_payloads.dart';
 /// Quantas vagas de ladrilho cobrem uma tela de [physical] pixels: as
 /// colunas da tela (com uma a mais, pelo corte) e as linhas, com uma fileira
 /// de margem acima e abaixo. A memória dos ladrilhos é fixa: 256 KB por vaga.
-int tileSlotsFor(Size physical, {int tileSize = 256, int min = 48, int max = 256}) {
+int tileSlotsFor(
+  Size physical, {
+  int tileSize = 256,
+  int min = 48,
+  int max = 256,
+}) {
   if (physical.isEmpty) return 128;
   final cols = (physical.width / tileSize).ceil() + 1;
   final rows = (physical.height / tileSize).ceil() + 3;
@@ -24,9 +29,14 @@ int tileSlotsFor(Size physical, {int tileSize = 256, int min = 48, int max = 256
 /// no Ubuntu, `/usr/lib64` no Fedora. Sem nenhum, fica o primeiro (o motor
 /// falha ao abrir, como antes).
 String libreOfficeProgramDir({bool Function(String path) exists = _exists}) {
-  const candidates = ['/usr/lib/libreoffice/program', '/usr/lib64/libreoffice/program'];
-  return candidates.firstWhere((p) => exists('$p/libmergedlo.so') || exists('$p/libsofficeapp.so'),
-      orElse: () => candidates.first);
+  const candidates = [
+    '/usr/lib/libreoffice/program',
+    '/usr/lib64/libreoffice/program',
+  ];
+  return candidates.firstWhere(
+    (p) => exists('$p/libmergedlo.so') || exists('$p/libsofficeapp.so'),
+    orElse: () => candidates.first,
+  );
 }
 
 bool _exists(String path) => File(path).existsSync();
@@ -64,7 +74,11 @@ class LokQuillKit implements QuillKit {
       if (event is KitReady) _ensureMacros();
       if (event != null) _events.add(event);
     });
-    _native.init(installPath: installPath, profileUrl: profile.url, tileSlots: tileSlots);
+    _native.init(
+      installPath: installPath,
+      profileUrl: profile.url,
+      tileSlots: tileSlots,
+    );
   }
 
   void _ensureMacros() {
@@ -99,15 +113,24 @@ class LokQuillKit implements QuillKit {
   void closeDocument(int id) => _native.closeDocument(id);
 
   @override
-  void setViewport(int scaleMilli, Rect v) =>
-      _native.setViewport(scaleMilli, v.left.round(), v.top.round(), v.width.round(), v.height.round());
+  void setViewport(int scaleMilli, Rect v) => _native.setViewport(
+    scaleMilli,
+    v.left.round(),
+    v.top.round(),
+    v.width.round(),
+    v.height.round(),
+  );
 
   @override
   void repaintAll() => _native.repaintAll();
 
   @override
-  void setPaperInvert(PaperInvert? invert) =>
-      _native.setPaperInvert(invert != null, invert?.paper ?? 0, invert?.ink ?? 0, invert?.source ?? 0);
+  void setPaperInvert(PaperInvert? invert) => _native.setPaperInvert(
+    invert != null,
+    invert?.paper ?? 0,
+    invert?.ink ?? 0,
+    invert?.source ?? 0,
+  );
 
   @override
   void setAccessibility(bool on) => _native.setAccessibility(on);
@@ -121,45 +144,74 @@ class LokQuillKit implements QuillKit {
 
   /// Os sons gravados (D-095) vão nos assets do app: no bundle, ao lado do
   /// executável, em `data/flutter_assets/assets/sons`.
-  static String _soundsDir() => '${File(Platform.resolvedExecutable).parent.path}/data/flutter_assets/assets/sons';
+  static String _soundsDir() =>
+      '${File(Platform.resolvedExecutable).parent.path}/data/flutter_assets/assets/sons';
 
   @override
-  void playTypewriterSound(TypewriterSound sound) => _native.soundPlay(sound.index);
+  void playTypewriterSound(TypewriterSound sound) =>
+      _native.soundPlay(sound.index);
 
   @override
   void preloadSpelling(String path) => _native.preloadSpelling(path);
 
   @override
-  void convert(int id, String source, String target, String format, {String options = '', bool updateIndexes = false}) =>
-      _native.convert(id, source, target, format, options: options, flags: updateIndexes ? 1 : 0);
+  void convert(
+    int id,
+    String source,
+    String target,
+    String format, {
+    String options = '',
+    bool updateIndexes = false,
+  }) => _native.convert(
+    id,
+    source,
+    target,
+    format,
+    options: options,
+    flags: updateIndexes ? 1 : 0,
+  );
 
   @override
-  void printPdf(String pdfPath, String title) => _native.printPdf(pdfPath, title);
+  void printPdf(String pdfPath, String title) =>
+      _native.printPdf(pdfPath, title);
 
   @override
-  void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0}) => _native.postKey(
-      type == KeyEventType.input
-          ? LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYINPUT
-          : LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYUP,
-      charCode,
-      keyCode);
+  void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0}) =>
+      _native.postKey(
+        type == KeyEventType.input
+            ? LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYINPUT
+            : LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYUP,
+        charCode,
+        keyCode,
+      );
 
   @override
-  void postMouse(MouseEventType type, int x, int y, {int count = 1, int buttons = 1, int modifier = 0}) =>
-      _native.postMouse(
-          switch (type) {
-            MouseEventType.down => LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONDOWN,
-            MouseEventType.up => LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONUP,
-            MouseEventType.move => LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEMOVE,
-          },
-          x,
-          y,
-          count,
-          buttons,
-          modifier);
+  void postMouse(
+    MouseEventType type,
+    int x,
+    int y, {
+    int count = 1,
+    int buttons = 1,
+    int modifier = 0,
+  }) => _native.postMouse(
+    switch (type) {
+      MouseEventType.down =>
+        LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONDOWN,
+      MouseEventType.up =>
+        LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONUP,
+      MouseEventType.move =>
+        LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEMOVE,
+    },
+    x,
+    y,
+    count,
+    buttons,
+    modifier,
+  );
 
   @override
-  void uno(String command, [String argsJson = '']) => _native.uno(command, argsJson);
+  void uno(String command, [String argsJson = '']) =>
+      _native.uno(command, argsJson);
 
   @override
   void saveAs(String path, String format) {
@@ -191,17 +243,29 @@ class LokQuillKit implements QuillKit {
 
   @override
   void extTextInput(String text, {required bool commit}) {
-    _native.extTextInput(LibreOfficeKitExtTextInputType.LOK_EXT_TEXTINPUT, text);
-    if (commit) _native.extTextInput(LibreOfficeKitExtTextInputType.LOK_EXT_TEXTINPUT_END, '');
+    _native.extTextInput(
+      LibreOfficeKitExtTextInputType.LOK_EXT_TEXTINPUT,
+      text,
+    );
+    if (commit)
+      _native.extTextInput(
+        LibreOfficeKitExtTextInputType.LOK_EXT_TEXTINPUT_END,
+        '',
+      );
   }
 
   @override
-  void setGraphicSelection(GraphicDrag type, int x, int y) => _native.setGraphicSelection(
-      type == GraphicDrag.start
-          ? LibreOfficeKitSetGraphicSelectionType.LOK_SETGRAPHICSELECTION_START
-          : LibreOfficeKitSetGraphicSelectionType.LOK_SETGRAPHICSELECTION_END,
-      x,
-      y);
+  void setGraphicSelection(
+    GraphicDrag type,
+    int x,
+    int y,
+  ) => _native.setGraphicSelection(
+    type == GraphicDrag.start
+        ? LibreOfficeKitSetGraphicSelectionType.LOK_SETGRAPHICSELECTION_START
+        : LibreOfficeKitSetGraphicSelectionType.LOK_SETGRAPHICSELECTION_END,
+    x,
+    y,
+  );
 
   @override
   void requestCommandValues(String command) => _native.commandValues(command);
@@ -220,8 +284,17 @@ class LokQuillKit implements QuillKit {
   static const plainText = 'text/plain;charset=utf-8';
 
   @override
-  void runLua(String source, String name, {int memoryLimit = 16 << 20, int instructionLimit = 10000000}) =>
-      _native.luaRun(source, name, memoryLimit: memoryLimit, instructionLimit: instructionLimit);
+  void runLua(
+    String source,
+    String name, {
+    int memoryLimit = 16 << 20,
+    int instructionLimit = 10000000,
+  }) => _native.luaRun(
+    source,
+    name,
+    memoryLimit: memoryLimit,
+    instructionLimit: instructionLimit,
+  );
 
   @override
   int get residentBytes => _native.residentBytes;
@@ -246,16 +319,25 @@ class LokQuillKit implements QuillKit {
       case PqkEvent.PQK_EVENT_INIT_FAILED:
         return KitFailed(payload);
       case PqkEvent.PQK_EVENT_OPENED:
-        return DocumentOpened(parseOpened(payload), id: parseDocumentId(payload));
+        return DocumentOpened(
+          parseOpened(payload),
+          id: parseDocumentId(payload),
+        );
       case PqkEvent.PQK_EVENT_ACTIVATED:
-        return DocumentActivated(parseDocumentId(payload), parseOpened(payload));
+        return DocumentActivated(
+          parseDocumentId(payload),
+          parseOpened(payload),
+        );
       case PqkEvent.PQK_EVENT_CONVERTED:
         return parseConverted(payload);
       case PqkEvent.PQK_EVENT_PRINTED:
         return switch (payload) {
           'ok' => const Printed(PrintOutcome.sent),
           'cancelado' => const Printed(PrintOutcome.cancelled),
-          _ => Printed(PrintOutcome.failed, error: payload.split('\n').skip(1).join('\n')),
+          _ => Printed(
+            PrintOutcome.failed,
+            error: payload.split('\n').skip(1).join('\n'),
+          ),
         };
       case PqkEvent.PQK_EVENT_OPEN_FAILED:
         return DocumentOpenFailed(payload);
@@ -269,7 +351,12 @@ class LokQuillKit implements QuillKit {
         return SaveFailed(payload);
       case PqkEvent.PQK_EVENT_COMMAND_VALUES:
         final nl = payload.indexOf('\n');
-        return nl < 0 ? OtherKitEvent(type, payload) : CommandValues(payload.substring(0, nl), payload.substring(nl + 1));
+        return nl < 0
+            ? OtherKitEvent(type, payload)
+            : CommandValues(
+                payload.substring(0, nl),
+                payload.substring(nl + 1),
+              );
       case PqkEvent.PQK_EVENT_TEXT_SELECTION:
         final nl = payload.indexOf('\n');
         return TextSelectionContent(nl < 0 ? '' : payload.substring(nl + 1));
@@ -277,16 +364,24 @@ class LokQuillKit implements QuillKit {
         return PluginLog(payload);
       case PqkEvent.PQK_EVENT_LUA_DONE:
         final json = jsonDecode(payload) as Map<String, dynamic>;
-        return PluginFinished(ok: json['ok'] == true, error: '${json['error'] ?? ''}');
+        return PluginFinished(
+          ok: json['ok'] == true,
+          error: '${json['error'] ?? ''}',
+        );
       case LibreOfficeKitCallbackType.LOK_CALLBACK_INVALIDATE_VISIBLE_CURSOR:
-        return CursorMoved(parseCursor(payload), link: parseCursorLink(payload));
+        return CursorMoved(
+          parseCursor(payload),
+          link: parseCursorLink(payload),
+        );
       case LibreOfficeKitCallbackType.LOK_CALLBACK_CURSOR_VISIBLE:
         return CursorVisibility(payload.trim() == 'true');
       case LibreOfficeKitCallbackType.LOK_CALLBACK_TEXT_SELECTION:
         return SelectionChanged(parseSelection(payload));
       case LibreOfficeKitCallbackType.LOK_CALLBACK_STATE_CHANGED:
         final s = parseCommandState(payload);
-        return s == null ? OtherKitEvent(type, payload) : CommandStateChanged(s.$1, s.$2);
+        return s == null
+            ? OtherKitEvent(type, payload)
+            : CommandStateChanged(s.$1, s.$2);
       case LibreOfficeKitCallbackType.LOK_CALLBACK_SEARCH_RESULT_SELECTION:
         return parseSearchResult(payload);
       case LibreOfficeKitCallbackType.LOK_CALLBACK_STATUS_INDICATOR_START:

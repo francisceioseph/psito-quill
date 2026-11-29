@@ -39,22 +39,40 @@ void registerReferenceCommands(
   required ReferenceViewActions view,
   required AppLocalizations l10n,
 }) {
-  Command run(String id, String label, IconData icon, void Function() action,
-          {bool Function()? when, Map<ShortcutScheme, SingleActivator> keys = const {}}) =>
-      Command(
-        id: id,
-        label: label,
-        icon: icon,
-        run: action,
-        canRun: () => doc.canEdit && (when?.call() ?? true),
-        shortcuts: keys,
-      );
+  Command run(
+    String id,
+    String label,
+    IconData icon,
+    void Function() action, {
+    bool Function()? when,
+    Map<ShortcutScheme, SingleActivator> keys = const {},
+  }) => Command(
+    id: id,
+    label: label,
+    icon: icon,
+    run: action,
+    canRun: () => doc.canEdit && (when?.call() ?? true),
+    shortcuts: keys,
+  );
 
-  Map<ShortcutScheme, SingleActivator> both(SingleActivator a) => {ShortcutScheme.wordPt: a, ShortcutScheme.wordEn: a};
+  Map<ShortcutScheme, SingleActivator> both(SingleActivator a) => {
+    ShortcutScheme.wordPt: a,
+    ShortcutScheme.wordEn: a,
+  };
 
   for (final c in [
-    run(ReferenceCommandIds.toc, l10n.commandTocHere, Symbols.toc_rounded, () => doc.insertToc(l10n.tocTitleDefault)),
-    run(ReferenceCommandIds.updateIndexes, l10n.commandUpdateIndexes, Symbols.refresh_rounded, doc.updateIndexes),
+    run(
+      ReferenceCommandIds.toc,
+      l10n.commandTocHere,
+      Symbols.toc_rounded,
+      () => doc.insertToc(l10n.tocTitleDefault),
+    ),
+    run(
+      ReferenceCommandIds.updateIndexes,
+      l10n.commandUpdateIndexes,
+      Symbols.refresh_rounded,
+      doc.updateIndexes,
+    ),
     run(
       ReferenceCommandIds.caption,
       l10n.commandCaption,
@@ -64,20 +82,62 @@ void registerReferenceCommands(
           : doc.insertCaption(CaptionKind.table, l10n.captionTable),
       when: () => doc.graphic != null || doc.inTable,
     ),
-    run(ReferenceCommandIds.figureTable, l10n.commandFigureTable, Symbols.photo_library_rounded,
-        () => doc.insertCaptionTable(l10n.figureTableTitle, CaptionKind.figure)),
-    run(ReferenceCommandIds.tableTable, l10n.commandTableTable, Symbols.table_view_rounded,
-        () => doc.insertCaptionTable(l10n.tableTableTitle, CaptionKind.table)),
+    run(
+      ReferenceCommandIds.figureTable,
+      l10n.commandFigureTable,
+      Symbols.photo_library_rounded,
+      () => doc.insertCaptionTable(l10n.figureTableTitle, CaptionKind.figure),
+    ),
+    run(
+      ReferenceCommandIds.tableTable,
+      l10n.commandTableTable,
+      Symbols.table_view_rounded,
+      () => doc.insertCaptionTable(l10n.tableTableTitle, CaptionKind.table),
+    ),
     // Ctrl+Shift+F5, como no Word.
-    run(ReferenceCommandIds.bookmark, l10n.commandBookmark, Symbols.bookmark_add_rounded, view.bookmarks,
-        keys: both(const SingleActivator(LogicalKeyboardKey.f5, control: true, shift: true))),
-    run(ReferenceCommandIds.crossReference, l10n.commandCrossReference, Symbols.move_down_rounded, view.crossReference),
+    run(
+      ReferenceCommandIds.bookmark,
+      l10n.commandBookmark,
+      Symbols.bookmark_add_rounded,
+      view.bookmarks,
+      keys: both(
+        const SingleActivator(
+          LogicalKeyboardKey.f5,
+          control: true,
+          shift: true,
+        ),
+      ),
+    ),
+    run(
+      ReferenceCommandIds.crossReference,
+      l10n.commandCrossReference,
+      Symbols.move_down_rounded,
+      view.crossReference,
+    ),
     // Alt+Shift+X, como no Word.
-    run(ReferenceCommandIds.markEntry, l10n.commandMarkEntry, Symbols.bookmark_rounded, () => doc.markIndexEntry(),
-        when: () => doc.hasSelection, keys: both(const SingleActivator(LogicalKeyboardKey.keyX, alt: true, shift: true))),
-    run(ReferenceCommandIds.markAll, l10n.commandMarkAll, Symbols.bookmarks_rounded, () => doc.markIndexEntry(all: true),
-        when: () => doc.hasSelection),
-    run(ReferenceCommandIds.index, l10n.commandIndex, Symbols.sort_by_alpha_rounded, () => doc.insertIndex(l10n.indexTitle)),
+    run(
+      ReferenceCommandIds.markEntry,
+      l10n.commandMarkEntry,
+      Symbols.bookmark_rounded,
+      () => doc.markIndexEntry(),
+      when: () => doc.hasSelection,
+      keys: both(
+        const SingleActivator(LogicalKeyboardKey.keyX, alt: true, shift: true),
+      ),
+    ),
+    run(
+      ReferenceCommandIds.markAll,
+      l10n.commandMarkAll,
+      Symbols.bookmarks_rounded,
+      () => doc.markIndexEntry(all: true),
+      when: () => doc.hasSelection,
+    ),
+    run(
+      ReferenceCommandIds.index,
+      l10n.commandIndex,
+      Symbols.sort_by_alpha_rounded,
+      () => doc.insertIndex(l10n.indexTitle),
+    ),
   ]) {
     registry.register(c);
   }

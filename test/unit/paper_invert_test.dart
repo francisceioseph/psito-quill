@@ -21,17 +21,22 @@ void main() {
     expect(r, greaterThan(g + 80));
   });
 
-  test('os temas escuros pedem o papel claro irmão e invertem; os claros não', () {
-    for (final t in builtInThemes) {
-      final p = enginePaper(t);
-      if (t.brightness == Brightness.light) {
-        expect((p.scheme, p.invert), (t.paperScheme, null), reason: t.id);
-      } else {
-        expect(p.invert, isNotNull, reason: t.id);
-        expect(p.invert!.paper, t.colors.paper.toARGB32() & 0xFFFFFF);
-        final light = builtInThemes.firstWhere((l) => l.paperScheme == p.scheme);
-        expect(light.brightness, Brightness.light);
+  test(
+    'os temas escuros pedem o papel claro irmão e invertem; os claros não',
+    () {
+      for (final t in builtInThemes) {
+        final p = enginePaper(t);
+        if (t.brightness == Brightness.light) {
+          expect((p.scheme, p.invert), (t.paperScheme, null), reason: t.id);
+        } else {
+          expect(p.invert, isNotNull, reason: t.id);
+          expect(p.invert!.paper, t.colors.paper.toARGB32() & 0xFFFFFF);
+          final light = builtInThemes.firstWhere(
+            (l) => l.paperScheme == p.scheme,
+          );
+          expect(light.brightness, Brightness.light);
+        }
       }
-    }
-  });
+    },
+  );
 }

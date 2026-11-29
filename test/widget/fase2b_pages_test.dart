@@ -17,7 +17,10 @@ void main() {
   late FakeQuillKit kit;
   Harness? current;
 
-  Future<void> pumpApp(WidgetTester tester, {List<(int, String)> headings = const []}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    List<(int, String)> headings = const [],
+  }) async {
     await tester.binding.setSurfaceSize(const Size(1500, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
@@ -25,7 +28,14 @@ void main() {
     h = current = Harness();
     kit = h.kit..headings = headings;
     h.settings.inspector = false;
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.runAsync(() async {
       for (var i = 0; i < 50 && h.doc.snapshot.styles.isEmpty; i++) {
@@ -42,26 +52,44 @@ void main() {
   });
 
   List<String> layouts() => [
-        for (var i = 0; i < kit.unoCommands.length; i++)
-          if (kit.unoCommands[i] == '.uno:ViewLayout') kit.unoArgs[i],
-      ];
+    for (var i = 0; i < kit.unoCommands.length; i++)
+      if (kit.unoCommands[i] == '.uno:ViewLayout') kit.unoArgs[i],
+  ];
 
-  testWidgets('Livro: duas colunas no modo livro; Uma volta; o mesmo não repete', (tester) async {
-    await pumpApp(tester);
-    expect(layouts(), isEmpty, reason: 'uma página é o padrão: nada a mandar');
-    await tester.tap(find.byTooltip('Livro (pares)'));
-    await tester.pump();
-    expect(layouts().last, allOf(contains('"value":2'), contains('BookMode":{"type":"boolean","value":true}')));
-    expect(h.settings.pageLayout, 'livro');
-    await tester.tap(find.byTooltip('Livro (pares)'));
-    await tester.pump();
-    expect(layouts(), hasLength(1));
-    await tester.tap(find.byTooltip('Uma página'));
-    await tester.pump();
-    expect(layouts().last, contains('"ViewLayout.Columns":{"type":"short","value":1}'));
-  });
+  testWidgets(
+    'Livro: duas colunas no modo livro; Uma volta; o mesmo não repete',
+    (tester) async {
+      await pumpApp(tester);
+      expect(
+        layouts(),
+        isEmpty,
+        reason: 'uma página é o padrão: nada a mandar',
+      );
+      await tester.tap(find.byTooltip('Livro (pares)'));
+      await tester.pump();
+      expect(
+        layouts().last,
+        allOf(
+          contains('"value":2'),
+          contains('BookMode":{"type":"boolean","value":true}'),
+        ),
+      );
+      expect(h.settings.pageLayout, 'livro');
+      await tester.tap(find.byTooltip('Livro (pares)'));
+      await tester.pump();
+      expect(layouts(), hasLength(1));
+      await tester.tap(find.byTooltip('Uma página'));
+      await tester.pump();
+      expect(
+        layouts().last,
+        contains('"ViewLayout.Columns":{"type":"short","value":1}'),
+      );
+    },
+  );
 
-  testWidgets('Várias: as colunas saem do zoom e mudam com ele', (tester) async {
+  testWidgets('Várias: as colunas saem do zoom e mudam com ele', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await tester.tap(find.byTooltip('Várias páginas'));
     await tester.pump();
@@ -69,36 +97,87 @@ void main() {
     h.doc.setZoom(0.3);
     await tester.pump();
     await tester.pump();
-    expect(h.doc.viewColumns, greaterThan(at100), reason: 'em 30 % cabem mais páginas');
+    expect(
+      h.doc.viewColumns,
+      greaterThan(at100),
+      reason: 'em 30 % cabem mais páginas',
+    );
     expect(h.doc.zoom, 0.3, reason: 'o zoom mínimo caiu para 20 %');
   });
 
-  testWidgets('a Estrutura: os títulos da cópia, recuados, e o clique leva até lá', (tester) async {
-    final handle = tester.ensureSemantics();
-    await pumpApp(tester, headings: const [(1, 'Capítulo 3 · A estrada'), (2, 'Cena 1 · O posto'), (2, 'Cena 2 · A tempestade')]);
-    await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w is NavRail), matching: find.bySemanticsLabel('Estrutura')).first);
-    await tester.pump();
-    expect(find.byType(OutlinePanel), findsOneWidget);
-    expect(find.text('Cena 2 · A tempestade'), findsOneWidget);
-    expect(h.doc.liveOutline, isTrue);
-    final item = tester.widget<PanelListItem>(find.ancestor(of: find.text('Cena 1 · O posto'), matching: find.byType(PanelListItem)));
-    expect(item.level, 2);
-    expect(tester.widget<PanelListItem>(find.ancestor(of: find.text('Cena 2 · A tempestade'), matching: find.byType(PanelListItem))).selected, isTrue,
-        reason: 'os três estão na página 1, a do cursor: o atual é o último dela');
-    await tester.tap(find.text('Cena 2 · A tempestade'));
-    await tester.pump();
-    // O salto (D-072): ao começo, e uma busca a mais que as ocorrências antes.
-    final n = kit.unoCommands.length;
-    expect(kit.unoCommands.sublist(n - 2), ['.uno:GoToStartOfDoc', '.uno:ExecuteSearch']);
-    expect(kit.unoArgs.last, contains('Cena 2 · A tempestade'));
-    expect(h.doc.search.query, isNull, reason: 'o salto não acende o Localizar');
-    handle.dispose();
-  });
+  testWidgets(
+    'a Estrutura: os títulos da cópia, recuados, e o clique leva até lá',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(
+        tester,
+        headings: const [
+          (1, 'Capítulo 3 · A estrada'),
+          (2, 'Cena 1 · O posto'),
+          (2, 'Cena 2 · A tempestade'),
+        ],
+      );
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byWidgetPredicate((w) => w is NavRail),
+              matching: find.bySemanticsLabel('Estrutura'),
+            )
+            .first,
+      );
+      await tester.pump();
+      expect(find.byType(OutlinePanel), findsOneWidget);
+      expect(find.text('Cena 2 · A tempestade'), findsOneWidget);
+      expect(h.doc.liveOutline, isTrue);
+      final item = tester.widget<PanelListItem>(
+        find.ancestor(
+          of: find.text('Cena 1 · O posto'),
+          matching: find.byType(PanelListItem),
+        ),
+      );
+      expect(item.level, 2);
+      expect(
+        tester
+            .widget<PanelListItem>(
+              find.ancestor(
+                of: find.text('Cena 2 · A tempestade'),
+                matching: find.byType(PanelListItem),
+              ),
+            )
+            .selected,
+        isTrue,
+        reason:
+            'os três estão na página 1, a do cursor: o atual é o último dela',
+      );
+      await tester.tap(find.text('Cena 2 · A tempestade'));
+      await tester.pump();
+      // O salto (D-072): ao começo, e uma busca a mais que as ocorrências antes.
+      final n = kit.unoCommands.length;
+      expect(kit.unoCommands.sublist(n - 2), [
+        '.uno:GoToStartOfDoc',
+        '.uno:ExecuteSearch',
+      ]);
+      expect(kit.unoArgs.last, contains('Cena 2 · A tempestade'));
+      expect(
+        h.doc.search.query,
+        isNull,
+        reason: 'o salto não acende o Localizar',
+      );
+      handle.dispose();
+    },
+  );
 
-  testWidgets('o cursor fora da tela: a vista rola até ele (D-072)', (tester) async {
+  testWidgets('o cursor fora da tela: a vista rola até ele (D-072)', (
+    tester,
+  ) async {
     await pumpApp(tester);
     ScrollPosition vertical() => tester
-        .stateList<ScrollableState>(find.descendant(of: find.byType(DocumentView), matching: find.byType(Scrollable)))
+        .stateList<ScrollableState>(
+          find.descendant(
+            of: find.byType(DocumentView),
+            matching: find.byType(Scrollable),
+          ),
+        )
         .map((s) => s.position)
         .firstWhere((p) => p.axis == Axis.vertical);
     expect(vertical().pixels, 0);
@@ -120,24 +199,42 @@ void main() {
     expect(vertical().pixels, closeTo(at, 2));
   });
 
-  testWidgets('com a Estrutura aberta, uma pausa de 2 s na digitação refaz a cópia; fechada, não', (tester) async {
-    final handle = tester.ensureSemantics();
-    await pumpApp(tester);
-    final before = kit.copies.length;
-    h.doc.insertText('a');
-    await tester.pump(const Duration(seconds: 3));
-    expect(kit.copies.length, before, reason: 'com o painel fechado, nenhuma cópia');
-    await tester.tap(find.descendant(of: find.byWidgetPredicate((w) => w is NavRail), matching: find.bySemanticsLabel('Estrutura')).first);
-    await tester.pump();
-    final opened = kit.copies.length;
-    expect(opened, before + 1, reason: 'abrir com edição pendente refaz na hora');
-    h.doc.insertText('b');
-    await tester.pump(const Duration(seconds: 1));
-    h.doc.insertText('c');
-    await tester.pump(const Duration(seconds: 1));
-    expect(kit.copies.length, opened, reason: 'ainda digitando');
-    await tester.pump(const Duration(seconds: 2));
-    expect(kit.copies.length, opened + 1);
-    handle.dispose();
-  });
+  testWidgets(
+    'com a Estrutura aberta, uma pausa de 2 s na digitação refaz a cópia; fechada, não',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      final before = kit.copies.length;
+      h.doc.insertText('a');
+      await tester.pump(const Duration(seconds: 3));
+      expect(
+        kit.copies.length,
+        before,
+        reason: 'com o painel fechado, nenhuma cópia',
+      );
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byWidgetPredicate((w) => w is NavRail),
+              matching: find.bySemanticsLabel('Estrutura'),
+            )
+            .first,
+      );
+      await tester.pump();
+      final opened = kit.copies.length;
+      expect(
+        opened,
+        before + 1,
+        reason: 'abrir com edição pendente refaz na hora',
+      );
+      h.doc.insertText('b');
+      await tester.pump(const Duration(seconds: 1));
+      h.doc.insertText('c');
+      await tester.pump(const Duration(seconds: 1));
+      expect(kit.copies.length, opened, reason: 'ainda digitando');
+      await tester.pump(const Duration(seconds: 2));
+      expect(kit.copies.length, opened + 1);
+      handle.dispose();
+    },
+  );
 }

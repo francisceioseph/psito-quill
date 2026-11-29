@@ -43,26 +43,38 @@ class WDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final c = t.colors;
-    final style = TextStyle(color: c.onFrame, fontSize: t.font.ui, fontFamily: t.font.family);
+    final style = TextStyle(
+      color: c.onSurface,
+      fontSize: t.font.ui,
+      fontFamily: t.font.family,
+    );
     return MenuAnchor(
       onClose: onClosed,
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(c.surfaceContainer),
         surfaceTintColor: WidgetStatePropertyAll(c.surfaceContainer),
-        side: WidgetStatePropertyAll(BorderSide(color: c.border)),
+        side: WidgetStatePropertyAll(BorderSide(color: c.outlineVariant)),
         maximumSize: const WidgetStatePropertyAll(Size(double.infinity, 420)),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(t.component == ComponentStyle.modern ? t.radius.control : 0),
-        )),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              t.component == ComponentStyle.modern ? t.radius.control : 0,
+            ),
+          ),
+        ),
       ),
       menuChildren: [
         for (final item in items)
           MenuItemButton(
-            onPressed: onSelected == null ? null : () => onSelected!(item.value),
+            onPressed: onSelected == null
+                ? null
+                : () => onSelected!(item.value),
             style: ButtonStyle(
-              foregroundColor: WidgetStatePropertyAll(c.onFrame),
+              foregroundColor: WidgetStatePropertyAll(c.onSurface),
               overlayColor: WidgetStatePropertyAll(c.surfaceHigh),
-              minimumSize: WidgetStatePropertyAll(Size(width, t.density.control)),
+              minimumSize: WidgetStatePropertyAll(
+                Size(width, t.density.control),
+              ),
             ),
             child: Text(item.label, style: style),
           ),
@@ -74,7 +86,9 @@ class WDropdown<T> extends StatelessWidget {
         outlined: true,
         tooltip: label,
         selected: false,
-        onPressed: onSelected == null ? null : () => controller.isOpen ? controller.close() : controller.open(),
+        onPressed: onSelected == null
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open(),
         semantics: (child) => Semantics(
           container: true,
           button: true,

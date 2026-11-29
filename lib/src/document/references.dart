@@ -31,18 +31,22 @@ enum CaptionKind {
 /// arquivo: os cinco que o LibreOffice traz têm o nome traduzido na
 /// interface (pt-BR); os outros, o mesmo.
 String engineSequenceName(String sequence) => switch (sequence) {
-      'Figure' => 'Figura',
-      'Table' => 'Tabela',
-      'Illustration' => 'Ilustração',
-      'Text' => 'Texto',
-      'Drawing' => 'Desenho',
-      _ => sequence,
-    };
+  'Figure' => 'Figura',
+  'Table' => 'Tabela',
+  'Illustration' => 'Ilustração',
+  'Text' => 'Texto',
+  'Drawing' => 'Desenho',
+  _ => sequence,
+};
 
 /// Uma legenda (um parágrafo com um campo de sequência) na cópia.
 @immutable
 class CaptionEntry {
-  const CaptionEntry({required this.sequence, required this.number, required this.text});
+  const CaptionEntry({
+    required this.sequence,
+    required this.number,
+    required this.text,
+  });
 
   /// O nome da sequência no arquivo ("Figure", "Table").
   final String sequence;
@@ -56,7 +60,10 @@ class CaptionEntry {
 
   @override
   bool operator ==(Object other) =>
-      other is CaptionEntry && other.sequence == sequence && other.number == number && other.text == text;
+      other is CaptionEntry &&
+      other.sequence == sequence &&
+      other.number == number &&
+      other.text == text;
 
   @override
   int get hashCode => Object.hash(sequence, number, text);
@@ -77,19 +84,25 @@ enum RefFormat {
 /// O `ReferenceFieldPart` da API (o `Format` do `.uno:InsertField`): PAGE 0,
 /// TEXT 2, UP_DOWN 3 e CATEGORY_AND_NUMBER 5.
 int refPart(RefFormat f, {bool caption = false}) => switch (f) {
-      RefFormat.text => caption ? 5 : 2,
-      RefFormat.page => 0,
-      RefFormat.aboveBelow => 3,
-    };
+  RefFormat.text => caption ? 5 : 2,
+  RefFormat.page => 0,
+  RefFormat.aboveBelow => 3,
+};
 
 /// O `.uno:InsertField` da referência a um marcador (o `SubType` 2) ou a uma
 /// legenda (1, com o número interno). O tipo 13 é o `GetRef` da 24.2.
-String bookmarkRefArgs(String name, RefFormat f) => _refArgs(2, name, '', refPart(f));
+String bookmarkRefArgs(String name, RefFormat f) =>
+    _refArgs(2, name, '', refPart(f));
 
-String captionRefArgs(CaptionEntry c, RefFormat f) =>
-    _refArgs(1, engineSequenceName(c.sequence), '${c.number}', refPart(f, caption: true));
+String captionRefArgs(CaptionEntry c, RefFormat f) => _refArgs(
+  1,
+  engineSequenceName(c.sequence),
+  '${c.number}',
+  refPart(f, caption: true),
+);
 
-String _refArgs(int subType, String name, String content, int format) => '{"Type":{"type":"short","value":13},'
+String _refArgs(int subType, String name, String content, int format) =>
+    '{"Type":{"type":"short","value":13},'
     '"SubType":{"type":"short","value":$subType},'
     '"Name":{"type":"string","value":${_json(name)}},'
     '"Content":{"type":"string","value":${_json(content)}},'
@@ -114,13 +127,19 @@ String _json(String s) {
 }
 
 /// O `.uno:InsertBookmark` com o nome.
-String bookmarkArgs(String name) => '{"Bookmark":{"type":"string","value":${_json(name)}}}';
+String bookmarkArgs(String name) =>
+    '{"Bookmark":{"type":"string","value":${_json(name)}}}';
 
 /// A macro da referência ao título número [index] da Estrutura (o texto
 /// confere, D-090). [mark] é o nome do marcador novo, se o título ainda não
 /// tem um.
 String headingRefMacro(int index, String text, String mark, RefFormat f) =>
-    quillMacro('RefTitulo', [index, MacroText(text), MacroName(mark), refPart(f)]);
+    quillMacro('RefTitulo', [
+      index,
+      MacroText(text),
+      MacroName(mark),
+      refPart(f),
+    ]);
 
 /// Um nome novo para o marcador de referência de um título: os do
 /// LibreOffice começam por `__RefHeading__`, que a 24.2 esconde da lista e
@@ -132,10 +151,14 @@ String newHeadingMark(DateTime now, int counter) =>
 final _badBookmarkChars = RegExp(r'[/\\@:*?";,.#|]');
 
 /// null: o nome serve. Senão, o motivo (para a janela mostrar).
-BookmarkNameProblem? bookmarkNameProblem(String name, Iterable<String> existing) {
+BookmarkNameProblem? bookmarkNameProblem(
+  String name,
+  Iterable<String> existing,
+) {
   final n = name.trim();
   if (n.isEmpty) return BookmarkNameProblem.empty;
-  if (n.startsWith('_') || _badBookmarkChars.hasMatch(n)) return BookmarkNameProblem.characters;
+  if (n.startsWith('_') || _badBookmarkChars.hasMatch(n))
+    return BookmarkNameProblem.characters;
   if (existing.contains(n)) return BookmarkNameProblem.exists;
   return null;
 }
@@ -144,9 +167,13 @@ enum BookmarkNameProblem { empty, characters, exists }
 
 // --------------------------------------------------------- a cópia --
 
-final _bookmark = RegExp(r'<text:bookmark(?:-start)?\s[^>]*?text:name="([^"]*)"');
+final _bookmark = RegExp(
+  r'<text:bookmark(?:-start)?\s[^>]*?text:name="([^"]*)"',
+);
 final _paragraph = RegExp(r'<text:(p|h)(\s[^>]*)?>([\s\S]*?)</text:\1>');
-final _sequence = RegExp(r'<text:sequence\s([^>]*?)(?:/>|>([\s\S]*?)</text:sequence>)');
+final _sequence = RegExp(
+  r'<text:sequence\s([^>]*?)(?:/>|>([\s\S]*?)</text:sequence>)',
+);
 final _attr = RegExp(r'([\w:-]+)="([^"]*)"');
 final _tag = RegExp(r'<[^>]+>');
 final _spaces = RegExp(r'<text:s(\s+text:c="(\d+)")?\s*/>');
@@ -160,12 +187,12 @@ String _unescape(String s) => s
     .replaceAll('&apos;', "'")
     .replaceAll('&amp;', '&');
 
-String _text(String inner) => _unescape(inner
-        .replaceAllMapped(_spaces, (m) => ' ' * int.parse(m[2] ?? '1'))
-        .replaceAll(_breakLike, ' ')
-        .replaceAll(_tag, ''))
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
+String _text(String inner) => _unescape(
+  inner
+      .replaceAllMapped(_spaces, (m) => ' ' * int.parse(m[2] ?? '1'))
+      .replaceAll(_breakLike, ' ')
+      .replaceAll(_tag, ''),
+).replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// Os marcadores da pessoa no corpo [body], na ordem do texto: sem os
 /// escondidos (os que começam por `_`: os de título, o `_GoBack` do Word).
@@ -194,14 +221,26 @@ List<CaptionEntry> odfCaptions(String body) {
       final name = _unescape(a['text:name'] ?? '');
       final n = counts[name] = (counts[name] ?? 0) + 1;
       final value = _text(m[2] ?? '');
-      final ref = RegExp('^ref${RegExp.escape(a['text:name'] ?? '')}(\\d+)\$').firstMatch(a['text:ref-name'] ?? '');
+      final ref = RegExp('^ref${RegExp.escape(a['text:name'] ?? '')}(\\d+)\$')
+          .firstMatch(a['text:ref-name'] ?? '');
       if (first == null && ref != null && name.isNotEmpty) {
-        first = CaptionEntry(sequence: name, number: int.parse(ref[1]!), text: '');
+        first = CaptionEntry(
+          sequence: name,
+          number: int.parse(ref[1]!),
+          text: '',
+        );
       }
       return value.isEmpty ? '$n' : value;
     });
     final f = first;
-    if (f != null) out.add(CaptionEntry(sequence: f.sequence, number: f.number, text: _text(shown)));
+    if (f != null)
+      out.add(
+        CaptionEntry(
+          sequence: f.sequence,
+          number: f.number,
+          text: _text(shown),
+        ),
+      );
   }
   return out;
 }

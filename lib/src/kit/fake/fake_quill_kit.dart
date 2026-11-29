@@ -14,7 +14,11 @@ import 'dart:ui' show Offset, Rect, Size;
 import '../quill_kit.dart';
 
 class FakeQuillKit implements QuillKit {
-  FakeQuillKit({this.documentSize = const Size(12474, 16838 * 3), this.failStart = false, this.openFails = false});
+  FakeQuillKit({
+    this.documentSize = const Size(12474, 16838 * 3),
+    this.failStart = false,
+    this.openFails = false,
+  });
 
   /// Três páginas A4 em twips, por padrão.
   final Size documentSize;
@@ -74,8 +78,11 @@ class FakeQuillKit implements QuillKit {
   int get tileSize => 256;
 
   @override
-  void start() =>
-      _emit(failStart ? const KitFailed('sem LibreOffice') : const KitReady('{"ProductVersion":"falso"}'));
+  void start() => _emit(
+    failStart
+        ? const KitFailed('sem LibreOffice')
+        : const KitReady('{"ProductVersion":"falso"}'),
+  );
 
   @override
   void dispose() {
@@ -153,7 +160,11 @@ class FakeQuillKit implements QuillKit {
     // "cursor visível" (esse só chega depois da primeira tecla).
     _emit(DocumentOpened(documentSize, id: id));
     // A régua de uma A4 com 2 cm à esquerda e 1 cm à direita (o capítulo).
-    _emit(const RulerUpdated(RulerInfo(pageWidth: 21001, leftMargin: 2000, textWidth: 18000)));
+    _emit(
+      const RulerUpdated(
+        RulerInfo(pageWidth: 21001, leftMargin: 2000, textWidth: 18000),
+      ),
+    );
     _state('.uno:ModifiedStatus', 'false');
     _state('.uno:Undo', 'disabled');
     _state('.uno:Redo', 'disabled');
@@ -235,7 +246,8 @@ class FakeQuillKit implements QuillKit {
 
   void _comment(String command, Map<String, dynamic> args) {
     String arg(String k) => '${(args[k] as Map?)?['value'] ?? ''}';
-    DocComment? byId(String id) => comments.where((c) => c.id == id).firstOrNull;
+    DocComment? byId(String id) =>
+        comments.where((c) => c.id == id).firstOrNull;
     void put(CommentAction a, DocComment c) {
       final i = comments.indexWhere((o) => o.id == c.id);
       if (a == CommentAction.remove) {
@@ -252,55 +264,62 @@ class FakeQuillKit implements QuillKit {
       case '.uno:InsertAnnotation':
         final y = 1418.0 + 276 * comments.where((c) => !c.isReply).length;
         put(
-            CommentAction.add,
-            DocComment(
-              id: '${++_commentId}',
-              author: author,
-              text: arg('Text'),
-              date: DateTime(2026, 11, 25, 9),
-              anchor: Rect.fromLTWH(5610, y, 1, 276),
-              range: [Rect.fromLTWH(5123, y, 487, 275)],
-            ));
+          CommentAction.add,
+          DocComment(
+            id: '${++_commentId}',
+            author: author,
+            text: arg('Text'),
+            date: DateTime(2026, 11, 25, 9),
+            anchor: Rect.fromLTWH(5610, y, 1, 276),
+            range: [Rect.fromLTWH(5123, y, 487, 275)],
+          ),
+        );
       case '.uno:ReplyComment':
         final parent = byId(arg('Id'));
         if (parent == null) return;
         put(
-            CommentAction.add,
-            DocComment(
-                id: '${++_commentId}',
-                parentId: parent.id,
-                author: author,
-                text: arg('Text'),
-                date: DateTime(2026, 11, 25, 10),
-                anchor: parent.anchor));
+          CommentAction.add,
+          DocComment(
+            id: '${++_commentId}',
+            parentId: parent.id,
+            author: author,
+            text: arg('Text'),
+            date: DateTime(2026, 11, 25, 10),
+            anchor: parent.anchor,
+          ),
+        );
       case '.uno:ResolveComment':
         final c = byId(arg('Id'));
         if (c == null) return;
         put(
-            CommentAction.resolve,
-            DocComment(
-                id: c.id,
-                parentId: c.parentId,
-                author: c.author,
-                text: c.text,
-                resolved: !c.resolved,
-                date: c.date,
-                anchor: c.anchor,
-                range: c.range));
+          CommentAction.resolve,
+          DocComment(
+            id: c.id,
+            parentId: c.parentId,
+            author: c.author,
+            text: c.text,
+            resolved: !c.resolved,
+            date: c.date,
+            anchor: c.anchor,
+            range: c.range,
+          ),
+        );
       case '.uno:EditAnnotation':
         final c = byId(arg('Id'));
         if (c == null) return;
         put(
-            CommentAction.modify,
-            DocComment(
-                id: c.id,
-                parentId: c.parentId,
-                author: c.author,
-                text: arg('Text'),
-                resolved: c.resolved,
-                date: c.date,
-                anchor: c.anchor,
-                range: c.range));
+          CommentAction.modify,
+          DocComment(
+            id: c.id,
+            parentId: c.parentId,
+            author: c.author,
+            text: arg('Text'),
+            resolved: c.resolved,
+            date: c.date,
+            anchor: c.anchor,
+            range: c.range,
+          ),
+        );
       case '.uno:DeleteComment':
         if (byId(arg('Id')) == null) return;
         put(CommentAction.remove, DocComment(id: arg('Id')));
@@ -345,7 +364,14 @@ class FakeQuillKit implements QuillKit {
   }
 
   @override
-  void convert(int id, String source, String target, String format, {String options = '', bool updateIndexes = false}) {
+  void convert(
+    int id,
+    String source,
+    String target,
+    String format, {
+    String options = '',
+    bool updateIndexes = false,
+  }) {
     conversions.add((source, target, format));
     if (updateIndexes) indexUpdates++;
     if (failConversions) {
@@ -390,10 +416,17 @@ class FakeQuillKit implements QuillKit {
   }
 
   /// Os idiomas com ortografia que o falso diz ter.
-  List<String> languages = const ['Inglês (EUA);en-US', 'Português (Brasil);pt-BR'];
+  List<String> languages = const [
+    'Inglês (EUA);en-US',
+    'Português (Brasil);pt-BR',
+  ];
 
   /// As fontes que o falso diz ter.
-  List<String> fonts = const ['Liberation Sans', 'Liberation Serif', 'Noto Serif'];
+  List<String> fonts = const [
+    'Liberation Sans',
+    'Liberation Serif',
+    'Noto Serif',
+  ];
 
   /// Os `getCommandValues` pedidos, em ordem.
   final requestedValues = <String>[];
@@ -402,7 +435,8 @@ class FakeQuillKit implements QuillKit {
   void requestCommandValues(String command) {
     requestedValues.add(command);
     if (command == '.uno:AcceptTrackedChanges') {
-      _emit(CommandValues(
+      _emit(
+        CommandValues(
           command,
           jsonEncode({
             'redlines': [
@@ -420,13 +454,16 @@ class FakeQuillKit implements QuillKit {
                   'description': c.description,
                   'dateTime': c.date?.toIso8601String() ?? '',
                   'textRange': c.range.map(_rect).join('; '),
-                }
-            ]
-          })));
+                },
+            ],
+          }),
+        ),
+      );
       return;
     }
     if (command == '.uno:ViewAnnotations') {
-      _emit(CommandValues(
+      _emit(
+        CommandValues(
           command,
           jsonEncode({
             'comments': [
@@ -440,27 +477,45 @@ class FakeQuillKit implements QuillKit {
                   'dateTime': c.date?.toIso8601String() ?? '',
                   'anchorPos': _rect(c.anchor),
                   'textRange': c.range.map(_rect).join('; '),
-                }
-            ]
-          })));
+                },
+            ],
+          }),
+        ),
+      );
       return;
     }
     if (command == '.uno:StyleApply') {
-      _emit(CommandValues(
+      _emit(
+        CommandValues(
           command,
           jsonEncode({
             'commandName': command,
-            'commandValues': {'ParagraphStyles': paragraphStyles, 'CharacterStyles': characterStyles},
-          })));
+            'commandValues': {
+              'ParagraphStyles': paragraphStyles,
+              'CharacterStyles': characterStyles,
+            },
+          }),
+        ),
+      );
       return;
     }
     if (command == '.uno:LanguageStatus') {
-      _emit(CommandValues(command, jsonEncode({'commandName': command, 'commandValues': languages})));
+      _emit(
+        CommandValues(
+          command,
+          jsonEncode({'commandName': command, 'commandValues': languages}),
+        ),
+      );
       return;
     }
     if (command != '.uno:CharFontName') return;
     final entries = fonts.map((f) => '"$f": ["12"]').join(',');
-    _emit(CommandValues(command, '{"commandName":"$command","commandValues":{"":{$entries}}}'));
+    _emit(
+      CommandValues(
+        command,
+        '{"commandName":"$command","commandValues":{"":{$entries}}}',
+      ),
+    );
   }
 
   @override
@@ -483,14 +538,18 @@ class FakeQuillKit implements QuillKit {
     _afterEdit();
     if (tracking && next != before) {
       final grew = next.length > before.length;
-      _trackChange(TrackedChange(
-        index: ++_changeIndex,
-        kind: grew ? TrackedChangeKind.insert : TrackedChangeKind.delete,
-        author: author,
-        description: grew ? 'Inserir “${next.substring(before.length)}”' : 'Excluir',
-        date: DateTime(2026, 11, 25, 11),
-        range: [Rect.fromLTWH(1440 + before.length * 120.0, 1440, 400, 280)],
-      ));
+      _trackChange(
+        TrackedChange(
+          index: ++_changeIndex,
+          kind: grew ? TrackedChangeKind.insert : TrackedChangeKind.delete,
+          author: author,
+          description: grew
+              ? 'Inserir “${next.substring(before.length)}”'
+              : 'Excluir',
+          date: DateTime(2026, 11, 25, 11),
+          range: [Rect.fromLTWH(1440 + before.length * 120.0, 1440, 400, 280)],
+        ),
+      );
     }
   }
 
@@ -552,18 +611,36 @@ class FakeQuillKit implements QuillKit {
     _state('.uno:ModifiedStatus', 'true');
     _state('.uno:Undo', _undo.isEmpty ? 'disabled' : 'enabled');
     _state('.uno:Redo', _redo.isEmpty ? 'disabled' : 'enabled');
-    final words = text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+    final words = text.trim().isEmpty
+        ? 0
+        : text.trim().split(RegExp(r'\s+')).length;
     _state('.uno:StateWordCount', '$words palavras, ${text.length} caracteres');
     _emitCursor();
   }
 
-  void _state(String command, String value) => _emit(CommandStateChanged(command, value));
+  void _state(String command, String value) =>
+      _emit(CommandStateChanged(command, value));
 
-  void _emitCursor() =>
-      _emit(CursorMoved(Rect.fromLTWH(1440 + (text.length + preedit.length) * 120.0, 1440, 20, 280)));
+  void _emitCursor() => _emit(
+    CursorMoved(
+      Rect.fromLTWH(
+        1440 + (text.length + preedit.length) * 120.0,
+        1440,
+        20,
+        280,
+      ),
+    ),
+  );
 
   @override
-  void postMouse(MouseEventType type, int x, int y, {int count = 1, int buttons = 1, int modifier = 0}) {
+  void postMouse(
+    MouseEventType type,
+    int x,
+    int y, {
+    int count = 1,
+    int buttons = 1,
+    int modifier = 0,
+  }) {
     mice.add((type, x, y, count));
     if (type == MouseEventType.up && buttons == 4) _contextMenu();
   }
@@ -571,7 +648,13 @@ class FakeQuillKit implements QuillKit {
   // ------------------------------------------------------- Fase 2 --
 
   /// Os estilos que o falso diz ter.
-  List<String> paragraphStyles = ['Standard', 'Text body', 'Heading 1', 'Heading 2', 'Quotations'];
+  List<String> paragraphStyles = [
+    'Standard',
+    'Text body',
+    'Heading 1',
+    'Heading 2',
+    'Quotations',
+  ];
   List<String> characterStyles = ['Emphasis', 'Strong Emphasis'];
 
   /// As palavras erradas e as sugestões: o clique direito oferece as da
@@ -584,7 +667,8 @@ class FakeQuillKit implements QuillKit {
   Rect? graphic;
   bool inTable = false;
 
-  Rect _charRect(int index, int length) => Rect.fromLTWH(1440 + index * 120.0, 1440, length * 120.0, 280);
+  Rect _charRect(int index, int length) =>
+      Rect.fromLTWH(1440 + index * 120.0, 1440, length * 120.0, 280);
 
   void _contextMenu() {
     final items = <EngineMenuItem>[];
@@ -593,10 +677,19 @@ class FakeQuillKit implements QuillKit {
       items
         ..addAll([
           for (final s in suggestions)
-            EngineMenuItem(text: s, command: '.uno:SpellCheckApplySuggestion?ApplyRule:string=Spelling_$s'),
+            EngineMenuItem(
+              text: s,
+              command:
+                  '.uno:SpellCheckApplySuggestion?ApplyRule:string=Spelling_$s',
+            ),
         ])
         ..add(const EngineMenuItem.separator())
-        ..add(const EngineMenuItem(text: 'Ignorar', command: '.uno:SpellCheckIgnore?Type:string=Spelling'));
+        ..add(
+          const EngineMenuItem(
+            text: 'Ignorar',
+            command: '.uno:SpellCheckIgnore?Type:string=Spelling',
+          ),
+        );
       break;
     }
     items.addAll(const [
@@ -608,12 +701,16 @@ class FakeQuillKit implements QuillKit {
   }
 
   void _search(Map<String, dynamic> args) {
-    String str(String k) => '${(args['SearchItem.$k'] as Map?)?['value'] ?? ''}';
+    String str(String k) =>
+        '${(args['SearchItem.$k'] as Map?)?['value'] ?? ''}';
     final what = str('SearchString');
     final command = int.tryParse(str('Command')) ?? 0;
     final regex = str('AlgorithmType2') == '2';
     final matchCase = str('TransliterateFlags') == '0';
-    final pattern = RegExp(regex ? what : RegExp.escape(what), caseSensitive: matchCase);
+    final pattern = RegExp(
+      regex ? what : RegExp.escape(what),
+      caseSensitive: matchCase,
+    );
     final matches = pattern.allMatches(text).toList();
     if (matches.isEmpty) {
       _emit(SearchNotFound(what));
@@ -621,17 +718,27 @@ class FakeQuillKit implements QuillKit {
     }
     switch (command) {
       case 1:
-        _emit(SearchResult([for (final m in matches) [_charRect(m.start, m.end - m.start)]], all: true));
+        _emit(
+          SearchResult([
+            for (final m in matches) [_charRect(m.start, m.end - m.start)],
+          ], all: true),
+        );
       case 2 || 3:
         final replace = str('ReplaceString');
-        _edit(command == 3 ? text.replaceAll(pattern, replace) : text.replaceFirst(pattern, replace));
+        _edit(
+          command == 3
+              ? text.replaceAll(pattern, replace)
+              : text.replaceFirst(pattern, replace),
+        );
       default:
         final m = matches.first;
         final r = _charRect(m.start, m.end - m.start);
         _emit(SelectionChanged([r]));
-        _emit(SearchResult([
-          [r]
-        ]));
+        _emit(
+          SearchResult([
+            [r],
+          ]),
+        );
     }
   }
 
@@ -639,13 +746,20 @@ class FakeQuillKit implements QuillKit {
   void setGraphicSelection(GraphicDrag type, int x, int y) {
     graphicDrags.add((type, x, y));
     final g = graphic;
-    if (type == GraphicDrag.start) _dragFrom = Offset(x.toDouble(), y.toDouble());
+    if (type == GraphicDrag.start)
+      _dragFrom = Offset(x.toDouble(), y.toDouble());
     if (type == GraphicDrag.end && g != null) {
       // Como o motor (sondado no D-043): a alça da direita muda só a
       // largura, a de baixo só a altura, e a do canto as duas.
       final from = _dragFrom ?? g.bottomRight;
-      final right = (from.dx - g.right).abs() < 30, bottom = (from.dy - g.bottom).abs() < 30;
-      graphic = Rect.fromLTRB(g.left, g.top, right ? x.toDouble() : g.right, bottom ? y.toDouble() : g.bottom);
+      final right = (from.dx - g.right).abs() < 30,
+          bottom = (from.dy - g.bottom).abs() < 30;
+      graphic = Rect.fromLTRB(
+        g.left,
+        g.top,
+        right ? x.toDouble() : g.right,
+        bottom ? y.toDouble() : g.bottom,
+      );
       _dragFrom = null;
       _emit(GraphicSelected(graphic));
     }
@@ -660,7 +774,12 @@ class FakeQuillKit implements QuillKit {
       return;
     }
     if (commentCommands.contains(command)) {
-      _comment(command, argsJson.isEmpty ? const {} : jsonDecode(argsJson) as Map<String, dynamic>);
+      _comment(
+        command,
+        argsJson.isEmpty
+            ? const {}
+            : jsonDecode(argsJson) as Map<String, dynamic>,
+      );
       return;
     }
     switch (command) {
@@ -694,16 +813,19 @@ class FakeQuillKit implements QuillKit {
         _state('.uno:StateTableCell', 'Tabela1:A1');
         _edit(text);
       case '.uno:StyleApply':
-        final style = '${((jsonDecode(argsJson) as Map)['Style'] as Map?)?['value'] ?? ''}';
+        final style =
+            '${((jsonDecode(argsJson) as Map)['Style'] as Map?)?['value'] ?? ''}';
         _state('.uno:StyleApply', style);
       case '.uno:InsertBookmark':
-        bookmark = '${((jsonDecode(argsJson) as Map)['Bookmark'] as Map?)?['value'] ?? ''}';
+        bookmark =
+            '${((jsonDecode(argsJson) as Map)['Bookmark'] as Map?)?['value'] ?? ''}';
       case '.uno:DeleteBookmark':
         bookmark = null;
       case '.uno:LoadStyles' when loadStylesAdds != null:
         paragraphStyles = [...paragraphStyles, loadStylesAdds!];
       case '.uno:StyleNewByExample':
-        final name = '${((jsonDecode(argsJson) as Map)['Param'] as Map?)?['value'] ?? ''}';
+        final name =
+            '${((jsonDecode(argsJson) as Map)['Param'] as Map?)?['value'] ?? ''}';
         paragraphStyles = [...paragraphStyles, name];
         _state('.uno:StyleApply', name);
       case final c when c.startsWith('.uno:SpellCheckApplySuggestion'):
@@ -769,13 +891,13 @@ class FakeQuillKit implements QuillKit {
 
   @override
   List<int> fontClasses(List<String> families) => [
-        for (final f in families)
-          f.contains('Mono')
-              ? FontClass.mono
-              : f.contains('Serif')
-                  ? FontClass.serif
-                  : FontClass.sans,
-      ];
+    for (final f in families)
+      f.contains('Mono')
+          ? FontClass.mono
+          : f.contains('Serif')
+          ? FontClass.serif
+          : FontClass.sans,
+  ];
 
   @override
   void exportCopy(String path, String format) {
@@ -789,18 +911,24 @@ class FakeQuillKit implements QuillKit {
 
   /// Grava um ODT plano com os estilos e os títulos do falso, e avisa.
   void finishCopy(String path) {
-    String esc(String v) => v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+    String esc(String v) => v
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('"', '&quot;');
     final styles = StringBuffer();
     for (final name in paragraphStyles) {
       final heading = RegExp(r'^Heading (\d)$').firstMatch(name);
       final size = heading == null ? 12 : 20 - 2 * int.parse(heading[1]!);
       final italic = name == 'Quotations' ? ' fo:font-style="italic"' : '';
       final weight = heading != null ? ' fo:font-weight="bold"' : '';
-      styles.write('<style:style style:name="${esc(name.replaceAll(' ', '_20_'))}" style:display-name="${esc(name)}" '
-          'style:family="paragraph"><style:text-properties style:font-name="Liberation Serif" fo:font-size="${size}pt"$weight$italic/></style:style>');
+      styles.write(
+        '<style:style style:name="${esc(name.replaceAll(' ', '_20_'))}" style:display-name="${esc(name)}" '
+        'style:family="paragraph"><style:text-properties style:font-name="Liberation Serif" fo:font-size="${size}pt"$weight$italic/></style:style>',
+      );
     }
     final body = [
-      for (final (level, text) in headings) '<text:h text:outline-level="$level">${esc(text)}</text:h>',
+      for (final (level, text) in headings)
+        '<text:h text:outline-level="$level">${esc(text)}</text:h>',
       for (final (i, text) in bodyParagraphs.indexed)
         '<text:p text:style-name="Text_20_body">'
             '${bookmark != null && i == bookmarkParagraph ? '<text:bookmark text:name="${esc(bookmark!)}"/>' : ''}'
@@ -811,17 +939,24 @@ class FakeQuillKit implements QuillKit {
     final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
     final paragraphs = headings.length + bodyParagraphs.length;
     final noSpaces = text.replaceAll(RegExp(r'\s'), '').length;
-    File(path).writeAsStringSync('<office:document><office:meta>$extraMetaXml'
-        '<meta:document-statistic meta:word-count="$words" meta:character-count="${text.length}" '
-        'meta:paragraph-count="$paragraphs" meta:non-whitespace-character-count="$noSpaces"/></office:meta>'
-        '<office:font-face-decls>'
-        '<style:font-face style:name="Liberation Serif" svg:font-family="&apos;Liberation Serif&apos;"/></office:font-face-decls>'
-        '<office:styles>$styles</office:styles><office:body><office:text>$body</office:text></office:body></office:document>');
+    File(path).writeAsStringSync(
+      '<office:document><office:meta>$extraMetaXml'
+      '<meta:document-statistic meta:word-count="$words" meta:character-count="${text.length}" '
+      'meta:paragraph-count="$paragraphs" meta:non-whitespace-character-count="$noSpaces"/></office:meta>'
+      '<office:font-face-decls>'
+      '<style:font-face style:name="Liberation Serif" svg:font-family="&apos;Liberation Serif&apos;"/></office:font-face-decls>'
+      '<office:styles>$styles</office:styles><office:body><office:text>$body</office:text></office:body></office:document>',
+    );
     _emit(CopyExported(path));
   }
 
   @override
-  void runLua(String source, String name, {int memoryLimit = 16 << 20, int instructionLimit = 10000000}) {
+  void runLua(
+    String source,
+    String name, {
+    int memoryLimit = 16 << 20,
+    int instructionLimit = 10000000,
+  }) {
     luaRuns.add(name);
     final m = RegExp(r'psito\.log\("([^"]*)"\)').firstMatch(source);
     if (m != null) _emit(PluginLog(m.group(1)!));
@@ -831,8 +966,9 @@ class FakeQuillKit implements QuillKit {
   /// Para os testes: um evento qualquer, como se viesse do motor.
   void emit(KitEvent e) => _emit(e);
 
-  static String _rect(Rect? r) =>
-      r == null ? '' : '${r.left.round()}, ${r.top.round()}, ${r.width.round()}, ${r.height.round()}';
+  static String _rect(Rect? r) => r == null
+      ? ''
+      : '${r.left.round()}, ${r.top.round()}, ${r.width.round()}, ${r.height.round()}';
 
   /// Para os testes: um estado qualquer, como se viesse do motor.
   void emitState(String command, String value) => _state(command, value);
@@ -841,7 +977,8 @@ class FakeQuillKit implements QuillKit {
   int get residentBytes => 100 << 20;
 
   @override
-  KeyLatencyStats keyLatency() => const KeyLatencyStats(0, Duration.zero, Duration.zero, Duration.zero);
+  KeyLatencyStats keyLatency() =>
+      const KeyLatencyStats(0, Duration.zero, Duration.zero, Duration.zero);
 
   @override
   void resetKeyLatency() {}

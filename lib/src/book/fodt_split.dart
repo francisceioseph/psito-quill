@@ -19,7 +19,13 @@ import '../document/style_patch.dart';
 /// Um capítulo achado no manuscrito: os blocos [start] a [end] (exclusivo).
 @immutable
 class ChapterDraft {
-  const ChapterDraft({required this.title, required this.words, required this.start, required this.end, this.part});
+  const ChapterDraft({
+    required this.title,
+    required this.words,
+    required this.start,
+    required this.end,
+    this.part,
+  });
 
   /// O texto do título que abre o capítulo; null para o que vem antes do
   /// primeiro título (a dedicatória, a epígrafe), que a interface nomeia.
@@ -34,7 +40,14 @@ class ChapterDraft {
 
 /// O manuscrito lido: o que vem antes do corpo, os blocos e o que vem depois.
 class FodtManuscript {
-  FodtManuscript._(this._head, this._prelude, this._blocks, this._tail, this._levels, this.sceneSeparators);
+  FodtManuscript._(
+    this._head,
+    this._prelude,
+    this._blocks,
+    this._tail,
+    this._levels,
+    this.sceneSeparators,
+  );
 
   /// Quantos separadores de cena viraram o estilo "Cena" (D-079).
   final int sceneSeparators;
@@ -47,7 +60,8 @@ class FodtManuscript {
   final List<int?> _levels;
 
   /// Os níveis de título que aparecem, em ordem.
-  List<int> get headingLevels => (_levels.whereType<int>().toSet().toList()..sort());
+  List<int> get headingLevels =>
+      (_levels.whereType<int>().toSet().toList()..sort());
 
   /// O nível que vira capítulo, sem escolha: o mais alto que dá mais de um
   /// capítulo (um livro com "Parte I" em nível 1 e os capítulos em nível 2
@@ -60,15 +74,20 @@ class FodtManuscript {
   }
 
   static final _bodyOpen = RegExp(r'<office:text\b[^>]*>');
-  static final _token = RegExp(r'<(/?)([A-Za-z0-9:_.-]+)\b[^>]*?(/?)>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|[^<]+');
-  static final _outline = RegExp(r'^<text:h\b[^>]*\btext:outline-level="(\d+)"');
+  static final _token = RegExp(
+    r'<(/?)([A-Za-z0-9:_.-]+)\b[^>]*?(/?)>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|[^<]+',
+  );
+  static final _outline = RegExp(
+    r'^<text:h\b[^>]*\btext:outline-level="(\d+)"',
+  );
   static final _headInner = RegExp(r'^<text:h\b[^>]*>([\s\S]*)</text:h>$');
 
   /// Lê a cópia em ODT plano. Lança [FormatException] se não é um texto.
   static FodtManuscript parse(String xml) {
     final open = _bodyOpen.firstMatch(xml);
     final close = xml.lastIndexOf('</office:text>');
-    if (open == null || close < open.end) throw const FormatException('sem office:text');
+    if (open == null || close < open.end)
+      throw const FormatException('sem office:text');
     final body = xml.substring(open.end, close);
     final blocks = <String>[];
     final prelude = StringBuffer();
@@ -108,7 +127,13 @@ class FodtManuscript {
         },
     ];
     return FodtManuscript._(
-        separators > 0 ? addSceneStyle(head) : head, prelude.toString(), blocks, xml.substring(close), levels, separators);
+      separators > 0 ? addSceneStyle(head) : head,
+      prelude.toString(),
+      blocks,
+      xml.substring(close),
+      levels,
+      separators,
+    );
   }
 
   static final _paragraphOpen = RegExp(r'^<text:p\b([^>]*?)(/?)>');
@@ -118,7 +143,10 @@ class FodtManuscript {
   static String? _asScene(String block) {
     final m = _paragraphOpen.firstMatch(block);
     if (m == null || m[2] == '/') return null;
-    if (!isSceneSeparatorText(odfHeadingText(block.substring(m.end, block.length - '</text:p>'.length)))) return null;
+    if (!isSceneSeparatorText(
+      odfHeadingText(block.substring(m.end, block.length - '</text:p>'.length)),
+    ))
+      return null;
     final attrs = m[1]!.replaceAll(_styleAttr, '');
     return '<text:p text:style-name="$sceneStyleName"$attrs>${block.substring(m.end)}';
   }
@@ -138,9 +166,9 @@ class FodtManuscript {
   }
 
   String _title(int i) => switch (_headInner.firstMatch(_blocks[i])) {
-        final m? => odfHeadingText(m[1]!),
-        null => '',
-      };
+    final m? => odfHeadingText(m[1]!),
+    null => '',
+  };
 
   /// Os capítulos, cortados nos títulos de nível [level]. Os títulos de
   /// nível acima viram partes: o título da parte e o que vem depois dele
@@ -160,7 +188,15 @@ class FodtManuscript {
       final words = odfWordCount(_blocks.sublist(start, end).join());
       final isFront = !hasAnyHeading;
       if (!isFront || words > 0) {
-        drafts.add(ChapterDraft(title: title, words: words, start: start, end: end, part: draftPart));
+        drafts.add(
+          ChapterDraft(
+            title: title,
+            words: words,
+            start: start,
+            end: end,
+            part: draftPart,
+          ),
+        );
       }
       start = end;
     }
@@ -202,10 +238,15 @@ class FodtManuscript {
   }
 
   static final _rangeMark = RegExp(
-      r'<(text:bookmark|text:reference-mark|text:toc-mark|text:alphabetical-index-mark|text:user-index-mark)-(start|end)\b([^>]*?)/>');
+    r'<(text:bookmark|text:reference-mark|text:toc-mark|text:alphabetical-index-mark|text:user-index-mark)-(start|end)\b([^>]*?)/>',
+  );
   static final _nameAttr = RegExp(r'text:(?:name|id)="([^"]*)"');
-  static final _annotation = RegExp(r'<office:annotation-end\b[^>]*office:name="([^"]*)"[^>]*/>');
-  static final _annotationName = RegExp(r'<office:annotation\b[^>]*office:name="([^"]*)"');
+  static final _annotation = RegExp(
+    r'<office:annotation-end\b[^>]*office:name="([^"]*)"[^>]*/>',
+  );
+  static final _annotationName = RegExp(
+    r'<office:annotation\b[^>]*office:name="([^"]*)"',
+  );
 
   /// Um começo sem o fim (o fim ficou no próximo capítulo): o marcador vira
   /// de ponto, e as outras marcas de intervalo saem. Um fim sem o começo
@@ -218,13 +259,19 @@ class FodtManuscript {
     }
     var out = body.replaceAllMapped(_rangeMark, (m) {
       final name = '${m[1]}:${_nameAttr.firstMatch(m[3]!)?[1]}';
-      final paired = m[2] == 'start' ? ends.contains(name) : starts.contains(name);
+      final paired = m[2] == 'start'
+          ? ends.contains(name)
+          : starts.contains(name);
       if (paired) return m[0]!;
-      if (m[2] == 'start' && m[1] == 'text:bookmark') return '<text:bookmark${m[3]}/>';
+      if (m[2] == 'start' && m[1] == 'text:bookmark')
+        return '<text:bookmark${m[3]}/>';
       return '';
     });
     final opened = {for (final m in _annotationName.allMatches(out)) m[1]!};
-    out = out.replaceAllMapped(_annotation, (m) => opened.contains(m[1]) ? m[0]! : '');
+    out = out.replaceAllMapped(
+      _annotation,
+      (m) => opened.contains(m[1]) ? m[0]! : '',
+    );
     return out;
   }
 }

@@ -38,7 +38,8 @@ class Command {
 class CommandRegistry extends ChangeNotifier {
   // O campo é privado (o setter avisa os ouvintes); o parâmetro, não.
   // ignore: prefer_initializing_formals
-  CommandRegistry({ShortcutScheme scheme = ShortcutScheme.wordPt}) : _scheme = scheme;
+  CommandRegistry({ShortcutScheme scheme = ShortcutScheme.wordPt})
+    : _scheme = scheme;
 
   ShortcutScheme _scheme;
   ShortcutScheme get scheme => _scheme;
@@ -47,6 +48,7 @@ class CommandRegistry extends ChangeNotifier {
     _scheme = value;
     notifyListeners();
   }
+
   final Map<String, Command> _commands = {};
 
   /// Os atalhos que a pessoa escolheu (D-093), por cima do jogo: o id e o
@@ -70,17 +72,19 @@ class CommandRegistry extends ChangeNotifier {
   Iterable<Command> get all => _commands.values;
 
   /// O atalho de agora: o escolhido pela pessoa, ou o do jogo.
-  SingleActivator? shortcutOf(String id) =>
-      _overrides.containsKey(id) ? _overrides[id] : _commands[id]?.shortcuts[scheme];
+  SingleActivator? shortcutOf(String id) => _overrides.containsKey(id)
+      ? _overrides[id]
+      : _commands[id]?.shortcuts[scheme];
 
   /// O do jogo, sem o escolhido.
-  SingleActivator? defaultShortcutOf(String id) => _commands[id]?.shortcuts[scheme];
+  SingleActivator? defaultShortcutOf(String id) =>
+      _commands[id]?.shortcuts[scheme];
 
   /// O atalho para mostrar: "Ctrl+Shift+N", "F12". null se não tem.
   String? shortcutLabelOf(String id) => switch (shortcutOf(id)) {
-        null => null,
-        final a => activatorLabel(a),
-      };
+    null => null,
+    final a => activatorLabel(a),
+  };
 
   /// O comando (outro que [except]) que já usa [a] agora.
   Command? commandWithShortcut(SingleActivator a, {String? except}) {
@@ -144,8 +148,9 @@ bool sameActivator(SingleActivator? a, SingleActivator? b) =>
 
 /// Como o atalho escolhido fica nas preferências: `ctrl,alt,shift,keyId`
 /// (os três em 0 ou 1); "" é sem atalho.
-String encodeActivator(SingleActivator? a) =>
-    a == null ? '' : '${a.control ? 1 : 0},${a.alt ? 1 : 0},${a.shift ? 1 : 0},${a.trigger.keyId}';
+String encodeActivator(SingleActivator? a) => a == null
+    ? ''
+    : '${a.control ? 1 : 0},${a.alt ? 1 : 0},${a.shift ? 1 : 0},${a.trigger.keyId}';
 
 /// O inverso; null para "" ou um texto que não serve.
 SingleActivator? decodeActivator(String text) {
@@ -154,5 +159,10 @@ SingleActivator? decodeActivator(String text) {
   final id = int.tryParse(p[3]);
   if (id == null) return null;
   final key = LogicalKeyboardKey.findKeyByKeyId(id) ?? LogicalKeyboardKey(id);
-  return SingleActivator(key, control: p[0] == '1', alt: p[1] == '1', shift: p[2] == '1');
+  return SingleActivator(
+    key,
+    control: p[0] == '1',
+    alt: p[1] == '1',
+    shift: p[2] == '1',
+  );
 }

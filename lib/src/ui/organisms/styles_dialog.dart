@@ -22,7 +22,10 @@ import '../tokens/tokens.dart';
 import 'ribbon.dart' show styleSample;
 
 /// Pede o nome de um estilo novo; null se cancelou.
-Future<String?> showNewStyleDialog(BuildContext context, DocumentController doc) => showDialog<String>(
+Future<String?> showNewStyleDialog(
+  BuildContext context,
+  DocumentController doc,
+) => showDialog<String>(
   context: context,
   builder: (_) => NewStyleDialog(taken: doc.paragraphStyles.toSet()),
 );
@@ -79,15 +82,26 @@ class _NewStyleDialogState extends State<NewStyleDialog> {
               ),
               if (_taken) ...[
                 SizedBox(height: t.space.sm),
-                WLabel(l10n.stylesNameTaken, small: true, tone: WLabelTone.danger),
+                WLabel(
+                  l10n.stylesNameTaken,
+                  small: true,
+                  tone: WLabelTone.danger,
+                ),
               ],
               SizedBox(height: t.space.md),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  WTextButton(label: l10n.dialogCancel, onPressed: () => Navigator.of(context).pop()),
+                  WTextButton(
+                    label: l10n.dialogCancel,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
                   SizedBox(width: t.space.sm),
-                  WTextButton(label: l10n.stylesCreate, selected: true, onPressed: _valid ? _create : null),
+                  WTextButton(
+                    label: l10n.stylesCreate,
+                    selected: true,
+                    onPressed: _valid ? _create : null,
+                  ),
                 ],
               ),
             ],
@@ -102,11 +116,14 @@ class _NewStyleDialogState extends State<NewStyleDialog> {
 /// estilos". Os cartões com as prévias da cópia temporária (D-044), a
 /// busca, Parágrafo ou Caractere, "Do livro" (os do autor) e "Do
 /// LibreOffice" (os de fábrica), e o atalho de cada estilo.
-Future<void> showStylesDialog(BuildContext context, DocumentController doc, {CommandRegistry? commands}) =>
-    showDialog<void>(
-      context: context,
-      builder: (_) => StylesDialog(doc: doc, commands: commands),
-    );
+Future<void> showStylesDialog(
+  BuildContext context,
+  DocumentController doc, {
+  CommandRegistry? commands,
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => StylesDialog(doc: doc, commands: commands),
+);
 
 /// A galeria aberta como lista que desce (o ▾ da galeria do Início, D-055):
 /// por cima da galeria da faixa, a partir do canto de cima dela ([anchor],
@@ -128,18 +145,28 @@ Future<void> showStylesDropdown(
     pageBuilder: (context, _, _) {
       final screen = MediaQuery.sizeOf(context);
       final t = QuillTokens.of(context);
-      final width = anchor.width.clamp(560.0, 900.0).clamp(0.0, screen.width - 2 * t.space.md);
-      final left = anchor.left.clamp(t.space.md, screen.width - width - t.space.md);
-      final height = (screen.height - anchor.top - t.space.lg).clamp(240.0, 480.0);
-      return Stack(children: [
-        Positioned(
-          left: left,
-          top: anchor.top,
-          width: width,
-          height: height,
-          child: StylesDialog(doc: doc, commands: commands, dropdown: true),
-        ),
-      ]);
+      final width = anchor.width
+          .clamp(560.0, 900.0)
+          .clamp(0.0, screen.width - 2 * t.space.md);
+      final left = anchor.left.clamp(
+        t.space.md,
+        screen.width - width - t.space.md,
+      );
+      final height = (screen.height - anchor.top - t.space.lg).clamp(
+        240.0,
+        480.0,
+      );
+      return Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: anchor.top,
+            width: width,
+            height: height,
+            child: StylesDialog(doc: doc, commands: commands, dropdown: true),
+          ),
+        ],
+      );
     },
   );
 }
@@ -147,7 +174,12 @@ Future<void> showStylesDropdown(
 enum _Origin { all, mine, builtIn }
 
 class StylesDialog extends StatefulWidget {
-  const StylesDialog({super.key, required this.doc, this.commands, this.dropdown = false});
+  const StylesDialog({
+    super.key,
+    required this.doc,
+    this.commands,
+    this.dropdown = false,
+  });
   final DocumentController doc;
 
   /// Aberta pelo ▾ da galeria: um painel que desce, sem título nem botão
@@ -200,138 +232,175 @@ class _StylesDialogState extends State<StylesDialog> {
     final doc = widget.doc;
     final dropdown = widget.dropdown;
     final body = Padding(
-          padding: EdgeInsets.all(dropdown ? t.space.md : t.space.lg),
-          child: ListenableBuilder(
-            listenable: doc,
-            builder: (context, _) {
-              final builtIn = _character ? loBuiltinCharacterStyles : loBuiltinParagraphStyles;
-              final all = _character
-                  ? doc.characterStyles
-                  : [
-                      for (final s in bookStyles)
-                        if (doc.paragraphStyles.contains(s)) s,
-                      for (final s in doc.paragraphStyles)
-                        if (!bookStyles.contains(s)) s,
-                    ];
-              final q = _query.text.trim().toLowerCase();
-              final styles = [
-                for (final s in all)
-                  if ((_origin == _Origin.all || (_origin == _Origin.mine) != builtIn.contains(s)) &&
-                      (q.isEmpty || styleLabel(l10n, s).toLowerCase().contains(q) || s.toLowerCase().contains(q)))
-                    s,
-              ];
-              final current = _character ? null : doc.paragraphStyleId;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.all(dropdown ? t.space.md : t.space.lg),
+      child: ListenableBuilder(
+        listenable: doc,
+        builder: (context, _) {
+          final builtIn = _character
+              ? loBuiltinCharacterStyles
+              : loBuiltinParagraphStyles;
+          final all = _character
+              ? doc.characterStyles
+              : [
+                  for (final s in bookStyles)
+                    if (doc.paragraphStyles.contains(s)) s,
+                  for (final s in doc.paragraphStyles)
+                    if (!bookStyles.contains(s)) s,
+                ];
+          final q = _query.text.trim().toLowerCase();
+          final styles = [
+            for (final s in all)
+              if ((_origin == _Origin.all ||
+                      (_origin == _Origin.mine) != builtIn.contains(s)) &&
+                  (q.isEmpty ||
+                      styleLabel(l10n, s).toLowerCase().contains(q) ||
+                      s.toLowerCase().contains(q)))
+                s,
+          ];
+          final current = _character ? null : doc.paragraphStyleId;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(child: Semantics(header: true, child: WLabel(l10n.stylesTitle, heading: !dropdown))),
-                      WTextField(
-                        label: l10n.stylesSearch,
-                        controller: _query,
-                        width: 220,
-                        autofocus: true,
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: t.space.md),
-                  Wrap(
-                    spacing: t.space.md,
-                    runSpacing: t.space.sm,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      WSegmented<bool>(
-                        label: l10n.stylesKind,
-                        segments: [WSegment(false, l10n.stylesParagraph), WSegment(true, l10n.stylesCharacter)],
-                        selected: _character,
-                        onChanged: (v) => setState(() => _character = v),
-                      ),
-                      for (final (o, label) in [
-                        (_Origin.all, l10n.fontAll),
-                        (_Origin.mine, l10n.stylesFromBook),
-                        (_Origin.builtIn, l10n.stylesFromLibreOffice),
-                      ])
-                        WChip(label: label, selected: _origin == o, onPressed: () => setState(() => _origin = o)),
-                    ],
-                  ),
-                  SizedBox(height: t.space.md),
                   Expanded(
-                    child: styles.isEmpty
-                        ? WLabel(l10n.stylesNone, tone: WLabelTone.muted)
-                        : SingleChildScrollView(
-                            child: Wrap(
-                              spacing: t.space.sm,
-                              runSpacing: t.space.sm,
-                              children: [
-                                for (final s in styles)
-                                  StyleCard(
-                                    width: 160,
-                                    name: styleLabel(l10n, s),
-                                    sample: styleSample(l10n, s, doc.snapshot.styles[s]),
-                                    shortcut: _shortcutOf(s),
-                                    semanticLabel: s == current
-                                        ? l10n.styleCardApplied(styleLabel(l10n, s))
-                                        : l10n.styleCard(styleLabel(l10n, s)),
-                                    selected: s == current,
-                                    onPressed: doc.canEdit
-                                        ? () {
-                                            _character ? doc.applyCharacterStyle(s) : doc.applyParagraphStyle(s);
-                                            if (dropdown) Navigator.of(context).pop();
-                                          }
-                                        : null,
-                                  ),
-                              ],
-                            ),
-                          ),
+                    child: Semantics(
+                      header: true,
+                      child: WLabel(l10n.stylesTitle, heading: !dropdown),
+                    ),
                   ),
-                  SizedBox(height: t.space.md),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      // As ações quebram a linha se não couberem (textos longos).
-                      Expanded(
+                  WTextField(
+                    label: l10n.stylesSearch,
+                    controller: _query,
+                    width: 220,
+                    autofocus: true,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+              ),
+              SizedBox(height: t.space.md),
+              Wrap(
+                spacing: t.space.md,
+                runSpacing: t.space.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  WSegmented<bool>(
+                    label: l10n.stylesKind,
+                    segments: [
+                      WSegment(false, l10n.stylesParagraph),
+                      WSegment(true, l10n.stylesCharacter),
+                    ],
+                    selected: _character,
+                    onChanged: (v) => setState(() => _character = v),
+                  ),
+                  for (final (o, label) in [
+                    (_Origin.all, l10n.fontAll),
+                    (_Origin.mine, l10n.stylesFromBook),
+                    (_Origin.builtIn, l10n.stylesFromLibreOffice),
+                  ])
+                    WChip(
+                      label: label,
+                      selected: _origin == o,
+                      onPressed: () => setState(() => _origin = o),
+                    ),
+                ],
+              ),
+              SizedBox(height: t.space.md),
+              Expanded(
+                child: styles.isEmpty
+                    ? WLabel(l10n.stylesNone, tone: WLabelTone.muted)
+                    : SingleChildScrollView(
                         child: Wrap(
-                          spacing: t.space.xs,
-                          runSpacing: t.space.xs,
+                          spacing: t.space.sm,
+                          runSpacing: t.space.sm,
                           children: [
-                            if (!_character) ...[
-                              WTextButton(
-                                label: l10n.commandNewStyle,
-                                icon: Symbols.add_rounded,
+                            for (final s in styles)
+                              StyleCard(
+                                width: 160,
+                                name: styleLabel(l10n, s),
+                                sample: styleSample(
+                                  l10n,
+                                  s,
+                                  doc.snapshot.styles[s],
+                                ),
+                                shortcut: _shortcutOf(s),
+                                semanticLabel: s == current
+                                    ? l10n.styleCardApplied(styleLabel(l10n, s))
+                                    : l10n.styleCard(styleLabel(l10n, s)),
+                                selected: s == current,
                                 onPressed: doc.canEdit
-                                    ? () async {
-                                        final name = await showNewStyleDialog(context, doc);
-                                        if (name != null) doc.newStyleFromSelection(name);
+                                    ? () {
+                                        _character
+                                            ? doc.applyCharacterStyle(s)
+                                            : doc.applyParagraphStyle(s);
+                                        if (dropdown)
+                                          Navigator.of(context).pop();
                                       }
                                     : null,
                               ),
-                              WTextButton(
-                                label: l10n.commandUpdateStyle,
-                                icon: Symbols.sync_rounded,
-                                onPressed: doc.canEdit && current != null
-                                    ? () => doc.updateStyleFromSelection(current)
-                                    : null,
-                              ),
-                            ],
                           ],
                         ),
                       ),
-                      if (!dropdown) WTextButton(label: l10n.dialogClose, onPressed: () => Navigator.of(context).pop()),
-                    ],
+              ),
+              SizedBox(height: t.space.md),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  // As ações quebram a linha se não couberem (textos longos).
+                  Expanded(
+                    child: Wrap(
+                      spacing: t.space.xs,
+                      runSpacing: t.space.xs,
+                      children: [
+                        if (!_character) ...[
+                          WTextButton(
+                            label: l10n.commandNewStyle,
+                            icon: Symbols.add_rounded,
+                            onPressed: doc.canEdit
+                                ? () async {
+                                    final name = await showNewStyleDialog(
+                                      context,
+                                      doc,
+                                    );
+                                    if (name != null)
+                                      doc.newStyleFromSelection(name);
+                                  }
+                                : null,
+                          ),
+                          WTextButton(
+                            label: l10n.commandUpdateStyle,
+                            icon: Symbols.sync_rounded,
+                            onPressed: doc.canEdit && current != null
+                                ? () => doc.updateStyleFromSelection(current)
+                                : null,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
+                  if (!dropdown)
+                    WTextButton(
+                      label: l10n.dialogClose,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                 ],
-              );
-            },
-          ),
-        );
+              ),
+            ],
+          );
+        },
+      ),
+    );
     if (dropdown) {
       return Material(
         color: t.colors.surfaceContainer,
         elevation: 6,
         borderRadius: BorderRadius.circular(t.radius.control),
-        child: Semantics(scopesRoute: true, explicitChildNodes: true, label: l10n.stylesMore, child: body),
+        child: Semantics(
+          scopesRoute: true,
+          explicitChildNodes: true,
+          label: l10n.stylesMore,
+          child: body,
+        ),
       );
     }
     return Dialog(child: SizedBox(width: 720, height: 560, child: body));

@@ -35,12 +35,20 @@ enum NoteKind {
   /// Como fica no cabeçalho.
   final String key;
 
-  static NoteKind parse(String? key) =>
-      NoteKind.values.firstWhere((k) => k.key == key?.trim().toLowerCase(), orElse: () => NoteKind.character);
+  static NoteKind parse(String? key) => NoteKind.values.firstWhere(
+    (k) => k.key == key?.trim().toLowerCase(),
+    orElse: () => NoteKind.character,
+  );
 }
 
 class Note {
-  const Note({required this.file, required this.name, this.kind = NoteKind.character, this.aliases = const [], this.body = ''});
+  const Note({
+    required this.file,
+    required this.name,
+    this.kind = NoteKind.character,
+    this.aliases = const [],
+    this.body = '',
+  });
 
   /// O nome do arquivo, dentro de `notas/`.
   final String file;
@@ -49,13 +57,18 @@ class Note {
   final List<String> aliases;
   final String body;
 
-  Note copyWith({String? name, NoteKind? kind, List<String>? aliases, String? body}) => Note(
-        file: file,
-        name: name ?? this.name,
-        kind: kind ?? this.kind,
-        aliases: aliases ?? this.aliases,
-        body: body ?? this.body,
-      );
+  Note copyWith({
+    String? name,
+    NoteKind? kind,
+    List<String>? aliases,
+    String? body,
+  }) => Note(
+    file: file,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    aliases: aliases ?? this.aliases,
+    body: body ?? this.body,
+  );
 
   /// O nome e os apelidos: o que um `[[...]]` aceita.
   Iterable<String> get names sync* {
@@ -80,7 +93,8 @@ Note parseNote(String file, String text) {
       for (final l in lines.sublist(1, end)) {
         final colon = l.indexOf(':');
         if (colon < 0) continue;
-        final key = l.substring(0, colon).trim().toLowerCase(), value = l.substring(colon + 1).trim();
+        final key = l.substring(0, colon).trim().toLowerCase(),
+            value = l.substring(colon + 1).trim();
         switch (key) {
           case 'nome':
             name = value;
@@ -104,8 +118,10 @@ Note parseNote(String file, String text) {
 }
 
 /// "Ana, a Ruiva" → ["Ana", "a Ruiva"].
-List<String> splitAliases(String text) =>
-    [for (final a in text.split(',')) if (a.trim().isNotEmpty) a.trim()];
+List<String> splitAliases(String text) => [
+  for (final a in text.split(','))
+    if (a.trim().isNotEmpty) a.trim(),
+];
 
 /// O texto do arquivo de [n].
 String formatNote(Note n) {
@@ -166,7 +182,8 @@ Note createNote(String bookDir, String name, NoteKind kind) {
 }
 
 /// Manda a nota [file] para a `lixeira/` do livro.
-void removeNote(String bookDir, String file) => moveToTrash(bookDir, '$notesDir/$file');
+void removeNote(String bookDir, String file) =>
+    moveToTrash(bookDir, '$notesDir/$file');
 
 /// Para comparar nomes: minúsculas, sem acento, espaços simples.
 String foldName(String s) {
@@ -191,7 +208,8 @@ List<String> noteLinks(String text) {
 
 /// Os trechos `[[...]]` de [text] (o começo e o fim de cada um), para o
 /// destaque no campo.
-Iterable<(int, int)> noteLinkRanges(String text) => _link.allMatches(text).map((m) => (m.start, m.end));
+Iterable<(int, int)> noteLinkRanges(String text) =>
+    _link.allMatches(text).map((m) => (m.start, m.end));
 
 /// A nota de [notes] chamada [name] (pelo nome ou por um apelido).
 Note? findNote(List<Note> notes, String name) {
@@ -207,7 +225,9 @@ List<Note> mentionsOf(List<Note> notes, Note note) {
   final keys = {for (final x in note.names) foldName(x)};
   return [
     for (final n in notes)
-      if (n.file != note.file && noteLinks(n.body).any((l) => keys.contains(foldName(l)))) n,
+      if (n.file != note.file &&
+          noteLinks(n.body).any((l) => keys.contains(foldName(l))))
+        n,
   ];
 }
 
@@ -215,7 +235,8 @@ List<Note> mentionsOf(List<Note> notes, Note note) {
 bool noteMatches(Note n, String query) {
   final q = foldName(query);
   if (q.isEmpty) return true;
-  return n.names.any((x) => foldName(x).contains(q)) || foldName(n.body).contains(q);
+  return n.names.any((x) => foldName(x).contains(q)) ||
+      foldName(n.body).contains(q);
 }
 
 /// Um evento da linha do tempo: quando (no mundo do livro) e o quê.
@@ -228,6 +249,7 @@ final _event = RegExp(r'^\s*[-*]\s+(.+?)\s*(?::|—|–| - )\s*(.+)$');
 /// A ordem é a de quem escreve: as datas do mundo do livro não se ordenam
 /// sozinhas ("antes da Poeira", "Ano 3").
 List<TimelineEvent> timelineEvents(String body) => [
-      for (final l in body.split('\n'))
-        if (_event.firstMatch(l) case final m?) (when: m[1]!.trim(), text: m[2]!.trim()),
-    ];
+  for (final l in body.split('\n'))
+    if (_event.firstMatch(l) case final m?)
+      (when: m[1]!.trim(), text: m[2]!.trim()),
+];

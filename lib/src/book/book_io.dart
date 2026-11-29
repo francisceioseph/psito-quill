@@ -13,7 +13,12 @@ import 'book.dart';
 import 'odt_zip.dart';
 
 /// O que se lê de um capítulo fechado.
-typedef ChapterCount = ({int words, int stamp, List<String> scenes, int comments});
+typedef ChapterCount = ({
+  int words,
+  int stamp,
+  List<String> scenes,
+  int comments,
+});
 
 const bookExtension = '.psitobook';
 const bookFileName = 'livro.json';
@@ -22,21 +27,29 @@ const trashDir = 'lixeira';
 
 /// [path] é a pasta de um livro (pelo nome ou pelo `livro.json` dentro).
 bool isBookPath(String path) =>
-    path.endsWith(bookExtension) || File('$path/$bookFileName').existsSync() || path.endsWith('/$bookFileName');
+    path.endsWith(bookExtension) ||
+    File('$path/$bookFileName').existsSync() ||
+    path.endsWith('/$bookFileName');
 
 /// A pasta do livro a partir de [path] (a pasta ou o `livro.json`).
-String bookDirOf(String path) =>
-    path.endsWith('/$bookFileName') ? path.substring(0, path.length - bookFileName.length - 1) : path;
+String bookDirOf(String path) => path.endsWith('/$bookFileName')
+    ? path.substring(0, path.length - bookFileName.length - 1)
+    : path;
 
 /// Lê o `livro.json`. Lança [FileSystemException] ou [FormatException].
-Book readBook(String dir) =>
-    Book.fromJson(jsonDecode(File('$dir/$bookFileName').readAsStringSync()) as Map<String, Object?>);
+Book readBook(String dir) => Book.fromJson(
+  jsonDecode(File('$dir/$bookFileName').readAsStringSync())
+      as Map<String, Object?>,
+);
 
 /// Grava o `livro.json` de forma atômica: escreve ao lado e renomeia, para
 /// uma queda no meio não deixar o livro sem o índice.
 void writeBook(String dir, Book book) {
   final tmp = File('$dir/.$bookFileName.tmp');
-  tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(book.toJson()), flush: true);
+  tmp.writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert(book.toJson()),
+    flush: true,
+  );
   tmp.renameSync('$dir/$bookFileName');
 }
 
@@ -50,14 +63,33 @@ void createBookDir(String dir) {
 
 /// O nome de pasta de um livro com o título [title] ("Dustland.psitobook").
 String bookFolderName(String title) {
-  final clean = title.trim().replaceAll(RegExp(r'[/\\:*?"<>|]'), '').replaceAll(RegExp(r'\s+'), ' ');
+  final clean = title
+      .trim()
+      .replaceAll(RegExp(r'[/\\:*?"<>|]'), '')
+      .replaceAll(RegExp(r'\s+'), ' ');
   return '${clean.isEmpty ? 'Livro' : clean}$bookExtension';
 }
 
 /// As letras com acento e a sem acento de cada uma.
 const accentFold = {
-  'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
-  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', 'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
+  'á': 'a',
+  'à': 'a',
+  'â': 'a',
+  'ã': 'a',
+  'ä': 'a',
+  'é': 'e',
+  'è': 'e',
+  'ê': 'e',
+  'ë': 'e', //
+  'í': 'i',
+  'ì': 'i',
+  'î': 'i',
+  'ï': 'i',
+  'ó': 'o',
+  'ò': 'o',
+  'ô': 'o',
+  'õ': 'o',
+  'ö': 'o', //
   'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c', 'ñ': 'n',
 };
 
@@ -67,19 +99,29 @@ String slugOf(String title) {
   for (final ch in title.toLowerCase().split('')) {
     s.write(accentFold[ch] ?? ch);
   }
-  final slug = s.toString().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-  return slug.length > 40 ? slug.substring(0, 40).replaceAll(RegExp(r'-+$'), '') : slug;
+  final slug = s
+      .toString()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  return slug.length > 40
+      ? slug.substring(0, 40).replaceAll(RegExp(r'-+$'), '')
+      : slug;
 }
 
 final _numbered = RegExp(r'^(\d+)-');
 
 /// Um arquivo novo para o capítulo [title]: o próximo número depois do
 /// maior que já existe na pasta (`capitulos/007-o-poco.odt`).
-String newChapterFile(String dir, String title, {Set<String> taken = const {}}) {
+String newChapterFile(
+  String dir,
+  String title, {
+  Set<String> taken = const {},
+}) {
   var next = 1;
   final folder = Directory('$dir/$chaptersDir');
   final names = [
-    if (folder.existsSync()) for (final f in folder.listSync()) f.uri.pathSegments.last,
+    if (folder.existsSync())
+      for (final f in folder.listSync()) f.uri.pathSegments.last,
     for (final t in taken) t.split('/').last,
   ];
   for (final n in names) {
@@ -92,10 +134,15 @@ String newChapterFile(String dir, String title, {Set<String> taken = const {}}) 
 
 /// Um id novo, único no livro.
 String newNodeId(Book book) {
-  final taken = {for (final n in book.nodes) n.id, for (final n in book.nodes) for (final c in n.children) c.id};
+  final taken = {
+    for (final n in book.nodes) n.id,
+    for (final n in book.nodes)
+      for (final c in n.children) c.id,
+  };
   final r = Random();
   while (true) {
-    final id = 'n${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${r.nextInt(1296).toRadixString(36)}';
+    final id =
+        'n${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${r.nextInt(1296).toRadixString(36)}';
     if (!taken.contains(id)) return id;
   }
 }
@@ -107,7 +154,8 @@ String? moveToTrash(String dir, String relative) {
   if (!f.existsSync()) return null;
   Directory('$dir/$trashDir').createSync(recursive: true);
   var name = relative.split('/').last;
-  if (File('$dir/$trashDir/$name').existsSync()) name = '${DateTime.now().millisecondsSinceEpoch}-$name';
+  if (File('$dir/$trashDir/$name').existsSync())
+    name = '${DateTime.now().millisecondsSinceEpoch}-$name';
   f.renameSync('$dir/$trashDir/$name');
   return '$trashDir/$name';
 }
@@ -128,7 +176,9 @@ Future<Map<String, ChapterCount>> countChapterWords(List<String> files) {
       final open = xml.indexOf('<office:text');
       final close = xml.lastIndexOf('</office:text>');
       out[path] = (
-        words: open < 0 || close < open ? 0 : odfWordCount(xml.substring(open, close)),
+        words: open < 0 || close < open
+            ? 0
+            : odfWordCount(xml.substring(open, close)),
         stamp: stamp,
         scenes: [for (final s in odfScenes(xml)) s.label],
         comments: openCommentsInContent(xml),
@@ -141,7 +191,9 @@ Future<Map<String, ChapterCount>> countChapterWords(List<String> files) {
 /// Os marcadores (D-090) dos capítulos [files] (o título pelo caminho
 /// absoluto), lidos do `content.xml`, num isolate: a referência cruzada a um
 /// marcador de outro capítulo, que vale no livro compilado.
-Future<List<(String chapter, String bookmark)>> chapterBookmarks(Map<String, String> files) {
+Future<List<(String chapter, String bookmark)>> chapterBookmarks(
+  Map<String, String> files,
+) {
   if (files.isEmpty) return Future.value(const []);
   return Isolate.run(() {
     final out = <(String, String)>[];

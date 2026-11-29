@@ -73,7 +73,11 @@ List<ContextEntry> contextEntries(
     }
   }
   if (out.isNotEmpty) out.add(const SeparatorEntry());
-  out.addAll(const [CommandEntry(CommandIds.cut), CommandEntry(CommandIds.copy), CommandEntry(CommandIds.paste)]);
+  out.addAll(const [
+    CommandEntry(CommandIds.cut),
+    CommandEntry(CommandIds.copy),
+    CommandEntry(CommandIds.paste),
+  ]);
   if (inTable) {
     out.addAll(const [
       SeparatorEntry(),
@@ -101,15 +105,19 @@ List<ContextEntry> contextEntries(
       commandMenuDivider,
       ViewCommandIds.manageStyles,
     ]),
-    SubmenuEntry(l10n.contextParagraph, Symbols.format_paragraph_rounded, const [
-      CommandIds.keepWithNext,
-      CommandIds.separateFromNext,
-      commandMenuDivider,
-      CommandIds.keepLines,
-      CommandIds.splitLines,
-      commandMenuDivider,
-      CommandIds.pageBreak,
-    ]),
+    SubmenuEntry(
+      l10n.contextParagraph,
+      Symbols.format_paragraph_rounded,
+      const [
+        CommandIds.keepWithNext,
+        CommandIds.separateFromNext,
+        commandMenuDivider,
+        CommandIds.keepLines,
+        CommandIds.splitLines,
+        commandMenuDivider,
+        CommandIds.pageBreak,
+      ],
+    ),
     // Os links e as notas (D-076): abrir e remover só aparecem no link.
     SubmenuEntry(l10n.groupLinks, Symbols.link_rounded, const [
       PageCommandIds.link,
@@ -134,23 +142,35 @@ List<Widget> contextMenuChildren(
 }) {
   final t = QuillTokens.of(context);
   final c = t.colors;
-  final style = TextStyle(color: c.onFrame, fontSize: t.font.ui, fontFamily: t.font.family);
+  final style = TextStyle(
+    color: c.onSurface,
+    fontSize: t.font.ui,
+    fontFamily: t.font.family,
+  );
   final out = <Widget>[];
   for (final e in entries) {
     switch (e) {
       case SeparatorEntry():
-        if (out.isNotEmpty && out.last is! Divider) out.add(Divider(height: t.space.md, color: c.border));
+        if (out.isNotEmpty && out.last is! Divider)
+          out.add(Divider(height: t.space.md, color: c.outlineVariant));
       case EngineEntry(:final label, :final command):
         final suggestion = command.startsWith(_suggestion);
         out.add(
           MenuItemButton(
             leadingIcon: Icon(
-              suggestion ? Symbols.spellcheck_rounded : Symbols.visibility_off_rounded,
+              suggestion
+                  ? Symbols.spellcheck_rounded
+                  : Symbols.visibility_off_rounded,
               size: t.density.icon - 2,
-              color: c.onFrame,
+              color: c.onSurface,
             ),
             onPressed: () => doc.runEngineCommand(command),
-            child: Text(label, style: suggestion ? style.copyWith(fontWeight: FontWeight.w600) : style),
+            child: Text(
+              label,
+              style: suggestion
+                  ? style.copyWith(fontWeight: FontWeight.w600)
+                  : style,
+            ),
           ),
         );
       case CommandEntry(:final id):
@@ -160,7 +180,11 @@ List<Widget> contextMenuChildren(
         if (children.isEmpty) continue;
         out.add(
           SubmenuButton(
-            leadingIcon: Icon(icon, size: t.density.icon - 2, color: c.onFrame),
+            leadingIcon: Icon(
+              icon,
+              size: t.density.icon - 2,
+              color: c.onSurface,
+            ),
             menuChildren: children,
             child: Text(label, style: style),
           ),
@@ -180,7 +204,12 @@ Future<void> showEngineContextMenu(
   required List<EngineMenuItem> engine,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final entries = contextEntries(engine, l10n, inTable: doc.inTable, onImage: doc.graphic != null);
+  final entries = contextEntries(
+    engine,
+    l10n,
+    inTable: doc.inTable,
+    onImage: doc.graphic != null,
+  );
   final overlay = Overlay.of(context);
   final box = overlay.context.findRenderObject()! as RenderBox;
   final at = box.globalToLocal(position);
@@ -208,7 +237,12 @@ Future<void> showEngineContextMenu(
           onClose: () {
             if (!closed.isCompleted) closed.complete();
           },
-          menuChildren: contextMenuChildren(context, entries: entries, doc: doc, commands: commands),
+          menuChildren: contextMenuChildren(
+            context,
+            entries: entries,
+            doc: doc,
+            commands: commands,
+          ),
           child: const SizedBox(width: 1, height: 1),
         ),
       ),

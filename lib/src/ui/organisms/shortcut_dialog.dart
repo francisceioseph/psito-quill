@@ -31,8 +31,14 @@ class ResetShortcut extends ShortcutChoice {
   const ResetShortcut();
 }
 
-Future<ShortcutChoice?> showShortcutDialog(BuildContext context, {required CommandRegistry commands, required String id}) =>
-    showDialog<ShortcutChoice>(context: context, builder: (_) => _ShortcutDialog(commands: commands, id: id));
+Future<ShortcutChoice?> showShortcutDialog(
+  BuildContext context, {
+  required CommandRegistry commands,
+  required String id,
+}) => showDialog<ShortcutChoice>(
+  context: context,
+  builder: (_) => _ShortcutDialog(commands: commands, id: id),
+);
 
 /// As teclas que sozinhas não fazem um atalho.
 final _modifiers = {
@@ -51,7 +57,9 @@ final _modifiers = {
 /// letra sozinha (ou com Shift) é texto.
 bool usableShortcut(SingleActivator a) {
   final k = a.trigger;
-  final fKey = k.keyId >= LogicalKeyboardKey.f1.keyId && k.keyId <= LogicalKeyboardKey.f24.keyId;
+  final fKey =
+      k.keyId >= LogicalKeyboardKey.f1.keyId &&
+      k.keyId <= LogicalKeyboardKey.f24.keyId;
   return a.control || a.alt || fKey;
 }
 
@@ -79,12 +87,20 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
     if (e is! KeyDownEvent) return KeyEventResult.handled;
     if (_modifiers.contains(e.logicalKey)) return KeyEventResult.handled;
     // Esc sem nada fecha, como em toda janela; Tab segue para os botões.
-    if (e.logicalKey == LogicalKeyboardKey.escape && !HardwareKeyboard.instance.isControlPressed) {
+    if (e.logicalKey == LogicalKeyboardKey.escape &&
+        !HardwareKeyboard.instance.isControlPressed) {
       return KeyEventResult.ignored;
     }
-    if (e.logicalKey == LogicalKeyboardKey.tab && !HardwareKeyboard.instance.isControlPressed) return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.tab &&
+        !HardwareKeyboard.instance.isControlPressed)
+      return KeyEventResult.ignored;
     final k = HardwareKeyboard.instance;
-    final a = SingleActivator(e.logicalKey, control: k.isControlPressed, alt: k.isAltPressed, shift: k.isShiftPressed);
+    final a = SingleActivator(
+      e.logicalKey,
+      control: k.isControlPressed,
+      alt: k.isAltPressed,
+      shift: k.isShiftPressed,
+    );
     setState(() {
       _unusable = !usableShortcut(a);
       _pressed = _unusable ? null : a;
@@ -100,7 +116,9 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
     final current = widget.commands.shortcutOf(widget.id);
     final standard = widget.commands.defaultShortcutOf(widget.id);
     final pressed = _pressed;
-    final taken = pressed == null ? null : widget.commands.commandWithShortcut(pressed, except: widget.id);
+    final taken = pressed == null
+        ? null
+        : widget.commands.commandWithShortcut(pressed, except: widget.id);
     return AlertDialog(
       title: Text(l10n.shortcutDialogTitle(c?.label ?? widget.id)),
       content: SizedBox(
@@ -111,40 +129,73 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
           onKeyEvent: _onKey,
           child: Semantics(
             liveRegion: true,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              WLabel(
-                current == null ? l10n.shortcutNone : l10n.shortcutCurrent(activatorLabel(current)),
-                small: true,
-                tone: WLabelTone.muted,
-              ),
-              SizedBox(height: t.space.md),
-              WLabel(pressed == null ? l10n.shortcutPress : activatorLabel(pressed), heading: pressed != null),
-              if (_unusable) ...[
-                SizedBox(height: t.space.sm),
-                WLabel(l10n.shortcutUnusable, small: true, tone: WLabelTone.danger, maxLines: 3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                WLabel(
+                  current == null
+                      ? l10n.shortcutNone
+                      : l10n.shortcutCurrent(activatorLabel(current)),
+                  small: true,
+                  tone: WLabelTone.muted,
+                ),
+                SizedBox(height: t.space.md),
+                WLabel(
+                  pressed == null
+                      ? l10n.shortcutPress
+                      : activatorLabel(pressed),
+                  heading: pressed != null,
+                ),
+                if (_unusable) ...[
+                  SizedBox(height: t.space.sm),
+                  WLabel(
+                    l10n.shortcutUnusable,
+                    small: true,
+                    tone: WLabelTone.danger,
+                    maxLines: 3,
+                  ),
+                ],
+                if (taken != null) ...[
+                  SizedBox(height: t.space.sm),
+                  WLabel(
+                    l10n.shortcutTaken(taken.label),
+                    small: true,
+                    tone: WLabelTone.danger,
+                    maxLines: 3,
+                  ),
+                ],
               ],
-              if (taken != null) ...[
-                SizedBox(height: t.space.sm),
-                WLabel(l10n.shortcutTaken(taken.label), small: true, tone: WLabelTone.danger, maxLines: 3),
-              ],
-            ]),
+            ),
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.dialogCancel)),
         TextButton(
-          onPressed: current == null ? null : () => Navigator.pop(context, const RemoveShortcut()),
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.dialogCancel),
+        ),
+        TextButton(
+          onPressed: current == null
+              ? null
+              : () => Navigator.pop(context, const RemoveShortcut()),
           child: Text(l10n.shortcutRemove),
         ),
         TextButton(
-          onPressed: sameActivator(current, standard) || (current == null && standard == null)
+          onPressed:
+              sameActivator(current, standard) ||
+                  (current == null && standard == null)
               ? null
               : () => Navigator.pop(context, const ResetShortcut()),
           child: Text(l10n.shortcutReset),
         ),
         FilledButton(
-          onPressed: pressed == null ? null : () => Navigator.pop(context, AssignShortcut(pressed, takenFrom: taken?.id)),
+          onPressed: pressed == null
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  AssignShortcut(pressed, takenFrom: taken?.id),
+                ),
           child: Text(l10n.shortcutAssign),
         ),
       ],
@@ -154,10 +205,16 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
 
 /// Os atalhos escolhidos depois de [choice] para [id] (o que vai nas
 /// preferências). Um atalho igual ao do jogo não fica guardado.
-Map<String, String> applyShortcutChoice(CommandRegistry commands, Map<String, String> custom, String id, ShortcutChoice choice) {
+Map<String, String> applyShortcutChoice(
+  CommandRegistry commands,
+  Map<String, String> custom,
+  String id,
+  ShortcutChoice choice,
+) {
   final out = {...custom};
   void set(String cmd, SingleActivator? a) {
-    if (sameActivator(a, commands.defaultShortcutOf(cmd)) || (a == null && commands.defaultShortcutOf(cmd) == null)) {
+    if (sameActivator(a, commands.defaultShortcutOf(cmd)) ||
+        (a == null && commands.defaultShortcutOf(cmd) == null)) {
       out.remove(cmd);
     } else {
       out[cmd] = encodeActivator(a);
@@ -174,7 +231,8 @@ Map<String, String> applyShortcutChoice(CommandRegistry commands, Map<String, St
       out.remove(id);
       // O do jogo pode estar com outro agora: aquele perde.
       if (commands.defaultShortcutOf(id) case final a?) {
-        if (commands.commandWithShortcut(a, except: id) case final other?) set(other.id, null);
+        if (commands.commandWithShortcut(a, except: id) case final other?)
+          set(other.id, null);
       }
   }
   return out;

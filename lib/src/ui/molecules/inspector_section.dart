@@ -10,7 +10,11 @@ import '../atoms/w_label.dart';
 import '../tokens/tokens.dart';
 
 class InspectorSection extends StatelessWidget {
-  const InspectorSection({super.key, required this.title, required this.children});
+  const InspectorSection({
+    super.key,
+    required this.title,
+    required this.children,
+  });
 
   final String title;
   final List<Widget> children;
@@ -28,18 +32,28 @@ class InspectorSection extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: bevel ? t.colors.border : t.colors.border.withValues(alpha: 0.5),
+              color: bevel
+                  ? t.colors.outlineVariant
+                  : t.colors.outlineVariant.withValues(alpha: 0.5),
             ),
           ),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ExcludeSemantics(child: WLabel(title, heading: true)),
-          SizedBox(height: t.space.md),
-          for (final (i, c) in children.indexed) ...[
-            if (i > 0) SizedBox(height: _isFieldLabel(children[i - 1]) ? t.space.sm : t.space.md),
-            c,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(child: WLabel(title, heading: true)),
+            SizedBox(height: t.space.md),
+            for (final (i, c) in children.indexed) ...[
+              if (i > 0)
+                SizedBox(
+                  height: _isFieldLabel(children[i - 1])
+                      ? t.space.sm
+                      : t.space.md,
+                ),
+              c,
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -59,10 +73,14 @@ class LabeledRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      WLabel(label, small: true, tone: WLabelTone.muted),
-      SizedBox(height: t.space.xs),
-      child,
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        WLabel(label, small: true, tone: WLabelTone.muted),
+        SizedBox(height: t.space.xs),
+        child,
+      ],
+    );
   }
 }

@@ -16,7 +16,10 @@ class TileKey {
 
   @override
   bool operator ==(Object other) =>
-      other is TileKey && other.col == col && other.row == row && other.scaleMilli == scaleMilli;
+      other is TileKey &&
+      other.col == col &&
+      other.row == row &&
+      other.scaleMilli == scaleMilli;
 
   @override
   int get hashCode => Object.hash(col, row, scaleMilli);
@@ -127,7 +130,8 @@ class DocLink {
   final String text, url;
 
   @override
-  bool operator ==(Object other) => other is DocLink && other.text == text && other.url == url;
+  bool operator ==(Object other) =>
+      other is DocLink && other.text == text && other.url == url;
   @override
   int get hashCode => Object.hash(text, url);
 }
@@ -206,7 +210,14 @@ class RulerInfo {
       listEquals(other.tabs, tabs);
 
   @override
-  int get hashCode => Object.hash(pageWidth, leftMargin, textWidth, indent, pageOffset, tabs.length);
+  int get hashCode => Object.hash(
+    pageWidth,
+    leftMargin,
+    textWidth,
+    indent,
+    pageOffset,
+    tabs.length,
+  );
 }
 
 class RulerUpdated extends KitEvent {
@@ -294,7 +305,12 @@ class SearchNotFound extends KitEvent {
 
 /// Um item do menu de contexto do motor (clique direito).
 class EngineMenuItem {
-  const EngineMenuItem({this.text = '', this.command = '', this.enabled = true, this.children = const []});
+  const EngineMenuItem({
+    this.text = '',
+    this.command = '',
+    this.enabled = true,
+    this.children = const [],
+  });
   const EngineMenuItem.separator() : this();
 
   /// O rótulo do LibreOffice, sem o "~" do atalho.
@@ -501,15 +517,30 @@ abstract interface class QuillKit {
   /// [options] são as do filtro (um JSON do LibreOffice, "" sem opções); com
   /// [updateIndexes], o motor atualiza os sumários e os índices antes de
   /// gravar (o compilar, D-086).
-  void convert(int id, String source, String target, String format, {String options = '', bool updateIndexes = false});
+  void convert(
+    int id,
+    String source,
+    String target,
+    String format, {
+    String options = '',
+    bool updateIndexes = false,
+  });
 
   /// A janela de impressão do sistema para o PDF [pdfPath], que é apagado
   /// no fim. Responde com [Printed] (D-076).
   void printPdf(String pdfPath, String title);
 
   void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0});
-  void postMouse(MouseEventType type, int x, int y, {int count = 1, int buttons = 1, int modifier = 0});
+  void postMouse(
+    MouseEventType type,
+    int x,
+    int y, {
+    int count = 1,
+    int buttons = 1,
+    int modifier = 0,
+  });
   void uno(String command, [String argsJson = '']);
+
   /// Salva em [path]. O documento passa a ser aquele arquivo (os próximos
   /// salvamentos vão para lá), mesmo num formato diferente.
   void saveAs(String path, String format);
@@ -546,7 +577,12 @@ abstract interface class QuillKit {
   void trimMemory();
 
   /// Roda um plugin Lua na caixa de areia.
-  void runLua(String source, String name, {int memoryLimit = 16 << 20, int instructionLimit = 10000000});
+  void runLua(
+    String source,
+    String name, {
+    int memoryLimit = 16 << 20,
+    int instructionLimit = 10000000,
+  });
 
   int get residentBytes;
   KeyLatencyStats keyLatency();
@@ -564,14 +600,19 @@ abstract final class FontClass {
 /// O papel escuro desenhado pelo Quill (D-074), em 0xRRGGBB: o [source] (o
 /// papel claro que o motor pinta) vira o [paper], e o preto vira o [ink].
 class PaperInvert {
-  const PaperInvert({required this.paper, required this.ink, required this.source});
+  const PaperInvert({
+    required this.paper,
+    required this.ink,
+    required this.source,
+  });
   final int paper, ink, source;
 
   /// A cor [rgb] como o motor a mostra no papel escuro: a mesma conta do
   /// `LokEngine::invertPixels` (os cartões de estilo da faixa usam).
   int apply(int rgb) {
     int ch(int v, int shift) => (v >> shift) & 255;
-    final top = (77 * ch(source, 16) + 150 * ch(source, 8) + 29 * ch(source, 0)) >> 8;
+    final top =
+        (77 * ch(source, 16) + 150 * ch(source, 8) + 29 * ch(source, 0)) >> 8;
     final r = ch(rgb, 16), g = ch(rgb, 8), b = ch(rgb, 0);
     final y = (77 * r + 150 * g + 29 * b) >> 8;
     final t = top < 1 || y >= top ? 255 : y * 255 ~/ top;
@@ -586,7 +627,10 @@ class PaperInvert {
 
   @override
   bool operator ==(Object other) =>
-      other is PaperInvert && other.paper == paper && other.ink == ink && other.source == source;
+      other is PaperInvert &&
+      other.paper == paper &&
+      other.ink == ink &&
+      other.source == source;
   @override
   int get hashCode => Object.hash(paper, ink, source);
 }

@@ -59,7 +59,8 @@ class BookController extends ChangeNotifier {
   int revision = 0;
 
   /// O caminho absoluto do capítulo [node].
-  String? pathOf(BookNode node) => node.file == null || _dir == null ? null : '$_dir/${node.file}';
+  String? pathOf(BookNode node) =>
+      node.file == null || _dir == null ? null : '$_dir/${node.file}';
 
   /// O capítulo cujo arquivo é [path]; null fora do livro.
   BookNode? chapterAt(String? path) {
@@ -116,7 +117,11 @@ class BookController extends ChangeNotifier {
 
   /// Um livro novo, [title], na pasta [dir], com um capítulo vazio
   /// [firstChapter]. Lança [BookException].
-  Future<Book> create(String dir, String title, {required String firstChapter}) async {
+  Future<Book> create(
+    String dir,
+    String title, {
+    required String firstChapter,
+  }) async {
     try {
       createBookDir(dir);
     } on FileSystemException {
@@ -124,8 +129,16 @@ class BookController extends ChangeNotifier {
     }
     final book = Book(title: title);
     final file = newChapterFile(dir, firstChapter);
-    if (!await _convert.convert('', '$dir/$file', 'odt')) throw const BookException(BookError.writeFailed);
-    book.nodes.add(BookNode(id: newNodeId(book), kind: BookNodeKind.chapter, title: firstChapter, file: file));
+    if (!await _convert.convert('', '$dir/$file', 'odt'))
+      throw const BookException(BookError.writeFailed);
+    book.nodes.add(
+      BookNode(
+        id: newNodeId(book),
+        kind: BookNodeKind.chapter,
+        title: firstChapter,
+        file: file,
+      ),
+    );
     writeBook(dir, book);
     _attach(dir, book);
     _recordGoals();
@@ -134,7 +147,8 @@ class BookController extends ChangeNotifier {
 
   void _onKit(KitEvent e) {
     // Salvar um capítulo do livro reconta as palavras dele.
-    if (e is DocumentSaved && chapterAt(e.path) != null) unawaited(refreshWords());
+    if (e is DocumentSaved && chapterAt(e.path) != null)
+      unawaited(refreshWords());
   }
 
   /// Reconta as palavras dos capítulos cujo arquivo mudou desde a última
@@ -148,7 +162,8 @@ class BookController extends ChangeNotifier {
       if (p == null) continue;
       final f = File(p);
       if (!f.existsSync()) continue;
-      if (f.lastModifiedSync().millisecondsSinceEpoch != c.wordsStamp) stale[p] = c;
+      if (f.lastModifiedSync().millisecondsSinceEpoch != c.wordsStamp)
+        stale[p] = c;
     }
     if (stale.isEmpty) {
       if (_recordGoals()) _changed(save: false);
@@ -231,20 +246,36 @@ class BookController extends ChangeNotifier {
 
   /// Um capítulo novo e vazio [title], depois de [afterId] (na mesma parte),
   /// ou no fim de [partId], ou no fim do livro. Devolve o capítulo.
-  Future<BookNode> addChapter(String title, {String? afterId, String? partId}) =>
-      addChapterFrom('', title, afterId: afterId, partId: partId);
+  Future<BookNode> addChapter(
+    String title, {
+    String? afterId,
+    String? partId,
+  }) => addChapterFrom('', title, afterId: afterId, partId: partId);
 
   /// Um capítulo novo [title] com o texto de [source] (um arquivo que o
   /// motor abre, como o resto de um capítulo dividido; vazio: um documento
   /// novo), no lugar de [addChapter].
-  Future<BookNode> addChapterFrom(String source, String title, {String? afterId, String? partId}) async {
+  Future<BookNode> addChapterFrom(
+    String source,
+    String title, {
+    String? afterId,
+    String? partId,
+  }) async {
     final book = _book!, dir = _dir!;
     final file = newChapterFile(dir, title);
     // Vazio, nasce do modelo de estilos do livro, se ele tem (D-093).
     final template = bookTemplatePath(dir);
-    final from = source.isEmpty && File(template).existsSync() ? template : source;
-    if (!await _convert.convert(from, '$dir/$file', 'odt')) throw const BookException(BookError.writeFailed);
-    final node = BookNode(id: newNodeId(book), kind: BookNodeKind.chapter, title: title, file: file);
+    final from = source.isEmpty && File(template).existsSync()
+        ? template
+        : source;
+    if (!await _convert.convert(from, '$dir/$file', 'odt'))
+      throw const BookException(BookError.writeFailed);
+    final node = BookNode(
+      id: newNodeId(book),
+      kind: BookNodeKind.chapter,
+      title: title,
+      file: file,
+    );
     // Vazio, entra na base das metas com zero; com texto (dividido), com o
     // que tiver na primeira contagem.
     if (source.isEmpty && _log != null) {
@@ -261,7 +292,11 @@ class BookController extends ChangeNotifier {
 
   /// Uma parte nova [title], depois de [afterId] no primeiro nível.
   BookNode addPart(String title, {String? afterId}) {
-    final node = BookNode(id: newNodeId(_book!), kind: BookNodeKind.part, title: title);
+    final node = BookNode(
+      id: newNodeId(_book!),
+      kind: BookNodeKind.part,
+      title: title,
+    );
     final top = afterId == null ? null : _topLevelOf(afterId);
     _insert(node, afterId: top);
     return node;
@@ -281,7 +316,8 @@ class BookController extends ChangeNotifier {
       }
     }
     final part = partId == null ? null : book.find(partId)?.$1;
-    (part != null && part.isPart && !node.isPart ? part.children : book.nodes).add(node);
+    (part != null && part.isPart && !node.isPart ? part.children : book.nodes)
+        .add(node);
     _changed();
   }
 
@@ -321,7 +357,8 @@ class BookController extends ChangeNotifier {
     if (book == null || found == null) return;
     final (node, from) = found;
     final target = partId == null ? book.nodes : book.find(partId)?.$1.children;
-    if (target == null || (node.isPart && partId != null) || node.id == partId) return;
+    if (target == null || (node.isPart && partId != null) || node.id == partId)
+      return;
     final old = from.indexOf(node);
     from.removeAt(old);
     var i = index;

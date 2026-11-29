@@ -21,7 +21,12 @@ typedef ChapterSource = ({String id, String path, bool flat});
 /// As ocorrências num capítulo.
 @immutable
 class ChapterHits {
-  const ChapterHits({required this.id, required this.title, required this.hits, required this.total});
+  const ChapterHits({
+    required this.id,
+    required this.title,
+    required this.hits,
+    required this.total,
+  });
 
   /// O nó do capítulo no livro.
   final String id;
@@ -33,7 +38,11 @@ class ChapterHits {
 }
 
 class BookSearchResult {
-  const BookSearchResult(this.chapters, {this.badPattern = false, this.unread = 0});
+  const BookSearchResult(
+    this.chapters, {
+    this.badPattern = false,
+    this.unread = 0,
+  });
 
   /// Só os capítulos com ocorrências, na ordem do livro.
   final List<ChapterHits> chapters;
@@ -63,16 +72,22 @@ Future<BookSearchResult> searchChapters(
 }) async {
   if (sources.isEmpty) return BookSearchResult.empty;
   if (searchPattern(q) == null) {
-    return (q.regex ? q.text : q.text.trim()).isEmpty ? BookSearchResult.empty : const BookSearchResult([], badPattern: true);
+    return (q.regex ? q.text : q.text.trim()).isEmpty
+        ? BookSearchResult.empty
+        : const BookSearchResult([], badPattern: true);
   }
-  final found = await Isolate.run(() => searchSources(sources, q, perChapter: perChapter));
-  return BookSearchResult(
-    [
-      for (final f in found.hits)
-        ChapterHits(id: f.id, title: titles[f.id] ?? '', hits: f.result.hits, total: f.result.total),
-    ],
-    unread: found.unread,
+  final found = await Isolate.run(
+    () => searchSources(sources, q, perChapter: perChapter),
   );
+  return BookSearchResult([
+    for (final f in found.hits)
+      ChapterHits(
+        id: f.id,
+        title: titles[f.id] ?? '',
+        hits: f.result.hits,
+        total: f.result.total,
+      ),
+  ], unread: found.unread);
 }
 
 /// O trabalho do isolate (público para os testes): lê, busca e solta cada

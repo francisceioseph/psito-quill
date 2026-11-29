@@ -29,21 +29,35 @@ import 'templates.dart';
 import 'recovery.dart';
 
 /// Por que dividir ou juntar capítulos não deu (D-079).
-enum ChapterEditError { notInBook, nothingToSplit, noNext, nextModified, failed }
+enum ChapterEditError {
+  notInBook,
+  nothingToSplit,
+  noNext,
+  nextModified,
+  failed,
+}
 
 /// A resposta a "salvar as alterações?".
 enum UnsavedChoice { save, discard, cancel }
 
 /// Os textos das janelas de arquivo (vêm da l10n de quem chama).
 class FileDialogLabels {
-  const FileDialogLabels({required this.documents, required this.untitled, required this.formats});
+  const FileDialogLabels({
+    required this.documents,
+    required this.untitled,
+    required this.formats,
+  });
   final String documents, untitled;
   final Map<DocFormat, String> formats;
 }
 
 class Workspace extends ChangeNotifier {
-  Workspace({required this.doc, required this.recents, required this.dialogs, required this.locks})
-      : book = BookController(doc.kit) {
+  Workspace({
+    required this.doc,
+    required this.recents,
+    required this.dialogs,
+    required this.locks,
+  }) : book = BookController(doc.kit) {
     doc.addListener(_onDoc);
     // A cópia de recuperação de um capítulo guarda "Livro — Capítulo".
     doc.recoveryTitle = (path) {
@@ -66,17 +80,27 @@ class Workspace extends ChangeNotifier {
   /// Abre a cópia [e] como um documento novo (sem arquivo, modificado). Ela
   /// fica no disco até a aba ser salva ou fechada.
   void recover(RecoveryEntry e) {
-    recoverable = [for (final r in recoverable) if (r != e) r];
+    recoverable = [
+      for (final r in recoverable)
+        if (r != e) r,
+    ];
     notifyListeners();
     // Uma trava velha ao lado da cópia (a sessão caiu com ela aberta).
     final verdict = locks.inspect(e.copy);
-    doc.open(e.copy, recovered: e, lockOwner: verdict is LockedBy ? verdict.lock.owner : null);
+    doc.open(
+      e.copy,
+      recovered: e,
+      lockOwner: verdict is LockedBy ? verdict.lock.owner : null,
+    );
   }
 
   /// Apaga a cópia [e] de vez (a tela inicial pergunta antes).
   void discardRecovery(RecoveryEntry e) {
     doc.recovery?.delete(e.id);
-    recoverable = [for (final r in recoverable) if (r != e) r];
+    recoverable = [
+      for (final r in recoverable)
+        if (r != e) r,
+    ];
     notifyListeners();
   }
 
@@ -93,8 +117,11 @@ class Workspace extends ChangeNotifier {
   Future<UnsavedChoice> Function()? onUnsaved;
 
   /// Os textos das janelas (a UI põe aqui ao montar).
-  FileDialogLabels labels =
-      const FileDialogLabels(documents: 'Documentos', untitled: 'Sem título', formats: {});
+  FileDialogLabels labels = const FileDialogLabels(
+    documents: 'Documentos',
+    untitled: 'Sem título',
+    formats: {},
+  );
 
   String? _pendingRecent;
   String? _reopenAfterSave;
@@ -121,7 +148,8 @@ class Workspace extends ChangeNotifier {
   // ----------------------------------------------------- os modelos (D-093) --
 
   static int _templateCopies = 0;
-  String _templateCopy() => '${DocumentController.copyDir}/${DocumentController.copyPrefixOfThisProcess}modelo-${_templateCopies++}';
+  String _templateCopy() =>
+      '${DocumentController.copyDir}/${DocumentController.copyPrefixOfThisProcess}modelo-${_templateCopies++}';
 
   /// O do livro aberto primeiro, depois os da pasta de modelos.
   List<TemplateEntry> templates() => listTemplates(bookDir: book.dir);
@@ -131,7 +159,8 @@ class Workspace extends ChangeNotifier {
   /// editado no lugar, com a trava ao lado dele (a sonda).
   Future<bool> newFromTemplate(String template) async {
     final copy = '${_templateCopy()}.odt';
-    if (!await KitConverter(doc.kit).convert(template, copy, 'odt')) return false;
+    if (!await KitConverter(doc.kit).convert(template, copy, 'odt'))
+      return false;
     doc.open(copy, asNew: true);
     return true;
   }
@@ -248,7 +277,11 @@ class Workspace extends ChangeNotifier {
           continue;
         }
       }
-      sources.add((id: node.id, path: doc.backgroundCopyOf(path) ?? path, flat: false));
+      sources.add((
+        id: node.id,
+        path: doc.backgroundCopyOf(path) ?? path,
+        flat: false,
+      ));
     }
     return searchChapters(sources, q, titles: titles);
   }
@@ -259,18 +292,29 @@ class Workspace extends ChangeNotifier {
   /// cancelar). Cada capítulo sai como na busca no livro: o da tela pela
   /// cópia do Localizar, uma aba de fundo com alterações pela cópia de
   /// recuperação, os outros pelo arquivo.
-  Future<CompileResult> compileBook(CompileJob job, CompileSettings s, String target, {CompileProgress? onProgress}) async {
+  Future<CompileResult> compileBook(
+    CompileJob job,
+    CompileSettings s,
+    String target, {
+    CompileProgress? onProgress,
+  }) async {
     final b = book.book;
     if (b == null) return const CompileResult(CompileOutcome.noChapters);
-    return job.run(b, s, target, onProgress: onProgress, sourceOf: (node) async {
-      final path = book.pathOf(node);
-      if (path == null) return null;
-      if (doc.isOpen && doc.path == path) {
-        final copy = await doc.searchCopy(fresh: true);
-        if (copy != null) return (path: copy, flat: true);
-      }
-      return (path: doc.backgroundCopyOf(path) ?? path, flat: false);
-    });
+    return job.run(
+      b,
+      s,
+      target,
+      onProgress: onProgress,
+      sourceOf: (node) async {
+        final path = book.pathOf(node);
+        if (path == null) return null;
+        if (doc.isOpen && doc.path == path) {
+          final copy = await doc.searchCopy(fresh: true);
+          if (copy != null) return (path: copy, flat: true);
+        }
+        return (path: doc.backgroundCopyOf(path) ?? path, flat: false);
+      },
+    );
   }
 
   /// Abre o capítulo [id] (ou lhe dá a tela) e seleciona a ocorrência [hit].
@@ -317,7 +361,11 @@ class Workspace extends ChangeNotifier {
   /// que ainda não foi salvo); uma aba de fundo, pela cópia de recuperação;
   /// um fechado, o arquivo. O automático é sempre o arquivo, copiado antes
   /// de qualquer espera (quem chama salva logo depois). null: não gravou.
-  Future<Snapshot?> takeSnapshot(BookNode node, {String name = '', bool auto = false}) async {
+  Future<Snapshot?> takeSnapshot(
+    BookNode node, {
+    String name = '',
+    bool auto = false,
+  }) async {
     final dir = book.dir, path = book.pathOf(node);
     if (dir == null || path == null) return null;
     final now = DateTime.now();
@@ -345,7 +393,15 @@ class Workspace extends ChangeNotifier {
     }
     final words = (await countChapterWords([target]))[target]?.words ?? 0;
     try {
-      final s = recordSnapshot(dir, node.id, target, at: now, name: name, auto: auto, words: words);
+      final s = recordSnapshot(
+        dir,
+        node.id,
+        target,
+        at: now,
+        name: name,
+        auto: auto,
+        words: words,
+      );
       snapshotRevision++;
       notifyListeners();
       return s;
@@ -366,13 +422,19 @@ class Workspace extends ChangeNotifier {
   /// A trava que o motor pode deixar ao lado da cópia.
   static void _deleteLock(String path) {
     final slash = path.lastIndexOf('/');
-    _deleteQuietly('${path.substring(0, slash)}/.~lock.${path.substring(slash + 1)}#');
+    _deleteQuietly(
+      '${path.substring(0, slash)}/.~lock.${path.substring(slash + 1)}#',
+    );
   }
 
   /// O automático do dia, antes de salvar o capítulo em [path].
   void _autoSnapshotBeforeSave(String path) {
     final node = book.chapterAt(path), dir = book.dir;
-    if (!autoSnapshots || node == null || dir == null || !File(path).existsSync()) return;
+    if (!autoSnapshots ||
+        node == null ||
+        dir == null ||
+        !File(path).existsSync())
+      return;
     final now = DateTime.now();
     final key = '${node.id}@${now.year}-${now.month}-${now.day}';
     if (_autoDone.contains(key)) return;
@@ -386,7 +448,11 @@ class Workspace extends ChangeNotifier {
   /// que não foi salvo) vira o instantâneo [beforeName]; a aba do capítulo
   /// fecha sem perguntar e abre de novo com o texto restaurado. false: nada
   /// mudou.
-  Future<bool> restoreSnapshot(BookNode node, Snapshot s, {required String beforeName}) async {
+  Future<bool> restoreSnapshot(
+    BookNode node,
+    Snapshot s, {
+    required String beforeName,
+  }) async {
     final dir = book.dir, path = book.pathOf(node);
     if (dir == null || path == null || doc.busy != null) return false;
     final source = snapshotPath(dir, node.id, s);
@@ -453,15 +519,19 @@ class Workspace extends ChangeNotifier {
   /// depois dele, com o título que abre o resto (ou [fallbackTitle]), e o
   /// capítulo da tela fica até o cursor e é salvo. Devolve o capítulo novo,
   /// ou o erro.
-  Future<({ChapterEditError? error, BookNode? created})> splitChapterHere({required String fallbackTitle}) async {
+  Future<({ChapterEditError? error, BookNode? created})> splitChapterHere({
+    required String fallbackTitle,
+  }) async {
     final current = book.chapterAt(doc.path);
-    if (current == null || !doc.canEdit || doc.busy != null) return (error: ChapterEditError.notInBook, created: null);
+    if (current == null || !doc.canEdit || doc.busy != null)
+      return (error: ChapterEditError.notInBook, created: null);
     return doc.whileWorking(() async {
       final mark = 'psito-quill-corte-${DateTime.now().microsecondsSinceEpoch}';
       final copy = doc.tempCopy('dividir', 'fodt');
       final rest = doc.tempCopy('dividir-resto', 'fodt');
       try {
-        if (!await doc.markAndCopy(mark, copy)) return (error: ChapterEditError.failed, created: null);
+        if (!await doc.markAndCopy(mark, copy))
+          return (error: ChapterEditError.failed, created: null);
         final cut = await _cutInIsolate(copy, rest, mark);
         if (cut == null || cut.empty) {
           doc.removeBookmark(mark);
@@ -469,13 +539,18 @@ class Workspace extends ChangeNotifier {
         }
         final BookNode created;
         try {
-          created = await book.addChapterFrom(rest, cut.title ?? fallbackTitle, afterId: current.id);
+          created = await book.addChapterFrom(
+            rest,
+            cut.title ?? fallbackTitle,
+            afterId: current.id,
+          );
         } on BookException {
           doc.removeBookmark(mark);
           return (error: ChapterEditError.failed, created: null);
         }
         doc.deleteToEnd(mark, joinEmpty: cut.joinEmpty);
-        if (!await save()) return (error: ChapterEditError.failed, created: created);
+        if (!await save())
+          return (error: ChapterEditError.failed, created: created);
         return (error: null, created: created);
       } on Object {
         doc.removeBookmark(mark);
@@ -491,14 +566,21 @@ class Workspace extends ChangeNotifier {
   /// isolate. Fora de um método do Workspace: o fecho só leva os três
   /// caminhos (um fecho dentro do método levaria o Workspace junto, e ele
   /// não passa para outro isolate).
-  static Future<({bool joinEmpty, bool empty, String? title})?> _cutInIsolate(String copy, String rest, String mark) =>
-      Isolate.run(() {
-        final c = cutAtBookmark(File(copy).readAsStringSync(), mark);
-        if (c == null) return null;
-        File(rest).writeAsStringSync(c.xml);
-        // Só o pouco que o resto precisa volta do isolate (o texto não).
-        return (joinEmpty: c.atParagraphStart && c.previousIsText, empty: c.wordsBefore == 0 || c.wordsAfter == 0, title: c.title);
-      });
+  static Future<({bool joinEmpty, bool empty, String? title})?> _cutInIsolate(
+    String copy,
+    String rest,
+    String mark,
+  ) => Isolate.run(() {
+    final c = cutAtBookmark(File(copy).readAsStringSync(), mark);
+    if (c == null) return null;
+    File(rest).writeAsStringSync(c.xml);
+    // Só o pouco que o resto precisa volta do isolate (o texto não).
+    return (
+      joinEmpty: c.atParagraphStart && c.previousIsText,
+      empty: c.wordsBefore == 0 || c.wordsAfter == 0,
+      title: c.title,
+    );
+  });
 
   /// O capítulo depois do da tela, na ordem do livro; null no último.
   BookNode? get nextChapter {
@@ -514,7 +596,8 @@ class Workspace extends ChangeNotifier {
   /// próximo aberto numa aba fecha antes; com alterações, não junta.
   Future<ChapterEditError?> joinWithNext() async {
     final current = book.chapterAt(doc.path);
-    if (current == null || !doc.canEdit || doc.busy != null) return ChapterEditError.notInBook;
+    if (current == null || !doc.canEdit || doc.busy != null)
+      return ChapterEditError.notInBook;
     final next = nextChapter;
     final nextPath = next == null ? null : book.pathOf(next);
     if (next == null || nextPath == null) return ChapterEditError.noNext;
@@ -574,7 +657,9 @@ class Workspace extends ChangeNotifier {
     // Uma cópia recuperada sugere o arquivo de onde veio.
     final current = doc.path ?? doc.recovered?.original;
     final target = await dialogs.pickSave(
-      suggestedName: current == null ? '${labels.untitled}.odt' : File(current).uri.pathSegments.last,
+      suggestedName: current == null
+          ? '${labels.untitled}.odt'
+          : File(current).uri.pathSegments.last,
       initialDirectory: current == null ? null : File(current).parent.path,
       labels: labels.formats,
     );

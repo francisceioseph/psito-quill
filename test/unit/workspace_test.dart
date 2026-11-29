@@ -33,15 +33,22 @@ void main() {
     expect(h.doc.readOnly, isFalse);
   });
 
-  test('trava de outro abre só leitura, com o nome de quem está com o arquivo', () async {
-    final p = h.file('cap.odt');
-    h.lock(p, profile: 'file:///home/eu/.config/libreoffice/4', user: 'maria');
-    await h.workspace.openPath(p);
-    expect(h.doc.readOnly, isTrue);
-    expect(h.doc.lockOwner, 'maria');
-    h.doc.uno('.uno:Bold');
-    expect(h.kit.unoCommands, isEmpty, reason: 'só leitura não edita');
-  });
+  test(
+    'trava de outro abre só leitura, com o nome de quem está com o arquivo',
+    () async {
+      final p = h.file('cap.odt');
+      h.lock(
+        p,
+        profile: 'file:///home/eu/.config/libreoffice/4',
+        user: 'maria',
+      );
+      await h.workspace.openPath(p);
+      expect(h.doc.readOnly, isTrue);
+      expect(h.doc.lockOwner, 'maria');
+      h.doc.uno('.uno:Bold');
+      expect(h.kit.unoCommands, isEmpty, reason: 'só leitura não edita');
+    },
+  );
 
   test('salvar sem arquivo pergunta onde; cancelar não salva', () async {
     h.doc.open('');
@@ -54,15 +61,18 @@ void main() {
     expect(h.doc.path, '${h.dir.path}/novo.docx');
   });
 
-  test('abas: novo e abrir não perguntam nada, cada um numa aba (D-054)', () async {
-    final p = h.file('cap.odt');
-    await h.workspace.openPath(p);
-    h.doc.insertText('olá');
-    h.workspace.onUnsaved = () async => fail('não devia perguntar');
-    await h.workspace.newDocument();
-    expect(h.doc.tabs, hasLength(2));
-    expect(h.doc.tabModified(h.doc.tabs.first), isTrue);
-  });
+  test(
+    'abas: novo e abrir não perguntam nada, cada um numa aba (D-054)',
+    () async {
+      final p = h.file('cap.odt');
+      await h.workspace.openPath(p);
+      h.doc.insertText('olá');
+      h.workspace.onUnsaved = () async => fail('não devia perguntar');
+      await h.workspace.newDocument();
+      expect(h.doc.tabs, hasLength(2));
+      expect(h.doc.tabModified(h.doc.tabs.first), isTrue);
+    },
+  );
 
   test('abrir um arquivo já aberto só traz a aba dele', () async {
     final a = h.file('a.odt'), b = h.file('b.odt');
@@ -74,46 +84,52 @@ void main() {
     expect(h.kit.opened, [a, b]);
   });
 
-  test('fechar a aba com alterações: Cancelar fica; Salvar salva e fecha', () async {
-    final p = h.file('cap.odt');
-    await h.workspace.openPath(p);
-    await h.workspace.openPath(h.file('outro.odt'));
-    final cap = h.doc.tabs.first;
-    h.doc.activateTab(cap);
-    h.doc.insertText('olá');
-    h.doc.activateTab(h.doc.tabs.last);
+  test(
+    'fechar a aba com alterações: Cancelar fica; Salvar salva e fecha',
+    () async {
+      final p = h.file('cap.odt');
+      await h.workspace.openPath(p);
+      await h.workspace.openPath(h.file('outro.odt'));
+      final cap = h.doc.tabs.first;
+      h.doc.activateTab(cap);
+      h.doc.insertText('olá');
+      h.doc.activateTab(h.doc.tabs.last);
 
-    h.workspace.onUnsaved = () async => UnsavedChoice.cancel;
-    expect(await h.workspace.closeTab(cap), isFalse);
-    expect(h.doc.tabs, hasLength(2));
-    expect(h.doc.currentTab, cap, reason: 'a pergunta vem com a aba na tela');
+      h.workspace.onUnsaved = () async => UnsavedChoice.cancel;
+      expect(await h.workspace.closeTab(cap), isFalse);
+      expect(h.doc.tabs, hasLength(2));
+      expect(h.doc.currentTab, cap, reason: 'a pergunta vem com a aba na tela');
 
-    h.workspace.onUnsaved = () async => UnsavedChoice.save;
-    expect(await h.workspace.closeTab(cap), isTrue);
-    expect(h.kit.saved.single.$1, p);
-    expect(h.doc.tabs, hasLength(1));
-  });
+      h.workspace.onUnsaved = () async => UnsavedChoice.save;
+      expect(await h.workspace.closeTab(cap), isTrue);
+      expect(h.kit.saved.single.$1, p);
+      expect(h.doc.tabs, hasLength(1));
+    },
+  );
 
-  test('sair pergunta por aba com alterações; Cancelar em uma não sai', () async {
-    await h.workspace.openPath(h.file('a.odt'));
-    h.doc.insertText('x');
-    await h.workspace.openPath(h.file('b.odt'));
-    await h.workspace.openPath(h.file('c.odt'));
-    h.doc.insertText('y');
-    final asked = <String?>[];
-    h.workspace.onUnsaved = () async {
-      asked.add(h.doc.path);
-      return asked.length == 1 ? UnsavedChoice.discard : UnsavedChoice.cancel;
-    };
-    expect(await h.workspace.requestExit(), isFalse);
-    expect(asked, [h.file('a.odt'), h.file('c.odt')]);
-    expect(h.doc.tabs, hasLength(3));
+  test(
+    'sair pergunta por aba com alterações; Cancelar em uma não sai',
+    () async {
+      await h.workspace.openPath(h.file('a.odt'));
+      h.doc.insertText('x');
+      await h.workspace.openPath(h.file('b.odt'));
+      await h.workspace.openPath(h.file('c.odt'));
+      h.doc.insertText('y');
+      final asked = <String?>[];
+      h.workspace.onUnsaved = () async {
+        asked.add(h.doc.path);
+        return asked.length == 1 ? UnsavedChoice.discard : UnsavedChoice.cancel;
+      };
+      expect(await h.workspace.requestExit(), isFalse);
+      expect(asked, [h.file('a.odt'), h.file('c.odt')]);
+      expect(h.doc.tabs, hasLength(3));
 
-    h.workspace.onUnsaved = () async => UnsavedChoice.discard;
-    expect(await h.workspace.requestExit(), isTrue);
-    expect(h.doc.tabs, isEmpty);
-    expect(h.kit.openIds, isEmpty);
-  });
+      h.workspace.onUnsaved = () async => UnsavedChoice.discard;
+      expect(await h.workspace.requestExit(), isTrue);
+      expect(h.doc.tabs, isEmpty);
+      expect(h.kit.openIds, isEmpty);
+    },
+  );
 
   test('sem ninguém para perguntar, nada se perde (cancela)', () async {
     await h.workspace.openPath(h.file('cap.odt'));

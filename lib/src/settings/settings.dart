@@ -65,7 +65,12 @@ class Settings extends ChangeNotifier {
   /// As fontes escolhidas por último, a mais recente primeiro (no máximo 5).
   List<String> get recentFonts => _recentFonts;
 
-  void useFont(String name) => _set(() => _recentFonts = [name, ..._recentFonts.where((f) => f != name)].take(5).toList());
+  void useFont(String name) => _set(
+    () => _recentFonts = [
+      name,
+      ..._recentFonts.where((f) => f != name),
+    ].take(5).toList(),
+  );
 
   /// Exibir › Régua (as duas réguas).
   bool get ruler => _ruler;
@@ -96,7 +101,8 @@ class Settings extends ChangeNotifier {
 
   /// O volume dos sons, de 0 a 1.
   double get typewriterVolume => _typewriterVolume;
-  set typewriterVolume(double v) => _set(() => _typewriterVolume = v.clamp(0, 1));
+  set typewriterVolume(double v) =>
+      _set(() => _typewriterVolume = v.clamp(0, 1));
   String get zenPaper => _zenPaper;
   set zenPaper(String v) => _set(() => _zenPaper = v);
 
@@ -168,16 +174,22 @@ class Settings extends ChangeNotifier {
   set spellIgnoreDigits(bool v) => _set(() => _spellIgnoreDigits = v);
 
   /// Os comandos do acesso rápido, na ordem (os ids do `CommandRegistry`).
-  static const defaultQuickAccess = ['arquivo.salvar', 'editar.desfazer', 'editar.refazer'];
+  static const defaultQuickAccess = [
+    'arquivo.salvar',
+    'editar.desfazer',
+    'editar.refazer',
+  ];
   List<String> _quickAccess = defaultQuickAccess;
   List<String> get quickAccess => _quickAccess;
-  set quickAccess(List<String> v) => _set(() => _quickAccess = List.unmodifiable(v));
+  set quickAccess(List<String> v) =>
+      _set(() => _quickAccess = List.unmodifiable(v));
 
   /// Os atalhos escolhidos, por cima do jogo: o id e o atalho
   /// (`encodeActivator`; "" tira o do jogo).
   Map<String, String> _customShortcuts = const {};
   Map<String, String> get customShortcuts => _customShortcuts;
-  set customShortcuts(Map<String, String> v) => _set(() => _customShortcuts = Map.unmodifiable(v));
+  set customShortcuts(Map<String, String> v) =>
+      _set(() => _customShortcuts = Map.unmodifiable(v));
 
   void _set(void Function() change) {
     change();
@@ -191,7 +203,8 @@ class Settings extends ChangeNotifier {
     try {
       final json = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
       _theme = json['tema'] as String? ?? _theme;
-      _shortcuts = ShortcutScheme.values.asNameMap()[json['atalhos']] ?? _shortcuts;
+      _shortcuts =
+          ShortcutScheme.values.asNameMap()[json['atalhos']] ?? _shortcuts;
       _inspector = json['painelFormatar'] as bool? ?? _inspector;
       _keepRecents = json['guardarRecentes'] as bool? ?? _keepRecents;
       _ribbonCollapsed = json['faixaRecolhida'] as bool? ?? _ribbonCollapsed;
@@ -200,7 +213,9 @@ class Settings extends ChangeNotifier {
       _zenFocus = json['zenFoco'] as bool? ?? _zenFocus;
       _zenTypewriter = json['zenMaquina'] as bool? ?? _zenTypewriter;
       _typewriterSound = json['somMaquina'] as bool? ?? _typewriterSound;
-      _typewriterVolume = ((json['volumeMaquina'] as num?)?.toDouble() ?? _typewriterVolume).clamp(0, 1);
+      _typewriterVolume =
+          ((json['volumeMaquina'] as num?)?.toDouble() ?? _typewriterVolume)
+              .clamp(0, 1);
       _zenPaper = json['zenPapel'] as String? ?? _zenPaper;
       _rulerUnit = json['unidadeRegua'] as String? ?? _rulerUnit;
       _startScreen = json['telaInicial'] as bool? ?? _startScreen;
@@ -212,16 +227,29 @@ class Settings extends ChangeNotifier {
       _reduceMotion = json['reduzirMovimento'] as bool? ?? _reduceMotion;
       _spellColor = json['corOrtografia'] as String? ?? _spellColor;
       _zoomOnOpen = json['zoomAoAbrir'] as String? ?? _zoomOnOpen;
-      _screenReaderDoc = json['documentoLeitorTela'] as bool? ?? _screenReaderDoc;
+      _screenReaderDoc =
+          json['documentoLeitorTela'] as bool? ?? _screenReaderDoc;
       _autosave = json['salvamentoAutomatico'] as bool? ?? _autosave;
-      _autoSnapshots = json['instantaneosAutomaticos'] as bool? ?? _autoSnapshots;
+      _autoSnapshots =
+          json['instantaneosAutomaticos'] as bool? ?? _autoSnapshots;
       _authorName = json['nome'] as String? ?? _authorName;
-      _recentFonts = (json['fontesRecentes'] as List?)?.whereType<String>().take(5).toList() ?? _recentFonts;
-      _spellIgnoreUpper = json['ortografiaSemMaiusculas'] as bool? ?? _spellIgnoreUpper;
-      _spellIgnoreDigits = json['ortografiaSemNumeros'] as bool? ?? _spellIgnoreDigits;
-      _quickAccess = List.unmodifiable((json['acessoRapido'] as List?)?.whereType<String>().take(12) ?? _quickAccess);
+      _recentFonts =
+          (json['fontesRecentes'] as List?)
+              ?.whereType<String>()
+              .take(5)
+              .toList() ??
+          _recentFonts;
+      _spellIgnoreUpper =
+          json['ortografiaSemMaiusculas'] as bool? ?? _spellIgnoreUpper;
+      _spellIgnoreDigits =
+          json['ortografiaSemNumeros'] as bool? ?? _spellIgnoreDigits;
+      _quickAccess = List.unmodifiable(
+        (json['acessoRapido'] as List?)?.whereType<String>().take(12) ??
+            _quickAccess,
+      );
       _customShortcuts = Map.unmodifiable({
-        for (final MapEntry(:key, :value) in ((json['atalhosProprios'] as Map?) ?? const {}).entries)
+        for (final MapEntry(:key, :value)
+            in ((json['atalhosProprios'] as Map?) ?? const {}).entries)
           if (key is String && value is String) key: value,
       });
     } on Object {
@@ -234,39 +262,41 @@ class Settings extends ChangeNotifier {
     if (f == null) return;
     try {
       f.parent.createSync(recursive: true);
-      f.writeAsStringSync(const JsonEncoder.withIndent('  ').convert({
-            'tema': _theme,
-            'atalhos': _shortcuts.name,
-            'painelFormatar': _inspector,
-            'guardarRecentes': _keepRecents,
-            'faixaRecolhida': _ribbonCollapsed,
-            'fontesRecentes': _recentFonts,
-            'regua': _ruler,
-            'paginas': _pageLayout,
-            'zenFoco': _zenFocus,
-            'zenMaquina': _zenTypewriter,
-            'somMaquina': _typewriterSound,
-            'volumeMaquina': _typewriterVolume,
-            'zenPapel': _zenPaper,
-            'unidadeRegua': _rulerUnit,
-            'telaInicial': _startScreen,
-            'barraStatus': _statusBar,
-            'escalaInterface': _uiScale,
-            'botoesMaiores': _comfortable,
-            'cursorLargura': _caretWidth,
-            'cursorPisca': _caretBlink,
-            'reduzirMovimento': _reduceMotion,
-            'corOrtografia': _spellColor,
-            'zoomAoAbrir': _zoomOnOpen,
-            'documentoLeitorTela': _screenReaderDoc,
-            'salvamentoAutomatico': _autosave,
-            'instantaneosAutomaticos': _autoSnapshots,
-            'nome': _authorName,
-            'ortografiaSemMaiusculas': _spellIgnoreUpper,
-            'ortografiaSemNumeros': _spellIgnoreDigits,
-            'acessoRapido': _quickAccess,
-            'atalhosProprios': _customShortcuts,
-          }));
+      f.writeAsStringSync(
+        const JsonEncoder.withIndent('  ').convert({
+          'tema': _theme,
+          'atalhos': _shortcuts.name,
+          'painelFormatar': _inspector,
+          'guardarRecentes': _keepRecents,
+          'faixaRecolhida': _ribbonCollapsed,
+          'fontesRecentes': _recentFonts,
+          'regua': _ruler,
+          'paginas': _pageLayout,
+          'zenFoco': _zenFocus,
+          'zenMaquina': _zenTypewriter,
+          'somMaquina': _typewriterSound,
+          'volumeMaquina': _typewriterVolume,
+          'zenPapel': _zenPaper,
+          'unidadeRegua': _rulerUnit,
+          'telaInicial': _startScreen,
+          'barraStatus': _statusBar,
+          'escalaInterface': _uiScale,
+          'botoesMaiores': _comfortable,
+          'cursorLargura': _caretWidth,
+          'cursorPisca': _caretBlink,
+          'reduzirMovimento': _reduceMotion,
+          'corOrtografia': _spellColor,
+          'zoomAoAbrir': _zoomOnOpen,
+          'documentoLeitorTela': _screenReaderDoc,
+          'salvamentoAutomatico': _autosave,
+          'instantaneosAutomaticos': _autoSnapshots,
+          'nome': _authorName,
+          'ortografiaSemMaiusculas': _spellIgnoreUpper,
+          'ortografiaSemNumeros': _spellIgnoreDigits,
+          'acessoRapido': _quickAccess,
+          'atalhosProprios': _customShortcuts,
+        }),
+      );
     } on FileSystemException {
       // Sem onde gravar: vale só para esta sessão.
     }

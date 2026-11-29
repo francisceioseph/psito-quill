@@ -11,10 +11,12 @@ class SystemTextClipboard implements TextClipboard {
   const SystemTextClipboard();
 
   @override
-  Future<String?> read() async => (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+  Future<String?> read() async =>
+      (await Clipboard.getData(Clipboard.kTextPlain))?.text;
 
   @override
-  Future<void> write(String text) => Clipboard.setData(ClipboardData(text: text));
+  Future<void> write(String text) =>
+      Clipboard.setData(ClipboardData(text: text));
 }
 
 class MemoryTextClipboard implements TextClipboard {

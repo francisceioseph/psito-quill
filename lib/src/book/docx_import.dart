@@ -26,13 +26,29 @@ class KitConverter {
   static int _next = 1;
 
   /// true se o motor salvou [target].
-  Future<bool> convert(String source, String target, String format,
-      {String options = '', bool updateIndexes = false, Duration timeout = const Duration(seconds: 120)}) async {
+  Future<bool> convert(
+    String source,
+    String target,
+    String format, {
+    String options = '',
+    bool updateIndexes = false,
+    Duration timeout = const Duration(seconds: 120),
+  }) async {
     final id = _next++;
     final done = kit.events
         .firstWhere((e) => e is FileConverted && e.id == id)
-        .timeout(timeout, onTimeout: () => FileConverted(id, ok: false, error: 'tempo'));
-    kit.convert(id, source, target, format, options: options, updateIndexes: updateIndexes);
+        .timeout(
+          timeout,
+          onTimeout: () => FileConverted(id, ok: false, error: 'tempo'),
+        );
+    kit.convert(
+      id,
+      source,
+      target,
+      format,
+      options: options,
+      updateIndexes: updateIndexes,
+    );
     return (await done as FileConverted).ok;
   }
 }
@@ -59,9 +75,13 @@ class DocxImporter {
   Future<FodtManuscript> read(String path) async {
     final copy = _tmp('manuscrito');
     try {
-      if (!await _convert.convert(path, copy, 'fodt')) throw const ImportException(ImportError.unreadable);
-      final m = await Isolate.run(() => FodtManuscript.parse(File(copy).readAsStringSync()));
-      if (m.chapters(m.suggestedLevel).isEmpty) throw const ImportException(ImportError.emptyManuscript);
+      if (!await _convert.convert(path, copy, 'fodt'))
+        throw const ImportException(ImportError.unreadable);
+      final m = await Isolate.run(
+        () => FodtManuscript.parse(File(copy).readAsStringSync()),
+      );
+      if (m.chapters(m.suggestedLevel).isEmpty)
+        throw const ImportException(ImportError.emptyManuscript);
       return m;
     } on FormatException {
       throw const ImportException(ImportError.unreadable);
@@ -104,13 +124,17 @@ class DocxImporter {
         final xml = m.chapterXml(d);
         scenes = [for (final s in odfScenes(xml)) s.label];
         File(tmp).writeAsStringSync(xml);
-        if (!await _convert.convert(tmp, '$dir/$file', 'odt')) throw const ImportException(ImportError.writeFailed);
+        if (!await _convert.convert(tmp, '$dir/$file', 'odt'))
+          throw const ImportException(ImportError.writeFailed);
       } on FileSystemException {
         throw const ImportException(ImportError.writeFailed);
       } finally {
         _delete(tmp);
       }
-      final stamp = File('$dir/$file').statSync().modified.millisecondsSinceEpoch;
+      final stamp = File('$dir/$file')
+          .statSync()
+          .modified
+          .millisecondsSinceEpoch;
       final chapter = BookNode(
         id: newNodeId(book),
         kind: BookNodeKind.chapter,
@@ -121,7 +145,11 @@ class DocxImporter {
         scenes: scenes,
       );
       if (d.part != null && d.part != part?.title) {
-        part = BookNode(id: newNodeId(book), kind: BookNodeKind.part, title: d.part!);
+        part = BookNode(
+          id: newNodeId(book),
+          kind: BookNodeKind.part,
+          title: d.part!,
+        );
         book.nodes.add(part);
       } else if (d.part == null) {
         part = null;

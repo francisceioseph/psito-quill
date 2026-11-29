@@ -17,15 +17,27 @@ import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 CommandRegistry _registry(List<String> ran) {
   final r = CommandRegistry();
   Command c(String id, SingleActivator? a) => Command(
-        id: id,
-        label: id,
-        icon: const IconData(0),
-        run: () => ran.add(id),
-        shortcuts: a == null ? const {} : {ShortcutScheme.wordPt: a, ShortcutScheme.wordEn: a},
-      );
+    id: id,
+    label: id,
+    icon: const IconData(0),
+    run: () => ran.add(id),
+    shortcuts: a == null
+        ? const {}
+        : {ShortcutScheme.wordPt: a, ShortcutScheme.wordEn: a},
+  );
   r
-    ..register(c('negrito', const SingleActivator(LogicalKeyboardKey.keyN, control: true)))
-    ..register(c('italico', const SingleActivator(LogicalKeyboardKey.keyI, control: true)))
+    ..register(
+      c(
+        'negrito',
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true),
+      ),
+    )
+    ..register(
+      c(
+        'italico',
+        const SingleActivator(LogicalKeyboardKey.keyI, control: true),
+      ),
+    )
     ..register(c('sem', null));
   return r;
 }
@@ -36,7 +48,11 @@ void main() {
   tearDown(() => tmp.deleteSync(recursive: true));
 
   test('o atalho guardado volta igual', () {
-    const a = SingleActivator(LogicalKeyboardKey.f5, control: true, shift: true);
+    const a = SingleActivator(
+      LogicalKeyboardKey.f5,
+      control: true,
+      shift: true,
+    );
     final back = decodeActivator(encodeActivator(a))!;
     expect(sameActivator(a, back), isTrue);
     expect(activatorLabel(back), 'Ctrl+Shift+F5');
@@ -59,28 +75,63 @@ void main() {
     expect(r.tooltipOf('negrito'), 'negrito');
   });
 
-  test('atribuir o atalho de outro tira dele; o igual ao jogo não fica guardado', () {
-    final r = _registry([]);
-    const ctrlN = SingleActivator(LogicalKeyboardKey.keyN, control: true);
-    var custom = applyShortcutChoice(r, const {}, 'italico', const AssignShortcut(ctrlN, takenFrom: 'negrito'));
-    expect(custom, {'italico': encodeActivator(ctrlN), 'negrito': ''});
-    r.overrides = {for (final e in custom.entries) e.key: decodeActivator(e.value)};
-    expect(r.commandWithShortcut(ctrlN)?.id, 'italico');
+  test(
+    'atribuir o atalho de outro tira dele; o igual ao jogo não fica guardado',
+    () {
+      final r = _registry([]);
+      const ctrlN = SingleActivator(LogicalKeyboardKey.keyN, control: true);
+      var custom = applyShortcutChoice(
+        r,
+        const {},
+        'italico',
+        const AssignShortcut(ctrlN, takenFrom: 'negrito'),
+      );
+      expect(custom, {'italico': encodeActivator(ctrlN), 'negrito': ''});
+      r.overrides = {
+        for (final e in custom.entries) e.key: decodeActivator(e.value),
+      };
+      expect(r.commandWithShortcut(ctrlN)?.id, 'italico');
 
-    // Voltar o negrito ao jogo tira o Ctrl+N do itálico.
-    custom = applyShortcutChoice(r, custom, 'negrito', const ResetShortcut());
-    expect(custom, {'italico': ''});
+      // Voltar o negrito ao jogo tira o Ctrl+N do itálico.
+      custom = applyShortcutChoice(r, custom, 'negrito', const ResetShortcut());
+      expect(custom, {'italico': ''});
 
-    // O mesmo do jogo não fica guardado; tirar um sem atalho no jogo, também não.
-    expect(applyShortcutChoice(r, const {}, 'negrito', const AssignShortcut(ctrlN)), isEmpty);
-    expect(applyShortcutChoice(r, const {}, 'sem', const RemoveShortcut()), isEmpty);
-  });
+      // O mesmo do jogo não fica guardado; tirar um sem atalho no jogo, também não.
+      expect(
+        applyShortcutChoice(
+          r,
+          const {},
+          'negrito',
+          const AssignShortcut(ctrlN),
+        ),
+        isEmpty,
+      );
+      expect(
+        applyShortcutChoice(r, const {}, 'sem', const RemoveShortcut()),
+        isEmpty,
+      );
+    },
+  );
 
   test('uma letra sozinha não serve de atalho', () {
-    expect(usableShortcut(const SingleActivator(LogicalKeyboardKey.keyA)), isFalse);
-    expect(usableShortcut(const SingleActivator(LogicalKeyboardKey.keyA, shift: true)), isFalse);
-    expect(usableShortcut(const SingleActivator(LogicalKeyboardKey.keyA, alt: true)), isTrue);
-    expect(usableShortcut(const SingleActivator(LogicalKeyboardKey.f7)), isTrue);
+    expect(
+      usableShortcut(const SingleActivator(LogicalKeyboardKey.keyA)),
+      isFalse,
+    );
+    expect(
+      usableShortcut(
+        const SingleActivator(LogicalKeyboardKey.keyA, shift: true),
+      ),
+      isFalse,
+    );
+    expect(
+      usableShortcut(const SingleActivator(LogicalKeyboardKey.keyA, alt: true)),
+      isTrue,
+    );
+    expect(
+      usableShortcut(const SingleActivator(LogicalKeyboardKey.f7)),
+      isTrue,
+    );
   });
 
   test('as preferências novas no arquivo', () {
@@ -100,13 +151,26 @@ void main() {
 
   test('as regras da ortografia no perfil, sem repetir', () {
     final p = LoProfile(Directory('${tmp.path}/perfil'));
-    p.ensureSettings(paperSchemes(builtInThemes), spellUpperCase: false, spellWithDigits: true);
+    p.ensureSettings(
+      paperSchemes(builtInThemes),
+      spellUpperCase: false,
+      spellWithDigits: true,
+    );
     final file = File('${tmp.path}/perfil/user/registrymodifications.xcu');
-    String rule(String name) => RegExp('oor:name="$name" oor:op="fuse"><value>(\\w+)').allMatches(file.readAsStringSync()).map((m) => m[1]).join(',');
+    String rule(String name) =>
+        RegExp('oor:name="$name" oor:op="fuse"><value>(\\w+)')
+            .allMatches(file.readAsStringSync())
+            .map((m) => m[1])
+            .join(',');
     expect(rule('IsSpellUpperCase'), 'false');
     expect(rule('IsSpellWithDigits'), 'true');
     // O LibreOffice regrava sem os comentários, com o valor da sessão.
-    file.writeAsStringSync(file.readAsStringSync().replaceAll(RegExp(r'<!-- /?psito-quill: esquemas -->\n'), ''));
+    file.writeAsStringSync(
+      file.readAsStringSync().replaceAll(
+        RegExp(r'<!-- /?psito-quill: esquemas -->\n'),
+        '',
+      ),
+    );
     p.ensureSettings(paperSchemes(builtInThemes));
     expect(rule('IsSpellUpperCase'), 'true');
     expect(rule('IsSpellWithDigits'), 'true');

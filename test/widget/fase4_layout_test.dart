@@ -24,7 +24,14 @@ void main() {
     final h = current = Harness();
     h.kit.bodyParagraphs = ['O gato.'];
     h.settings.inspector = false;
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.pumpAndSettle();
     return h;
@@ -36,7 +43,9 @@ void main() {
   });
 
   Future<void> waitCopy(WidgetTester tester) async {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -51,7 +60,12 @@ void main() {
   /// Abre o menu da faixa [menu] e escolhe [item].
   Future<void> pick(WidgetTester tester, String menu, String item) async {
     // O botão do menu, não o título do grupo de mesmo nome.
-    final f = find.descendant(of: find.byType(MenuAnchor), matching: find.bySemanticsLabel(menu)).first;
+    final f = find
+        .descendant(
+          of: find.byType(MenuAnchor),
+          matching: find.bySemanticsLabel(menu),
+        )
+        .first;
     await tester.ensureVisible(f);
     await tester.pumpAndSettle();
     await tester.tap(f);
@@ -65,63 +79,85 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('o Início: o pincel, o Aa com uma seleção e a lista de vários níveis', (tester) async {
-    final h = await pumpApp(tester);
-    await tapLabel(tester, 'Copiar a formatação');
-    expect(h.kit.unoCommands.last, '.uno:FormatPaintbrush');
-    h.kit.emitState('.uno:FormatPaintbrush', 'true');
-    await tester.pump();
-    expect(h.workspace.doc.paintbrushOn, isTrue);
+  testWidgets(
+    'o Início: o pincel, o Aa com uma seleção e a lista de vários níveis',
+    (tester) async {
+      final h = await pumpApp(tester);
+      await tapLabel(tester, 'Copiar a formatação');
+      expect(h.kit.unoCommands.last, '.uno:FormatPaintbrush');
+      h.kit.emitState('.uno:FormatPaintbrush', 'true');
+      await tester.pump();
+      expect(h.workspace.doc.paintbrushOn, isTrue);
 
-    h.kit.emit(const SelectionChanged([Rect.fromLTWH(0, 0, 100, 100)]));
-    await tester.pump();
-    await pick(tester, 'Maiúsculas e minúsculas', 'MAIÚSCULAS');
-    expect(h.kit.unoCommands.last, '.uno:ChangeCaseToUpper');
+      h.kit.emit(const SelectionChanged([Rect.fromLTWH(0, 0, 100, 100)]));
+      await tester.pump();
+      await pick(tester, 'Maiúsculas e minúsculas', 'MAIÚSCULAS');
+      expect(h.kit.unoCommands.last, '.uno:ChangeCaseToUpper');
 
-    await pick(tester, 'Lista de vários níveis', 'Lista 1 · 1.1 · 1.1.1');
-    expect(h.kit.unoCommands.last, '.uno:SetOutline');
-    expect(h.kit.unoArgs.last, contains('"value":7'));
-    await pick(tester, 'Lista de vários níveis', 'Descer um nível na lista');
-    expect(h.kit.unoCommands.last, '.uno:DecrementLevel');
-    await waitCopy(tester);
-  });
+      await pick(tester, 'Lista de vários níveis', 'Lista 1 · 1.1 · 1.1.1');
+      expect(h.kit.unoCommands.last, '.uno:SetOutline');
+      expect(h.kit.unoArgs.last, contains('"value":7'));
+      await pick(tester, 'Lista de vários níveis', 'Descer um nível na lista');
+      expect(h.kit.unoCommands.last, '.uno:DecrementLevel');
+      await waitCopy(tester);
+    },
+  );
 
-  testWidgets('o Layout: as colunas, os números de linha, a cor da página e a marca d\'água', (tester) async {
-    final h = await pumpApp(tester);
-    await openTab(tester, 'Layout');
+  testWidgets(
+    'o Layout: as colunas, os números de linha, a cor da página e a marca d\'água',
+    (tester) async {
+      final h = await pumpApp(tester);
+      await openTab(tester, 'Layout');
 
-    await pick(tester, 'Colunas', '2 colunas');
-    expect(h.kit.unoCommands.last, '.uno:PageColumnType');
-    expect(h.kit.unoArgs.last, contains('"value":2'));
-    h.kit.emitState('.uno:PageColumnType', '2');
-    await tester.pump();
-    expect(h.workspace.doc.pageColumns, 2);
+      await pick(tester, 'Colunas', '2 colunas');
+      expect(h.kit.unoCommands.last, '.uno:PageColumnType');
+      expect(h.kit.unoArgs.last, contains('"value":2'));
+      h.kit.emitState('.uno:PageColumnType', '2');
+      await tester.pump();
+      expect(h.workspace.doc.pageColumns, 2);
 
-    await tapLabel(tester, 'Números de linha');
-    expect(h.kit.unoCommands, contains(quillMacro('Linhas', [true])));
+      await tapLabel(tester, 'Números de linha');
+      expect(h.kit.unoCommands, contains(quillMacro('Linhas', [true])));
 
-    final colorMenu = find.descendant(of: find.byType(MenuAnchor), matching: find.bySemanticsLabel('Cor da página')).first;
-    await tester.tap(colorMenu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Creme').last);
-    await tester.pumpAndSettle();
-    expect(h.kit.unoCommands, contains(quillMacro('CorPagina', [0xFFF5E0])));
-    await waitCopy(tester);
+      final colorMenu = find
+          .descendant(
+            of: find.byType(MenuAnchor),
+            matching: find.bySemanticsLabel('Cor da página'),
+          )
+          .first;
+      await tester.tap(colorMenu);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Creme').last);
+      await tester.pumpAndSettle();
+      expect(h.kit.unoCommands, contains(quillMacro('CorPagina', [0xFFF5E0])));
+      await waitCopy(tester);
 
-    await pick(tester, 'Marca d\'água…', 'Marca d\'água…');
-    await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'Rascunho "1"');
-    await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Na horizontal'));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Aplicar'));
-    await tester.pumpAndSettle();
-    expect(h.kit.unoCommands.last, '.uno:Watermark');
-    expect(h.kit.unoArgs.last, contains(r'"value":"Rascunho \"1\""'));
-    expect(h.kit.unoArgs.last, contains('"Angle":{"type":"short","value":0}'));
-    await waitCopy(tester);
-  });
+      await pick(tester, 'Marca d\'água…', 'Marca d\'água…');
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'Rascunho "1"',
+      );
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Na horizontal'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Aplicar'));
+      await tester.pumpAndSettle();
+      expect(h.kit.unoCommands.last, '.uno:Watermark');
+      expect(h.kit.unoArgs.last, contains(r'"value":"Rascunho \"1\""'));
+      expect(
+        h.kit.unoArgs.last,
+        contains('"Angle":{"type":"short","value":0}'),
+      );
+      await waitCopy(tester);
+    },
+  );
 
-  testWidgets('a ordem só com uma imagem, e a caixa de texto no Inserir', (tester) async {
+  testWidgets('a ordem só com uma imagem, e a caixa de texto no Inserir', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     await openTab(tester, 'Layout');
     final before = h.kit.unoCommands.length;

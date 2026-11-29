@@ -21,7 +21,13 @@ class NavRailItem<T> {
 }
 
 class NavRail<T> extends StatelessWidget {
-  const NavRail({super.key, required this.items, required this.selected, required this.onSelected, required this.label});
+  const NavRail({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+    required this.label,
+  });
 
   final List<NavRailItem<T>> items;
 
@@ -50,17 +56,20 @@ class NavRail<T> extends StatelessWidget {
         width: width,
         // Numa janela baixa (ou com a interface ampliada), o trilho rola.
         child: SingleChildScrollView(
-          child: Column(children: [
-          SizedBox(height: t.space.sm),
-          for (final item in items) ...[
-            _RailButton<T>(
-              item: item,
-              selected: item.value == selected,
-              onPressed: () => onSelected(item.value == selected ? null : item.value),
-            ),
-            SizedBox(height: t.space.xs),
-          ],
-        ]),
+          child: Column(
+            children: [
+              SizedBox(height: t.space.sm),
+              for (final item in items) ...[
+                _RailButton<T>(
+                  item: item,
+                  selected: item.value == selected,
+                  onPressed: () =>
+                      onSelected(item.value == selected ? null : item.value),
+                ),
+                SizedBox(height: t.space.xs),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -68,7 +77,11 @@ class NavRail<T> extends StatelessWidget {
 }
 
 class _RailButton<T> extends StatefulWidget {
-  const _RailButton({required this.item, required this.selected, required this.onPressed});
+  const _RailButton({
+    required this.item,
+    required this.selected,
+    required this.onPressed,
+  });
   final NavRailItem<T> item;
   final bool selected;
   final VoidCallback onPressed;
@@ -80,18 +93,29 @@ class _RailButton<T> extends StatefulWidget {
 class _RailButtonState<T> extends State<_RailButton<T>> {
   bool _hover = false, _focused = false;
 
+  double get size => NavRail.width - 8;
+
   @override
   Widget build(BuildContext context) {
-    final t = QuillTokens.of(context);
-    final c = t.colors;
-    final modern = t.component == ComponentStyle.modern;
-    final on = widget.selected;
-    final fg = on && modern ? c.onAccentSoft : c.onFrameMuted;
-    final icon = Icon(widget.item.icon, size: t.density.icon, color: fg, fill: on && modern ? 1 : 0, weight: on ? 500 : 400);
+    final tokens = QuillTokens.of(context);
+    final colors = tokens.colors;
+    final isModernStyle = tokens.component == ComponentStyle.modern;
+    final isSelected = widget.selected;
+    final foregroundColor = isSelected && isModernStyle
+        ? colors.onSecondaryContainer
+        : colors.onSurfaceVariant;
+    final icon = Icon(
+      widget.item.icon,
+      size: tokens.density.icon,
+      color: foregroundColor,
+      fill: isSelected && isModernStyle ? 1 : 0,
+      weight: isSelected ? 500 : 400,
+    );
+
     return Semantics(
       container: true,
       button: true,
-      selected: on,
+      selected: isSelected,
       label: widget.item.label,
       child: Tooltip(
         message: widget.item.tooltip ?? widget.item.label,
@@ -101,38 +125,58 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
           onShowHoverHighlight: (v) => setState(() => _hover = v),
           onShowFocusHighlight: (v) => setState(() => _focused = v),
           actions: {
-            ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-              widget.onPressed();
-              return null;
-            }),
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                widget.onPressed();
+                return null;
+              },
+            ),
           },
           child: GestureDetector(
             onTap: widget.onPressed,
             child: ExcludeSemantics(
               child: AnimatedContainer(
-                duration: t.motion.fast,
-                width: NavRail.width - 8,
-                padding: EdgeInsets.symmetric(horizontal: 2, vertical: t.space.sm),
-                decoration: BoxDecoration(
-                  color: on
-                      ? c.accentSoft
-                      : _hover
-                          ? c.surfaceHigh
-                          : null,
-                  borderRadius: BorderRadius.circular(modern ? t.radius.control : 0),
-                  border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
+                duration: tokens.motion.fast,
+                width: size,
+                height: size,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 2,
+                  vertical: tokens.space.sm,
                 ),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  icon,
-                  SizedBox(height: t.space.xs),
-                  Text(
-                    widget.item.label,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: fg, fontSize: 11, height: 1.15, fontWeight: FontWeight.w500, fontFamily: t.font.family),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? colors.secondaryContainer
+                      : _hover
+                      ? colors.surfaceHigh
+                      : null,
+                  borderRadius: BorderRadius.circular(
+                    isModernStyle ? tokens.radius.control : 0,
                   ),
-                ]),
+                  border: _focused
+                      ? Border.all(color: colors.focusRing, width: 2)
+                      : null,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    icon,
+                    SizedBox(height: tokens.space.sm),
+                    Text(
+                      widget.item.label,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: foregroundColor,
+                        fontSize: tokens.font.small,
+                        height: 1.15,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: tokens.font.family,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

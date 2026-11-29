@@ -13,20 +13,20 @@ enum ComponentStyle { modern, bevel }
 @immutable
 class QuillColors {
   const QuillColors({
-    required this.frame,
-    required this.frameRaised,
-    required this.onFrame,
-    required this.onFrameMuted,
-    required this.border,
-    required this.accent,
-    required this.onAccent,
-    required this.accentSoft,
+    required this.surface,
+    required this.surfaceContainerLow,
+    required this.onSurface,
+    required this.onSurfaceVariant,
+    required this.outlineVariant,
+    required this.primary,
+    required this.onPrimary,
+    required this.secondaryContainer,
     required this.backdrop,
     required this.paper,
     required this.paperInk,
-    required this.onAccentSoft,
-    required this.accentContainer,
-    required this.onAccentContainer,
+    required this.onSecondaryContainer,
+    required this.primaryContainer,
+    required this.onPrimaryContainer,
     required this.tertiary,
     required this.tertiaryContainer,
     required this.onTertiaryContainer,
@@ -50,25 +50,25 @@ class QuillColors {
   // ficaram para os widgets da Fase 2 continuarem certos até a Etapa 2.
 
   /// O fundo da janela (surface).
-  final Color frame;
+  final Color surface;
 
   /// Superfícies um tom acima: a faixa, os painéis (surfaceContainerLow).
-  final Color frameRaised;
+  final Color surfaceContainerLow;
 
   /// Texto e ícones (onSurface, onSurfaceVariant).
-  final Color onFrame, onFrameMuted;
+  final Color onSurface, onSurfaceVariant;
 
   /// Divisórias e contornos de campo (outlineVariant).
-  final Color border;
+  final Color outlineVariant;
 
   /// A cor da marca (primary, onPrimary).
-  final Color accent, onAccent;
+  final Color primary, onPrimary;
 
   /// Ligado, aba atual, item escolhido (secondaryContainer e o texto sobre ele).
-  final Color accentSoft, onAccentSoft;
+  final Color secondaryContainer, onSecondaryContainer;
 
   /// Destaque mais forte (primaryContainer): "direto" no Revelar formatação.
-  final Color accentContainer, onAccentContainer;
+  final Color primaryContainer, onPrimaryContainer;
 
   /// As abas de contexto, Tabela e Imagem (tertiary e o container).
   final Color tertiary, tertiaryContainer, onTertiaryContainer;
@@ -96,43 +96,72 @@ class QuillColors {
   final List<Color> labels;
 
   QuillColors lerp(QuillColors o, double t) => QuillColors(
-        frame: Color.lerp(frame, o.frame, t)!,
-        frameRaised: Color.lerp(frameRaised, o.frameRaised, t)!,
-        onFrame: Color.lerp(onFrame, o.onFrame, t)!,
-        onFrameMuted: Color.lerp(onFrameMuted, o.onFrameMuted, t)!,
-        border: Color.lerp(border, o.border, t)!,
-        accent: Color.lerp(accent, o.accent, t)!,
-        onAccent: Color.lerp(onAccent, o.onAccent, t)!,
-        accentSoft: Color.lerp(accentSoft, o.accentSoft, t)!,
-        backdrop: Color.lerp(backdrop, o.backdrop, t)!,
-        paper: Color.lerp(paper, o.paper, t)!,
-        paperInk: Color.lerp(paperInk, o.paperInk, t)!,
-        onAccentSoft: Color.lerp(onAccentSoft, o.onAccentSoft, t)!,
-        accentContainer: Color.lerp(accentContainer, o.accentContainer, t)!,
-        onAccentContainer: Color.lerp(onAccentContainer, o.onAccentContainer, t)!,
-        tertiary: Color.lerp(tertiary, o.tertiary, t)!,
-        tertiaryContainer: Color.lerp(tertiaryContainer, o.tertiaryContainer, t)!,
-        onTertiaryContainer: Color.lerp(onTertiaryContainer, o.onTertiaryContainer, t)!,
-        surfaceLowest: Color.lerp(surfaceLowest, o.surfaceLowest, t)!,
-        surfaceContainer: Color.lerp(surfaceContainer, o.surfaceContainer, t)!,
-        surfaceHigh: Color.lerp(surfaceHigh, o.surfaceHigh, t)!,
-        surfaceHighest: Color.lerp(surfaceHighest, o.surfaceHighest, t)!,
-        outline: Color.lerp(outline, o.outline, t)!,
-        dangerContainer: Color.lerp(dangerContainer, o.dangerContainer, t)!,
-        onDangerContainer: Color.lerp(onDangerContainer, o.onDangerContainer, t)!,
-        cursor: Color.lerp(cursor, o.cursor, t)!,
-        selection: Color.lerp(selection, o.selection, t)!,
-        focusRing: Color.lerp(focusRing, o.focusRing, t)!,
-        bevelLight: Color.lerp(bevelLight, o.bevelLight, t)!,
-        bevelDark: Color.lerp(bevelDark, o.bevelDark, t)!,
-        danger: Color.lerp(danger, o.danger, t)!,
-        labels: [for (var i = 0; i < labels.length; i++) Color.lerp(labels[i], o.labels[i], t)!],
-      );
+    surface: Color.lerp(surface, o.surface, t)!,
+    surfaceContainerLow: Color.lerp(
+      surfaceContainerLow,
+      o.surfaceContainerLow,
+      t,
+    )!,
+    onSurface: Color.lerp(onSurface, o.onSurface, t)!,
+    onSurfaceVariant: Color.lerp(onSurfaceVariant, o.onSurfaceVariant, t)!,
+    outlineVariant: Color.lerp(outlineVariant, o.outlineVariant, t)!,
+    primary: Color.lerp(primary, o.primary, t)!,
+    onPrimary: Color.lerp(onPrimary, o.onPrimary, t)!,
+    secondaryContainer: Color.lerp(
+      secondaryContainer,
+      o.secondaryContainer,
+      t,
+    )!,
+    backdrop: Color.lerp(backdrop, o.backdrop, t)!,
+    paper: Color.lerp(paper, o.paper, t)!,
+    paperInk: Color.lerp(paperInk, o.paperInk, t)!,
+    onSecondaryContainer: Color.lerp(
+      onSecondaryContainer,
+      o.onSecondaryContainer,
+      t,
+    )!,
+    primaryContainer: Color.lerp(primaryContainer, o.primaryContainer, t)!,
+    onPrimaryContainer: Color.lerp(
+      onPrimaryContainer,
+      o.onPrimaryContainer,
+      t,
+    )!,
+    tertiary: Color.lerp(tertiary, o.tertiary, t)!,
+    tertiaryContainer: Color.lerp(tertiaryContainer, o.tertiaryContainer, t)!,
+    onTertiaryContainer: Color.lerp(
+      onTertiaryContainer,
+      o.onTertiaryContainer,
+      t,
+    )!,
+    surfaceLowest: Color.lerp(surfaceLowest, o.surfaceLowest, t)!,
+    surfaceContainer: Color.lerp(surfaceContainer, o.surfaceContainer, t)!,
+    surfaceHigh: Color.lerp(surfaceHigh, o.surfaceHigh, t)!,
+    surfaceHighest: Color.lerp(surfaceHighest, o.surfaceHighest, t)!,
+    outline: Color.lerp(outline, o.outline, t)!,
+    dangerContainer: Color.lerp(dangerContainer, o.dangerContainer, t)!,
+    onDangerContainer: Color.lerp(onDangerContainer, o.onDangerContainer, t)!,
+    cursor: Color.lerp(cursor, o.cursor, t)!,
+    selection: Color.lerp(selection, o.selection, t)!,
+    focusRing: Color.lerp(focusRing, o.focusRing, t)!,
+    bevelLight: Color.lerp(bevelLight, o.bevelLight, t)!,
+    bevelDark: Color.lerp(bevelDark, o.bevelDark, t)!,
+    danger: Color.lerp(danger, o.danger, t)!,
+    labels: [
+      for (var i = 0; i < labels.length; i++)
+        Color.lerp(labels[i], o.labels[i], t)!,
+    ],
+  );
 }
 
 @immutable
 class QuillSpace {
-  const QuillSpace({this.xs = 2, this.sm = 4, this.md = 8, this.lg = 12, this.xl = 20});
+  const QuillSpace({
+    this.xs = 2,
+    this.sm = 4,
+    this.md = 8,
+    this.lg = 12,
+    this.xl = 20,
+  });
   final double xs, sm, md, lg, xl;
 }
 
@@ -144,18 +173,24 @@ class QuillRadius {
 
 @immutable
 class QuillFont {
-  const QuillFont({required this.family, this.ui = 14, this.small = 13, this.title = 16, this.tab = 15});
-  // Subiram na Etapa 7 (D-049): eram 13, 12 e 15.
+  const QuillFont({
+    required this.family,
+    this.ui = 14,
+    this.small = 13,
+    this.title = 16,
+    this.tab = 15,
+    this.rail = 12,
+  });
   final String? family;
-  final double ui, small, title;
-
-  /// O nome das abas da faixa.
-  final double tab;
+  final double ui, small, title, tab, rail;
 }
 
 @immutable
 class QuillMotion {
-  const QuillMotion({this.fast = const Duration(milliseconds: 90), this.normal = const Duration(milliseconds: 180)});
+  const QuillMotion({
+    this.fast = const Duration(milliseconds: 90),
+    this.normal = const Duration(milliseconds: 180),
+  });
   final Duration fast, normal;
 
   /// Reduzir movimento (D-067): as transições acontecem na hora.
@@ -167,14 +202,24 @@ class QuillMotion {
 
 @immutable
 class QuillDensity {
-  const QuillDensity({this.control = 36, this.toolbar = 48, this.statusBar = 32, this.icon = 22});
+  const QuillDensity({
+    this.control = 36,
+    this.toolbar = 48,
+    this.statusBar = 32,
+    this.icon = 22,
+  });
 
   /// O padrão: botões de 36 px. O desenho pedia 32, como o Google Docs, mas
   /// a faixa tem muitos mais comandos e ficou difícil de acertar (D-049).
   static const compact = QuillDensity();
 
   /// Mais fácil de acertar (Acessibilidade › Botões maiores).
-  static const comfortable = QuillDensity(control: 44, toolbar: 56, statusBar: 32, icon: 24);
+  static const comfortable = QuillDensity(
+    control: 44,
+    toolbar: 56,
+    statusBar: 32,
+    icon: 24,
+  );
 
   /// A altura de um botão, a da barra de ferramentas e a da barra de status.
   final double control, toolbar, statusBar;
@@ -211,26 +256,34 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
   /// Nome do esquema de cor do LibreOffice para este tema.
   final String paperScheme;
 
-  static QuillTokens of(BuildContext context) => Theme.of(context).extension<QuillTokens>()!;
+  static QuillTokens of(BuildContext context) =>
+      Theme.of(context).extension<QuillTokens>()!;
 
   @override
-  QuillTokens copyWith({QuillColors? colors, ComponentStyle? component, QuillDensity? density, QuillMotion? motion}) => QuillTokens(
-        id: id,
-        brightness: brightness,
-        colors: colors ?? this.colors,
-        radius: radius,
-        font: font,
-        component: component ?? this.component,
-        paperScheme: paperScheme,
-        space: space,
-        motion: motion ?? this.motion,
-        density: density ?? this.density,
-      );
+  QuillTokens copyWith({
+    QuillColors? colors,
+    ComponentStyle? component,
+    QuillDensity? density,
+    QuillMotion? motion,
+  }) => QuillTokens(
+    id: id,
+    brightness: brightness,
+    colors: colors ?? this.colors,
+    radius: radius,
+    font: font,
+    component: component ?? this.component,
+    paperScheme: paperScheme,
+    space: space,
+    motion: motion ?? this.motion,
+    density: density ?? this.density,
+  );
 
   @override
   QuillTokens lerp(QuillTokens? other, double t) {
     if (other == null) return this;
-    return (t < 0.5 ? this : other).copyWith(colors: colors.lerp(other.colors, t));
+    return (t < 0.5 ? this : other).copyWith(
+      colors: colors.lerp(other.colors, t),
+    );
   }
 
   /// O ThemeData do Flutter montado a partir dos tokens, para o que vem do
@@ -240,14 +293,14 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
     // já vêm prontos nos arquivos de tema (iguais aos do desenho).
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: colors.accent,
-      onPrimary: colors.onAccent,
-      primaryContainer: colors.accentContainer,
-      onPrimaryContainer: colors.onAccentContainer,
-      secondary: colors.onAccentSoft,
+      primary: colors.primary,
+      onPrimary: colors.onPrimary,
+      primaryContainer: colors.primaryContainer,
+      onPrimaryContainer: colors.onPrimaryContainer,
+      secondary: colors.onSecondaryContainer,
       onSecondary: colors.surfaceLowest,
-      secondaryContainer: colors.accentSoft,
-      onSecondaryContainer: colors.onAccentSoft,
+      secondaryContainer: colors.secondaryContainer,
+      onSecondaryContainer: colors.onSecondaryContainer,
       tertiary: colors.tertiary,
       onTertiary: colors.surfaceLowest,
       tertiaryContainer: colors.tertiaryContainer,
@@ -256,58 +309,74 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
       onError: colors.surfaceLowest,
       errorContainer: colors.dangerContainer,
       onErrorContainer: colors.onDangerContainer,
-      surface: colors.frame,
-      onSurface: colors.onFrame,
-      onSurfaceVariant: colors.onFrameMuted,
+      surface: colors.surface,
+      onSurface: colors.onSurface,
+      onSurfaceVariant: colors.onSurfaceVariant,
       surfaceContainerLowest: colors.surfaceLowest,
-      surfaceContainerLow: colors.frameRaised,
+      surfaceContainerLow: colors.surfaceContainerLow,
       surfaceContainer: colors.surfaceContainer,
       surfaceContainerHigh: colors.surfaceHigh,
       surfaceContainerHighest: colors.surfaceHighest,
       outline: colors.outline,
-      outlineVariant: colors.border,
+      outlineVariant: colors.outlineVariant,
     );
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       visualDensity: VisualDensity.compact,
       colorScheme: scheme,
-      scaffoldBackgroundColor: colors.frame,
+      scaffoldBackgroundColor: colors.surface,
       fontFamily: font.family,
       scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStatePropertyAll(colors.onFrameMuted.withValues(alpha: 0.5)),
+        thumbColor: WidgetStatePropertyAll(
+          colors.onSurfaceVariant.withValues(alpha: 0.5),
+        ),
       ),
       // Os menus (de contexto, do tema 97) e os diálogos seguem o tema.
       popupMenuTheme: PopupMenuThemeData(
         color: colors.surfaceContainer,
         surfaceTintColor: colors.surfaceContainer,
-        textStyle: TextStyle(color: colors.onFrame, fontSize: font.ui, fontFamily: font.family),
+        textStyle: TextStyle(
+          color: colors.onSurface,
+          fontSize: font.ui,
+          fontFamily: font.family,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius.control),
-          side: BorderSide(color: colors.border),
+          side: BorderSide(color: colors.outlineVariant),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: colors.frame,
-        surfaceTintColor: colors.frame,
+        backgroundColor: colors.surface,
+        surfaceTintColor: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius.panel),
-          side: component == ComponentStyle.bevel ? BorderSide(color: colors.bevelDark, width: 2) : BorderSide.none,
+          side: component == ComponentStyle.bevel
+              ? BorderSide(color: colors.bevelDark, width: 2)
+              : BorderSide.none,
         ),
       ),
       menuTheme: MenuThemeData(
         style: MenuStyle(
           backgroundColor: WidgetStatePropertyAll(colors.surfaceContainer),
           surfaceTintColor: WidgetStatePropertyAll(colors.surfaceContainer),
-          side: WidgetStatePropertyAll(BorderSide(color: colors.border)),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius.control))),
-          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: space.sm)),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: colors.outlineVariant),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radius.control),
+            ),
+          ),
+          padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: space.sm),
+          ),
         ),
       ),
       menuBarTheme: MenuBarThemeData(
         style: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(colors.frame),
-          surfaceTintColor: WidgetStatePropertyAll(colors.frame),
+          backgroundColor: WidgetStatePropertyAll(colors.surface),
+          surfaceTintColor: WidgetStatePropertyAll(colors.surface),
           elevation: const WidgetStatePropertyAll(0),
           shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
         ),
@@ -316,15 +385,19 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
         style: ButtonStyle(
           // Itens de menu com a altura de um controle, como os do Office (D-049).
           minimumSize: WidgetStatePropertyAll(Size(0, density.control)),
-          padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: space.lg)),
+          padding: WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: space.lg),
+          ),
           iconSize: WidgetStatePropertyAll(density.icon - 2),
-          foregroundColor: WidgetStatePropertyAll(colors.onFrame),
+          foregroundColor: WidgetStatePropertyAll(colors.onSurface),
           overlayColor: WidgetStatePropertyAll(colors.surfaceHigh),
-          textStyle: WidgetStatePropertyAll(TextStyle(fontSize: font.ui, fontFamily: font.family)),
+          textStyle: WidgetStatePropertyAll(
+            TextStyle(fontSize: font.ui, fontFamily: font.family),
+          ),
         ),
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: colors.onFrame,
+        cursorColor: colors.onSurface,
         selectionColor: colors.selection,
       ),
       extensions: [this],

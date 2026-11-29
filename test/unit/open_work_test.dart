@@ -16,7 +16,11 @@ void main() {
     expect(doc.fonts, isEmpty);
     doc.setViewport(const Rect.fromLTWH(0, 0, 12000, 8000), 1000);
     expect(doc.tiles, isNotEmpty);
-    expect(kit.copies, hasLength(1), reason: 'o primeiro ladrilho solta o trabalho');
+    expect(
+      kit.copies,
+      hasLength(1),
+      reason: 'o primeiro ladrilho solta o trabalho',
+    );
     expect(doc.fonts, isNotEmpty);
     doc.setViewport(const Rect.fromLTWH(0, 8000, 12000, 8000), 1000);
     expect(kit.copies, hasLength(1), reason: 'só uma vez por abrir');

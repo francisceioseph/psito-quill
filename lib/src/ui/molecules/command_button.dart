@@ -6,7 +6,13 @@ import '../atoms/w_button.dart';
 /// Um comando do registro como botão: WToggle se tem estado (negrito),
 /// WButton se não. A dica traz o atalho do jogo atual.
 class CommandButton extends StatelessWidget {
-  const CommandButton({super.key, required this.commands, required this.id, this.onRan, this.showLabel = false});
+  const CommandButton({
+    super.key,
+    required this.commands,
+    required this.id,
+    this.onRan,
+    this.showLabel = false,
+  });
 
   final CommandRegistry commands;
   final String id;
@@ -27,7 +33,19 @@ class CommandButton extends StatelessWidget {
           }
         : null;
     return c.isActive != null
-        ? WToggle(icon: c.icon, label: c.label, tooltip: tip, value: c.active, onPressed: run)
-        : WButton(icon: c.icon, label: c.label, tooltip: tip, showLabel: showLabel, onPressed: run);
+        ? WToggle(
+            icon: c.icon,
+            label: c.label,
+            tooltip: tip,
+            value: c.active,
+            onPressed: run,
+          )
+        : WButton(
+            icon: c.icon,
+            label: c.label,
+            tooltip: tip,
+            showLabel: showLabel,
+            onPressed: run,
+          );
   }
 }

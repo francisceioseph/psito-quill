@@ -4,8 +4,24 @@ import 'command_registry.dart';
 import 'menus.dart';
 
 const _accents = {
-  'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
-  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', 'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
+  'á': 'a',
+  'à': 'a',
+  'â': 'a',
+  'ã': 'a',
+  'ä': 'a',
+  'é': 'e',
+  'è': 'e',
+  'ê': 'e',
+  'ë': 'e', //
+  'í': 'i',
+  'ì': 'i',
+  'î': 'i',
+  'ï': 'i',
+  'ó': 'o',
+  'ò': 'o',
+  'ô': 'o',
+  'õ': 'o',
+  'ö': 'o', //
   'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c', 'ñ': 'n',
 };
 
@@ -29,14 +45,21 @@ class PaletteEntry {
 
 /// Os comandos que casam com [query], os que começam com ela primeiro. Só
 /// os que podem rodar agora.
-List<PaletteEntry> searchCommands(CommandRegistry registry, List<MenuSpec> menus, String query) {
+List<PaletteEntry> searchCommands(
+  CommandRegistry registry,
+  List<MenuSpec> menus,
+  String query,
+) {
   final menuOf = <String, String>{};
   for (final m in menus) {
     for (final id in m.items.whereType<String>()) {
       menuOf.putIfAbsent(id, () => m.title);
     }
   }
-  final words = foldForSearch(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  final words = foldForSearch(query)
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
   final scored = <(int, PaletteEntry)>[];
   for (final c in registry.all) {
     if (!c.enabled) continue;
@@ -47,12 +70,16 @@ List<PaletteEntry> searchCommands(CommandRegistry registry, List<MenuSpec> menus
     final score = words.isEmpty
         ? 2
         : label.startsWith(words.first)
-            ? 0
-            : label.contains(words.first)
-                ? 1
-                : 2;
+        ? 0
+        : label.contains(words.first)
+        ? 1
+        : 2;
     scored.add((score, PaletteEntry(c, menu)));
   }
-  scored.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2.command.label.compareTo(b.$2.command.label));
+  scored.sort(
+    (a, b) => a.$1 != b.$1
+        ? a.$1 - b.$1
+        : a.$2.command.label.compareTo(b.$2.command.label),
+  );
   return [for (final s in scored) s.$2];
 }

@@ -21,7 +21,12 @@ import '../tokens/tokens.dart';
 import 'ribbon.dart' show fontSizes, formatPoints;
 
 class ClassicMenuBar extends StatelessWidget {
-  const ClassicMenuBar({super.key, required this.commands, required this.onRan, this.extraMenus = const []});
+  const ClassicMenuBar({
+    super.key,
+    required this.commands,
+    required this.onRan,
+    this.extraMenus = const [],
+  });
 
   final CommandRegistry commands;
   final VoidCallback onRan;
@@ -38,20 +43,27 @@ class ClassicMenuBar extends StatelessWidget {
       listenable: commands,
       builder: (context, _) => Container(
         width: double.infinity,
-        color: t.colors.frame,
-        child: Row(children: [
-          MenuBar(children: [
-            for (final m in menus)
-              SubmenuButton(
-                menuChildren: [
-                  for (final id in m.items)
-                    if (id == null) const Divider(height: 8) else _item(context, id),
-                  if (m.title == l10n.menuView) ...extraMenus,
-                ],
-                child: Text(m.title),
-              ),
-          ]),
-        ]),
+        color: t.colors.surface,
+        child: Row(
+          children: [
+            MenuBar(
+              children: [
+                for (final m in menus)
+                  SubmenuButton(
+                    menuChildren: [
+                      for (final id in m.items)
+                        if (id == null)
+                          const Divider(height: 8)
+                        else
+                          _item(context, id),
+                      if (m.title == l10n.menuView) ...extraMenus,
+                    ],
+                    child: Text(m.title),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -62,8 +74,12 @@ class ClassicMenuBar extends StatelessWidget {
     if (c == null) return const SizedBox.shrink();
     return MenuItemButton(
       leadingIcon: c.isActive != null
-          ? Icon(c.active ? Symbols.check_rounded : null, size: 16, color: t.colors.onFrame)
-          : Icon(c.icon, size: 16, color: t.colors.onFrame),
+          ? Icon(
+              c.active ? Symbols.check_rounded : null,
+              size: 16,
+              color: t.colors.onSurface,
+            )
+          : Icon(c.icon, size: 16, color: t.colors.onSurface),
       shortcut: commands.shortcutOf(id),
       onPressed: c.enabled
           ? () {
@@ -78,7 +94,12 @@ class ClassicMenuBar extends StatelessWidget {
 
 /// As barras Padrão e Formatação, uma embaixo da outra.
 class ClassicToolbars extends StatelessWidget {
-  const ClassicToolbars({super.key, required this.commands, required this.doc, required this.onRan});
+  const ClassicToolbars({
+    super.key,
+    required this.commands,
+    required this.doc,
+    required this.onRan,
+  });
 
   final CommandRegistry commands;
   final DocumentController doc;
@@ -89,23 +110,30 @@ class ClassicToolbars extends StatelessWidget {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    Widget cmd(String id) => CommandButton(commands: commands, id: id, onRan: onRan);
+    Widget cmd(String id) =>
+        CommandButton(commands: commands, id: id, onRan: onRan);
     Widget bar(String name, List<Widget> children) => Semantics(
-          container: true,
-          label: name,
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: t.space.sm, vertical: t.space.xs),
-            decoration: BoxDecoration(
-              color: t.colors.frame,
-              border: Border(top: BorderSide(color: t.colors.bevelLight), bottom: BorderSide(color: t.colors.bevelDark)),
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: children),
-            ),
+      container: true,
+      label: name,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          horizontal: t.space.sm,
+          vertical: t.space.xs,
+        ),
+        decoration: BoxDecoration(
+          color: t.colors.surface,
+          border: Border(
+            top: BorderSide(color: t.colors.bevelLight),
+            bottom: BorderSide(color: t.colors.bevelDark),
           ),
-        );
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: children),
+        ),
+      ),
+    );
     final editable = doc.canEdit;
     final size = doc.fontSize;
     final styles = [
@@ -115,73 +143,88 @@ class ClassicToolbars extends StatelessWidget {
     ];
     return ListenableBuilder(
       listenable: commands,
-      builder: (context, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-        bar(l10n.toolbarStandard, [
-          cmd(CommandIds.newDocument),
-          cmd(CommandIds.open),
-          cmd(CommandIds.save),
-          const WSeparator(),
-          cmd(CommandIds.cut),
-          cmd(CommandIds.copy),
-          cmd(CommandIds.paste),
-          const WSeparator(),
-          cmd(CommandIds.undo),
-          cmd(CommandIds.redo),
-          const WSeparator(),
-          cmd(ViewCommandIds.find),
-          cmd(ViewCommandIds.insertTable),
-          cmd(ViewCommandIds.insertImage),
-          const WSeparator(),
-          cmd(CommandIds.spellOnline),
-          cmd(CommandIds.formattingMarks),
-          cmd(ViewCommandIds.inspector),
-          const WSeparator(),
-          cmd(CommandIds.zoomOut),
-          cmd(CommandIds.zoomIn),
-        ]),
-        bar(l10n.toolbarFormatting, [
-          WDropdown<String>(
-            label: l10n.fieldStyle,
-            text: doc.paragraphStyleId == null ? '' : styleLabel(l10n, doc.paragraphStyleId!),
-            width: 150,
-            items: [for (final s in styles) WDropdownItem(s, styleLabel(l10n, s))],
-            onSelected: editable ? doc.applyParagraphStyle : null,
-            onClosed: onRan,
-          ),
-          SizedBox(width: t.space.xs),
-          WDropdown<String>(
-            label: l10n.fieldFont,
-            text: doc.fontName ?? '',
-            width: 150,
-            items: [for (final f in doc.fonts) WDropdownItem(f, f)],
-            onSelected: editable && doc.fonts.isNotEmpty ? doc.setFontName : null,
-            onClosed: onRan,
-          ),
-          SizedBox(width: t.space.xs),
-          WDropdown<double>(
-            label: l10n.fieldFontSize,
-            text: size == null ? '' : formatPoints(size, locale),
-            width: 60,
-            items: [for (final s in fontSizes) WDropdownItem(s.toDouble(), formatPoints(s.toDouble(), locale))],
-            onSelected: editable ? doc.setFontSize : null,
-            onClosed: onRan,
-          ),
-          const WSeparator(),
-          cmd(CommandIds.bold),
-          cmd(CommandIds.italic),
-          cmd(CommandIds.underline),
-          const WSeparator(),
-          cmd(CommandIds.alignLeft),
-          cmd(CommandIds.alignCenter),
-          cmd(CommandIds.alignRight),
-          cmd(CommandIds.justify),
-          const WSeparator(),
-          cmd(CommandIds.numbering),
-          cmd(CommandIds.bullets),
-          cmd(CommandIds.indentLess),
-          cmd(CommandIds.indentMore),
-        ]),
-      ]),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          bar(l10n.toolbarStandard, [
+            cmd(CommandIds.newDocument),
+            cmd(CommandIds.open),
+            cmd(CommandIds.save),
+            const WSeparator(),
+            cmd(CommandIds.cut),
+            cmd(CommandIds.copy),
+            cmd(CommandIds.paste),
+            const WSeparator(),
+            cmd(CommandIds.undo),
+            cmd(CommandIds.redo),
+            const WSeparator(),
+            cmd(ViewCommandIds.find),
+            cmd(ViewCommandIds.insertTable),
+            cmd(ViewCommandIds.insertImage),
+            const WSeparator(),
+            cmd(CommandIds.spellOnline),
+            cmd(CommandIds.formattingMarks),
+            cmd(ViewCommandIds.inspector),
+            const WSeparator(),
+            cmd(CommandIds.zoomOut),
+            cmd(CommandIds.zoomIn),
+          ]),
+          bar(l10n.toolbarFormatting, [
+            WDropdown<String>(
+              label: l10n.fieldStyle,
+              text: doc.paragraphStyleId == null
+                  ? ''
+                  : styleLabel(l10n, doc.paragraphStyleId!),
+              width: 150,
+              items: [
+                for (final s in styles) WDropdownItem(s, styleLabel(l10n, s)),
+              ],
+              onSelected: editable ? doc.applyParagraphStyle : null,
+              onClosed: onRan,
+            ),
+            SizedBox(width: t.space.xs),
+            WDropdown<String>(
+              label: l10n.fieldFont,
+              text: doc.fontName ?? '',
+              width: 150,
+              items: [for (final f in doc.fonts) WDropdownItem(f, f)],
+              onSelected: editable && doc.fonts.isNotEmpty
+                  ? doc.setFontName
+                  : null,
+              onClosed: onRan,
+            ),
+            SizedBox(width: t.space.xs),
+            WDropdown<double>(
+              label: l10n.fieldFontSize,
+              text: size == null ? '' : formatPoints(size, locale),
+              width: 60,
+              items: [
+                for (final s in fontSizes)
+                  WDropdownItem(
+                    s.toDouble(),
+                    formatPoints(s.toDouble(), locale),
+                  ),
+              ],
+              onSelected: editable ? doc.setFontSize : null,
+              onClosed: onRan,
+            ),
+            const WSeparator(),
+            cmd(CommandIds.bold),
+            cmd(CommandIds.italic),
+            cmd(CommandIds.underline),
+            const WSeparator(),
+            cmd(CommandIds.alignLeft),
+            cmd(CommandIds.alignCenter),
+            cmd(CommandIds.alignRight),
+            cmd(CommandIds.justify),
+            const WSeparator(),
+            cmd(CommandIds.numbering),
+            cmd(CommandIds.bullets),
+            cmd(CommandIds.indentLess),
+            cmd(CommandIds.indentMore),
+          ]),
+        ],
+      ),
     );
   }
 }

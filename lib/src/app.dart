@@ -62,8 +62,9 @@ class QuillAppState extends State<QuillApp> {
     // Fechar a janela: pergunta se há alterações e fecha o documento no motor
     // (tira a trava .~lock).
     _lifecycle = AppLifecycleListener(
-      onExitRequested: () async =>
-          await widget.workspace.requestExit() ? AppExitResponse.exit : AppExitResponse.cancel,
+      onExitRequested: () async => await widget.workspace.requestExit()
+          ? AppExitResponse.exit
+          : AppExitResponse.cancel,
     );
   }
 
@@ -81,7 +82,8 @@ class QuillAppState extends State<QuillApp> {
   /// O papel segue o tema: a cada documento aberto, o esquema certo (e, num
   /// tema escuro, a inversão, D-074).
   void _syncPaper() {
-    if (doc.docStatus == DocStatus.open && _paperFor != DocStatus.open) _applyPaper();
+    if (doc.docStatus == DocStatus.open && _paperFor != DocStatus.open)
+      _applyPaper();
     _paperFor = doc.docStatus;
   }
 
@@ -101,39 +103,39 @@ class QuillAppState extends State<QuillApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        locale: widget.locale,
-        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-        theme: theme.toThemeData(),
-        // O tamanho da interface (o do texto do sistema vezes a preferência)
-        // vira um zoom da interface inteira, e reduzir movimento (D-067).
-        builder: (context, child) {
-          final mq = MediaQuery.of(context);
-          final s = widget.settings;
-          final zoom = s.uiScale * mq.textScaler.scale(100) / 100;
-          return MediaQuery(
-            data: mq.copyWith(
-              textScaler: TextScaler.noScaling,
-              disableAnimations: mq.disableAnimations || s.reduceMotion,
-            ),
-            child: UiZoom(zoom: zoom, child: child!),
-          );
-        },
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: EditorPage(
-            workspace: widget.workspace,
-            settings: widget.settings,
-            window: widget.window,
-            scrollController: widget.scrollController,
-            showMemory: widget.showMemory,
-          ),
+    debugShowCheckedModeBanner: false,
+    locale: widget.locale,
+    onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+    theme: theme.toThemeData(),
+    // O tamanho da interface (o do texto do sistema vezes a preferência)
+    // vira um zoom da interface inteira, e reduzir movimento (D-067).
+    builder: (context, child) {
+      final mq = MediaQuery.of(context);
+      final s = widget.settings;
+      final zoom = s.uiScale * mq.textScaler.scale(100) / 100;
+      return MediaQuery(
+        data: mq.copyWith(
+          textScaler: TextScaler.noScaling,
+          disableAnimations: mq.disableAnimations || s.reduceMotion,
         ),
+        child: UiZoom(zoom: zoom, child: child!),
       );
+    },
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: EditorPage(
+        workspace: widget.workspace,
+        settings: widget.settings,
+        window: widget.window,
+        scrollController: widget.scrollController,
+        showMemory: widget.showMemory,
+      ),
+    ),
+  );
 }

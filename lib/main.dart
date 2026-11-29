@@ -27,7 +27,9 @@ void main(List<String> args) {
 
   final bench = args.isNotEmpty && args.first == '--bench';
   final config = quillConfigDir();
-  final settings = Settings(bench ? null : File('${config.path}/preferencias.json'));
+  final settings = Settings(
+    bench ? null : File('${config.path}/preferencias.json'),
+  );
   final profile = LoProfile.standard()
     ..ensureSettings(
       paperSchemes(builtInThemes, spell: spellMarkColors[settings.spellColor]),
@@ -37,10 +39,14 @@ void main(List<String> args) {
     );
   // Cópias temporárias de uma sessão que caiu (D-044): têm o texto do livro.
   DocumentController.cleanStaleCopies();
-  final kit = LokQuillKit(profile: profile, tileSlots: tileSlotsFor(_largestDisplay()));
+  final kit = LokQuillKit(
+    profile: profile,
+    tileSlots: tileSlotsFor(_largestDisplay()),
+  );
   final doc = DocumentController(kit, deferOpenWork: true);
   // O nome nos comentários (D-088).
-  String author() => settings.authorName.isEmpty ? systemUserName() : settings.authorName;
+  String author() =>
+      settings.authorName.isEmpty ? systemUserName() : settings.authorName;
   doc.author = author();
   settings.addListener(() => doc.author = author());
   // As cópias de recuperação (D-073). O --bench não grava nenhuma.
@@ -50,7 +56,10 @@ void main(List<String> args) {
       ..autosave = settings.autosave;
     settings.addListener(() => doc.autosave = settings.autosave);
   }
-  final recents = RecentFiles(File('${config.path}/recentes.json'), keep: settings.keepRecents);
+  final recents = RecentFiles(
+    File('${config.path}/recentes.json'),
+    keep: settings.keepRecents,
+  );
   settings.addListener(() => recents.keep = settings.keepRecents);
   final workspace = Workspace(
     doc: doc,
@@ -98,13 +107,15 @@ void main(List<String> args) {
   }
 
   doc.start();
-  runApp(QuillApp(
-    key: app,
-    workspace: workspace,
-    settings: settings,
-    window: NativeAppWindow(),
-    scrollController: scroll,
-  ));
+  runApp(
+    QuillApp(
+      key: app,
+      workspace: workspace,
+      settings: settings,
+      window: NativeAppWindow(),
+      scrollController: scroll,
+    ),
+  );
 }
 
 /// O maior monitor, em pixels físicos (para dimensionar os ladrilhos).

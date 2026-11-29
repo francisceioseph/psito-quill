@@ -11,7 +11,14 @@ import 'w_button.dart';
 const _opaque = 0xFF000000;
 
 class WColorSwatch extends StatelessWidget {
-  const WColorSwatch({super.key, required this.rgb, required this.label, required this.selected, this.onPressed, this.size});
+  const WColorSwatch({
+    super.key,
+    required this.rgb,
+    required this.label,
+    required this.selected,
+    this.onPressed,
+    this.size,
+  });
 
   /// O lado do botão; null: o da densidade. A fileira de cores encolhe para
   /// caber na largura do painel (SwatchRow).
@@ -49,10 +56,18 @@ class WColorSwatch extends StatelessWidget {
         height: t.component == ComponentStyle.modern ? 22 : 16,
         decoration: BoxDecoration(
           color: rgb == null ? t.colors.paper : Color(rgb | _opaque),
-          border: Border.all(color: t.colors.border),
-          shape: t.component == ComponentStyle.modern ? BoxShape.circle : BoxShape.rectangle,
+          border: Border.all(color: t.colors.outlineVariant),
+          shape: t.component == ComponentStyle.modern
+              ? BoxShape.circle
+              : BoxShape.rectangle,
         ),
-        child: rgb == null ? Icon(Symbols.block_rounded, size: 14, color: t.colors.onFrameMuted) : null,
+        child: rgb == null
+            ? Icon(
+                Symbols.block_rounded,
+                size: 14,
+                color: t.colors.onSurfaceVariant,
+              )
+            : null,
       ),
     );
   }

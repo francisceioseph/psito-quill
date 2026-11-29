@@ -15,8 +15,11 @@ void main() {
     expect(kit.preloads, hasLength(1));
     final f = File(kit.preloads.single);
     addTearDown(() => f.existsSync() ? f.deleteSync() : null);
-    expect(f.uri.pathSegments.last, startsWith(DocumentController.copyPrefixOfThisProcess),
-        reason: 'se sobrar, a limpeza das cópias leva');
+    expect(
+      f.uri.pathSegments.last,
+      startsWith(DocumentController.copyPrefixOfThisProcess),
+      reason: 'se sobrar, a limpeza das cópias leva',
+    );
     final xml = f.readAsStringSync();
     expect(xml, contains('fo:language="pt"'));
     expect(xml, contains('<text:p>'));

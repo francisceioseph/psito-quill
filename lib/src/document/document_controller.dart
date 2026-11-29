@@ -86,7 +86,12 @@ const double minZoom = 0.2, maxZoom = 3.0;
 /// Onde a busca está: quantas achou, se não achou, e o que foi trocado.
 @immutable
 class SearchStatus {
-  const SearchStatus({this.query, this.count, this.notFound = false, this.replaced});
+  const SearchStatus({
+    this.query,
+    this.count,
+    this.notFound = false,
+    this.replaced,
+  });
   final SearchQuery? query;
 
   /// Ocorrências (da busca de todas), ou null se não contou.
@@ -126,8 +131,11 @@ const pageSizes = [
 typedef PageMargins = ({double left, double right, double top, double bottom});
 
 class DocumentController extends ChangeNotifier {
-  DocumentController(this.kit, {TextClipboard? clipboard, this.deferOpenWork = false})
-      : clipboard = clipboard ?? const SystemTextClipboard() {
+  DocumentController(
+    this.kit, {
+    TextClipboard? clipboard,
+    this.deferOpenWork = false,
+  }) : clipboard = clipboard ?? const SystemTextClipboard() {
     _sub = kit.events.listen(_onEvent);
   }
 
@@ -190,12 +198,14 @@ class DocumentController extends ChangeNotifier {
   final Map<int, TilePlacement> _tiles = {};
 
   /// Os ladrilhos da escala atual, para desenhar.
-  Iterable<TilePlacement> get tiles => _tiles.values.where((t) => t.key.scaleMilli == scaleMilli);
+  Iterable<TilePlacement> get tiles =>
+      _tiles.values.where((t) => t.key.scaleMilli == scaleMilli);
 
   /// Os da escala anterior (antes do último zoom), que a página desenha
   /// esticados por baixo até os novos chegarem. Saem quando a vaga é reusada.
-  Iterable<TilePlacement> get staleTiles =>
-      _previousScale == null ? const [] : _tiles.values.where((t) => t.key.scaleMilli == _previousScale);
+  Iterable<TilePlacement> get staleTiles => _previousScale == null
+      ? const []
+      : _tiles.values.where((t) => t.key.scaleMilli == _previousScale);
   int? _previousScale;
 
   bool isOn(String command) => commandStates[command] == 'true';
@@ -219,6 +229,7 @@ class DocumentController extends ChangeNotifier {
   /// O nome do instantâneo que a aba da tela mostra (D-081); null num
   /// documento.
   String? get viewing => _current?.viewing;
+
   /// Uma cópia recuperada (D-073) conta como modificada até ser salva: ela
   /// não é o arquivo de ninguém.
   bool get modified => isOn('.uno:ModifiedStatus') || recovered != null;
@@ -227,7 +238,9 @@ class DocumentController extends ChangeNotifier {
   bool get hasSelection => selection.isNotEmpty;
 
   /// Página do cursor e total.
-  (int, int)? get page => parsePageStatus(commandStates['.uno:StatePageNumber']);
+  (int, int)? get page =>
+      parsePageStatus(commandStates['.uno:StatePageNumber']);
+
   /// As palavras do motor. Na 24.2, ao abrir, ele às vezes não manda a
   /// contagem até a primeira edição (D-054); até lá vale a da cópia
   /// temporária, que o LibreOffice conta ao gravá-la.
@@ -254,10 +267,12 @@ class DocumentController extends ChangeNotifier {
   ];
 
   /// Recuos do parágrafo, em cm: "left", "right", "firstline".
-  Map<String, double> get paragraphIndents => parseMeasures(commandStates['.uno:LeftRightParaMargin']);
+  Map<String, double> get paragraphIndents =>
+      parseMeasures(commandStates['.uno:LeftRightParaMargin']);
 
   /// Espaço antes e depois do parágrafo, em cm: "upper", "lower".
-  Map<String, double> get paragraphSpacing => parseMeasures(commandStates['.uno:ULSpacing']);
+  Map<String, double> get paragraphSpacing =>
+      parseMeasures(commandStates['.uno:ULSpacing']);
 
   /// O entrelinhas pelos botões: 100, 150 ou 200 (%); null se é outro.
   int? get lineSpacing => isOn('.uno:SpacePara1')
@@ -279,12 +294,14 @@ class DocumentController extends ChangeNotifier {
   bool get landscape => commandStates['.uno:Orientation'] == 'IsLandscape';
 
   /// O tamanho da imagem selecionada, em cm.
-  Size? get graphicSizeCm => switch (parseObjectSize(commandStates['.uno:Size'])) {
-    final s? when graphic != null => Size(s.width / 1000, s.height / 1000),
-    _ => null,
-  };
+  Size? get graphicSizeCm =>
+      switch (parseObjectSize(commandStates['.uno:Size'])) {
+        final s? when graphic != null => Size(s.width / 1000, s.height / 1000),
+        _ => null,
+      };
   String? get fontName => commandStates['.uno:CharFontName'];
-  double? get fontSize => double.tryParse(commandStates['.uno:FontHeight'] ?? '');
+  double? get fontSize =>
+      double.tryParse(commandStates['.uno:FontHeight'] ?? '');
 
   void start() => kit.start();
 
@@ -325,7 +342,11 @@ class DocumentController extends ChangeNotifier {
   /// A rolagem da página, que a vista escreve (sem avisar ninguém).
   Offset scrollPosition = Offset.zero;
 
-  String? tabPath(DocTab t) => t.asNew ? (t == _current ? path : t.path) : t == _current ? (path ?? _openingPath) : (t.path ?? t.openingPath);
+  String? tabPath(DocTab t) => t.asNew
+      ? (t == _current ? path : t.path)
+      : t == _current
+      ? (path ?? _openingPath)
+      : (t.path ?? t.openingPath);
   bool tabModified(DocTab t) => t == _current ? modified : t.modified;
 
   bool get _pristine => isOpen && path == null && !modified && !_switching;
@@ -445,7 +466,10 @@ class DocumentController extends ChangeNotifier {
   }
 
   /// Fecha a aba no motor (sem perguntar: quem chama pergunta antes).
-  Future<void> closeTab(DocTab t, {Duration timeout = const Duration(seconds: 3)}) async {
+  Future<void> closeTab(
+    DocTab t, {
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
     if (!tabs.contains(t) || _pendingOpens.contains(t)) return;
     final id = t.engineId;
     if (id == null) {
@@ -454,12 +478,17 @@ class DocumentController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    final closed = kit.events.firstWhere((e) => e is DocumentClosed && e.id == id);
+    final closed = kit.events.firstWhere(
+      (e) => e is DocumentClosed && e.id == id,
+    );
     kit.closeDocument(id);
-    await closed.timeout(timeout, onTimeout: () {
-      _onEvent(DocumentClosed(id));
-      return DocumentClosed(id);
-    });
+    await closed.timeout(
+      timeout,
+      onTimeout: () {
+        _onEvent(DocumentClosed(id));
+        return DocumentClosed(id);
+      },
+    );
   }
 
   void _removeTab(DocTab t) {
@@ -476,17 +505,26 @@ class DocumentController extends ChangeNotifier {
     if (tabs.isEmpty) return;
     // A vizinha da direita, ou a da esquerda se era a última. Um instantâneo
     // abre logo à direita do capítulo (D-081): volta para ele.
-    final next = t.viewing != null && i > 0 ? tabs[i - 1] : tabs[i.clamp(0, tabs.length - 1)];
+    final next = t.viewing != null && i > 0
+        ? tabs[i - 1]
+        : tabs[i.clamp(0, tabs.length - 1)];
     activateTab(next);
   }
 
   /// Fecha no motor as abas salvas usadas há mais tempo, além do limite.
   void _enforceLimit() {
-    final loaded = [for (final t in tabs) if (t.engineId != null) t];
+    final loaded = [
+      for (final t in tabs)
+        if (t.engineId != null) t,
+    ];
     if (loaded.length <= maxLoadedTabs) return;
     final candidates = [
       for (final t in loaded)
-        if (t != _current && t.path != null && !t.modified && t.status == DocStatus.open) t,
+        if (t != _current &&
+            t.path != null &&
+            !t.modified &&
+            t.status == DocStatus.open)
+          t,
     ]..sort((a, b) => a.lastUsed.compareTo(b.lastUsed));
     for (final t in candidates.take(loaded.length - maxLoadedTabs)) {
       final id = t.engineId!;
@@ -502,7 +540,13 @@ class DocumentController extends ChangeNotifier {
   /// documento novo e vazio na tela dá lugar a este quando ele abrir.
   /// [asNew]: [path] é uma cópia (a de um modelo), e o documento abre sem
   /// arquivo, como um novo.
-  void open(String path, {String? lockOwner, RecoveryEntry? recovered, String? viewing, bool asNew = false}) {
+  void open(
+    String path, {
+    String? lockOwner,
+    RecoveryEntry? recovered,
+    String? viewing,
+    bool asNew = false,
+  }) {
     _flushRecovery();
     final previous = _current;
     _replaceWhenOpened = previous != null && _pristine ? previous : null;
@@ -556,7 +600,10 @@ class DocumentController extends ChangeNotifier {
       return;
     }
     // As de fora da tela primeiro: fechar a da tela traria outra para ela.
-    for (final t in [for (final t in tabs) if (t != _current) t]) {
+    for (final t in [
+      for (final t in tabs)
+        if (t != _current) t,
+    ]) {
       await closeTab(t, timeout: timeout);
     }
     if (_current case final c?) await closeTab(c, timeout: timeout);
@@ -573,7 +620,9 @@ class DocumentController extends ChangeNotifier {
   }
 
   void setZoom(double value) {
-    final z = (value.clamp(minZoom, maxZoom) * 20).roundToDouble() / 20; // passos de 5 %
+    final z =
+        (value.clamp(minZoom, maxZoom) * 20).roundToDouble() /
+        20; // passos de 5 %
     if (z == zoom) return;
     zoom = z;
     notifyListeners();
@@ -595,7 +644,11 @@ class DocumentController extends ChangeNotifier {
   void insertText(String text) {
     if (canEdit && busy == null && text.isNotEmpty) {
       final rune = text.runes.length == 1 ? text.runes.first : -1;
-      if (!_composing && graphic == null && rune >= 0x20 && rune != 0x7f && rune <= 0xFFFF) {
+      if (!_composing &&
+          graphic == null &&
+          rune >= 0x20 &&
+          rune != 0x7f &&
+          rune <= 0xFFFF) {
         // Um caractere digitado vai como tecla: o autocorrigir do motor (as
         // aspas curvas, o travessão) só age nas teclas, não no texto do IME
         // (sondado, D-076). Com uma imagem selecionada, não: o Writer
@@ -664,7 +717,10 @@ class DocumentController extends ChangeNotifier {
   /// Vai ao começo e procura [key] uma vez a mais que [occurrence].
   void _jumpToText(String key, int occurrence) {
     kit.uno('.uno:GoToStartOfDoc');
-    final args = searchArgs(SearchQuery(key, matchCase: true), SearchCommand.next);
+    final args = searchArgs(
+      SearchQuery(key, matchCase: true),
+      SearchCommand.next,
+    );
     for (var i = 0; i <= occurrence; i++) {
       _headingSearches++;
       kit.uno('.uno:ExecuteSearch', args);
@@ -698,12 +754,18 @@ class DocumentController extends ChangeNotifier {
   /// Com [fresh], a cópia é refeita se o documento mudou desde ela: o painel
   /// Localizar fica aberto enquanto se escreve (a busca única é modal e não
   /// precisa).
-  Future<TextSearchResult> searchText(SearchQuery q, {int limit = 50, bool fresh = false}) async {
+  Future<TextSearchResult> searchText(
+    SearchQuery q, {
+    int limit = 50,
+    bool fresh = false,
+  }) async {
     if (!isOpen || q.text.trim().length < 2) return TextSearchResult.empty;
     final path = await searchCopy(fresh: fresh);
     if (path == null) return TextSearchResult.empty;
     try {
-      return await Isolate.run(() => searchOdfText(File(path).readAsStringSync(), q, limit: limit));
+      return await Isolate.run(
+        () => searchOdfText(File(path).readAsStringSync(), q, limit: limit),
+      );
     } on Object {
       return TextSearchResult.empty;
     }
@@ -717,7 +779,8 @@ class DocumentController extends ChangeNotifier {
     // Mudou: a contagem do motor (pega também o desfazer) ou uma edição
     // daqui (a contagem chega depois, pelo callback).
     final count = '${commandStates['.uno:StateWordCount']}#$_editSerial';
-    if (fresh && _searchCopyReady != null && _searchCopyCount != count) endTextSearch();
+    if (fresh && _searchCopyReady != null && _searchCopyCount != count)
+      endTextSearch();
     if (_searchCopyReady == null) {
       _searchCopyCount = count;
       final path = '$copyDir/$_copyPrefix$pid-${_copies++}.fodt';
@@ -762,7 +825,10 @@ class DocumentController extends ChangeNotifier {
     if (!isOpen) return;
     // O painel Localizar, se abrir depois, mostra a palavra, não a expressão.
     search = SearchStatus(query: SearchQuery(hit.match));
-    kit.uno('.uno:ExecuteSearch', searchArgs(SearchQuery(hit.regex, regex: true), SearchCommand.next));
+    kit.uno(
+      '.uno:ExecuteSearch',
+      searchArgs(SearchQuery(hit.regex, regex: true), SearchCommand.next),
+    );
   }
 
   // ------------------------------------------ comentários (D-088) --
@@ -802,12 +868,15 @@ class DocumentController extends ChangeNotifier {
     uno('.uno:ReplyComment', commentArgs(id: id, text: text));
   }
 
-  void editComment(String id, String text) => uno('.uno:EditAnnotation', commentArgs(id: id, text: text));
+  void editComment(String id, String text) =>
+      uno('.uno:EditAnnotation', commentArgs(id: id, text: text));
 
   /// Resolve, ou reabre um resolvido: o motor alterna.
-  void toggleResolved(String id) => uno('.uno:ResolveComment', commentArgs(id: id));
+  void toggleResolved(String id) =>
+      uno('.uno:ResolveComment', commentArgs(id: id));
 
-  void deleteComment(String id) => uno('.uno:DeleteComment', commentArgs(id: id));
+  void deleteComment(String id) =>
+      uno('.uno:DeleteComment', commentArgs(id: id));
 
   /// Leva o cursor ao começo do trecho comentado, e a vista rola até ele.
   void goToComment(DocComment c) {
@@ -872,11 +941,18 @@ class DocumentController extends ChangeNotifier {
     if (isOpen) kit.uno('.uno:ShowTrackedChanges');
   }
 
-  static String _changeArgs(String command, int index) =>
-      jsonEncode({command: {'type': 'unsigned short', 'value': index}});
+  static String _changeArgs(String command, int index) => jsonEncode({
+    command: {'type': 'unsigned short', 'value': index},
+  });
 
-  void acceptChange(int index) => uno('.uno:AcceptTrackedChange', _changeArgs('AcceptTrackedChange', index));
-  void rejectChange(int index) => uno('.uno:RejectTrackedChange', _changeArgs('RejectTrackedChange', index));
+  void acceptChange(int index) => uno(
+    '.uno:AcceptTrackedChange',
+    _changeArgs('AcceptTrackedChange', index),
+  );
+  void rejectChange(int index) => uno(
+    '.uno:RejectTrackedChange',
+    _changeArgs('RejectTrackedChange', index),
+  );
   void acceptAllChanges() => uno('.uno:AcceptAllTrackedChanges');
 
   /// A do cursor (ou a selecionada pela anterior e a próxima).
@@ -887,14 +963,19 @@ class DocumentController extends ChangeNotifier {
 
   /// Seleciona a alteração seguinte (ou a anterior) a partir do cursor.
   void nextChange({bool back = false}) {
-    if (isOpen) kit.uno(back ? '.uno:PreviousTrackedChange' : '.uno:NextTrackedChange');
+    if (isOpen)
+      kit.uno(back ? '.uno:PreviousTrackedChange' : '.uno:NextTrackedChange');
   }
 
   /// Leva o cursor ao começo da alteração.
   void goToChange(TrackedChange c) {
     final r = c.range.firstOrNull;
     if (!isOpen || r == null) return;
-    kit.postMouse(MouseEventType.down, (r.left + 1).round(), r.center.dy.round());
+    kit.postMouse(
+      MouseEventType.down,
+      (r.left + 1).round(),
+      r.center.dy.round(),
+    );
     kit.postMouse(MouseEventType.up, (r.left + 1).round(), r.center.dy.round());
   }
 
@@ -932,9 +1013,22 @@ class DocumentController extends ChangeNotifier {
     kit.extTextInput(text, commit: false);
   }
 
-  void postMouse(MouseEventType type, Offset twips, {int count = 1, int buttons = 1, int modifier = 0}) {
+  void postMouse(
+    MouseEventType type,
+    Offset twips, {
+    int count = 1,
+    int buttons = 1,
+    int modifier = 0,
+  }) {
     if (isOpen) {
-      kit.postMouse(type, twips.dx.round(), twips.dy.round(), count: count, buttons: buttons, modifier: modifier);
+      kit.postMouse(
+        type,
+        twips.dx.round(),
+        twips.dy.round(),
+        count: count,
+        buttons: buttons,
+        modifier: modifier,
+      );
     }
   }
 
@@ -950,13 +1044,17 @@ class DocumentController extends ChangeNotifier {
   /// Manter o parágrafo na mesma página que o seguinte (D-061, sondado na
   /// 24.2: o `ParaKeepTogether` vira o `fo:keep-with-next`). O motor não diz
   /// o estado, e sem o valor o comando não alterna.
-  void setKeepWithNext(bool keep) =>
-      uno('.uno:ParaKeepTogether', '{"ParaKeepTogether":{"type":"boolean","value":$keep}}');
+  void setKeepWithNext(bool keep) => uno(
+    '.uno:ParaKeepTogether',
+    '{"ParaKeepTogether":{"type":"boolean","value":$keep}}',
+  );
 
   /// Não dividir as linhas do parágrafo entre duas páginas (o `ParaSplit`
   /// falso vira o `fo:keep-together`).
-  void setKeepLinesTogether(bool keep) =>
-      uno('.uno:ParaSplit', '{"ParaSplit":{"type":"boolean","value":${!keep}}}');
+  void setKeepLinesTogether(bool keep) => uno(
+    '.uno:ParaSplit',
+    '{"ParaSplit":{"type":"boolean","value":${!keep}}}',
+  );
   void redo() => uno('.uno:Redo');
   void selectAll() {
     if (isOpen) kit.uno('.uno:SelectAll');
@@ -967,12 +1065,18 @@ class DocumentController extends ChangeNotifier {
     '{"Style":{"type":"string","value":${_json(style)}},"FamilyName":{"type":"string","value":"ParagraphStyles"}}',
   );
 
-  void setFontName(String name) =>
-      uno('.uno:CharFontName', '{"CharFontName.FamilyName":{"type":"string","value":${_json(name)}}}');
+  void setFontName(String name) => uno(
+    '.uno:CharFontName',
+    '{"CharFontName.FamilyName":{"type":"string","value":${_json(name)}}}',
+  );
 
-  void setFontSize(double points) => uno('.uno:FontHeight', '{"FontHeight.Height":{"type":"float","value":$points}}');
+  void setFontSize(double points) => uno(
+    '.uno:FontHeight',
+    '{"FontHeight.Height":{"type":"float","value":$points}}',
+  );
 
-  static String _json(String s) => '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
+  static String _json(String s) =>
+      '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
 
   void applyCharacterStyle(String style) => uno(
     '.uno:StyleApply',
@@ -1062,7 +1166,8 @@ class DocumentController extends ChangeNotifier {
   Timer? _autosaveTimer;
 
   /// As cópias que o motor está gravando: o caminho e de que aba.
-  final _recoveryWrites = <String, ({DocTab tab, String id, String? original, String? title})>{};
+  final _recoveryWrites =
+      <String, ({DocTab tab, String id, String? original, String? title})>{};
 
   void _markRecovery() {
     _editSerial++;
@@ -1082,7 +1187,8 @@ class DocumentController extends ChangeNotifier {
     _autosaveTimer = null;
     if (_disposed || !_recoveryDirty) return;
     // Abrindo, salvando ou trocando de aba: tenta depois da pausa.
-    if (busy != null || _switching || !isOpen) return _scheduleAutosave(autosavePause);
+    if (busy != null || _switching || !isOpen)
+      return _scheduleAutosave(autosavePause);
     final quiet = DateTime.now().difference(_lastEdit);
     if (quiet < autosavePause) return _scheduleAutosave(autosavePause - quiet);
     _writeRecovery();
@@ -1093,7 +1199,8 @@ class DocumentController extends ChangeNotifier {
   void _flushRecovery() {
     _autosaveTimer?.cancel();
     _autosaveTimer = null;
-    if (_recoveryDirty && !_switching && isOpen && busy == null) _writeRecovery(leaving: true);
+    if (_recoveryDirty && !_switching && isOpen && busy == null)
+      _writeRecovery(leaving: true);
   }
 
   /// Com [leaving] (a aba vai para o fundo), grava mesmo sem o "modificado":
@@ -1120,11 +1227,19 @@ class DocumentController extends ChangeNotifier {
       return _scheduleAutosave(autosavePause);
     }
     // Uma gravação desta aba ainda na fila: a nova a substitui.
-    _recoveryWrites[at] = (tab: tab, id: id, original: path ?? recovered?.original, title: recoveryTitle?.call(path) ?? recovered?.title);
+    _recoveryWrites[at] = (
+      tab: tab,
+      id: id,
+      original: path ?? recovered?.original,
+      title: recoveryTitle?.call(path) ?? recovered?.title,
+    );
     kit.exportCopy(at, 'odt');
   }
 
-  void _recoveryWritten(({DocTab tab, String id, String? original, String? title}) w, {required bool ok}) {
+  void _recoveryWritten(
+    ({DocTab tab, String id, String? original, String? title}) w, {
+    required bool ok,
+  }) {
     final store = recovery;
     if (store == null) return;
     if (!ok || !tabs.contains(w.tab)) {
@@ -1161,7 +1276,10 @@ class DocumentController extends ChangeNotifier {
 
   /// Onde vão as cópias: o `$XDG_RUNTIME_DIR` fica na memória e é só do
   /// usuário; sem ele, a pasta temporária.
-  static String get copyDir => copyDirOverride ?? Platform.environment['XDG_RUNTIME_DIR'] ?? Directory.systemTemp.path;
+  static String get copyDir =>
+      copyDirOverride ??
+      Platform.environment['XDG_RUNTIME_DIR'] ??
+      Directory.systemTemp.path;
 
   /// Os testes põem as cópias numa pasta deles (test/flutter_test_config.dart).
   @visibleForTesting
@@ -1210,7 +1328,10 @@ class DocumentController extends ChangeNotifier {
   /// LibreOffice deixa ao lado).
   static void _deleteCopy(String path) {
     final f = File(path);
-    for (final victim in [f, File('${f.parent.path}/.~lock.${f.uri.pathSegments.last}#')]) {
+    for (final victim in [
+      f,
+      File('${f.parent.path}/.~lock.${f.uri.pathSegments.last}#'),
+    ]) {
       try {
         if (victim.existsSync()) victim.deleteSync();
       } on FileSystemException {
@@ -1224,7 +1345,8 @@ class DocumentController extends ChangeNotifier {
   static void cleanStaleCopies() {
     try {
       for (final f in Directory(copyDir).listSync().whereType<File>()) {
-        if (f.uri.pathSegments.last.startsWith(_copyPrefix)) _deleteCopy(f.path);
+        if (f.uri.pathSegments.last.startsWith(_copyPrefix))
+          _deleteCopy(f.path);
       }
     } on FileSystemException {
       // Sem acesso à pasta: nada a limpar.
@@ -1238,11 +1360,14 @@ class DocumentController extends ChangeNotifier {
   // --------------------------------------------- caractere e parágrafo --
 
   /// [rgb] null volta à cor automática.
-  void setFontColor(int? rgb) => uno('.uno:Color', '{"Color.Color":{"type":"long","value":${rgb ?? -1}}}');
+  void setFontColor(int? rgb) =>
+      uno('.uno:Color', '{"Color.Color":{"type":"long","value":${rgb ?? -1}}}');
 
   /// [rgb] null tira o realce.
-  void setHighlight(int? rgb) =>
-      uno('.uno:CharBackColor', '{"CharBackColor.Color":{"type":"long","value":${rgb ?? -1}}}');
+  void setHighlight(int? rgb) => uno(
+    '.uno:CharBackColor',
+    '{"CharBackColor.Color":{"type":"long","value":${rgb ?? -1}}}',
+  );
 
   /// Recuos em cm. Os nomes "LRSpace.*" são os que o 24.2 aceita (D-032).
   void setIndents({double? left, double? right, double? firstLine}) {
@@ -1274,7 +1399,9 @@ class DocumentController extends ChangeNotifier {
   // ------------------------------------------------------------ página --
 
   void setPageSize(PageSize size) {
-    final (w, h) = landscape ? (size.height, size.width) : (size.width, size.height);
+    final (w, h) = landscape
+        ? (size.height, size.width)
+        : (size.width, size.height);
     uno(
       '.uno:AttributePageSize',
       '{"AttributePageSize.Width":{"type":"long","value":$w},"AttributePageSize.Height":{"type":"long","value":$h}}',
@@ -1295,7 +1422,10 @@ class DocumentController extends ChangeNotifier {
         '{"AttributePageSize.Width":{"type":"long","value":$nw},"AttributePageSize.Height":{"type":"long","value":$nh}}',
       );
     }
-    uno('.uno:AttributePage', '{"AttributePage.Landscape":{"type":"boolean","value":$value}}');
+    uno(
+      '.uno:AttributePage',
+      '{"AttributePage.Landscape":{"type":"boolean","value":$value}}',
+    );
     // A régua vertical lê as margens da cópia (D-046).
     refreshSnapshot();
   }
@@ -1308,9 +1438,13 @@ class DocumentController extends ChangeNotifier {
   (int, int)? get pageSizeMm100 {
     if (documentSize.isEmpty) return null;
     final pages = page?.$2 ?? 1;
-    final rows = bookMode ? pages ~/ 2 + 1 : (pages + viewColumns - 1) ~/ viewColumns;
+    final rows = bookMode
+        ? pages ~/ 2 + 1
+        : (pages + viewColumns - 1) ~/ viewColumns;
     int mm100(double twips) => (twips * 2540 / 1440).round();
-    final w = viewColumns > 1 ? ruler?.pageWidth : mm100(documentSize.width - 2 * _pageGap);
+    final w = viewColumns > 1
+        ? ruler?.pageWidth
+        : mm100(documentSize.width - 2 * _pageGap);
     final h = (documentSize.height - _pageGap) / rows - _pageGap;
     if (w == null || w <= 0 || h <= 0) return null;
     return (w, mm100(h));
@@ -1335,12 +1469,15 @@ class DocumentController extends ChangeNotifier {
 
   /// A cor de fundo dos parágrafos da seleção; [rgb] null tira. O motor só
   /// diz a cor depois de mudá-la, não ao mover o cursor: não há "a atual".
-  void setParagraphBackground(int? rgb) =>
-      uno('.uno:BackgroundColor', '{"BackgroundColor":{"type":"long","value":${rgb ?? -1}}}');
+  void setParagraphBackground(int? rgb) => uno(
+    '.uno:BackgroundColor',
+    '{"BackgroundColor":{"type":"long","value":${rgb ?? -1}}}',
+  );
 
   /// Os lados com borda do parágrafo do cursor (o motor não diz a largura nem
   /// a cor). null: ele ainda não disse.
-  int? get paragraphBorderSides => borderSidesFromState(commandStates['.uno:BorderOuter']);
+  int? get paragraphBorderSides =>
+      borderSidesFromState(commandStates['.uno:BorderOuter']);
 
   /// As tabulações do parágrafo do cursor, pela régua.
   List<TabStopSpec> get paragraphTabs => tabsFromRuler(ruler);
@@ -1348,19 +1485,25 @@ class DocumentController extends ChangeNotifier {
   /// "Não adicionar intervalo entre parágrafos do mesmo estilo", pelo
   /// estilo do parágrafo do cursor: o motor não diz o do parágrafo.
   bool get noSpaceSameStyleOfStyle =>
-      (paragraphStyleId == null ? null : snapshot.styles[paragraphStyleId]?.noSpaceSameStyle) ?? false;
+      (paragraphStyleId == null
+          ? null
+          : snapshot.styles[paragraphStyleId]?.noSpaceSameStyle) ??
+      false;
 
   void setNoSpaceSameStyle(bool on) => uno(quillMacro('Intervalo', [on]));
 
-  void setParagraphBorders(BorderSpec b) => uno(quillMacro('Bordas', [
-        b.sides & BorderSides.box,
-        b.weight.mm100,
-        b.color & 0xFFFFFF,
-        b.distanceMm100.clamp(0, 5000),
-      ]));
+  void setParagraphBorders(BorderSpec b) => uno(
+    quillMacro('Bordas', [
+      b.sides & BorderSides.box,
+      b.weight.mm100,
+      b.color & 0xFFFFFF,
+      b.distanceMm100.clamp(0, 5000),
+    ]),
+  );
 
   /// Uma lista vazia volta às tabulações do estilo.
-  void setTabStops(List<TabStopSpec> tabs) => uno(quillMacro('Tabulacoes', [tabsMacroArg(tabs)]));
+  void setTabStops(List<TabStopSpec> tabs) =>
+      uno(quillMacro('Tabulacoes', [tabsMacroArg(tabs)]));
 
   /// O que a janela do parágrafo mudou, cada parte por um comando.
   void applyParagraph(ParagraphChanges c) {
@@ -1386,14 +1529,16 @@ class DocumentController extends ChangeNotifier {
   // ------------------------------------- as referências (D-090) --
 
   /// O sumário no começo do parágrafo do cursor, até [levels] níveis.
-  void insertToc(String title, {int levels = 3}) => uno(quillMacro('Sumario', [MacroText(title), levels.clamp(1, 10)]));
+  void insertToc(String title, {int levels = 3}) =>
+      uno(quillMacro('Sumario', [MacroText(title), levels.clamp(1, 10)]));
 
   /// A tabela das legendas do tipo [kind] (as figuras ou as tabelas).
   void insertCaptionTable(String title, CaptionKind kind) =>
       uno(quillMacro('Figuras', [MacroText(title), MacroName(kind.sequence)]));
 
   /// O índice remissivo, com as entradas marcadas.
-  void insertIndex(String title) => uno(quillMacro('Remissivo', [MacroText(title)]));
+  void insertIndex(String title) =>
+      uno(quillMacro('Remissivo', [MacroText(title)]));
 
   /// Atualiza os sumários, os índices e as referências do documento. O
   /// `.uno:UpdateAllIndexes` numa aba aberta trava a edição depois, na 24.2:
@@ -1439,27 +1584,42 @@ class DocumentController extends ChangeNotifier {
   void insertHeadingRef(int index, RefFormat format) {
     final outline = snapshot.outline;
     if (index < 0 || index >= outline.length) return;
-    uno(headingRefMacro(index, outline[index].text, newHeadingMark(DateTime.now(), _headingMarks++), format));
+    uno(
+      headingRefMacro(
+        index,
+        outline[index].text,
+        newHeadingMark(DateTime.now(), _headingMarks++),
+        format,
+      ),
+    );
   }
 
   int _headingMarks = 0;
 
   /// A referência a um marcador: deste capítulo, ou de outro do livro (o
   /// compilar junta tudo; aqui ela mostra o erro do motor até lá).
-  void insertBookmarkRef(String name, RefFormat format) => uno('.uno:InsertField', bookmarkRefArgs(name, format));
+  void insertBookmarkRef(String name, RefFormat format) =>
+      uno('.uno:InsertField', bookmarkRefArgs(name, format));
 
-  void insertCaptionRef(CaptionEntry caption, RefFormat format) => uno('.uno:InsertField', captionRefArgs(caption, format));
+  void insertCaptionRef(CaptionEntry caption, RefFormat format) =>
+      uno('.uno:InsertField', captionRefArgs(caption, format));
 
   // ---------------------------------------------- imagens e tabelas --
 
-  void insertImage(String path) =>
-      uno('.uno:InsertGraphic', '{"FileName":{"type":"string","value":${_json(Uri.file(path).toString())}}}');
+  void insertImage(String path) => uno(
+    '.uno:InsertGraphic',
+    '{"FileName":{"type":"string","value":${_json(Uri.file(path).toString())}}}',
+  );
 
   /// Arrasta a imagem selecionada de [from] para [to] (twips): pela alça,
   /// redimensiona; pelo meio, move.
   void dragGraphic(Offset from, Offset to) {
     if (!canEdit || graphic == null) return;
-    kit.setGraphicSelection(GraphicDrag.start, from.dx.round(), from.dy.round());
+    kit.setGraphicSelection(
+      GraphicDrag.start,
+      from.dx.round(),
+      from.dy.round(),
+    );
     kit.setGraphicSelection(GraphicDrag.end, to.dx.round(), to.dy.round());
   }
 
@@ -1469,13 +1629,22 @@ class DocumentController extends ChangeNotifier {
   /// como o mouse. A alça do canto sempre mantém a proporção (manda a
   /// largura); sem a proporção, vai a alça da direita e, quando o novo
   /// retângulo chega, a de baixo.
-  void setGraphicSizeCm({double? width, double? height, required bool keepRatio}) {
+  void setGraphicSizeCm({
+    double? width,
+    double? height,
+    required bool keepRatio,
+  }) {
     final r = graphic;
     if (!canEdit || r == null || r.isEmpty) return;
     double twips(double cm) => cm * 1440 / 2.54;
     if (keepRatio) {
-      final w = width != null ? twips(width) : twips(height!) * r.width / r.height;
-      dragGraphic(r.bottomRight, Offset(r.left + w, r.top + w * r.height / r.width));
+      final w = width != null
+          ? twips(width)
+          : twips(height!) * r.width / r.height;
+      dragGraphic(
+        r.bottomRight,
+        Offset(r.left + w, r.top + w * r.height / r.width),
+      );
       return;
     }
     if (width != null) {
@@ -1491,12 +1660,15 @@ class DocumentController extends ChangeNotifier {
   /// retângulo depois da largura.
   double? _pendingGraphicHeight;
 
-  void insertTable(int rows, int columns) =>
-      uno('.uno:InsertTable', '{"Rows":{"type":"long","value":$rows},"Columns":{"type":"long","value":$columns}}');
+  void insertTable(int rows, int columns) => uno(
+    '.uno:InsertTable',
+    '{"Rows":{"type":"long","value":$rows},"Columns":{"type":"long","value":$columns}}',
+  );
 
   // ------------------------------------------------- localizar e trocar --
 
-  void find(SearchQuery q, {bool backward = false}) => _search(q, SearchCommand.next, backward: backward);
+  void find(SearchQuery q, {bool backward = false}) =>
+      _search(q, SearchCommand.next, backward: backward);
 
   /// Acha todas: conta e seleciona.
   void findAll(SearchQuery q) => _search(q, SearchCommand.all);
@@ -1512,17 +1684,28 @@ class DocumentController extends ChangeNotifier {
     _countingForReplace = true;
     search = SearchStatus(query: q);
     kit.uno('.uno:ExecuteSearch', searchArgs(q, SearchCommand.all));
-    kit.uno('.uno:ExecuteSearch', searchArgs(q, SearchCommand.replaceAll, replacement: replacement));
+    kit.uno(
+      '.uno:ExecuteSearch',
+      searchArgs(q, SearchCommand.replaceAll, replacement: replacement),
+    );
   }
 
   bool _countingForReplace = false;
 
-  void _search(SearchQuery q, SearchCommand c, {String replacement = '', bool backward = false}) {
+  void _search(
+    SearchQuery q,
+    SearchCommand c, {
+    String replacement = '',
+    bool backward = false,
+  }) {
     if (!isOpen || q.isEmpty) return;
     // Uma resposta perdida do salto a um título não engole a do Localizar.
     _headingSearches = 0;
     search = SearchStatus(query: q);
-    kit.uno('.uno:ExecuteSearch', searchArgs(q, c, replacement: replacement, backward: backward));
+    kit.uno(
+      '.uno:ExecuteSearch',
+      searchArgs(q, c, replacement: replacement, backward: backward),
+    );
   }
 
   void clearSearch() {
@@ -1559,7 +1742,8 @@ class DocumentController extends ChangeNotifier {
   List<DocLanguage> languages = const [];
 
   /// O idioma onde está o cursor (ou o da seleção).
-  DocLanguage? get language => parseLanguage(commandStates['.uno:LanguageStatus']);
+  DocLanguage? get language =>
+      parseLanguage(commandStates['.uno:LanguageStatus']);
 
   /// Muda o idioma da seleção ou, sem seleção, do parágrafo (D-063): [name]
   /// é o nome que o motor deu na lista; null tira a verificação; [reset]
@@ -1568,7 +1752,12 @@ class DocumentController extends ChangeNotifier {
     if (!canEdit) return;
     final where = hasSelection ? 'Current_' : 'Paragraph_';
     final what = reset ? 'RESET_LANGUAGES' : name ?? 'LANGUAGE_NONE';
-    kit.uno('.uno:LanguageStatus', jsonEncode({'Language': {'type': 'string', 'value': '$where$what'}}));
+    kit.uno(
+      '.uno:LanguageStatus',
+      jsonEncode({
+        'Language': {'type': 'string', 'value': '$where$what'},
+      }),
+    );
     _edited();
   }
 
@@ -1739,7 +1928,8 @@ class DocumentController extends ChangeNotifier {
     kit.preloadSpelling(path);
   }
 
-  static const _spellingSample = '<?xml version="1.0" encoding="UTF-8"?>'
+  static const _spellingSample =
+      '<?xml version="1.0" encoding="UTF-8"?>'
       '<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
       'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
       'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
@@ -1779,7 +1969,10 @@ class DocumentController extends ChangeNotifier {
       notifyListeners();
     });
     notifyListeners();
-    kit.saveAs(target, dot < 0 ? 'odt' : target.substring(dot + 1).toLowerCase());
+    kit.saveAs(
+      target,
+      dot < 0 ? 'odt' : target.substring(dot + 1).toLowerCase(),
+    );
   }
 
   /// Troca o esquema de cor do papel ("PsitoQuillClaro", por exemplo). Com
@@ -1787,7 +1980,10 @@ class DocumentController extends ChangeNotifier {
   /// D-074).
   void setPaperScheme(String name, {PaperInvert? invert}) {
     kit.setPaperInvert(invert);
-    kit.uno('.uno:ChangeTheme', '{"NewTheme":{"type":"string","value":"$name"}}');
+    kit.uno(
+      '.uno:ChangeTheme',
+      '{"NewTheme":{"type":"string","value":"$name"}}',
+    );
     kit.repaintAll();
   }
 
@@ -1807,7 +2003,8 @@ class DocumentController extends ChangeNotifier {
       e is TableSelected ||
       e is CommentChanged ||
       e is TrackedChangesChanged ||
-      (e is CommandValues && (e.command == '.uno:StyleApply' ||
+      (e is CommandValues &&
+          (e.command == '.uno:StyleApply' ||
               e.command == '.uno:ViewAnnotations' ||
               e.command == '.uno:AcceptTrackedChanges'));
 
@@ -1824,13 +2021,17 @@ class DocumentController extends ChangeNotifier {
         this.message = ErrorMessage(message);
       case DocumentOpened(:final size, :final id):
         progress = null;
-        final tab = _pendingOpens.isEmpty ? _current : _pendingOpens.removeAt(0);
+        final tab = _pendingOpens.isEmpty
+            ? _current
+            : _pendingOpens.removeAt(0);
         tab?.engineId = id;
         if (tab != null && tab != _current) {
           // Abriu, mas outra aba já está na tela (dois pedidos seguidos).
           tab
             ..status = DocStatus.open
-            ..path = tab.recovered == null && !tab.asNew ? tab.openingPath : null
+            ..path = tab.recovered == null && !tab.asNew
+                ? tab.openingPath
+                : null
             ..documentSize = size;
           if (tab.recovered != null) tab.openingPath = null;
           return;
@@ -1844,7 +2045,9 @@ class DocumentController extends ChangeNotifier {
         _enforceLimit();
         docStatus = DocStatus.open;
         // A cópia recuperada abre como um documento novo, sem arquivo.
-        path = recovered == null && !(_current?.asNew ?? false) ? _openingPath : null;
+        path = recovered == null && !(_current?.asNew ?? false)
+            ? _openingPath
+            : null;
         if (recovered != null) _openingPath = null;
         documentSize = size;
         // O LOK manda a posição do cursor ao abrir, mas o "cursor visível"
@@ -1860,12 +2063,20 @@ class DocumentController extends ChangeNotifier {
         _deferOpenWork();
       case DocumentOpenFailed(:final message):
         progress = null;
-        final tab = _pendingOpens.isEmpty ? _current : _pendingOpens.removeAt(0);
-        final failed = OpenFailedMessage((tab == _current ? _openingPath : tab?.openingPath) ?? '', message);
+        final tab = _pendingOpens.isEmpty
+            ? _current
+            : _pendingOpens.removeAt(0);
+        final failed = OpenFailedMessage(
+          (tab == _current ? _openingPath : tab?.openingPath) ?? '',
+          message,
+        );
         _replaceWhenOpened = null;
         final back = _cameFrom;
         _cameFrom = null;
-        if (tab != null && tab == _current && back != null && tabs.contains(back)) {
+        if (tab != null &&
+            tab == _current &&
+            back != null &&
+            tabs.contains(back)) {
           // Volta para a aba de onde se veio; o motor nem saiu dela.
           tabs.remove(tab);
           _current = back;
@@ -1897,7 +2108,10 @@ class DocumentController extends ChangeNotifier {
         if (_liveChanges) _requestChanges();
       case DocumentClosed(:final id):
         if (_unloading.remove(id)) return;
-        final tab = [for (final t in tabs) if (t.engineId == id) t].firstOrNull;
+        final tab = [
+          for (final t in tabs)
+            if (t.engineId == id) t,
+        ].firstOrNull;
         if (tab != null && tab != _current) {
           tabs.remove(tab);
           _forgetRecovery(tab, tab.recovered);
@@ -1946,7 +2160,8 @@ class DocumentController extends ChangeNotifier {
       case CommandStateChanged(:final command, :final value):
         if (commandStates[command] == value) return;
         commandStates[command] = value;
-        if (command == '.uno:ModifiedStatus' && value == 'true') _markRecovery();
+        if (command == '.uno:ModifiedStatus' && value == 'true')
+          _markRecovery();
         if (statusOnlyStates.contains(command)) {
           // A página e as palavras mudam ao rolar e a cada tecla, e só a barra
           // de status e a Estrutura as leem: não refazem a faixa nem o painel.
@@ -1979,7 +2194,9 @@ class DocumentController extends ChangeNotifier {
         // Os filtros da lista de fontes (D-045): uma chamada ao fontconfig
         // para a lista toda, quando ela chega.
         final classes = kit.fontClasses(fonts);
-        fontClasses = {for (var i = 0; i < fonts.length; i++) fonts[i]: classes[i]};
+        fontClasses = {
+          for (var i = 0; i < fonts.length; i++) fonts[i]: classes[i],
+        };
       case SearchResult() || SearchNotFound() when _headingSearches > 0:
         _headingSearches--;
         return;
@@ -1990,7 +2207,10 @@ class DocumentController extends ChangeNotifier {
           search = SearchStatus(query: search.query, replaced: matches.length);
           searchHighlights = const [];
         } else {
-          search = SearchStatus(query: search.query, count: all ? matches.length : search.count);
+          search = SearchStatus(
+            query: search.query,
+            count: all ? matches.length : search.count,
+          );
         }
       case SearchNotFound():
         _countingForReplace = false;
@@ -2006,7 +2226,8 @@ class DocumentController extends ChangeNotifier {
         this.ruler = ruler;
       case GraphicSelected(:final rect):
         graphic = rect;
-        if (_pendingGraphicHeight case final h? when rect != null && !rect.isEmpty) {
+        if (_pendingGraphicHeight case final h?
+            when rect != null && !rect.isEmpty) {
           _pendingGraphicHeight = null;
           dragGraphic(rect.bottomCenter, Offset(rect.center.dx, rect.top + h));
         }
@@ -2104,7 +2325,11 @@ class DocumentController extends ChangeNotifier {
         return;
     }
     // Ladrilhos, cursor e seleção mudam só a vista (D-037).
-    _viewOnly = e is TilePlaced || e is CursorMoved || e is CursorVisibility || e is SelectionChanged;
+    _viewOnly =
+        e is TilePlaced ||
+        e is CursorMoved ||
+        e is CursorVisibility ||
+        e is SelectionChanged;
     notifyListeners();
     _viewOnly = false;
   }
@@ -2115,7 +2340,10 @@ class DocumentController extends ChangeNotifier {
   bool _viewOnly = false;
 
   /// Os estados que só a barra de status e a Estrutura leem.
-  static const statusOnlyStates = {'.uno:StatePageNumber', '.uno:StateWordCount'};
+  static const statusOnlyStates = {
+    '.uno:StatePageNumber',
+    '.uno:StateWordCount',
+  };
 
   /// Sobe quando um dos [statusOnlyStates] muda (e com a [stateRevision]).
   int statusRevision = 0;

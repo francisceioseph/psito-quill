@@ -5,8 +5,13 @@ import 'package:flutter/foundation.dart';
 
 @immutable
 class OutlineEntry {
-  const OutlineEntry({required this.level, required this.text, this.page = 1, String? searchKey, this.occurrence = 0})
-      : searchKey = searchKey ?? text;
+  const OutlineEntry({
+    required this.level,
+    required this.text,
+    this.page = 1,
+    String? searchKey,
+    this.occurrence = 0,
+  }) : searchKey = searchKey ?? text;
 
   /// 1 para Título 1, 2 para Título 2...
   final int level;
@@ -70,7 +75,10 @@ class SceneEntry {
 
   @override
   bool operator ==(Object other) =>
-      other is SceneEntry && other.label == label && other.searchKey == searchKey && other.occurrence == occurrence;
+      other is SceneEntry &&
+      other.label == label &&
+      other.searchKey == searchKey &&
+      other.occurrence == occurrence;
 
   @override
   int get hashCode => Object.hash(label, searchKey, occurrence);

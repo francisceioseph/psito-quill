@@ -16,21 +16,37 @@ void main() {
   for (final t in builtInThemes) {
     group('tema ${t.id}', () {
       test('texto da interface legível (WCAG AA, 4,5:1)', () {
-        expect(contrast(t.colors.onFrame, t.colors.frame), greaterThanOrEqualTo(4.5));
-        expect(contrast(t.colors.onFrame, t.colors.frameRaised), greaterThanOrEqualTo(4.5));
-        expect(contrast(t.colors.onFrameMuted, t.colors.frame), greaterThanOrEqualTo(4.5));
-        expect(contrast(t.colors.onAccent, t.colors.accent), greaterThanOrEqualTo(4.5));
+        expect(
+          contrast(t.colors.onSurface, t.colors.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrast(t.colors.onSurface, t.colors.surfaceContainerLow),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrast(t.colors.onSurfaceVariant, t.colors.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrast(t.colors.onPrimary, t.colors.primary),
+          greaterThanOrEqualTo(4.5),
+        );
       });
 
       test('os pares do Material 3 são legíveis (4,5:1)', () {
         final c = t.colors;
         for (final (fg, bg, what) in [
-          (c.onAccentSoft, c.accentSoft, 'ligado'),
-          (c.onAccentContainer, c.accentContainer, 'destaque'),
+          (c.onSecondaryContainer, c.secondaryContainer, 'ligado'),
+          (c.onPrimaryContainer, c.primaryContainer, 'destaque'),
           (c.onTertiaryContainer, c.tertiaryContainer, 'aba de contexto'),
           (c.onDangerContainer, c.dangerContainer, 'erro'),
-          (c.onFrameMuted, c.surfaceHighest, 'texto secundário no tom mais alto'),
-          (c.onFrame, c.surfaceLowest, 'campo'),
+          (
+            c.onSurfaceVariant,
+            c.surfaceHighest,
+            'texto secundário no tom mais alto',
+          ),
+          (c.onSurface, c.surfaceLowest, 'campo'),
         ]) {
           expect(contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: what);
         }
@@ -38,42 +54,65 @@ void main() {
 
       if (t.component == ComponentStyle.modern) {
         test('o contorno forte aparece na superfície (WCAG 1.4.11, 3:1)', () {
-          expect(contrast(t.colors.outline, t.colors.frame), greaterThanOrEqualTo(3));
-          expect(contrast(t.colors.accent, t.colors.frame), greaterThanOrEqualTo(3));
+          expect(
+            contrast(t.colors.outline, t.colors.surface),
+            greaterThanOrEqualTo(3),
+          );
+          expect(
+            contrast(t.colors.primary, t.colors.surface),
+            greaterThanOrEqualTo(3),
+          );
         });
       }
 
       test('tinta no papel com contraste de leitura longa (7:1)', () {
-        expect(contrast(t.colors.paperInk, t.colors.paper), greaterThanOrEqualTo(7));
+        expect(
+          contrast(t.colors.paperInk, t.colors.paper),
+          greaterThanOrEqualTo(7),
+        );
       });
 
       if (isHighContrast(t)) {
         test('alto contraste: o texto passa de 7:1 (WCAG AAA)', () {
           final c = t.colors;
           for (final (fg, bg, what) in [
-            (c.onFrame, c.frame, 'texto'),
-            (c.onFrameMuted, c.frame, 'texto secundário'),
-            (c.onFrame, c.frameRaised, 'painel'),
-            (c.onAccent, c.accent, 'botão cheio'),
-            (c.onAccentSoft, c.accentSoft, 'ligado'),
-            (c.onAccentContainer, c.accentContainer, 'destaque'),
+            (c.onSurface, c.surface, 'texto'),
+            (c.onSurfaceVariant, c.surface, 'texto secundário'),
+            (c.onSurface, c.surfaceContainerLow, 'painel'),
+            (c.onPrimary, c.primary, 'botão cheio'),
+            (c.onSecondaryContainer, c.secondaryContainer, 'ligado'),
+            (c.onPrimaryContainer, c.primaryContainer, 'destaque'),
             (c.onTertiaryContainer, c.tertiaryContainer, 'aba de contexto'),
-            (c.onFrameMuted, c.surfaceHighest, 'texto no tom mais alto'),
+            (c.onSurfaceVariant, c.surfaceHighest, 'texto no tom mais alto'),
             (c.paperInk, c.paper, 'papel'),
           ]) {
             expect(contrast(fg, bg), greaterThanOrEqualTo(7), reason: what);
           }
-          expect(contrast(c.border, c.frame), greaterThanOrEqualTo(7), reason: 'as bordas');
-          expect(contrast(c.focusRing, c.frame), greaterThanOrEqualTo(4.5), reason: 'o anel de foco');
+          expect(
+            contrast(c.outlineVariant, c.surface),
+            greaterThanOrEqualTo(7),
+            reason: 'as bordas',
+          );
+          expect(
+            contrast(c.focusRing, c.surface),
+            greaterThanOrEqualTo(4.5),
+            reason: 'o anel de foco',
+          );
         });
       }
 
       test('o cursor aparece no papel', () {
-        expect(contrast(t.colors.cursor, t.colors.paper), greaterThanOrEqualTo(3));
+        expect(
+          contrast(t.colors.cursor, t.colors.paper),
+          greaterThanOrEqualTo(3),
+        );
       });
 
       test('o ThemeData leva os tokens junto', () {
-        expect(t.toThemeData().extension<Object>(), isNull); // extensão é por tipo
+        expect(
+          t.toThemeData().extension<Object>(),
+          isNull,
+        ); // extensão é por tipo
         expect(t.toThemeData().extensions.values, contains(t));
       });
     });
@@ -83,15 +122,25 @@ void main() {
     final names = builtInThemes.map((t) => t.paperScheme).toSet();
     expect(names.length, builtInThemes.length);
     final schemes = paperSchemes(builtInThemes);
-    expect(schemes.map((s) => s.paper), everyElement(lessThanOrEqualTo(0xFFFFFF)));
+    expect(
+      schemes.map((s) => s.paper),
+      everyElement(lessThanOrEqualTo(0xFFFFFF)),
+    );
   });
 
   test('nenhuma cor literal fora dos arquivos de tema', () {
     // Atomic design com tokens: widgets só leem QuillTokens.
-    final literal = RegExp(r'Color\(0x|Colors\.[a-z]|Color\.fromARGB|Color\.fromRGBO');
+    final literal = RegExp(
+      r'Color\(0x|Colors\.[a-z]|Color\.fromARGB|Color\.fromRGBO',
+    );
     final offenders = <String>[];
-    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
-      if (!f.path.endsWith('.dart') || f.path.contains('/tokens/themes/') || f.path.contains('/l10n/gen/')) continue;
+    for (final f in Directory(
+      'lib',
+    ).listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart') ||
+          f.path.contains('/tokens/themes/') ||
+          f.path.contains('/l10n/gen/'))
+        continue;
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         if (literal.hasMatch(lines[i])) offenders.add('${f.path}:${i + 1}');

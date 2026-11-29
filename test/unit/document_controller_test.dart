@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
@@ -50,7 +49,10 @@ void main() {
   test('digitar manda tecla e soltura, e marca modificado', () {
     doc.open('a.odt');
     doc.postKey(0x61, 0);
-    expect(kit.keys, [(KeyEventType.input, 0x61, 0), (KeyEventType.up, 0x61, 0)]);
+    expect(kit.keys, [
+      (KeyEventType.input, 0x61, 0),
+      (KeyEventType.up, 0x61, 0),
+    ]);
     expect(doc.modified, isTrue);
     expect(doc.cursor.left, greaterThan(1440)); // o cursor andou
   });
@@ -100,9 +102,15 @@ void main() {
   });
 
   test('o "olá" do plugin chega na barra de status', () async {
-    await PluginHost(kit, bundle: _Bundle('psito.log("olá")')).runBundled('ola');
+    await PluginHost(
+      kit,
+      bundle: _Bundle('psito.log("olá")'),
+    ).runBundled('ola');
     expect(kit.luaRuns.single, 'ola/plugin.lua');
-    expect(doc.message, isA<PluginMessage>().having((m) => m.text, 'texto', 'olá'));
+    expect(
+      doc.message,
+      isA<PluginMessage>().having((m) => m.text, 'texto', 'olá'),
+    );
   });
 
   group('Fase 1', () {
@@ -132,19 +140,22 @@ void main() {
       expect(kit.text, 'olá');
     });
 
-    test('copiar põe o texto na área do sistema; colar o mesmo usa o do motor', () async {
-      kit
-        ..selectedText = 'trecho'
-        ..emit(const SelectionChanged([Rect.fromLTWH(0, 0, 10, 10)]));
-      doc.copy();
-      expect(clip.text, 'trecho');
-      expect(kit.unoCommands, ['.uno:Copy']);
-      await doc.paste();
-      expect(kit.unoCommands.last, '.uno:Paste');
-      clip.text = 'de outro app';
-      await doc.paste();
-      expect(kit.pasted, ['de outro app']);
-    });
+    test(
+      'copiar põe o texto na área do sistema; colar o mesmo usa o do motor',
+      () async {
+        kit
+          ..selectedText = 'trecho'
+          ..emit(const SelectionChanged([Rect.fromLTWH(0, 0, 10, 10)]));
+        doc.copy();
+        expect(clip.text, 'trecho');
+        expect(kit.unoCommands, ['.uno:Copy']);
+        await doc.paste();
+        expect(kit.unoCommands.last, '.uno:Paste');
+        clip.text = 'de outro app';
+        await doc.paste();
+        expect(kit.pasted, ['de outro app']);
+      },
+    );
 
     test('recortar pede o texto antes de cortar', () {
       kit.text = 'um trecho';
@@ -194,14 +205,17 @@ void main() {
       expect(doc.path, '/c.docx');
     });
 
-    test('arquivo que não abre: mensagem com o caminho, e volta à aba de antes', () {
-      kit.openFails = true;
-      doc.open('/ruim.docx');
-      expect(doc.docStatus, DocStatus.open);
-      expect(doc.path, '/a.odt');
-      expect(doc.tabs, hasLength(1));
-      expect((doc.message as OpenFailedMessage).path, '/ruim.docx');
-    });
+    test(
+      'arquivo que não abre: mensagem com o caminho, e volta à aba de antes',
+      () {
+        kit.openFails = true;
+        doc.open('/ruim.docx');
+        expect(doc.docStatus, DocStatus.open);
+        expect(doc.path, '/a.odt');
+        expect(doc.tabs, hasLength(1));
+        expect((doc.message as OpenFailedMessage).path, '/ruim.docx');
+      },
+    );
 
     test('arquivo que não abre, sem outra aba: falhou', () {
       final k = FakeQuillKit(openFails: true);
@@ -214,7 +228,6 @@ void main() {
     });
   });
 }
-
 
 class _Bundle extends Fake implements AssetBundle {
   _Bundle(this.source);

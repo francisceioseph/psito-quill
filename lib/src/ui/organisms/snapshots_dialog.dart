@@ -32,14 +32,21 @@ Future<SnapshotCompareRequest?> showSnapshotsDialog(
   required Workspace workspace,
   required BookNode chapter,
   required void Function(String text) onNotice,
-}) =>
-    showDialog<SnapshotCompareRequest>(
-      context: context,
-      builder: (_) => _SnapshotsDialog(workspace: workspace, chapter: chapter, onNotice: onNotice),
-    );
+}) => showDialog<SnapshotCompareRequest>(
+  context: context,
+  builder: (_) => _SnapshotsDialog(
+    workspace: workspace,
+    chapter: chapter,
+    onNotice: onNotice,
+  ),
+);
 
 class _SnapshotsDialog extends StatefulWidget {
-  const _SnapshotsDialog({required this.workspace, required this.chapter, required this.onNotice});
+  const _SnapshotsDialog({
+    required this.workspace,
+    required this.chapter,
+    required this.onNotice,
+  });
   final Workspace workspace;
   final BookNode chapter;
   final void Function(String text) onNotice;
@@ -59,13 +66,17 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
     super.dispose();
   }
 
-  void _reload() => setState(() => _list = widget.workspace.snapshotsOf(widget.chapter));
+  void _reload() =>
+      setState(() => _list = widget.workspace.snapshotsOf(widget.chapter));
 
   Future<void> _take() async {
     if (_working) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _working = true);
-    final s = await widget.workspace.takeSnapshot(widget.chapter, name: _name.text);
+    final s = await widget.workspace.takeSnapshot(
+      widget.chapter,
+      name: _name.text,
+    );
     if (!mounted) return;
     _working = false;
     if (s == null) {
@@ -85,8 +96,14 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
             title: Text(title),
             content: SizedBox(width: 420, child: Text(body)),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.dialogCancel)),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action)),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.dialogCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(action),
+              ),
             ],
           );
         },
@@ -96,11 +113,23 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
   Future<void> _restore(Snapshot s) async {
     final l10n = AppLocalizations.of(context);
     final when = snapshotWhen(context, s.at);
-    if (!await _confirm(l10n.snapshotRestoreTitle, l10n.snapshotRestoreBody(when), l10n.snapshotRestore) || !mounted) return;
+    if (!await _confirm(
+          l10n.snapshotRestoreTitle,
+          l10n.snapshotRestoreBody(when),
+          l10n.snapshotRestore,
+        ) ||
+        !mounted)
+      return;
     setState(() => _working = true);
-    final ok = await widget.workspace.restoreSnapshot(widget.chapter, s, beforeName: l10n.snapshotBeforeRestore);
+    final ok = await widget.workspace.restoreSnapshot(
+      widget.chapter,
+      s,
+      beforeName: l10n.snapshotBeforeRestore,
+    );
     if (!mounted) return;
-    widget.onNotice(ok ? l10n.snapshotRestored(when) : l10n.snapshotRestoreFailed);
+    widget.onNotice(
+      ok ? l10n.snapshotRestored(when) : l10n.snapshotRestoreFailed,
+    );
     if (ok) {
       Navigator.pop(context);
       return;
@@ -111,7 +140,11 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
 
   Future<void> _delete(Snapshot s) async {
     final l10n = AppLocalizations.of(context);
-    if (!await _confirm(l10n.snapshotDeleteTitle, l10n.snapshotDeleteBody(snapshotWhen(context, s.at)), l10n.snapshotDelete) ||
+    if (!await _confirm(
+          l10n.snapshotDeleteTitle,
+          l10n.snapshotDeleteBody(snapshotWhen(context, s.at)),
+          l10n.snapshotDelete,
+        ) ||
         !mounted) {
       return;
     }
@@ -131,22 +164,24 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(children: [
-              Expanded(
-                child: WTextField(
-                  label: l10n.snapshotName,
-                  controller: _name,
-                  autofocus: true,
-                  onSubmitted: (_) => unawaited(_take()),
+            Row(
+              children: [
+                Expanded(
+                  child: WTextField(
+                    label: l10n.snapshotName,
+                    controller: _name,
+                    autofocus: true,
+                    onSubmitted: (_) => unawaited(_take()),
+                  ),
                 ),
-              ),
-              SizedBox(width: t.space.sm),
-              FilledButton.icon(
-                onPressed: _working ? null : () => unawaited(_take()),
-                icon: const Icon(Symbols.add_a_photo_rounded, size: 18),
-                label: Text(l10n.snapshotTake),
-              ),
-            ]),
+                SizedBox(width: t.space.sm),
+                FilledButton.icon(
+                  onPressed: _working ? null : () => unawaited(_take()),
+                  icon: const Icon(Symbols.add_a_photo_rounded, size: 18),
+                  label: Text(l10n.snapshotTake),
+                ),
+              ],
+            ),
             SizedBox(height: t.space.md),
             if (_list.isEmpty)
               WLabel(l10n.snapshotsEmpty, tone: WLabelTone.muted, maxLines: 3)
@@ -162,12 +197,15 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
                     itemBuilder: (context, i) {
                       final s = _list[i];
                       final when = snapshotWhen(context, s.at);
-                      final name = s.name.isNotEmpty ? s.name : (s.auto ? l10n.snapshotAuto : l10n.snapshotUnnamed);
+                      final name = s.name.isNotEmpty
+                          ? s.name
+                          : (s.auto ? l10n.snapshotAuto : l10n.snapshotUnnamed);
                       return _SnapshotRow(
                         title: when,
                         subtitle: '$name · ${l10n.snapshotWords(s.words)}',
                         enabled: !_working,
-                        onCompare: () => Navigator.pop(context, (snapshot: s, when: when)),
+                        onCompare: () =>
+                            Navigator.pop(context, (snapshot: s, when: when)),
                         onRestore: () => unawaited(_restore(s)),
                         onDelete: () => unawaited(_delete(s)),
                       );
@@ -179,7 +217,10 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.dialogClose)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.dialogClose),
+        ),
       ],
     );
   }
@@ -205,22 +246,39 @@ class _SnapshotRow extends StatelessWidget {
     final t = QuillTokens.of(context);
     return Padding(
       padding: EdgeInsets.symmetric(vertical: t.space.xs),
-      child: Row(children: [
-        Expanded(
-          child: MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                WLabel(title),
-                WLabel(subtitle, small: true, tone: WLabelTone.muted),
-              ],
+      child: Row(
+        children: [
+          Expanded(
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WLabel(title),
+                  WLabel(subtitle, small: true, tone: WLabelTone.muted),
+                ],
+              ),
             ),
           ),
-        ),
-        WButton(icon: Symbols.compare_rounded, label: '${l10n.snapshotCompare}: $title', tooltip: l10n.snapshotCompare, onPressed: enabled ? onCompare : null),
-        WButton(icon: Symbols.history_rounded, label: '${l10n.snapshotRestore}: $title', tooltip: l10n.snapshotRestore, onPressed: enabled ? onRestore : null),
-        WButton(icon: Symbols.delete_rounded, label: '${l10n.snapshotDelete}: $title', tooltip: l10n.snapshotDelete, onPressed: enabled ? onDelete : null),
-      ]),
+          WButton(
+            icon: Symbols.compare_rounded,
+            label: '${l10n.snapshotCompare}: $title',
+            tooltip: l10n.snapshotCompare,
+            onPressed: enabled ? onCompare : null,
+          ),
+          WButton(
+            icon: Symbols.history_rounded,
+            label: '${l10n.snapshotRestore}: $title',
+            tooltip: l10n.snapshotRestore,
+            onPressed: enabled ? onRestore : null,
+          ),
+          WButton(
+            icon: Symbols.delete_rounded,
+            label: '${l10n.snapshotDelete}: $title',
+            tooltip: l10n.snapshotDelete,
+            onPressed: enabled ? onDelete : null,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -39,17 +39,19 @@ class BookGoals {
   bool get isEmpty => book == null && deadline == null && daily == null;
 
   Map<String, Object?> toJson() => {
-        if (book != null) 'livro': book,
-        if (deadline != null) 'prazo': dayKey(deadline!),
-        if (daily != null) 'dia': daily,
-      };
+    if (book != null) 'livro': book,
+    if (deadline != null) 'prazo': dayKey(deadline!),
+    if (daily != null) 'dia': daily,
+  };
 
   static BookGoals fromJson(Object? j) {
     if (j is! Map) return const BookGoals();
     int? positive(Object? v) => v is num && v > 0 ? v.toInt() : null;
     return BookGoals(
       book: positive(j['livro']),
-      deadline: j['prazo'] is String ? DateTime.tryParse(j['prazo'] as String) : null,
+      deadline: j['prazo'] is String
+          ? DateTime.tryParse(j['prazo'] as String)
+          : null,
       daily: positive(j['dia']),
     );
   }
@@ -62,8 +64,8 @@ String dayKey(DateTime d) =>
 /// O histórico de `metas.json`.
 class GoalLog {
   GoalLog({Map<String, int>? days, this.baseDay, Map<String, int>? base})
-      : days = days ?? {},
-        base = base ?? {};
+    : days = days ?? {},
+      base = base ?? {};
 
   /// As palavras escritas por dia ("2026-11-24" → 640).
   final Map<String, int> days;
@@ -75,10 +77,10 @@ class GoalLog {
   final Map<String, int> base;
 
   static Map<String, int> _ints(Object? j) => {
-        if (j is Map)
-          for (final MapEntry(:key, :value) in j.entries)
-            if (key is String && value is num) key: value.toInt(),
-      };
+    if (j is Map)
+      for (final MapEntry(:key, :value) in j.entries)
+        if (key is String && value is num) key: value.toInt(),
+  };
 
   /// Lê o `metas.json` de [dir]; um arquivo que falta ou não se entende é um
   /// histórico vazio.
@@ -100,10 +102,10 @@ class GoalLog {
   }
 
   Map<String, Object?> toJson() => {
-        'versao': 1,
-        'dias': days,
-        if (baseDay != null) 'base': {'dia': baseDay, 'capitulos': base},
-      };
+    'versao': 1,
+    'dias': days,
+    if (baseDay != null) 'base': {'dia': baseDay, 'capitulos': base},
+  };
 
   /// Grava de forma atômica, como o `livro.json`.
   void write(String dir) {
@@ -155,21 +157,31 @@ class GoalLog {
     final day = DateTime(now.year, now.month, now.day);
     return [
       for (var i = count - 1; i >= 0; i--)
-        if (i == 0 && today != null) today else days[dayKey(DateTime(day.year, day.month, day.day - i))] ?? 0,
+        if (i == 0 && today != null)
+          today
+        else
+          days[dayKey(DateTime(day.year, day.month, day.day - i))] ?? 0,
     ];
   }
 }
 
 /// O ritmo até o prazo: as palavras que faltam, os dias (contando hoje) e
 /// quantas por dia. Null sem meta do livro ou sem prazo.
-({int remaining, int days, int perDay})? goalPace(int words, BookGoals goals, DateTime now) {
+({int remaining, int days, int perDay})? goalPace(
+  int words,
+  BookGoals goals,
+  DateTime now,
+) {
   final target = goals.book, deadline = goals.deadline;
   if (target == null || deadline == null) return null;
   final remaining = target - words < 0 ? 0 : target - words;
   // Pelos dias do calendário (em UTC, sem o horário de verão), contando hoje.
-  final days = DateTime.utc(deadline.year, deadline.month, deadline.day)
-          .difference(DateTime.utc(now.year, now.month, now.day))
-          .inDays +
+  final days =
+      DateTime.utc(
+        deadline.year,
+        deadline.month,
+        deadline.day,
+      ).difference(DateTime.utc(now.year, now.month, now.day)).inDays +
       1;
   if (days <= 0) return (remaining: remaining, days: 0, perDay: remaining);
   return (remaining: remaining, days: days, perDay: (remaining / days).ceil());

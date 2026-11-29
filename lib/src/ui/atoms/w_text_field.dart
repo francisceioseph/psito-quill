@@ -56,10 +56,13 @@ class WTextField extends StatelessWidget {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final bevel = t.component == ComponentStyle.bevel;
-    final edge = error ? c.danger : c.border;
+    final edge = error ? c.danger : c.outlineVariant;
     InputBorder border(Color color, double w) => bevel
         // Afundado: escuro em cima e à esquerda.
-        ? OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: c.bevelDark, width: 2))
+        ? OutlineInputBorder(
+            borderRadius: BorderRadius.zero,
+            borderSide: BorderSide(color: c.bevelDark, width: 2),
+          )
         : OutlineInputBorder(
             borderRadius: BorderRadius.circular(t.radius.control),
             borderSide: BorderSide(color: color, width: w),
@@ -81,16 +84,27 @@ class WTextField extends StatelessWidget {
         onSubmitted: onSubmitted,
         onEditingComplete: onEditingComplete,
         textAlign: textAlign,
-        cursorColor: c.onFrame,
-        style: TextStyle(color: c.onFrame, fontSize: t.font.ui, fontFamily: t.font.family),
+        cursorColor: c.onSurface,
+        style: TextStyle(
+          color: c.onSurface,
+          fontSize: t.font.ui,
+          fontFamily: t.font.family,
+        ),
         decoration: InputDecoration(
           isDense: true,
           filled: true,
           fillColor: bevel ? c.paper : c.surfaceLowest,
           hintText: hint ?? label,
-          hintStyle: TextStyle(color: c.onFrameMuted, fontSize: t.font.ui, fontFamily: t.font.family),
+          hintStyle: TextStyle(
+            color: c.onSurfaceVariant,
+            fontSize: t.font.ui,
+            fontFamily: t.font.family,
+          ),
           semanticCounterText: '',
-          contentPadding: EdgeInsets.symmetric(horizontal: t.space.md, vertical: t.space.sm + 2),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: t.space.md,
+            vertical: t.space.sm + 2,
+          ),
           enabledBorder: border(edge, 1),
           focusedBorder: border(error ? c.danger : c.focusRing, 2),
           border: border(edge, 1),

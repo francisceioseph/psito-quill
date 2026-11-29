@@ -20,7 +20,14 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     h = current = Harness();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.pump();
     await tester.pump();
@@ -31,7 +38,9 @@ void main() {
     current = null;
   });
 
-  testWidgets('F11 entra: tela cheia, sem faixa nem barra de status; Esc sai', (tester) async {
+  testWidgets('F11 entra: tela cheia, sem faixa nem barra de status; Esc sai', (
+    tester,
+  ) async {
     await pumpApp(tester);
     expect(find.byType(Ribbon), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.f11);
@@ -49,21 +58,26 @@ void main() {
     expect(h.settings.zen, isFalse);
   });
 
-  testWidgets('a barrinha liga e desliga o foco e a máquina de escrever, e troca o papel', (tester) async {
-    await pumpApp(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.f11);
-    await tester.pump();
-    final focus = h.settings.zenFocus, typewriter = h.settings.zenTypewriter, paper = h.settings.zenPaper;
-    await tester.tap(find.text('Foco no parágrafo'));
-    await tester.pump();
-    await tester.tap(find.text('Máquina de escrever'));
-    await tester.pump();
-    await tester.tap(find.text('Papel'));
-    await tester.pump();
-    expect(h.settings.zenFocus, !focus);
-    expect(h.settings.zenTypewriter, !typewriter);
-    expect(h.settings.zenPaper, isNot(paper));
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump(const Duration(seconds: 3));
-  });
+  testWidgets(
+    'a barrinha liga e desliga o foco e a máquina de escrever, e troca o papel',
+    (tester) async {
+      await pumpApp(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+      await tester.pump();
+      final focus = h.settings.zenFocus,
+          typewriter = h.settings.zenTypewriter,
+          paper = h.settings.zenPaper;
+      await tester.tap(find.text('Foco no parágrafo'));
+      await tester.pump();
+      await tester.tap(find.text('Máquina de escrever'));
+      await tester.pump();
+      await tester.tap(find.text('Papel'));
+      await tester.pump();
+      expect(h.settings.zenFocus, !focus);
+      expect(h.settings.zenTypewriter, !typewriter);
+      expect(h.settings.zenPaper, isNot(paper));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
 }

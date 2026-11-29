@@ -14,7 +14,8 @@ const bookTemplateName = 'estilos.ott';
 String bookTemplatePath(String bookDir) => '$bookDir/$bookTemplateName';
 
 /// `~/.config/psito-quill/modelos`.
-Directory templatesDir() => templatesDirOverride ?? Directory('${quillConfigDir().path}/modelos');
+Directory templatesDir() =>
+    templatesDirOverride ?? Directory('${quillConfigDir().path}/modelos');
 
 /// Os testes põem os modelos numa pasta deles.
 @visibleForTesting
@@ -22,7 +23,11 @@ Directory? templatesDirOverride;
 
 @immutable
 class TemplateEntry {
-  const TemplateEntry({required this.path, required this.name, this.ofBook = false});
+  const TemplateEntry({
+    required this.path,
+    required this.name,
+    this.ofBook = false,
+  });
   final String path;
 
   /// O nome do arquivo sem o `.ott`.
@@ -32,7 +37,8 @@ class TemplateEntry {
   final bool ofBook;
 
   @override
-  bool operator ==(Object other) => other is TemplateEntry && other.path == path && other.ofBook == ofBook;
+  bool operator ==(Object other) =>
+      other is TemplateEntry && other.path == path && other.ofBook == ofBook;
   @override
   int get hashCode => Object.hash(path, ofBook);
 }
@@ -42,7 +48,13 @@ class TemplateEntry {
 List<TemplateEntry> listTemplates({String? bookDir, Directory? dir}) {
   final out = <TemplateEntry>[];
   if (bookDir != null && File(bookTemplatePath(bookDir)).existsSync()) {
-    out.add(TemplateEntry(path: bookTemplatePath(bookDir), name: bookTemplateName, ofBook: true));
+    out.add(
+      TemplateEntry(
+        path: bookTemplatePath(bookDir),
+        name: bookTemplateName,
+        ofBook: true,
+      ),
+    );
   }
   final folder = dir ?? templatesDir();
   try {
@@ -52,7 +64,9 @@ List<TemplateEntry> listTemplates({String? bookDir, Directory? dir}) {
     ]..sort((a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()));
     for (final f in files) {
       final file = f.uri.pathSegments.last;
-      out.add(TemplateEntry(path: f.path, name: file.substring(0, file.length - 4)));
+      out.add(
+        TemplateEntry(path: f.path, name: file.substring(0, file.length - 4)),
+      );
     }
   } on FileSystemException {
     // Sem a pasta: só o do livro.
@@ -63,7 +77,10 @@ List<TemplateEntry> listTemplates({String? bookDir, Directory? dir}) {
 /// Um nome de arquivo para o modelo [name]: sem barras nem os caracteres que
 /// os sistemas de arquivos recusam. null se não sobra nada.
 String? templateFileName(String name) {
-  final clean = name.trim().replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '').trim();
+  final clean = name
+      .trim()
+      .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '')
+      .trim();
   if (clean.isEmpty || clean == '.' || clean == '..') return null;
   return '$clean.ott';
 }

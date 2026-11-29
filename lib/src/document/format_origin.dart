@@ -21,14 +21,18 @@ Map<FormatAspect, bool> formatOrigins({
   final s = style;
   if (s == null) return const {};
   final out = <FormatAspect, bool>{};
-  if (s.fontName != null && fontName != null) out[FormatAspect.font] = s.fontName != fontName;
-  if (s.sizePt != null && fontSize != null) out[FormatAspect.size] = (s.sizePt! - fontSize).abs() > 0.05;
+  if (s.fontName != null && fontName != null)
+    out[FormatAspect.font] = s.fontName != fontName;
+  if (s.sizePt != null && fontSize != null)
+    out[FormatAspect.size] = (s.sizePt! - fontSize).abs() > 0.05;
   out[FormatAspect.bold] = (s.bold ?? false) != bold;
   out[FormatAspect.italic] = (s.italic ?? false) != italic;
   // A cor automática do estado é null; no estilo, sem cor ou preta.
   final styleColor = s.color == 0 ? null : s.color;
   out[FormatAspect.color] = styleColor != color;
   out[FormatAspect.alignment] = (s.align ?? 'start') != alignment;
-  if (firstLineCm != null) out[FormatAspect.firstLine] = ((s.firstLineCm ?? 0) - firstLineCm).abs() > 0.01;
+  if (firstLineCm != null)
+    out[FormatAspect.firstLine] =
+        ((s.firstLineCm ?? 0) - firstLineCm).abs() > 0.01;
   return out;
 }

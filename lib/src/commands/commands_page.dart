@@ -79,57 +79,156 @@ void registerPageCommands(
   PageSetup page() => doc.snapshot.page;
   bool hasHeaderOrFooter() => page().header || page().footer;
 
-  Command run(String id, String label, IconData icon, void Function() action,
-          {bool Function()? when, bool Function()? active, Map<ShortcutScheme, SingleActivator> keys = const {}}) =>
-      Command(
-        id: id,
-        label: label,
-        icon: icon,
-        run: action,
-        canRun: () => editable() && (when?.call() ?? true),
-        isActive: active,
-        shortcuts: keys,
-      );
+  Command run(
+    String id,
+    String label,
+    IconData icon,
+    void Function() action, {
+    bool Function()? when,
+    bool Function()? active,
+    Map<ShortcutScheme, SingleActivator> keys = const {},
+  }) => Command(
+    id: id,
+    label: label,
+    icon: icon,
+    run: action,
+    canRun: () => editable() && (when?.call() ?? true),
+    isActive: active,
+    shortcuts: keys,
+  );
 
-  Map<ShortcutScheme, SingleActivator> both(SingleActivator a) => {ShortcutScheme.wordPt: a, ShortcutScheme.wordEn: a};
+  Map<ShortcutScheme, SingleActivator> both(SingleActivator a) => {
+    ShortcutScheme.wordPt: a,
+    ShortcutScheme.wordEn: a,
+  };
 
   for (final c in [
     // O cabeçalho e o rodapé: o primeiro clique liga; com ele ligado, leva o
     // cursor até ele.
-    run(PageCommandIds.header, l10n.commandHeader, Symbols.vertical_align_top_rounded,
-        () => page().header ? doc.editHeaderFooter(footer: false) : doc.insertHeaderFooter(footer: false)),
-    run(PageCommandIds.footer, l10n.commandFooter, Symbols.vertical_align_bottom_rounded,
-        () => page().footer ? doc.editHeaderFooter(footer: true) : doc.insertHeaderFooter(footer: true)),
-    run(PageCommandIds.removeHeader, l10n.commandRemoveHeader, Symbols.hide_rounded,
-        () => unawaited(doc.removeHeaderFooter(footer: false)), when: () => page().header),
-    run(PageCommandIds.removeFooter, l10n.commandRemoveFooter, Symbols.hide_rounded,
-        () => unawaited(doc.removeHeaderFooter(footer: true)), when: () => page().footer),
-    run(PageCommandIds.firstPageDifferent, l10n.commandFirstPageDifferent, Symbols.counter_1_rounded,
-        () => unawaited(doc.setFirstPageDifferent(!page().firstDifferent)),
-        when: hasHeaderOrFooter, active: () => page().firstDifferent),
-    run(PageCommandIds.leftRightDifferent, l10n.commandLeftRightDifferent, Symbols.auto_stories_rounded,
-        () => unawaited(doc.setLeftRightDifferent(!page().leftDifferent)),
-        when: hasHeaderOrFooter, active: () => page().leftDifferent),
-    run(PageCommandIds.pageNumber, l10n.commandPageNumber, Symbols.tag_rounded, () => doc.insertField(DocField.pageNumber)),
-    run(PageCommandIds.pageCount, l10n.commandPageCount, Symbols.numbers_rounded, () => doc.insertField(DocField.pageCount)),
-    run(PageCommandIds.date, l10n.commandDateField, Symbols.calendar_today_rounded, () => doc.insertField(DocField.date)),
-    run(PageCommandIds.time, l10n.commandTimeField, Symbols.schedule_rounded, () => doc.insertField(DocField.time)),
+    run(
+      PageCommandIds.header,
+      l10n.commandHeader,
+      Symbols.vertical_align_top_rounded,
+      () => page().header
+          ? doc.editHeaderFooter(footer: false)
+          : doc.insertHeaderFooter(footer: false),
+    ),
+    run(
+      PageCommandIds.footer,
+      l10n.commandFooter,
+      Symbols.vertical_align_bottom_rounded,
+      () => page().footer
+          ? doc.editHeaderFooter(footer: true)
+          : doc.insertHeaderFooter(footer: true),
+    ),
+    run(
+      PageCommandIds.removeHeader,
+      l10n.commandRemoveHeader,
+      Symbols.hide_rounded,
+      () => unawaited(doc.removeHeaderFooter(footer: false)),
+      when: () => page().header,
+    ),
+    run(
+      PageCommandIds.removeFooter,
+      l10n.commandRemoveFooter,
+      Symbols.hide_rounded,
+      () => unawaited(doc.removeHeaderFooter(footer: true)),
+      when: () => page().footer,
+    ),
+    run(
+      PageCommandIds.firstPageDifferent,
+      l10n.commandFirstPageDifferent,
+      Symbols.counter_1_rounded,
+      () => unawaited(doc.setFirstPageDifferent(!page().firstDifferent)),
+      when: hasHeaderOrFooter,
+      active: () => page().firstDifferent,
+    ),
+    run(
+      PageCommandIds.leftRightDifferent,
+      l10n.commandLeftRightDifferent,
+      Symbols.auto_stories_rounded,
+      () => unawaited(doc.setLeftRightDifferent(!page().leftDifferent)),
+      when: hasHeaderOrFooter,
+      active: () => page().leftDifferent,
+    ),
+    run(
+      PageCommandIds.pageNumber,
+      l10n.commandPageNumber,
+      Symbols.tag_rounded,
+      () => doc.insertField(DocField.pageNumber),
+    ),
+    run(
+      PageCommandIds.pageCount,
+      l10n.commandPageCount,
+      Symbols.numbers_rounded,
+      () => doc.insertField(DocField.pageCount),
+    ),
+    run(
+      PageCommandIds.date,
+      l10n.commandDateField,
+      Symbols.calendar_today_rounded,
+      () => doc.insertField(DocField.date),
+    ),
+    run(
+      PageCommandIds.time,
+      l10n.commandTimeField,
+      Symbols.schedule_rounded,
+      () => doc.insertField(DocField.time),
+    ),
 
     // A hifenização e a capitular
-    run(PageCommandIds.hyphenation, l10n.commandHyphenation, Symbols.wrap_text_rounded,
-        () => unawaited(doc.setDocumentHyphenation(!page().hyphenation)), active: () => page().hyphenation),
-    run(PageCommandIds.hyphenateParagraph, l10n.commandHyphenateParagraph, Symbols.text_select_end_rounded,
-        () => doc.setParagraphHyphenation(true)),
-    run(PageCommandIds.noHyphenateParagraph, l10n.commandNoHyphenateParagraph, Symbols.text_select_start_rounded,
-        () => doc.setParagraphHyphenation(false)),
-    run(PageCommandIds.dropCap2, l10n.commandDropCap(2), Symbols.format_size_rounded, () => unawaited(doc.setDropCap(2))),
-    run(PageCommandIds.dropCap3, l10n.commandDropCap(3), Symbols.format_size_rounded, () => unawaited(doc.setDropCap(3))),
-    run(PageCommandIds.removeDropCap, l10n.commandRemoveDropCap, Symbols.format_clear_rounded,
-        () => unawaited(doc.setDropCap(0)), when: () => dropCapBase(doc.paragraphStyle) != null),
+    run(
+      PageCommandIds.hyphenation,
+      l10n.commandHyphenation,
+      Symbols.wrap_text_rounded,
+      () => unawaited(doc.setDocumentHyphenation(!page().hyphenation)),
+      active: () => page().hyphenation,
+    ),
+    run(
+      PageCommandIds.hyphenateParagraph,
+      l10n.commandHyphenateParagraph,
+      Symbols.text_select_end_rounded,
+      () => doc.setParagraphHyphenation(true),
+    ),
+    run(
+      PageCommandIds.noHyphenateParagraph,
+      l10n.commandNoHyphenateParagraph,
+      Symbols.text_select_start_rounded,
+      () => doc.setParagraphHyphenation(false),
+    ),
+    run(
+      PageCommandIds.dropCap2,
+      l10n.commandDropCap(2),
+      Symbols.format_size_rounded,
+      () => unawaited(doc.setDropCap(2)),
+    ),
+    run(
+      PageCommandIds.dropCap3,
+      l10n.commandDropCap(3),
+      Symbols.format_size_rounded,
+      () => unawaited(doc.setDropCap(3)),
+    ),
+    run(
+      PageCommandIds.removeDropCap,
+      l10n.commandRemoveDropCap,
+      Symbols.format_clear_rounded,
+      () => unawaited(doc.setDropCap(0)),
+      when: () => dropCapBase(doc.paragraphStyle) != null,
+    ),
 
     // As quebras
-    run(PageCommandIds.columnBreak, l10n.commandColumnBreak, Symbols.view_column_rounded, doc.insertColumnBreak),
-    run(PageCommandIds.blankPage, l10n.commandBlankPage, Symbols.note_rounded, doc.insertBlankPage),
+    run(
+      PageCommandIds.columnBreak,
+      l10n.commandColumnBreak,
+      Symbols.view_column_rounded,
+      doc.insertColumnBreak,
+    ),
+    run(
+      PageCommandIds.blankPage,
+      l10n.commandBlankPage,
+      Symbols.note_rounded,
+      doc.insertBlankPage,
+    ),
 
     // O PDF e a impressão
     Command(
@@ -145,14 +244,38 @@ void registerPageCommands(
       icon: Symbols.print_rounded,
       run: view.printDocument,
       canRun: () => doc.isOpen,
-      shortcuts: both(const SingleActivator(LogicalKeyboardKey.keyP, control: true)),
+      shortcuts: both(
+        const SingleActivator(LogicalKeyboardKey.keyP, control: true),
+      ),
     ),
 
     // As notas (os atalhos do Word)
-    run(PageCommandIds.footnote, l10n.commandFootnote, Symbols.format_list_numbered_rounded, doc.insertFootnote,
-        keys: both(const SingleActivator(LogicalKeyboardKey.keyF, control: true, alt: true))),
-    run(PageCommandIds.endnote, l10n.commandEndnote, Symbols.format_list_numbered_rtl_rounded, doc.insertEndnote,
-        keys: both(const SingleActivator(LogicalKeyboardKey.keyD, control: true, alt: true))),
+    run(
+      PageCommandIds.footnote,
+      l10n.commandFootnote,
+      Symbols.format_list_numbered_rounded,
+      doc.insertFootnote,
+      keys: both(
+        const SingleActivator(
+          LogicalKeyboardKey.keyF,
+          control: true,
+          alt: true,
+        ),
+      ),
+    ),
+    run(
+      PageCommandIds.endnote,
+      l10n.commandEndnote,
+      Symbols.format_list_numbered_rtl_rounded,
+      doc.insertEndnote,
+      keys: both(
+        const SingleActivator(
+          LogicalKeyboardKey.keyD,
+          control: true,
+          alt: true,
+        ),
+      ),
+    ),
     Command(
       id: PageCommandIds.jumpFootnote,
       label: l10n.commandJumpFootnote,
@@ -162,7 +285,12 @@ void registerPageCommands(
     ),
 
     // Os links
-    run(PageCommandIds.link, l10n.commandLink, Symbols.link_rounded, view.editLink),
+    run(
+      PageCommandIds.link,
+      l10n.commandLink,
+      Symbols.link_rounded,
+      view.editLink,
+    ),
     Command(
       id: PageCommandIds.openLink,
       label: l10n.commandOpenLink,
@@ -172,10 +300,25 @@ void registerPageCommands(
       },
       canRun: () => doc.isOpen && doc.link != null,
     ),
-    run(PageCommandIds.removeLink, l10n.commandRemoveLink, Symbols.link_off_rounded, doc.removeLink,
-        when: () => doc.link != null),
-    run(PageCommandIds.specialCharacter, l10n.commandSpecialCharacter, Symbols.special_character_rounded, view.specialCharacter),
-    run(PageCommandIds.paragraph, l10n.commandParagraph, Symbols.format_paragraph_rounded, view.paragraphDialog),
+    run(
+      PageCommandIds.removeLink,
+      l10n.commandRemoveLink,
+      Symbols.link_off_rounded,
+      doc.removeLink,
+      when: () => doc.link != null,
+    ),
+    run(
+      PageCommandIds.specialCharacter,
+      l10n.commandSpecialCharacter,
+      Symbols.special_character_rounded,
+      view.specialCharacter,
+    ),
+    run(
+      PageCommandIds.paragraph,
+      l10n.commandParagraph,
+      Symbols.format_paragraph_rounded,
+      view.paragraphDialog,
+    ),
   ]) {
     registry.register(c);
   }

@@ -22,7 +22,14 @@ void main() {
     h = current = Harness();
     kit = h.kit;
     h.settings.inspector = false;
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     h.doc.open('/livro/cap.odt');
     await tester.pump();
     await tester.pump();
@@ -33,18 +40,23 @@ void main() {
     current = null;
   });
 
-  testWidgets('a régua aparece com o documento, com as marcas para o leitor de tela', (tester) async {
-    final handle = tester.ensureSemantics();
-    await pumpApp(tester);
-    expect(find.byType(HorizontalRuler), findsOneWidget);
-    expect(find.byType(VerticalRuler), findsOneWidget);
-    expect(find.bySemanticsLabel('Recuo esquerdo'), findsOneWidget);
-    expect(find.bySemanticsLabel('Recuo da primeira linha'), findsOneWidget);
-    expect(find.bySemanticsLabel('Recuo direito'), findsOneWidget);
-    handle.dispose();
-  });
+  testWidgets(
+    'a régua aparece com o documento, com as marcas para o leitor de tela',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      expect(find.byType(HorizontalRuler), findsOneWidget);
+      expect(find.byType(VerticalRuler), findsOneWidget);
+      expect(find.bySemanticsLabel('Recuo esquerdo'), findsOneWidget);
+      expect(find.bySemanticsLabel('Recuo da primeira linha'), findsOneWidget);
+      expect(find.bySemanticsLabel('Recuo direito'), findsOneWidget);
+      handle.dispose();
+    },
+  );
 
-  testWidgets('arrastar o recuo esquerdo manda os recuos ao soltar', (tester) async {
+  testWidgets('arrastar o recuo esquerdo manda os recuos ao soltar', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
     final mark = tester.getCenter(find.bySemanticsLabel('Recuo esquerdo'));
@@ -52,7 +64,11 @@ void main() {
     final gesture = await tester.startGesture(mark);
     await gesture.moveBy(const Offset(60, 0));
     await tester.pump();
-    expect(kit.unoCommands.length, before, reason: 'no meio do arrasto, nada vai ao motor');
+    expect(
+      kit.unoCommands.length,
+      before,
+      reason: 'no meio do arrasto, nada vai ao motor',
+    );
     await gesture.up();
     await tester.pump();
     expect(kit.unoCommands.last, '.uno:LeftRightParaMargin');
@@ -63,17 +79,27 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('pelo teclado: Tab até a marca, a seta anda 1 mm', (tester) async {
+  testWidgets('pelo teclado: Tab até a marca, a seta anda 1 mm', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
     // O foco da marca (o Tab chega nela; aqui, direto).
-    final box = find.descendant(of: find.bySemanticsLabel('Recuo direito'), matching: find.byType(SizedBox)).first;
+    final box = find
+        .descendant(
+          of: find.bySemanticsLabel('Recuo direito'),
+          matching: find.byType(SizedBox),
+        )
+        .first;
     Focus.of(tester.element(box)).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     expect(kit.unoCommands.last, '.uno:LeftRightParaMargin');
-    expect(kit.unoArgs.last, contains('"LRSpace.RightMargin":{"type":"long","value":100}'));
+    expect(
+      kit.unoArgs.last,
+      contains('"LRSpace.RightMargin":{"type":"long","value":100}'),
+    );
     handle.dispose();
   });
 

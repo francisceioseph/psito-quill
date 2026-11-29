@@ -22,13 +22,17 @@ extension PageFormat on DocumentController {
     final done = Completer<bool>();
     _copyWaiters[path] = done;
     kit.exportCopy(path, format);
-    return done.future.timeout(const Duration(seconds: 120), onTimeout: () {
-      _copyWaiters.remove(path);
-      return false;
-    });
+    return done.future.timeout(
+      const Duration(seconds: 120),
+      onTimeout: () {
+        _copyWaiters.remove(path);
+        return false;
+      },
+    );
   }
 
-  String _tempCopy(String what, String ext) => '${DocumentController.copyDir}/'
+  String _tempCopy(String what, String ext) =>
+      '${DocumentController.copyDir}/'
       '${DocumentController.copyPrefixOfThisProcess}$what-${_copies++}.$ext';
 
   // -------------------------------------- mudar estilos pela cópia (D-075) --
@@ -37,7 +41,10 @@ extension PageFormat on DocumentController {
   /// Quill a muda ([patch], num isolate), o motor a converte para ODT, e o
   /// `.uno:LoadStyles` carrega os estilos [flags] de volta, por cima.
   /// true: carregou. Nada disso passa pelo desfazer do motor.
-  Future<bool> patchStyles(String Function(String fodt) patch, {required int flags}) async {
+  Future<bool> patchStyles(
+    String Function(String fodt) patch, {
+    required int flags,
+  }) async {
     if (!canEdit || _patching) return false;
     _patching = true;
     final tab = _current;
@@ -84,16 +91,22 @@ extension PageFormat on DocumentController {
   /// Liga o cabeçalho ([footer] falso) ou o rodapé em todos os estilos de
   /// página, e o cursor vai para ele (sondado: com `On` e sem o estilo).
   void insertHeaderFooter({required bool footer}) {
-    uno(footer ? '.uno:InsertPageFooter' : '.uno:InsertPageHeader', '{"On":{"type":"boolean","value":true}}');
+    uno(
+      footer ? '.uno:InsertPageFooter' : '.uno:InsertPageHeader',
+      '{"On":{"type":"boolean","value":true}}',
+    );
     refreshSnapshot();
   }
 
   /// Desliga pela cópia: o comando do motor abre uma janela que trava o LOK.
-  Future<bool> removeHeaderFooter({required bool footer}) =>
-      patchStyles((x) => xmlRemoveHeaderFooter(x, footer: footer), flags: StyleFlags.page);
+  Future<bool> removeHeaderFooter({required bool footer}) => patchStyles(
+    (x) => xmlRemoveHeaderFooter(x, footer: footer),
+    flags: StyleFlags.page,
+  );
 
   /// O cursor vai ao cabeçalho (ou ao rodapé) da página dele, para editar.
-  void editHeaderFooter({required bool footer}) => uno(footer ? '.uno:JumpToFooter' : '.uno:JumpToHeader');
+  void editHeaderFooter({required bool footer}) =>
+      uno(footer ? '.uno:JumpToFooter' : '.uno:JumpToHeader');
 
   Future<bool> setFirstPageDifferent(bool on) =>
       patchStyles((x) => xmlFirstDifferent(x, on), flags: StyleFlags.page);
@@ -102,21 +115,25 @@ extension PageFormat on DocumentController {
       patchStyles((x) => xmlLeftDifferent(x, on), flags: StyleFlags.page);
 
   void insertField(DocField f) => uno(switch (f) {
-        DocField.pageNumber => '.uno:InsertPageNumberField',
-        DocField.pageCount => '.uno:InsertPageCountField',
-        DocField.date => '.uno:InsertDateField',
-        DocField.time => '.uno:InsertTimeField',
-      });
+    DocField.pageNumber => '.uno:InsertPageNumberField',
+    DocField.pageCount => '.uno:InsertPageCountField',
+    DocField.date => '.uno:InsertDateField',
+    DocField.time => '.uno:InsertTimeField',
+  });
 
   // ------------------------------------------- hifenização e capitular --
 
   /// A hifenização automática do documento (o estilo padrão de parágrafo).
-  Future<bool> setDocumentHyphenation(bool on) =>
-      patchStyles((x) => xmlDocumentHyphenation(x, on), flags: StyleFlags.paragraph);
+  Future<bool> setDocumentHyphenation(bool on) => patchStyles(
+    (x) => xmlDocumentHyphenation(x, on),
+    flags: StyleFlags.paragraph,
+  );
 
   /// Só no parágrafo do cursor (ou nos da seleção): formatação direta.
-  void setParagraphHyphenation(bool on) =>
-      uno('.uno:SetHyphenZone', '{"SetHyphenZone.Hyphen":{"type":"boolean","value":$on}}');
+  void setParagraphHyphenation(bool on) => uno(
+    '.uno:SetHyphenZone',
+    '{"SetHyphenZone.Hyphen":{"type":"boolean","value":$on}}',
+  );
 
   /// A letra capitular de [lines] linhas no parágrafo do cursor: um estilo
   /// filho do estilo dele, com a capitular (D-075). 0 tira.
@@ -129,7 +146,9 @@ extension PageFormat on DocumentController {
       return base != null;
     }
     final label = base ?? current;
-    final id = base == null ? (paragraphStyleId ?? current) : (styleIdFromState(base));
+    final id = base == null
+        ? (paragraphStyleId ?? current)
+        : (styleIdFromState(base));
     final ok = await patchStyles((x) {
       final (out, _) = addDropCapStyle(x, base: id, label: label, lines: lines);
       return out;
@@ -165,12 +184,12 @@ extension PageFormat on DocumentController {
 
   /// Insere um link [text] → [url] (ou, com o cursor num link, troca-o).
   void insertLink(String text, String url) => uno(
-        '.uno:SetHyperlink',
-        jsonEncode({
-          'Hyperlink.Text': {'type': 'string', 'value': text},
-          'Hyperlink.URL': {'type': 'string', 'value': url},
-        }),
-      );
+    '.uno:SetHyperlink',
+    jsonEncode({
+      'Hyperlink.Text': {'type': 'string', 'value': text},
+      'Hyperlink.URL': {'type': 'string', 'value': url},
+    }),
+  );
 
   void removeLink() => uno('.uno:RemoveHyperlink');
 
@@ -183,7 +202,10 @@ extension PageFormat on DocumentController {
     _linkClickTimer?.cancel();
     // O motor não manda o cursor se ele não saiu do lugar: decide pelo link
     // que já se sabe.
-    _linkClickTimer = Timer(const Duration(milliseconds: 300), () => _settleLinkClick(link));
+    _linkClickTimer = Timer(
+      const Duration(milliseconds: 300),
+      () => _settleLinkClick(link),
+    );
   }
 
   void _settleLinkClick(DocLink? l) {
@@ -212,7 +234,9 @@ extension PageFormat on DocumentController {
       DocumentController._deleteCopy(pdf);
       return const Printed(PrintOutcome.failed);
     }
-    final result = kit.events.firstWhere((e) => e is Printed).then((e) => e as Printed);
+    final result = kit.events
+        .firstWhere((e) => e is Printed)
+        .then((e) => e as Printed);
     kit.printPdf(pdf, title);
     return result;
   }

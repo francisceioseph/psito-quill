@@ -18,7 +18,10 @@ void main() {
     expect(text, contains('oor:name="PsitoQuillClaro"'));
     expect(text, contains('oor:name="PsitoQuillEscuro"'));
     // O papel do tema Escuro.
-    expect(text, contains('<value>${escuro.colors.paper.toARGB32() & 0xFFFFFF}</value>'));
+    expect(
+      text,
+      contains('<value>${escuro.colors.paper.toARGB32() & 0xFFFFFF}</value>'),
+    );
     expect(text.trim(), endsWith('</oor:items>'));
   });
 
@@ -26,42 +29,75 @@ void main() {
     final p = LoProfile(dir);
     p.ensureSettings(paperSchemes(builtInThemes));
     final file = registry();
-    file.writeAsStringSync(file.readAsStringSync().replaceFirst(
-        '</oor:items>', '<item oor:path="/org.openoffice.Office.Common/Misc"><prop oor:name="X"><value>1</value></prop></item>\n</oor:items>'));
+    file.writeAsStringSync(
+      file.readAsStringSync().replaceFirst(
+        '</oor:items>',
+        '<item oor:path="/org.openoffice.Office.Common/Misc"><prop oor:name="X"><value>1</value></prop></item>\n</oor:items>',
+      ),
+    );
     p.ensureSettings(paperSchemes(builtInThemes));
     final text = file.readAsStringSync();
     expect('PsitoQuillEscuro'.allMatches(text).length, 1);
     expect(text, contains('Office.Common/Misc'));
   });
 
-  test('o LibreOffice regrava sem os comentários: os nós antigos saem pelo nome', () {
-    final p = LoProfile(dir);
-    p.ensureSettings(paperSchemes(builtInThemes));
-    final file = registry();
-    file.writeAsStringSync(file.readAsStringSync().replaceAll(RegExp(r'<!--[^>]*-->\n'), ''));
-    p.ensureSettings(paperSchemes(builtInThemes));
-    expect('PsitoQuillClaro'.allMatches(file.readAsStringSync()).length, 1);
-  });
+  test(
+    'o LibreOffice regrava sem os comentários: os nós antigos saem pelo nome',
+    () {
+      final p = LoProfile(dir);
+      p.ensureSettings(paperSchemes(builtInThemes));
+      final file = registry();
+      file.writeAsStringSync(
+        file.readAsStringSync().replaceAll(RegExp(r'<!--[^>]*-->\n'), ''),
+      );
+      p.ensureSettings(paperSchemes(builtInThemes));
+      expect('PsitoQuillClaro'.allMatches(file.readAsStringSync()).length, 1);
+    },
+  );
 
   test('a cor da ortografia e o esquema atual (D-067)', () {
     final p = LoProfile(dir);
-    p.ensureSettings(paperSchemes(builtInThemes, spell: spellMarkColors['azul']), current: 'PsitoQuillSepia');
+    p.ensureSettings(
+      paperSchemes(builtInThemes, spell: spellMarkColors['azul']),
+      current: 'PsitoQuillSepia',
+    );
     var text = registry().readAsStringSync();
-    expect('oor:name="Spell"'.allMatches(text).length, builtInThemes.length, reason: 'em cada esquema');
+    expect(
+      'oor:name="Spell"'.allMatches(text).length,
+      builtInThemes.length,
+      reason: 'em cada esquema',
+    );
     expect(text, contains('<value>${spellMarkColors['azul']}</value>'));
-    expect(text, contains('<prop oor:name="CurrentColorScheme" oor:op="fuse"><value>PsitoQuillSepia</value>'));
+    expect(
+      text,
+      contains(
+        '<prop oor:name="CurrentColorScheme" oor:op="fuse"><value>PsitoQuillSepia</value>',
+      ),
+    );
 
     // O LibreOffice regrava o esquema atual sem o comentário: não duplica.
     final file = registry();
-    file.writeAsStringSync(file.readAsStringSync().replaceAll(RegExp(r'<!-- /?psito-quill: esquemas -->\n'), ''));
+    file.writeAsStringSync(
+      file.readAsStringSync().replaceAll(
+        RegExp(r'<!-- /?psito-quill: esquemas -->\n'),
+        '',
+      ),
+    );
     p.ensureSettings(paperSchemes(builtInThemes), current: 'PsitoQuillClaro');
     text = file.readAsStringSync();
     expect('CurrentColorScheme'.allMatches(text).length, 1);
     expect(text, contains('<value>PsitoQuillClaro</value></prop></item>'));
-    expect(text, isNot(contains('oor:name="Spell"')), reason: 'o vermelho do LibreOffice: sem a entrada');
+    expect(
+      text,
+      isNot(contains('oor:name="Spell"')),
+      reason: 'o vermelho do LibreOffice: sem a entrada',
+    );
   });
 
   test('a URL do perfil é file:// sem barra no fim', () {
-    expect(LoProfile(Directory('/tmp/a b/perfil')).url, 'file:///tmp/a%20b/perfil');
+    expect(
+      LoProfile(Directory('/tmp/a b/perfil')).url,
+      'file:///tmp/a%20b/perfil',
+    );
   });
 }

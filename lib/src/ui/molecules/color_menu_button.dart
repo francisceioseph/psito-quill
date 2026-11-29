@@ -63,11 +63,24 @@ class ColorMenuButton extends StatelessWidget {
                 MenuController.maybeOf(menuContext)?.close();
               }
 
-              return Row(mainAxisSize: MainAxisSize.min, children: [
-                WColorSwatch(rgb: null, label: noneLabel, selected: knowsCurrent && rgb == null, onPressed: () => pick(null)),
-                for (final (name, value) in choices)
-                  WColorSwatch(rgb: value, label: name, selected: knowsCurrent && rgb == value, onPressed: () => pick(value)),
-              ]);
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WColorSwatch(
+                    rgb: null,
+                    label: noneLabel,
+                    selected: knowsCurrent && rgb == null,
+                    onPressed: () => pick(null),
+                  ),
+                  for (final (name, value) in choices)
+                    WColorSwatch(
+                      rgb: value,
+                      label: name,
+                      selected: knowsCurrent && rgb == value,
+                      onPressed: () => pick(value),
+                    ),
+                ],
+              );
             },
           ),
         ),
@@ -75,7 +88,9 @@ class ColorMenuButton extends StatelessWidget {
       builder: (context, controller, _) => WControlSurface(
         tooltip: label,
         selected: false,
-        onPressed: onSelected == null ? null : () => controller.isOpen ? controller.close() : controller.open(),
+        onPressed: onSelected == null
+            ? null
+            : () => controller.isOpen ? controller.close() : controller.open(),
         semantics: (child) => Semantics(
           container: true,
           button: true,
@@ -85,17 +100,26 @@ class ColorMenuButton extends StatelessWidget {
           child: child,
         ),
         width: t.density.control,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: t.density.icon - 2, color: onSelected == null ? c.onFrame.withValues(alpha: 0.38) : c.onFrameMuted),
-          Container(
-            width: 16,
-            height: 3,
-            decoration: BoxDecoration(
-              color: rgb == null ? c.onFrameMuted : Color(rgb | _opaque),
-              borderRadius: BorderRadius.circular(1),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: t.density.icon - 2,
+              color: onSelected == null
+                  ? c.onSurface.withValues(alpha: 0.38)
+                  : c.onSurfaceVariant,
             ),
-          ),
-        ]),
+            Container(
+              width: 16,
+              height: 3,
+              decoration: BoxDecoration(
+                color: rgb == null ? c.onSurfaceVariant : Color(rgb | _opaque),
+                borderRadius: BorderRadius.circular(1),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

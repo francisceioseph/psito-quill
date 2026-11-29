@@ -28,29 +28,29 @@ import '../molecules/side_panel.dart';
 import '../tokens/tokens.dart';
 
 String noteKindLabel(AppLocalizations l10n, NoteKind k) => switch (k) {
-      NoteKind.character => l10n.noteKindCharacter,
-      NoteKind.place => l10n.noteKindPlace,
-      NoteKind.faction => l10n.noteKindFaction,
-      NoteKind.term => l10n.noteKindTerm,
-      NoteKind.timeline => l10n.noteKindTimeline,
-    };
+  NoteKind.character => l10n.noteKindCharacter,
+  NoteKind.place => l10n.noteKindPlace,
+  NoteKind.faction => l10n.noteKindFaction,
+  NoteKind.term => l10n.noteKindTerm,
+  NoteKind.timeline => l10n.noteKindTimeline,
+};
 
 /// O plural, para os filtros ("Personagens").
 String noteKindPlural(AppLocalizations l10n, NoteKind k) => switch (k) {
-      NoteKind.character => l10n.noteKindCharacters,
-      NoteKind.place => l10n.noteKindPlaces,
-      NoteKind.faction => l10n.noteKindFactions,
-      NoteKind.term => l10n.noteKindTerms,
-      NoteKind.timeline => l10n.noteKindTimeline,
-    };
+  NoteKind.character => l10n.noteKindCharacters,
+  NoteKind.place => l10n.noteKindPlaces,
+  NoteKind.faction => l10n.noteKindFactions,
+  NoteKind.term => l10n.noteKindTerms,
+  NoteKind.timeline => l10n.noteKindTimeline,
+};
 
 IconData noteKindIcon(NoteKind k) => switch (k) {
-      NoteKind.character => Symbols.person_rounded,
-      NoteKind.place => Symbols.location_on_rounded,
-      NoteKind.faction => Symbols.groups_rounded,
-      NoteKind.term => Symbols.menu_book_rounded,
-      NoteKind.timeline => Symbols.timeline_rounded,
-    };
+  NoteKind.character => Symbols.person_rounded,
+  NoteKind.place => Symbols.location_on_rounded,
+  NoteKind.faction => Symbols.groups_rounded,
+  NoteKind.term => Symbols.menu_book_rounded,
+  NoteKind.timeline => Symbols.timeline_rounded,
+};
 
 /// O campo do texto de uma nota: os `[[...]]` em destaque.
 class NoteTextController extends TextEditingController {
@@ -59,11 +59,19 @@ class NoteTextController extends TextEditingController {
   TextStyle? linkStyle;
 
   @override
-  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
     final link = linkStyle;
     // Durante a pré-edição do IME, o desenho de sempre (o sublinhado dela).
     if (link == null || (withComposing && value.isComposingRangeValid)) {
-      return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
     }
     final spans = <TextSpan>[];
     var at = 0;
@@ -184,10 +192,14 @@ class NotesPanelState extends State<NotesPanel> {
       _aliases.text = n.aliases.join(', ');
       _body.text = n.body;
       _kind = n.kind;
-      _timelineView = n.kind == NoteKind.timeline && timelineEvents(n.body).isNotEmpty;
+      _timelineView =
+          n.kind == NoteKind.timeline && timelineEvents(n.body).isNotEmpty;
     });
     if (focusName) {
-      _name.selection = TextSelection(baseOffset: 0, extentOffset: _name.text.length);
+      _name.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _name.text.length,
+      );
       _nameFocus.requestFocus();
     }
   }
@@ -221,7 +233,11 @@ class NotesPanelState extends State<NotesPanel> {
   void newNote() {
     final l10n = AppLocalizations.of(context);
     final q = _query.text.trim();
-    _create(q.isEmpty ? l10n.noteNewName : q, _filter ?? NoteKind.character, focusName: true);
+    _create(
+      q.isEmpty ? l10n.noteNewName : q,
+      _filter ?? NoteKind.character,
+      focusName: true,
+    );
   }
 
   Future<void> _delete() async {
@@ -232,10 +248,19 @@ class NotesPanelState extends State<NotesPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.noteDeleteTitle),
-        content: SizedBox(width: 420, child: Text(l10n.noteDeleteBody(open.name))),
+        content: SizedBox(
+          width: 420,
+          child: Text(l10n.noteDeleteBody(open.name)),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.dialogCancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.binderDelete)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.dialogCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.binderDelete),
+          ),
         ],
       ),
     );
@@ -297,45 +322,61 @@ class NotesPanelState extends State<NotesPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(children: [
-          Expanded(
-            child: WTextField(
-              label: l10n.notesSearch,
-              controller: _query,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) {
-                if (shown.isNotEmpty) _show(shown.first);
-              },
+        Row(
+          children: [
+            Expanded(
+              child: WTextField(
+                label: l10n.notesSearch,
+                controller: _query,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) {
+                  if (shown.isNotEmpty) _show(shown.first);
+                },
+              ),
             ),
-          ),
-          WButton(icon: Symbols.note_stack_add_rounded, label: l10n.commandNewNote, onPressed: newNote),
-        ]),
+            WButton(
+              icon: Symbols.note_stack_add_rounded,
+              label: l10n.commandNewNote,
+              onPressed: newNote,
+            ),
+          ],
+        ),
         SizedBox(height: t.space.sm),
         Wrap(
           spacing: t.space.xs,
           runSpacing: t.space.xs,
           children: [
-            WChip(label: l10n.notesAll, selected: _filter == null, onPressed: () => setState(() => _filter = null)),
+            WChip(
+              label: l10n.notesAll,
+              selected: _filter == null,
+              onPressed: () => setState(() => _filter = null),
+            ),
             for (final k in NoteKind.values)
               WChip(
                 label: noteKindPlural(l10n, k),
                 icon: noteKindIcon(k),
                 selected: _filter == k,
-                onPressed: () => setState(() => _filter = _filter == k ? null : k),
+                onPressed: () =>
+                    setState(() => _filter = _filter == k ? null : k),
               ),
           ],
         ),
         SizedBox(height: t.space.md),
         Expanded(
           child: shown.isEmpty
-              ? WLabel(_notes.isEmpty ? l10n.notesEmpty : l10n.notesNoMatch, tone: WLabelTone.muted, maxLines: 4)
+              ? WLabel(
+                  _notes.isEmpty ? l10n.notesEmpty : l10n.notesNoMatch,
+                  tone: WLabelTone.muted,
+                  maxLines: 4,
+                )
               : Semantics(
                   container: true,
                   label: l10n.notesTitle,
                   child: ListView.builder(
                     itemCount: shown.length,
                     itemExtent: t.density.control * 1.5 + t.space.xs,
-                    itemBuilder: (context, i) => _NoteRow(note: shown[i], onTap: () => _show(shown[i])),
+                    itemBuilder: (context, i) =>
+                        _NoteRow(note: shown[i], onTap: () => _show(shown[i])),
                   ),
                 ),
         ),
@@ -346,49 +387,89 @@ class NotesPanelState extends State<NotesPanel> {
   Widget _editor(BuildContext context, Note open) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    _body.linkStyle = TextStyle(color: t.colors.accent, fontWeight: FontWeight.w600);
+    _body.linkStyle = TextStyle(
+      color: t.colors.primary,
+      fontWeight: FontWeight.w600,
+    );
     final links = noteLinks(_body.text);
-    final mentions = mentionsOf(_notes, open.copyWith(name: _name.text.trim(), aliases: splitAliases(_aliases.text)));
+    final mentions = mentionsOf(
+      _notes,
+      open.copyWith(
+        name: _name.text.trim(),
+        aliases: splitAliases(_aliases.text),
+      ),
+    );
     final timeline = _kind == NoteKind.timeline;
-    final events = timeline && _timelineView ? timelineEvents(_body.text) : const <TimelineEvent>[];
+    final events = timeline && _timelineView
+        ? timelineEvents(_body.text)
+        : const <TimelineEvent>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(children: [
-          WButton(icon: Symbols.arrow_back_rounded, label: l10n.notesBack, onPressed: _back),
-          Expanded(child: WLabel(noteKindLabel(l10n, _kind), tone: WLabelTone.muted, small: true)),
-          WButton(icon: Symbols.delete_rounded, label: l10n.noteDelete, onPressed: () => unawaited(_delete())),
-        ]),
-        SizedBox(height: t.space.sm),
-        WTextField(label: l10n.noteName, controller: _name, focusNode: _nameFocus, onChanged: (_) => _changed()),
-        SizedBox(height: t.space.sm),
-        Row(children: [
-          WDropdown<NoteKind>(
-            label: l10n.noteKind,
-            text: noteKindLabel(l10n, _kind),
-            width: 140,
-            items: [for (final k in NoteKind.values) WDropdownItem(k, noteKindLabel(l10n, k))],
-            onSelected: (k) {
-              setState(() => _kind = k);
-              _changed();
-            },
-          ),
-          SizedBox(width: t.space.sm),
-          Expanded(
-            child: WTextField(
-              label: l10n.noteAliases,
-              hint: l10n.noteAliasesHint,
-              controller: _aliases,
-              onChanged: (_) => _changed(),
+        Row(
+          children: [
+            WButton(
+              icon: Symbols.arrow_back_rounded,
+              label: l10n.notesBack,
+              onPressed: _back,
             ),
-          ),
-        ]),
+            Expanded(
+              child: WLabel(
+                noteKindLabel(l10n, _kind),
+                tone: WLabelTone.muted,
+                small: true,
+              ),
+            ),
+            WButton(
+              icon: Symbols.delete_rounded,
+              label: l10n.noteDelete,
+              onPressed: () => unawaited(_delete()),
+            ),
+          ],
+        ),
+        SizedBox(height: t.space.sm),
+        WTextField(
+          label: l10n.noteName,
+          controller: _name,
+          focusNode: _nameFocus,
+          onChanged: (_) => _changed(),
+        ),
+        SizedBox(height: t.space.sm),
+        Row(
+          children: [
+            WDropdown<NoteKind>(
+              label: l10n.noteKind,
+              text: noteKindLabel(l10n, _kind),
+              width: 140,
+              items: [
+                for (final k in NoteKind.values)
+                  WDropdownItem(k, noteKindLabel(l10n, k)),
+              ],
+              onSelected: (k) {
+                setState(() => _kind = k);
+                _changed();
+              },
+            ),
+            SizedBox(width: t.space.sm),
+            Expanded(
+              child: WTextField(
+                label: l10n.noteAliases,
+                hint: l10n.noteAliasesHint,
+                controller: _aliases,
+                onChanged: (_) => _changed(),
+              ),
+            ),
+          ],
+        ),
         if (timeline) ...[
           SizedBox(height: t.space.sm),
           WSegmented<bool>(
             label: l10n.noteKindTimeline,
             expanded: true,
-            segments: [WSegment(false, l10n.noteText), WSegment(true, l10n.noteKindTimeline)],
+            segments: [
+              WSegment(false, l10n.noteText),
+              WSegment(true, l10n.noteKindTimeline),
+            ],
             selected: _timelineView,
             onChanged: (v) => setState(() => _timelineView = v),
           ),
@@ -413,25 +494,42 @@ class NotesPanelState extends State<NotesPanel> {
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 160),
             child: SingleChildScrollView(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (links.isNotEmpty) ...[
-                  SizedBox(height: t.space.md),
-                  WLabel(l10n.noteLinks, small: true, tone: WLabelTone.muted),
-                  SizedBox(height: t.space.xs),
-                  Wrap(spacing: t.space.xs, runSpacing: t.space.xs, children: [
-                    for (final l in links) _linkChip(l10n, l),
-                  ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (links.isNotEmpty) ...[
+                    SizedBox(height: t.space.md),
+                    WLabel(l10n.noteLinks, small: true, tone: WLabelTone.muted),
+                    SizedBox(height: t.space.xs),
+                    Wrap(
+                      spacing: t.space.xs,
+                      runSpacing: t.space.xs,
+                      children: [for (final l in links) _linkChip(l10n, l)],
+                    ),
+                  ],
+                  if (mentions.isNotEmpty) ...[
+                    SizedBox(height: t.space.md),
+                    WLabel(
+                      l10n.noteMentions,
+                      small: true,
+                      tone: WLabelTone.muted,
+                    ),
+                    SizedBox(height: t.space.xs),
+                    Wrap(
+                      spacing: t.space.xs,
+                      runSpacing: t.space.xs,
+                      children: [
+                        for (final m in mentions)
+                          WChip(
+                            label: m.name,
+                            icon: noteKindIcon(m.kind),
+                            onPressed: () => _show(m),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
-                if (mentions.isNotEmpty) ...[
-                  SizedBox(height: t.space.md),
-                  WLabel(l10n.noteMentions, small: true, tone: WLabelTone.muted),
-                  SizedBox(height: t.space.xs),
-                  Wrap(spacing: t.space.xs, runSpacing: t.space.xs, children: [
-                    for (final m in mentions)
-                      WChip(label: m.name, icon: noteKindIcon(m.kind), onPressed: () => _show(m)),
-                  ]),
-                ],
-              ]),
+              ),
             ),
           ),
       ],
@@ -440,15 +538,34 @@ class NotesPanelState extends State<NotesPanel> {
 
   Widget _linkChip(AppLocalizations l10n, String link) {
     final note = findNote(_notes, link);
-    if (note != null) return WChip(label: link, icon: noteKindIcon(note.kind), onPressed: () => _follow(link));
-    if (_chapterNamed(link) != null) return WChip(label: link, icon: Symbols.article_rounded, onPressed: () => _follow(link));
-    return WChip(label: l10n.noteCreateLink(link), icon: Symbols.add_rounded, onPressed: () => _follow(link));
+    if (note != null)
+      return WChip(
+        label: link,
+        icon: noteKindIcon(note.kind),
+        onPressed: () => _follow(link),
+      );
+    if (_chapterNamed(link) != null)
+      return WChip(
+        label: link,
+        icon: Symbols.article_rounded,
+        onPressed: () => _follow(link),
+      );
+    return WChip(
+      label: l10n.noteCreateLink(link),
+      icon: Symbols.add_rounded,
+      onPressed: () => _follow(link),
+    );
   }
 
   Widget _timeline(BuildContext context, List<TimelineEvent> events) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    if (events.isEmpty) return WLabel(l10n.noteTimelineEmpty, tone: WLabelTone.muted, maxLines: 5);
+    if (events.isEmpty)
+      return WLabel(
+        l10n.noteTimelineEmpty,
+        tone: WLabelTone.muted,
+        maxLines: 5,
+      );
     return Semantics(
       container: true,
       label: l10n.noteKindTimeline,
@@ -459,18 +576,32 @@ class NotesPanelState extends State<NotesPanel> {
           return Padding(
             padding: EdgeInsets.symmetric(vertical: t.space.xs),
             child: MergeSemantics(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: EdgeInsets.only(top: t.space.xs, right: t.space.sm),
-                  child: Icon(Symbols.circle, size: 10, fill: 1, color: t.colors.accent),
-                ),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    WLabel(e.when, small: true, tone: WLabelTone.muted),
-                    WLabel(e.text, maxLines: 4),
-                  ]),
-                ),
-              ]),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: t.space.xs,
+                      right: t.space.sm,
+                    ),
+                    child: Icon(
+                      Symbols.circle,
+                      size: 10,
+                      fill: 1,
+                      color: t.colors.primary,
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        WLabel(e.when, small: true, tone: WLabelTone.muted),
+                        WLabel(e.text, maxLines: 4),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -501,16 +632,19 @@ class _NoteRowState extends State<_NoteRow> {
     return Semantics(
       container: true,
       button: true,
-      label: '${n.name}, ${noteKindLabel(l10n, n.kind)}${aliases.isEmpty ? '' : ', $aliases'}',
+      label:
+          '${n.name}, ${noteKindLabel(l10n, n.kind)}${aliases.isEmpty ? '' : ', $aliases'}',
       child: FocusableActionDetector(
         mouseCursor: SystemMouseCursors.click,
         onShowHoverHighlight: (v) => setState(() => _hover = v),
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-            widget.onTap();
-            return null;
-          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap();
+              return null;
+            },
+          ),
         },
         child: GestureDetector(
           onTap: widget.onTap,
@@ -520,22 +654,31 @@ class _NoteRowState extends State<_NoteRow> {
               decoration: BoxDecoration(
                 color: _hover ? c.surfaceHigh : null,
                 borderRadius: BorderRadius.circular(t.radius.control),
-                border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
+                border: _focused
+                    ? Border.all(color: c.focusRing, width: 2)
+                    : null,
               ),
-              child: Row(children: [
-                Icon(noteKindIcon(n.kind), size: t.density.icon, color: c.onFrameMuted),
-                SizedBox(width: t.space.sm),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      WLabel(n.name),
-                      if (aliases.isNotEmpty) WLabel(aliases, small: true, tone: WLabelTone.muted),
-                    ],
+              child: Row(
+                children: [
+                  Icon(
+                    noteKindIcon(n.kind),
+                    size: t.density.icon,
+                    color: c.onSurfaceVariant,
                   ),
-                ),
-              ]),
+                  SizedBox(width: t.space.sm),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        WLabel(n.name),
+                        if (aliases.isNotEmpty)
+                          WLabel(aliases, small: true, tone: WLabelTone.muted),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

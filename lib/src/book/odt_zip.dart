@@ -34,7 +34,9 @@ Uint8List? readZipEntry(Uint8List zip, String name) {
       if (u32(at) != 0x02014b50) return null;
       final method = u16(at + 10);
       final size = u32(at + 20);
-      final nameLen = u16(at + 28), extraLen = u16(at + 30), commentLen = u16(at + 32);
+      final nameLen = u16(at + 28),
+          extraLen = u16(at + 30),
+          commentLen = u16(at + 32);
       final local = u32(at + 42);
       if (_sameBytes(zip, at + 46, wanted, nameLen)) {
         if (u32(local) != 0x04034b50) return null;

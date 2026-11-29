@@ -28,27 +28,46 @@ void main() {
       (2, null, 'Dustland — A poeira'),
     ]) {
       File(old.writingPath(old.idFor(n))).writeAsStringSync('odt');
-      old.commit(old.idFor(n), original: original, title: title, at: DateTime(2026, 11, 20 + n, 9, 30));
+      old.commit(
+        old.idFor(n),
+        original: original,
+        title: title,
+        at: DateTime(2026, 11, 20 + n, 9, 30),
+      );
     }
     h.doc.recovery = RecoveryStore(dir, session: 'agora');
     h.workspace.loadRecoverable();
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     await tester.pump();
     return (h, old);
   }
 
-  testWidgets('a tela inicial oferece as cópias, com o nome e a data', (tester) async {
+  testWidgets('a tela inicial oferece as cópias, com o nome e a data', (
+    tester,
+  ) async {
     await pumpApp(tester);
     expect(find.text('Recuperar arquivos'), findsOneWidget);
     expect(find.text('Silicon.odt'), findsOneWidget);
     expect(find.text('Dustland — A poeira'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Dustland — A poeira, cópia de ')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Dustland — A poeira, cópia de ')),
+      findsOneWidget,
+    );
     expect(find.bySemanticsLabel('Recuperar'), findsNWidgets(2));
     expect(find.bySemanticsLabel('Descartar'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Recuperar abre numa aba "(recuperado)" e some da lista', (tester) async {
+  testWidgets('Recuperar abre numa aba "(recuperado)" e some da lista', (
+    tester,
+  ) async {
     final (h, _) = await pumpApp(tester);
     await tester.tap(find.bySemanticsLabel('Recuperar').first);
     await tester.pump();
@@ -68,7 +87,11 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Descartar'));
     await tester.pumpAndSettle();
     expect(find.text('Silicon.odt'), findsNothing);
-    expect(File(old.writingPath(old.idFor(1)).replaceAll('.gravando', '')).existsSync(), isFalse);
+    expect(
+      File(old.writingPath(old.idFor(1)).replaceAll('.gravando', ''))
+          .existsSync(),
+      isFalse,
+    );
     expect(h.workspace.recoverable, hasLength(1));
   });
 }

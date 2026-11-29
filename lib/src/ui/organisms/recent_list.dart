@@ -26,24 +26,52 @@ class RecentList extends StatelessWidget {
     return ListenableBuilder(
       listenable: recents,
       builder: (context, _) {
-        if (recents.paths.isEmpty) return WLabel(l10n.recentEmpty, tone: WLabelTone.muted);
+        if (recents.paths.isEmpty)
+          return WLabel(l10n.recentEmpty, tone: WLabelTone.muted);
         return Semantics(
           label: l10n.recentTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: t.space.md, vertical: t.space.xs),
+                padding: EdgeInsets.symmetric(
+                  horizontal: t.space.md,
+                  vertical: t.space.xs,
+                ),
                 child: ExcludeSemantics(
-                  child: Row(children: [
-                    SizedBox(width: t.density.icon + t.space.md),
-                    Expanded(flex: 3, child: WLabel(l10n.recentName, small: true, tone: WLabelTone.muted)),
-                    Expanded(flex: 4, child: WLabel(l10n.recentFolder, small: true, tone: WLabelTone.muted)),
-                    SizedBox(width: 150, child: WLabel(l10n.recentModified, small: true, tone: WLabelTone.muted)),
-                  ]),
+                  child: Row(
+                    children: [
+                      SizedBox(width: t.density.icon + t.space.md),
+                      Expanded(
+                        flex: 3,
+                        child: WLabel(
+                          l10n.recentName,
+                          small: true,
+                          tone: WLabelTone.muted,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 4,
+                        child: WLabel(
+                          l10n.recentFolder,
+                          small: true,
+                          tone: WLabelTone.muted,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 150,
+                        child: WLabel(
+                          l10n.recentModified,
+                          small: true,
+                          tone: WLabelTone.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              for (final p in recents.paths) _RecentRow(path: p, onOpen: () => onOpen(p)),
+              for (final p in recents.paths)
+                _RecentRow(path: p, onOpen: () => onOpen(p)),
             ],
           ),
         );
@@ -66,11 +94,15 @@ class _RecentRow extends StatelessWidget {
     final file = File(path);
     // Um livro é uma pasta (D-071): a data é a do livro.json.
     final book = path.endsWith(bookExtension);
-    final name = Uri.directory(path).pathSegments.where((s) => s.isNotEmpty).last;
+    final name = Uri.directory(path).pathSegments
+        .where((s) => s.isNotEmpty)
+        .last;
     DateTime? modified;
     try {
       final stat = FileStat.statSync(book ? '$path/$bookFileName' : path);
-      modified = stat.type == FileSystemEntityType.notFound ? null : stat.modified;
+      modified = stat.type == FileSystemEntityType.notFound
+          ? null
+          : stat.modified;
     } on FileSystemException {
       modified = null;
     }
@@ -84,14 +116,37 @@ class _RecentRow extends StatelessWidget {
         tooltip: path,
         selected: false,
         onPressed: modified == null ? null : onOpen,
-        semantics: (child) => Semantics(button: true, enabled: modified != null, label: '${book ? '${l10n.recentBook}, ' : ''}$name, ${file.parent.path}, $when', excludeSemantics: true, child: child),
-        child: Row(children: [
-          Icon(book ? Symbols.book_rounded : Symbols.description_rounded, size: t.density.icon, color: t.colors.accent),
-          SizedBox(width: t.space.md),
-          Expanded(flex: 3, child: WLabel(name)),
-          Expanded(flex: 4, child: WLabel(file.parent.path, small: true, tone: WLabelTone.muted)),
-          SizedBox(width: 150, child: WLabel(when, small: true, tone: WLabelTone.muted)),
-        ]),
+        semantics: (child) => Semantics(
+          button: true,
+          enabled: modified != null,
+          label:
+              '${book ? '${l10n.recentBook}, ' : ''}$name, ${file.parent.path}, $when',
+          excludeSemantics: true,
+          child: child,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              book ? Symbols.book_rounded : Symbols.description_rounded,
+              size: t.density.icon,
+              color: t.colors.primary,
+            ),
+            SizedBox(width: t.space.md),
+            Expanded(flex: 3, child: WLabel(name)),
+            Expanded(
+              flex: 4,
+              child: WLabel(
+                file.parent.path,
+                small: true,
+                tone: WLabelTone.muted,
+              ),
+            ),
+            SizedBox(
+              width: 150,
+              child: WLabel(when, small: true, tone: WLabelTone.muted),
+            ),
+          ],
+        ),
       ),
     );
   }

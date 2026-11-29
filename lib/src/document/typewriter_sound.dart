@@ -11,18 +11,20 @@ import '../kit/quill_kit.dart';
 /// resto, a tecla. null: nada (o texto vazio do fim de uma composição).
 TypewriterSound? soundForText(String text) {
   if (text.isEmpty) return null;
-  return text.endsWith(' ') || text.endsWith(' ') ? TypewriterSound.space : TypewriterSound.key;
+  return text.endsWith(' ') || text.endsWith(' ')
+      ? TypewriterSound.space
+      : TypewriterSound.key;
 }
 
 /// O som de uma tecla que vai ao motor pelo código do VCL: o Enter é o
 /// retorno do carro, o Backspace e o Delete voltam o carro, o Tab é o
 /// espaço. As setas e o resto não fazem som (não batem no papel).
 TypewriterSound? soundForVclKey(int keyCode) => switch (keyCode & 0x0FFF) {
-      VclKey.enter => TypewriterSound.carriageReturn,
-      VclKey.backspace || VclKey.delete => TypewriterSound.backspace,
-      VclKey.tab => TypewriterSound.space,
-      _ => null,
-    };
+  VclKey.enter => TypewriterSound.carriageReturn,
+  VclKey.backspace || VclKey.delete => TypewriterSound.backspace,
+  VclKey.tab => TypewriterSound.space,
+  _ => null,
+};
 
 /// Os twips por centésimo de milímetro.
 const double _twipsPerMm100 = 1440 / 2540;
@@ -35,7 +37,9 @@ const double _pageGapTwips = 284;
 /// documento, pela régua do motor. null sem régua.
 double? textRightTwips(RulerInfo? ruler) {
   if (ruler == null || ruler.textWidth <= 0) return null;
-  final pageLeft = ruler.pageOffset == null ? _pageGapTwips : ruler.pageOffset! * _twipsPerMm100;
+  final pageLeft = ruler.pageOffset == null
+      ? _pageGapTwips
+      : ruler.pageOffset! * _twipsPerMm100;
   return pageLeft + (ruler.leftMargin + ruler.textWidth) * _twipsPerMm100;
 }
 
@@ -59,7 +63,10 @@ class MarginBell {
       _lineTop = cursor.top;
       _rung = false;
     }
-    if (_rung || cursor.left < right - warningTwips || cursor.left > right + warningTwips) return false;
+    if (_rung ||
+        cursor.left < right - warningTwips ||
+        cursor.left > right + warningTwips)
+      return false;
     _rung = true;
     return true;
   }

@@ -28,17 +28,44 @@ void main() {
     final dir = '${h.dir.path}/Dustland.psitobook';
     createBookDir(dir);
     for (final f in ['001-abertura', '002-a-poeira', '003-o-poco']) {
-      File('test/fixtures/capitulo-curto.odt').copySync('$dir/capitulos/$f.odt');
+      File('test/fixtures/capitulo-curto.odt')
+          .copySync('$dir/capitulos/$f.odt');
     }
     writeBook(
       dir,
-      Book(title: 'Dustland', author: 'Fulano', nodes: [
-        BookNode(id: 'a', kind: BookNodeKind.chapter, title: 'Abertura', file: 'capitulos/001-abertura.odt', status: ChapterStatus.done),
-        BookNode(id: 'p', kind: BookNodeKind.part, title: 'Parte dois', children: [
-          BookNode(id: 'b', kind: BookNodeKind.chapter, title: 'A poeira', file: 'capitulos/002-a-poeira.odt'),
-          BookNode(id: 'c', kind: BookNodeKind.chapter, title: 'O poço', file: 'capitulos/003-o-poco.odt', status: ChapterStatus.done),
-        ]),
-      ]),
+      Book(
+        title: 'Dustland',
+        author: 'Fulano',
+        nodes: [
+          BookNode(
+            id: 'a',
+            kind: BookNodeKind.chapter,
+            title: 'Abertura',
+            file: 'capitulos/001-abertura.odt',
+            status: ChapterStatus.done,
+          ),
+          BookNode(
+            id: 'p',
+            kind: BookNodeKind.part,
+            title: 'Parte dois',
+            children: [
+              BookNode(
+                id: 'b',
+                kind: BookNodeKind.chapter,
+                title: 'A poeira',
+                file: 'capitulos/002-a-poeira.odt',
+              ),
+              BookNode(
+                id: 'c',
+                kind: BookNodeKind.chapter,
+                title: 'O poço',
+                file: 'capitulos/003-o-poco.odt',
+                status: ChapterStatus.done,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
     return dir;
   }
@@ -58,7 +85,14 @@ void main() {
         File(source).copySync(target);
       }
     };
-    await tester.pumpWidget(QuillApp(workspace: h.workspace, settings: h.settings, window: h.window, showMemory: false));
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+      ),
+    );
     await tester.pump();
     return h;
   }
@@ -70,12 +104,16 @@ void main() {
 
   Future<void> settleUntil(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 200 && !done(); i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pump();
     }
   }
 
-  testWidgets('a janela, o filtro dos prontos e o livro compilado', (tester) async {
+  testWidgets('a janela, o filtro dos prontos e o livro compilado', (
+    tester,
+  ) async {
     final h = await pumpApp(tester);
     final dir = makeBook(h);
     await tester.runAsync(() => h.workspace.openPath(dir));
@@ -87,7 +125,10 @@ void main() {
     expect(find.text('Compilar Dustland'), findsOneWidget);
     expect(find.textContaining('3 de 3 capítulos'), findsOneWidget);
     // Os capítulos e a parte têm nome para o leitor de tela, marcados.
-    expect(tester.getSemantics(find.widgetWithText(WCheckbox, 'A poeira')), isSemantics(label: 'A poeira', isChecked: true));
+    expect(
+      tester.getSemantics(find.widgetWithText(WCheckbox, 'A poeira')),
+      isSemantics(label: 'A poeira', isChecked: true),
+    );
 
     await tester.tap(find.text('Só os prontos'));
     await tester.pumpAndSettle();
@@ -134,84 +175,114 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  Finder dropdown(String label) => find.byWidgetPredicate((w) => w is WDropdown && w.label == label);
+  Finder dropdown(String label) =>
+      find.byWidgetPredicate((w) => w is WDropdown && w.label == label);
 
-  testWidgets('os modelos: escolher, salvar no livro, a janela da última vez e apagar', (tester) async {
-    final h = await pumpApp(tester);
-    final dir = makeBook(h);
-    await tester.runAsync(() => h.workspace.openPath(dir));
-    await tester.pump();
-    final actions = tester.state(find.byType(EditorPage)) as BookViewActions;
+  testWidgets(
+    'os modelos: escolher, salvar no livro, a janela da última vez e apagar',
+    (tester) async {
+      final h = await pumpApp(tester);
+      final dir = makeBook(h);
+      await tester.runAsync(() => h.workspace.openPath(dir));
+      await tester.pump();
+      final actions = tester.state(find.byType(EditorPage)) as BookViewActions;
 
-    actions.compileBook();
-    await tester.pumpAndSettle();
-    expect((tester.widget(dropdown('Modelo')) as WDropdown).text, 'Sem modelo');
-    await tester.tap(dropdown('Modelo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Livro 6×9').last);
-    await tester.pumpAndSettle();
-    // O modelo muda a aparência; o que é do livro fica.
-    expect((tester.widget(dropdown('Página')) as WDropdown).text, contains('15,24'));
-    expect((tester.widget(dropdown('Cabeçalhos')) as WDropdown).text, 'Alternados: o livro e o capítulo');
-    expect(find.textContaining('3 de 3 capítulos'), findsOneWidget);
+      actions.compileBook();
+      await tester.pumpAndSettle();
+      expect(
+        (tester.widget(dropdown('Modelo')) as WDropdown).text,
+        'Sem modelo',
+      );
+      await tester.tap(dropdown('Modelo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Livro 6×9').last);
+      await tester.pumpAndSettle();
+      // O modelo muda a aparência; o que é do livro fica.
+      expect(
+        (tester.widget(dropdown('Página')) as WDropdown).text,
+        contains('15,24'),
+      );
+      expect(
+        (tester.widget(dropdown('Cabeçalhos')) as WDropdown).text,
+        'Alternados: o livro e o capítulo',
+      );
+      expect(find.textContaining('3 de 3 capítulos'), findsOneWidget);
 
-    // Mudar uma escolha marca o modelo como alterado.
-    await tester.ensureVisible(dropdown('Formato'));
-    await tester.pumpAndSettle();
-    await tester.tap(dropdown('Formato'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('DOCX, Word').last);
-    await tester.pumpAndSettle();
-    expect((tester.widget(dropdown('Modelo')) as WDropdown).text, 'Livro 6×9 (alterado)');
+      // Mudar uma escolha marca o modelo como alterado.
+      await tester.ensureVisible(dropdown('Formato'));
+      await tester.pumpAndSettle();
+      await tester.tap(dropdown('Formato'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DOCX, Word').last);
+      await tester.pumpAndSettle();
+      expect(
+        (tester.widget(dropdown('Modelo')) as WDropdown).text,
+        'Livro 6×9 (alterado)',
+      );
 
-    // Salvar como modelo grava no compilar.json do livro.
-    await tester.ensureVisible(find.text('Salvar como modelo…'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Salvar como modelo…'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.descendant(of: find.byType(AlertDialog).last, matching: find.byType(WTextField)), 'Prova');
-    await tester.tap(find.text('Salvar'));
-    await tester.pumpAndSettle();
-    expect((tester.widget(dropdown('Modelo')) as WDropdown).text, 'Prova');
-    var j = jsonDecode(File('$dir/$compileFileName').readAsStringSync()) as Map;
-    expect(((j['modelos'] as List).single as Map)['nome'], 'Prova');
-    expect(((j['modelos'] as List).single as Map)['formato'], 'docx');
+      // Salvar como modelo grava no compilar.json do livro.
+      await tester.ensureVisible(find.text('Salvar como modelo…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salvar como modelo…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog).last,
+          matching: find.byType(WTextField),
+        ),
+        'Prova',
+      );
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+      expect((tester.widget(dropdown('Modelo')) as WDropdown).text, 'Prova');
+      var j =
+          jsonDecode(File('$dir/$compileFileName').readAsStringSync()) as Map;
+      expect(((j['modelos'] as List).single as Map)['nome'], 'Prova');
+      expect(((j['modelos'] as List).single as Map)['formato'], 'docx');
 
-    // Compilar guarda a janela; a próxima abre como esta.
-    await tester.ensureVisible(find.text('Só os prontos'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Só os prontos'));
-    await tester.pumpAndSettle();
-    h.dialogs.exportAnswer = '${h.dir.path}/Dustland.docx';
-    await tester.tap(find.text('Compilar…'));
-    await tester.pump();
-    await settleUntil(tester, () => h.kit.trims > 0);
-    await tester.pumpAndSettle();
-    j = jsonDecode(File('$dir/$compileFileName').readAsStringSync()) as Map;
-    expect(j['ultimo'], 'Prova');
-    expect((j['escolhas'] as Map)['deFora'], ['b']);
-    await tester.pump(const Duration(seconds: 5));
+      // Compilar guarda a janela; a próxima abre como esta.
+      await tester.ensureVisible(find.text('Só os prontos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Só os prontos'));
+      await tester.pumpAndSettle();
+      h.dialogs.exportAnswer = '${h.dir.path}/Dustland.docx';
+      await tester.tap(find.text('Compilar…'));
+      await tester.pump();
+      await settleUntil(tester, () => h.kit.trims > 0);
+      await tester.pumpAndSettle();
+      j = jsonDecode(File('$dir/$compileFileName').readAsStringSync()) as Map;
+      expect(j['ultimo'], 'Prova');
+      expect((j['escolhas'] as Map)['deFora'], ['b']);
+      await tester.pump(const Duration(seconds: 5));
 
-    actions.compileBook();
-    await tester.pumpAndSettle();
-    expect((tester.widget(dropdown('Modelo')) as WDropdown).text, 'Prova');
-    expect(find.textContaining('2 de 3 capítulos'), findsOneWidget);
-    expect((tester.widget(dropdown('Formato')) as WDropdown).text, 'DOCX, Word');
+      actions.compileBook();
+      await tester.pumpAndSettle();
+      expect((tester.widget(dropdown('Modelo')) as WDropdown).text, 'Prova');
+      expect(find.textContaining('2 de 3 capítulos'), findsOneWidget);
+      expect(
+        (tester.widget(dropdown('Formato')) as WDropdown).text,
+        'DOCX, Word',
+      );
 
-    await tester.ensureVisible(find.text('Apagar o modelo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Apagar o modelo'));
-    await tester.pumpAndSettle();
-    expect((tester.widget(dropdown('Modelo')) as WDropdown).text, 'Sem modelo');
-    j = jsonDecode(File('$dir/$compileFileName').readAsStringSync()) as Map;
-    expect(j['modelos'], isEmpty);
-    await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 5));
-  });
+      await tester.ensureVisible(find.text('Apagar o modelo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apagar o modelo'));
+      await tester.pumpAndSettle();
+      expect(
+        (tester.widget(dropdown('Modelo')) as WDropdown).text,
+        'Sem modelo',
+      );
+      j = jsonDecode(File('$dir/$compileFileName').readAsStringSync()) as Map;
+      expect(j['modelos'], isEmpty);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+    },
+  );
 
   test('o compilar no menu Livro', () {
-    final book = editorMenus(AppLocalizationsPt()).firstWhere((m) => m.items.contains(BookCommandIds.newChapter));
+    final book = editorMenus(AppLocalizationsPt())
+        .firstWhere((m) => m.items.contains(BookCommandIds.newChapter));
     expect(book.items, contains(BookCommandIds.compile));
   });
 }

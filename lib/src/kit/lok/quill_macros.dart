@@ -31,7 +31,11 @@ String quillMacro(String sub, [List<Object> args = const []]) {
         bool() => a ? '"1"' : '"0"',
         MacroText(:final text) => '"${basicHex(text)}"',
         MacroName(:final name) => '"$name"',
-        _ => throw ArgumentError.value(a, 'args', 'só int, bool, MacroText e MacroName'),
+        _ => throw ArgumentError.value(
+          a,
+          'args',
+          'só int, bool, MacroText e MacroName',
+        ),
       },
   ];
   return 'macro:///$quillMacroLibrary.$quillMacroModule.$sub(${parts.join(',')})';
@@ -47,17 +51,20 @@ class MacroText {
 /// só letras sem acento, números e `_`.
 class MacroName {
   MacroName(this.name) {
-    if (!RegExp(r'^[A-Za-z0-9_]+$').hasMatch(name)) throw ArgumentError.value(name, 'name');
+    if (!RegExp(r'^[A-Za-z0-9_]+$').hasMatch(name))
+      throw ArgumentError.value(name, 'name');
   }
   final String name;
 }
 
 /// Cada unidade UTF-16 em 4 dígitos hexadecimais (o `Chr` do Basic volta;
 /// o `ChrW` só existe no modo VBA).
-String basicHex(String s) => [for (final u in s.codeUnits) u.toRadixString(16).padLeft(4, '0')].join();
+String basicHex(String s) =>
+    [for (final u in s.codeUnits) u.toRadixString(16).padLeft(4, '0')].join();
 
 /// O `script.xlb` da biblioteca.
-const quillMacroLibraryXml = '''<?xml version="1.0" encoding="UTF-8"?>
+const quillMacroLibraryXml =
+    '''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE library:library PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "library.dtd">
 <library:library xmlns:library="http://openoffice.org/2000/library" library:name="$quillMacroLibrary" library:readonly="false" library:passwordprotected="false">
  <library:element library:name="$quillMacroModule"/>
@@ -65,13 +72,17 @@ const quillMacroLibraryXml = '''<?xml version="1.0" encoding="UTF-8"?>
 ''';
 
 /// O módulo, como o LibreOffice grava (`.xba`, o Basic escapado em XML).
-String quillMacroModuleXml() => '<?xml version="1.0" encoding="UTF-8"?>\n'
+String quillMacroModuleXml() =>
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
     '<!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">\n'
     '<script:module xmlns:script="http://openoffice.org/2000/script" script:name="$quillMacroModule" script:language="StarBasic">'
     '${_xmlEscape(_basic)}</script:module>\n';
 
-String _xmlEscape(String s) =>
-    s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+String _xmlEscape(String s) => s
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 
 // O Basic. As constantes da API vão como números (o Basic não conhece os
 // nomes sem o `com.sun.star...` inteiro): ReferenceFieldSource.BOOKMARK = 2,

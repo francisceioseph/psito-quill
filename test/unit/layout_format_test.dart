@@ -8,7 +8,8 @@ import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 
 void main() {
   // Como o LibreOffice 24.2 grava (a sonda).
-  const page = '<office:automatic-styles><style:page-layout style:name="pm1">'
+  const page =
+      '<office:automatic-styles><style:page-layout style:name="pm1">'
       '<style:page-layout-properties fo:page-width="21.001cm" fo:background-color="#fff0e0" draw:fill="solid"/>'
       '</style:page-layout><style:page-layout style:name="pm2"><style:page-layout-properties fo:background-color="#ff0000"/>'
       '</style:page-layout></office:automatic-styles>'
@@ -20,17 +21,30 @@ void main() {
 
   test('a cópia: a cor do estilo Standard e a marca d\'água', () {
     final p = parsePageSetup(page);
-    expect(p.pageColor, 0xFFF0E0, reason: 'a do Standard, não a da primeira página');
+    expect(
+      p.pageColor,
+      0xFFF0E0,
+      reason: 'a do Standard, não a da primeira página',
+    );
     expect(p.watermark, 'RASCUNHO');
     expect(p.header, isTrue, reason: 'a marca d\'água vai no cabeçalho');
-    final none = parsePageSetup(page.replaceAll('#fff0e0', 'transparent').replaceAll(RegExp(r'<draw:custom-shape[\s\S]*?</draw:custom-shape>'), ''));
+    final none = parsePageSetup(
+      page
+          .replaceAll('#fff0e0', 'transparent')
+          .replaceAll(
+            RegExp(r'<draw:custom-shape[\s\S]*?</draw:custom-shape>'),
+            '',
+          ),
+    );
     expect(none.pageColor, isNull);
     expect(none.watermark, isNull);
   });
 
   test('a cópia: os números de linha', () {
-    const off = '<text:linenumbering-configuration text:style-name="Line_20_numbering" text:number-lines="false" text:increment="5"/>';
-    const on = '<text:linenumbering-configuration text:style-name="Line_20_numbering" text:increment="5"/>';
+    const off =
+        '<text:linenumbering-configuration text:style-name="Line_20_numbering" text:number-lines="false" text:increment="5"/>';
+    const on =
+        '<text:linenumbering-configuration text:style-name="Line_20_numbering" text:increment="5"/>';
     expect(parsePageSetup(off).lineNumbers, isFalse);
     expect(parsePageSetup(on).lineNumbers, isTrue);
     expect(parsePageSetup('<office:document/>').lineNumbers, isFalse);
@@ -47,6 +61,9 @@ void main() {
     for (final sub in ['Sub Linhas', 'Sub CorPagina', 'Sub Caixa']) {
       expect(xml, contains(sub));
     }
-    expect(quillMacro('CorPagina', [-1]), 'macro:///PsitoQuill.Referencias.CorPagina("-1")');
+    expect(
+      quillMacro('CorPagina', [-1]),
+      'macro:///PsitoQuill.Referencias.CorPagina("-1")',
+    );
   });
 }

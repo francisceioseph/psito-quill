@@ -100,23 +100,31 @@ abstract final class CommandIds {
 /// Os estilos de parágrafo da galeria: o nome do LibreOffice (o que o
 /// `.uno:StyleApply` aceita) e o rótulo da l10n.
 List<(String, String)> quickStyles(AppLocalizations l10n) => [
-      ('Standard', l10n.styleDefault),
-      ('Text body', l10n.styleBody),
-      ('Title', l10n.styleTitle),
-      ('Subtitle', l10n.styleSubtitle),
-      ('Heading 1', l10n.styleHeading(1)),
-      ('Heading 2', l10n.styleHeading(2)),
-      ('Heading 3', l10n.styleHeading(3)),
-      ('Quotations', l10n.styleQuote),
-    ];
+  ('Standard', l10n.styleDefault),
+  ('Text body', l10n.styleBody),
+  ('Title', l10n.styleTitle),
+  ('Subtitle', l10n.styleSubtitle),
+  ('Heading 1', l10n.styleHeading(1)),
+  ('Heading 2', l10n.styleHeading(2)),
+  ('Heading 3', l10n.styleHeading(3)),
+  ('Quotations', l10n.styleQuote),
+];
 
-SingleActivator _ctrl(LogicalKeyboardKey k, {bool shift = false, bool alt = false}) =>
-    SingleActivator(k, control: true, shift: shift, alt: alt);
+SingleActivator _ctrl(
+  LogicalKeyboardKey k, {
+  bool shift = false,
+  bool alt = false,
+}) => SingleActivator(k, control: true, shift: shift, alt: alt);
 
-Map<ShortcutScheme, SingleActivator> _both(SingleActivator a) => {ShortcutScheme.wordPt: a, ShortcutScheme.wordEn: a};
+Map<ShortcutScheme, SingleActivator> _both(SingleActivator a) => {
+  ShortcutScheme.wordPt: a,
+  ShortcutScheme.wordEn: a,
+};
 
-Map<ShortcutScheme, SingleActivator> _schemes(SingleActivator pt, SingleActivator en) =>
-    {ShortcutScheme.wordPt: pt, ShortcutScheme.wordEn: en};
+Map<ShortcutScheme, SingleActivator> _schemes(
+  SingleActivator pt,
+  SingleActivator en,
+) => {ShortcutScheme.wordPt: pt, ShortcutScheme.wordEn: en};
 
 void registerEditorCommands(
   CommandRegistry registry, {
@@ -127,36 +135,53 @@ void registerEditorCommands(
   bool editable() => doc.canEdit;
   bool open() => doc.isOpen;
 
-  Command toggle(String id, String label, IconData icon, String uno, Map<ShortcutScheme, SingleActivator> keys) =>
-      Command(
-        id: id,
-        label: label,
-        icon: icon,
-        run: () => doc.uno(uno),
-        isActive: () => doc.isOn(uno),
-        canRun: editable,
-        shortcuts: keys,
-      );
+  Command toggle(
+    String id,
+    String label,
+    IconData icon,
+    String uno,
+    Map<ShortcutScheme, SingleActivator> keys,
+  ) => Command(
+    id: id,
+    label: label,
+    icon: icon,
+    run: () => doc.uno(uno),
+    isActive: () => doc.isOn(uno),
+    canRun: editable,
+    shortcuts: keys,
+  );
 
-  Command action(String id, String label, IconData icon, String uno, {bool Function()? when}) => Command(
-        id: id,
-        label: label,
-        icon: icon,
-        run: () => doc.uno(uno),
-        canRun: () => editable() && (when?.call() ?? true),
-      );
+  Command action(
+    String id,
+    String label,
+    IconData icon,
+    String uno, {
+    bool Function()? when,
+  }) => Command(
+    id: id,
+    label: label,
+    icon: icon,
+    run: () => doc.uno(uno),
+    canRun: () => editable() && (when?.call() ?? true),
+  );
 
   bool inTable() => doc.inTable;
   bool onImage() => doc.graphic != null;
 
-  Command style(String id, String label, String style, IconData icon, LogicalKeyboardKey digit) => Command(
-        id: id,
-        label: label,
-        icon: icon,
-        run: () => doc.applyParagraphStyle(style),
-        canRun: editable,
-        shortcuts: _both(_ctrl(digit, alt: true)),
-      );
+  Command style(
+    String id,
+    String label,
+    String style,
+    IconData icon,
+    LogicalKeyboardKey digit,
+  ) => Command(
+    id: id,
+    label: label,
+    icon: icon,
+    run: () => doc.applyParagraphStyle(style),
+    canRun: editable,
+    shortcuts: _both(_ctrl(digit, alt: true)),
+  );
 
   for (final c in [
     // Arquivo
@@ -166,7 +191,10 @@ void registerEditorCommands(
       icon: Symbols.note_add_rounded,
       run: () => unawaited(workspace.newDocument()),
       canRun: () => doc.kitStatus == KitStatus.ready,
-      shortcuts: _schemes(_ctrl(LogicalKeyboardKey.keyO), _ctrl(LogicalKeyboardKey.keyN)),
+      shortcuts: _schemes(
+        _ctrl(LogicalKeyboardKey.keyO),
+        _ctrl(LogicalKeyboardKey.keyN),
+      ),
     ),
     Command(
       id: CommandIds.open,
@@ -174,7 +202,10 @@ void registerEditorCommands(
       icon: Symbols.folder_open_rounded,
       run: () => unawaited(workspace.openWithDialog()),
       canRun: () => doc.kitStatus == KitStatus.ready,
-      shortcuts: _schemes(_ctrl(LogicalKeyboardKey.keyA), _ctrl(LogicalKeyboardKey.keyO)),
+      shortcuts: _schemes(
+        _ctrl(LogicalKeyboardKey.keyA),
+        _ctrl(LogicalKeyboardKey.keyO),
+      ),
     ),
     Command(
       id: CommandIds.save,
@@ -182,7 +213,10 @@ void registerEditorCommands(
       icon: Symbols.save_rounded,
       run: () => unawaited(workspace.save()),
       canRun: open,
-      shortcuts: _schemes(_ctrl(LogicalKeyboardKey.keyB), _ctrl(LogicalKeyboardKey.keyS)),
+      shortcuts: _schemes(
+        _ctrl(LogicalKeyboardKey.keyB),
+        _ctrl(LogicalKeyboardKey.keyS),
+      ),
     ),
     Command(
       id: CommandIds.saveAs,
@@ -234,7 +268,10 @@ void registerEditorCommands(
       icon: Symbols.redo_rounded,
       run: doc.redo,
       canRun: () => doc.canRedo,
-      shortcuts: _schemes(_ctrl(LogicalKeyboardKey.keyR), _ctrl(LogicalKeyboardKey.keyY)),
+      shortcuts: _schemes(
+        _ctrl(LogicalKeyboardKey.keyR),
+        _ctrl(LogicalKeyboardKey.keyY),
+      ),
     ),
     Command(
       id: CommandIds.cut,
@@ -266,40 +303,131 @@ void registerEditorCommands(
       icon: Symbols.select_all_rounded,
       run: doc.selectAll,
       canRun: open,
-      shortcuts: _schemes(_ctrl(LogicalKeyboardKey.keyT), _ctrl(LogicalKeyboardKey.keyA)),
+      shortcuts: _schemes(
+        _ctrl(LogicalKeyboardKey.keyT),
+        _ctrl(LogicalKeyboardKey.keyA),
+      ),
     ),
 
     // Caractere
-    toggle(CommandIds.bold, l10n.commandBold, Symbols.format_bold_rounded, '.uno:Bold',
-        _schemes(_ctrl(LogicalKeyboardKey.keyN), _ctrl(LogicalKeyboardKey.keyB))),
-    toggle(CommandIds.italic, l10n.commandItalic, Symbols.format_italic_rounded, '.uno:Italic',
-        _both(_ctrl(LogicalKeyboardKey.keyI))),
-    toggle(CommandIds.underline, l10n.commandUnderline, Symbols.format_underlined_rounded, '.uno:Underline',
-        _schemes(_ctrl(LogicalKeyboardKey.keyS), _ctrl(LogicalKeyboardKey.keyU))),
-    toggle(CommandIds.strikeout, l10n.commandStrikeout, Symbols.format_strikethrough_rounded, '.uno:Strikeout', const {}),
+    toggle(
+      CommandIds.bold,
+      l10n.commandBold,
+      Symbols.format_bold_rounded,
+      '.uno:Bold',
+      _schemes(_ctrl(LogicalKeyboardKey.keyN), _ctrl(LogicalKeyboardKey.keyB)),
+    ),
+    toggle(
+      CommandIds.italic,
+      l10n.commandItalic,
+      Symbols.format_italic_rounded,
+      '.uno:Italic',
+      _both(_ctrl(LogicalKeyboardKey.keyI)),
+    ),
+    toggle(
+      CommandIds.underline,
+      l10n.commandUnderline,
+      Symbols.format_underlined_rounded,
+      '.uno:Underline',
+      _schemes(_ctrl(LogicalKeyboardKey.keyS), _ctrl(LogicalKeyboardKey.keyU)),
+    ),
+    toggle(
+      CommandIds.strikeout,
+      l10n.commandStrikeout,
+      Symbols.format_strikethrough_rounded,
+      '.uno:Strikeout',
+      const {},
+    ),
 
     // Parágrafo
-    toggle(CommandIds.alignLeft, l10n.commandAlignLeft, Symbols.format_align_left_rounded, '.uno:LeftPara',
-        _schemes(_ctrl(LogicalKeyboardKey.keyQ), _ctrl(LogicalKeyboardKey.keyL))),
-    toggle(CommandIds.alignCenter, l10n.commandAlignCenter, Symbols.format_align_center_rounded, '.uno:CenterPara',
-        _both(_ctrl(LogicalKeyboardKey.keyE))),
-    toggle(CommandIds.alignRight, l10n.commandAlignRight, Symbols.format_align_right_rounded, '.uno:RightPara',
-        _schemes(_ctrl(LogicalKeyboardKey.keyG), _ctrl(LogicalKeyboardKey.keyR))),
-    toggle(CommandIds.justify, l10n.commandJustify, Symbols.format_align_justify_rounded, '.uno:JustifyPara',
-        _both(_ctrl(LogicalKeyboardKey.keyJ))),
-    toggle(CommandIds.bullets, l10n.commandBullets, Symbols.format_list_bulleted_rounded, '.uno:DefaultBullet', const {}),
-    toggle(CommandIds.numbering, l10n.commandNumbering, Symbols.format_list_numbered_rounded, '.uno:DefaultNumbering',
-        const {}),
+    toggle(
+      CommandIds.alignLeft,
+      l10n.commandAlignLeft,
+      Symbols.format_align_left_rounded,
+      '.uno:LeftPara',
+      _schemes(_ctrl(LogicalKeyboardKey.keyQ), _ctrl(LogicalKeyboardKey.keyL)),
+    ),
+    toggle(
+      CommandIds.alignCenter,
+      l10n.commandAlignCenter,
+      Symbols.format_align_center_rounded,
+      '.uno:CenterPara',
+      _both(_ctrl(LogicalKeyboardKey.keyE)),
+    ),
+    toggle(
+      CommandIds.alignRight,
+      l10n.commandAlignRight,
+      Symbols.format_align_right_rounded,
+      '.uno:RightPara',
+      _schemes(_ctrl(LogicalKeyboardKey.keyG), _ctrl(LogicalKeyboardKey.keyR)),
+    ),
+    toggle(
+      CommandIds.justify,
+      l10n.commandJustify,
+      Symbols.format_align_justify_rounded,
+      '.uno:JustifyPara',
+      _both(_ctrl(LogicalKeyboardKey.keyJ)),
+    ),
+    toggle(
+      CommandIds.bullets,
+      l10n.commandBullets,
+      Symbols.format_list_bulleted_rounded,
+      '.uno:DefaultBullet',
+      const {},
+    ),
+    toggle(
+      CommandIds.numbering,
+      l10n.commandNumbering,
+      Symbols.format_list_numbered_rounded,
+      '.uno:DefaultNumbering',
+      const {},
+    ),
 
     // Estilos de título (Ctrl+Alt+1..3, nos dois jogos)
-    style(CommandIds.heading1, l10n.styleHeading(1), 'Heading 1', Symbols.title_rounded, LogicalKeyboardKey.digit1),
-    style(CommandIds.heading2, l10n.styleHeading(2), 'Heading 2', Symbols.title_rounded, LogicalKeyboardKey.digit2),
-    style(CommandIds.heading3, l10n.styleHeading(3), 'Heading 3', Symbols.title_rounded, LogicalKeyboardKey.digit3),
-    style(CommandIds.bodyText, l10n.styleBody, 'Text body', Symbols.notes_rounded, LogicalKeyboardKey.digit0),
+    style(
+      CommandIds.heading1,
+      l10n.styleHeading(1),
+      'Heading 1',
+      Symbols.title_rounded,
+      LogicalKeyboardKey.digit1,
+    ),
+    style(
+      CommandIds.heading2,
+      l10n.styleHeading(2),
+      'Heading 2',
+      Symbols.title_rounded,
+      LogicalKeyboardKey.digit2,
+    ),
+    style(
+      CommandIds.heading3,
+      l10n.styleHeading(3),
+      'Heading 3',
+      Symbols.title_rounded,
+      LogicalKeyboardKey.digit3,
+    ),
+    style(
+      CommandIds.bodyText,
+      l10n.styleBody,
+      'Text body',
+      Symbols.notes_rounded,
+      LogicalKeyboardKey.digit0,
+    ),
 
     // Caractere e parágrafo (Fase 2)
-    toggle(CommandIds.superscript, l10n.commandSuperscript, Symbols.superscript_rounded, '.uno:SuperScript', const {}),
-    toggle(CommandIds.subscript, l10n.commandSubscript, Symbols.subscript_rounded, '.uno:SubScript', const {}),
+    toggle(
+      CommandIds.superscript,
+      l10n.commandSuperscript,
+      Symbols.superscript_rounded,
+      '.uno:SuperScript',
+      const {},
+    ),
+    toggle(
+      CommandIds.subscript,
+      l10n.commandSubscript,
+      Symbols.subscript_rounded,
+      '.uno:SubScript',
+      const {},
+    ),
     Command(
       id: CommandIds.clearFormatting,
       label: l10n.commandClearFormatting,
@@ -308,11 +436,39 @@ void registerEditorCommands(
       canRun: editable,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.space)),
     ),
-    action(CommandIds.indentMore, l10n.commandIndentMore, Symbols.format_indent_increase_rounded, '.uno:IncrementIndent'),
-    action(CommandIds.indentLess, l10n.commandIndentLess, Symbols.format_indent_decrease_rounded, '.uno:DecrementIndent'),
-    toggle(CommandIds.lineSpacing1, l10n.commandLineSpacing1, Symbols.density_small_rounded, '.uno:SpacePara1', const {}),
-    toggle(CommandIds.lineSpacing15, l10n.commandLineSpacing15, Symbols.density_medium_rounded, '.uno:SpacePara15', const {}),
-    toggle(CommandIds.lineSpacing2, l10n.commandLineSpacing2, Symbols.density_large_rounded, '.uno:SpacePara2', const {}),
+    action(
+      CommandIds.indentMore,
+      l10n.commandIndentMore,
+      Symbols.format_indent_increase_rounded,
+      '.uno:IncrementIndent',
+    ),
+    action(
+      CommandIds.indentLess,
+      l10n.commandIndentLess,
+      Symbols.format_indent_decrease_rounded,
+      '.uno:DecrementIndent',
+    ),
+    toggle(
+      CommandIds.lineSpacing1,
+      l10n.commandLineSpacing1,
+      Symbols.density_small_rounded,
+      '.uno:SpacePara1',
+      const {},
+    ),
+    toggle(
+      CommandIds.lineSpacing15,
+      l10n.commandLineSpacing15,
+      Symbols.density_medium_rounded,
+      '.uno:SpacePara15',
+      const {},
+    ),
+    toggle(
+      CommandIds.lineSpacing2,
+      l10n.commandLineSpacing2,
+      Symbols.density_large_rounded,
+      '.uno:SpacePara2',
+      const {},
+    ),
     Command(
       id: CommandIds.spaceMore,
       label: l10n.commandSpaceMore,
@@ -327,7 +483,12 @@ void registerEditorCommands(
       run: () => doc.changeParagraphSpacing(increase: false),
       canRun: editable,
     ),
-    action(CommandIds.pageBreak, l10n.commandPageBreak, Symbols.insert_page_break_rounded, '.uno:InsertPagebreak'),
+    action(
+      CommandIds.pageBreak,
+      l10n.commandPageBreak,
+      Symbols.insert_page_break_rounded,
+      '.uno:InsertPagebreak',
+    ),
     Command(
       id: CommandIds.keepWithNext,
       label: l10n.commandKeepWithNext,
@@ -358,27 +519,106 @@ void registerEditorCommands(
     ),
 
     // Tabela (só com o cursor numa tabela)
-    action(CommandIds.rowAbove, l10n.commandRowAbove, Symbols.table_rows_rounded, '.uno:InsertRowsBefore', when: inTable),
-    action(CommandIds.rowBelow, l10n.commandRowBelow, Symbols.table_rows_rounded, '.uno:InsertRowsAfter', when: inTable),
-    action(CommandIds.columnLeft, l10n.commandColumnLeft, Symbols.view_column_rounded, '.uno:InsertColumnsBefore',
-        when: inTable),
-    action(CommandIds.columnRight, l10n.commandColumnRight, Symbols.view_column_rounded, '.uno:InsertColumnsAfter',
-        when: inTable),
-    action(CommandIds.deleteRow, l10n.commandDeleteRow, Symbols.playlist_remove_rounded, '.uno:DeleteRows', when: inTable),
-    action(CommandIds.deleteColumn, l10n.commandDeleteColumn, Symbols.remove_road_rounded, '.uno:DeleteColumns', when: inTable),
-    action(CommandIds.deleteTable, l10n.commandDeleteTable, Symbols.grid_off_rounded, '.uno:DeleteTable', when: inTable),
-    action(CommandIds.mergeCells, l10n.commandMergeCells, Symbols.call_merge_rounded, '.uno:MergeCells', when: inTable),
+    action(
+      CommandIds.rowAbove,
+      l10n.commandRowAbove,
+      Symbols.table_rows_rounded,
+      '.uno:InsertRowsBefore',
+      when: inTable,
+    ),
+    action(
+      CommandIds.rowBelow,
+      l10n.commandRowBelow,
+      Symbols.table_rows_rounded,
+      '.uno:InsertRowsAfter',
+      when: inTable,
+    ),
+    action(
+      CommandIds.columnLeft,
+      l10n.commandColumnLeft,
+      Symbols.view_column_rounded,
+      '.uno:InsertColumnsBefore',
+      when: inTable,
+    ),
+    action(
+      CommandIds.columnRight,
+      l10n.commandColumnRight,
+      Symbols.view_column_rounded,
+      '.uno:InsertColumnsAfter',
+      when: inTable,
+    ),
+    action(
+      CommandIds.deleteRow,
+      l10n.commandDeleteRow,
+      Symbols.playlist_remove_rounded,
+      '.uno:DeleteRows',
+      when: inTable,
+    ),
+    action(
+      CommandIds.deleteColumn,
+      l10n.commandDeleteColumn,
+      Symbols.remove_road_rounded,
+      '.uno:DeleteColumns',
+      when: inTable,
+    ),
+    action(
+      CommandIds.deleteTable,
+      l10n.commandDeleteTable,
+      Symbols.grid_off_rounded,
+      '.uno:DeleteTable',
+      when: inTable,
+    ),
+    action(
+      CommandIds.mergeCells,
+      l10n.commandMergeCells,
+      Symbols.call_merge_rounded,
+      '.uno:MergeCells',
+      when: inTable,
+    ),
 
     // Imagem (só com uma imagem selecionada)
-    action(CommandIds.wrapOff, l10n.commandWrapOff, Symbols.vertical_align_center_rounded, '.uno:WrapOff', when: onImage),
-    action(CommandIds.wrapIdeal, l10n.commandWrapIdeal, Symbols.wrap_text_rounded, '.uno:WrapIdeal', when: onImage),
-    action(CommandIds.wrapThrough, l10n.commandWrapThrough, Symbols.flip_to_back_rounded, '.uno:WrapThrough', when: onImage),
-    action(CommandIds.imageLeft, l10n.commandImageLeft, Symbols.align_horizontal_left_rounded, '.uno:ObjectAlignLeft',
-        when: onImage),
-    action(CommandIds.imageCenter, l10n.commandImageCenter, Symbols.align_horizontal_center_rounded, '.uno:AlignCenter',
-        when: onImage),
-    action(CommandIds.imageRight, l10n.commandImageRight, Symbols.align_horizontal_right_rounded, '.uno:ObjectAlignRight',
-        when: onImage),
+    action(
+      CommandIds.wrapOff,
+      l10n.commandWrapOff,
+      Symbols.vertical_align_center_rounded,
+      '.uno:WrapOff',
+      when: onImage,
+    ),
+    action(
+      CommandIds.wrapIdeal,
+      l10n.commandWrapIdeal,
+      Symbols.wrap_text_rounded,
+      '.uno:WrapIdeal',
+      when: onImage,
+    ),
+    action(
+      CommandIds.wrapThrough,
+      l10n.commandWrapThrough,
+      Symbols.flip_to_back_rounded,
+      '.uno:WrapThrough',
+      when: onImage,
+    ),
+    action(
+      CommandIds.imageLeft,
+      l10n.commandImageLeft,
+      Symbols.align_horizontal_left_rounded,
+      '.uno:ObjectAlignLeft',
+      when: onImage,
+    ),
+    action(
+      CommandIds.imageCenter,
+      l10n.commandImageCenter,
+      Symbols.align_horizontal_center_rounded,
+      '.uno:AlignCenter',
+      when: onImage,
+    ),
+    action(
+      CommandIds.imageRight,
+      l10n.commandImageRight,
+      Symbols.align_horizontal_right_rounded,
+      '.uno:ObjectAlignRight',
+      when: onImage,
+    ),
 
     // Página
     Command(

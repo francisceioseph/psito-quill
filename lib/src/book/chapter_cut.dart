@@ -36,7 +36,12 @@ class ChapterCut {
   final String? title;
 }
 
-const _decls = {'text:sequence-decls', 'text:variable-decls', 'text:user-field-decls', 'text:dde-connection-decls'};
+const _decls = {
+  'text:sequence-decls',
+  'text:variable-decls',
+  'text:user-field-decls',
+  'text:dde-connection-decls',
+};
 
 /// Os elementos que contam como conteúdo dentro de um parágrafo (os
 /// espaços, as tabulações, as imagens, as notas, os campos); os marcadores e
@@ -52,9 +57,13 @@ bool _isContent(String name) =>
         name == 'text:change-start' ||
         name == 'text:change-end');
 
-final _token = RegExp(r'<(/?)([A-Za-z0-9:_.-]+)\b[^>]*?(/?)>|<!--[\s\S]*?-->|[^<]+');
+final _token = RegExp(
+  r'<(/?)([A-Za-z0-9:_.-]+)\b[^>]*?(/?)>|<!--[\s\S]*?-->|[^<]+',
+);
 final _bodyOpen = RegExp(r'<office:text\b[^>]*>');
-final _leadingParagraph = RegExp(r'^<text:p\b[^>]*?text:style-name="([^"]*)"[^>]*>([\s\S]*?)</text:p>');
+final _leadingParagraph = RegExp(
+  r'^<text:p\b[^>]*?text:style-name="([^"]*)"[^>]*>([\s\S]*?)</text:p>',
+);
 final _firstParagraph = RegExp(r'<text:(p|h)\b[^>]*>([\s\S]*?)</text:\1>');
 
 /// O fim (depois da marca de fechamento) do elemento [name] aberto antes de
@@ -82,7 +91,8 @@ ChapterCut? cutAtBookmark(String fodt, String bookmark) {
   // texto selecionado, como depois do salto a uma cena): o corte cai no
   // começo.
   final name = RegExp.escape(bookmark);
-  final mark = RegExp('<text:bookmark(?:-start)?\\s+text:name="$name"\\s*/>').firstMatch(body);
+  final mark = RegExp('<text:bookmark(?:-start)?\\s+text:name="$name"\\s*/>')
+      .firstMatch(body);
   if (mark == null) return null;
   final markEnd = RegExp('<text:bookmark-end\\s+text:name="$name"\\s*/>');
 
@@ -99,7 +109,8 @@ ChapterCut? cutAtBookmark(String fodt, String bookmark) {
     if (name == null) {
       // Texto (ou um comentário): dentro de um parágrafo, é conteúdo.
       if (m[0]!.startsWith('<!--')) continue;
-      if (stack.any((e) => e.$2 == 'text:p' || e.$2 == 'text:h')) contentInParagraph = true;
+      if (stack.any((e) => e.$2 == 'text:p' || e.$2 == 'text:h'))
+        contentInParagraph = true;
       continue;
     }
     if (m[1] == '/') {
@@ -128,7 +139,10 @@ ChapterCut? cutAtBookmark(String fodt, String bookmark) {
     if (name == 'text:p' || name == 'text:h') contentInParagraph = false;
     // Uma nota (ou um quadro) antes do marcador é conteúdo do parágrafo, e
     // tudo o que vem dentro dela sai junto.
-    if (stack.isNotEmpty && (name == 'text:note' || name == 'draw:frame' || name == 'office:annotation')) {
+    if (stack.isNotEmpty &&
+        (name == 'text:note' ||
+            name == 'draw:frame' ||
+            name == 'office:annotation')) {
       contentInParagraph = true;
       final end = _closeOf(body, name, m.end);
       if (end >= 0) skipUntil = end;
@@ -141,16 +155,25 @@ ChapterCut? cutAtBookmark(String fodt, String bookmark) {
   if (stack.isEmpty) topLevelOfMark = null;
 
   final before = body.substring(0, mark.start);
-  var rest = '${stack.map((e) => e.$1).join()}${body.substring(mark.end).replaceFirst(markEnd, '')}';
+  var rest =
+      '${stack.map((e) => e.$1).join()}${body.substring(mark.end).replaceFirst(markEnd, '')}';
   // O capítulo novo não começa por um separador de cena: ele sai.
   final lead = _leadingParagraph.firstMatch(rest);
-  if (lead != null && sceneStyleNames(fodt).contains(lead[1]) && isSceneSeparatorText(odfHeadingText(lead[2]!))) {
+  if (lead != null &&
+      sceneStyleNames(fodt).contains(lead[1]) &&
+      isSceneSeparatorText(odfHeadingText(lead[2]!))) {
     rest = rest.substring(lead.end);
   }
-  final head = fodt.substring(0, open.end).replaceAll(RegExp(r'<meta:document-statistic\b[^>]*/>'), '');
+  final head = fodt
+      .substring(0, open.end)
+      .replaceAll(RegExp(r'<meta:document-statistic\b[^>]*/>'), '');
   final first = _firstParagraph.firstMatch(rest);
-  final title = first != null && first[1] == 'h' ? odfHeadingText(first[2]!) : null;
-  final topIsParagraph = stack.length == 1 && (topLevelOfMark == 'text:p' || topLevelOfMark == 'text:h');
+  final title = first != null && first[1] == 'h'
+      ? odfHeadingText(first[2]!)
+      : null;
+  final topIsParagraph =
+      stack.length == 1 &&
+      (topLevelOfMark == 'text:p' || topLevelOfMark == 'text:h');
   return ChapterCut(
     xml: '$head$decls$rest${fodt.substring(close)}',
     atParagraphStart: topIsParagraph && !contentInParagraph,

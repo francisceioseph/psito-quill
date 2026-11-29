@@ -23,17 +23,24 @@ const _added = '''
     }
 }''';
 
-const _list = '{ "comments": [ { "id": 1, "parentId": 0, "author": "Autor desconhecido", "text": "Gato ou cachorro?", '
+const _list =
+    '{ "comments": [ { "id": 1, "parentId": 0, "author": "Autor desconhecido", "text": "Gato ou cachorro?", '
     '"resolved": "true", "dateTime": "2026-11-25T08:48:34,468242030", "anchorPos": "5610, 1418, 1, 276", '
     '"textRange": "5123, 1418, 487, 275"}, { "id": 2, "parentId": 1, "author": "Autor desconhecido", "text": "Gato.", '
     '"resolved": "false", "dateTime": "2026-11-25T08:48:35,633045755", "anchorPos": "5610, 1418, 1, 276", "textRange": ""}]}';
 
-DocComment _c(String id, double y, double x, {String parent = '', bool resolved = false}) => DocComment(
-      id: id,
-      parentId: parent,
-      resolved: resolved,
-      range: parent.isEmpty ? [Rect.fromLTWH(x, y, 100, 275)] : const [],
-    );
+DocComment _c(
+  String id,
+  double y,
+  double x, {
+  String parent = '',
+  bool resolved = false,
+}) => DocComment(
+  id: id,
+  parentId: parent,
+  resolved: resolved,
+  range: parent.isEmpty ? [Rect.fromLTWH(x, y, 100, 275)] : const [],
+);
 
 void main() {
   group('o callback 32', () {
@@ -52,18 +59,27 @@ void main() {
     });
 
     test('o apagado traz só o id', () {
-      final e = parseCommentChanged('{"comment": {"action": "Remove", "id": "2"}}')!;
+      final e = parseCommentChanged(
+        '{"comment": {"action": "Remove", "id": "2"}}',
+      )!;
       expect(e.action, CommentAction.remove);
       expect(e.comment.id, '2');
     });
 
     test('a ação desconhecida e o texto estragado dão null', () {
-      expect(parseCommentChanged('{"comment": {"action": "RedlinedDeletion", "id": "2"}}'), isNull);
+      expect(
+        parseCommentChanged(
+          '{"comment": {"action": "RedlinedDeletion", "id": "2"}}',
+        ),
+        isNull,
+      );
       expect(parseCommentChanged('nada'), isNull);
     });
 
     test('o trecho em duas linhas', () {
-      final e = parseCommentChanged('{"comment": {"action": "Modify", "id": "3", "textRange": "10, 20, 30, 40; 0, 60, 50, 40"}}')!;
+      final e = parseCommentChanged(
+        '{"comment": {"action": "Modify", "id": "3", "textRange": "10, 20, 30, 40; 0, 60, 50, 40"}}',
+      )!;
       expect(e.comment.range, hasLength(2));
     });
 
@@ -101,29 +117,53 @@ void main() {
     });
 
     test('o resolvido é o do comentário de cima', () {
-      expect(commentThreads([_c('1', 0, 0, resolved: true)]).single.resolved, isTrue);
+      expect(
+        commentThreads([_c('1', 0, 0, resolved: true)]).single.resolved,
+        isTrue,
+      );
     });
   });
 
   test('aplicar o callback na lista', () {
     var list = <DocComment>[];
-    list = applyCommentChange(list, CommentChanged(CommentAction.add, _c('1', 0, 0)));
-    list = applyCommentChange(list, CommentChanged(CommentAction.add, _c('2', 10, 0)));
-    list = applyCommentChange(list, CommentChanged(CommentAction.resolve, _c('1', 0, 0, resolved: true)));
+    list = applyCommentChange(
+      list,
+      CommentChanged(CommentAction.add, _c('1', 0, 0)),
+    );
+    list = applyCommentChange(
+      list,
+      CommentChanged(CommentAction.add, _c('2', 10, 0)),
+    );
+    list = applyCommentChange(
+      list,
+      CommentChanged(CommentAction.resolve, _c('1', 0, 0, resolved: true)),
+    );
     expect(list.map((c) => (c.id, c.resolved)), [('1', true), ('2', false)]);
-    list = applyCommentChange(list, const CommentChanged(CommentAction.remove, DocComment(id: '1')));
+    list = applyCommentChange(
+      list,
+      const CommentChanged(CommentAction.remove, DocComment(id: '1')),
+    );
     expect(list.map((c) => c.id), ['2']);
-    expect(applyCommentChange(list, const CommentChanged(CommentAction.remove, DocComment(id: '8'))), same(list));
+    expect(
+      applyCommentChange(
+        list,
+        const CommentChanged(CommentAction.remove, DocComment(id: '8')),
+      ),
+      same(list),
+    );
   });
 
   test('os argumentos dos comandos', () {
-    expect(commentArgs(id: '3', text: 'a "b"'),
-        '{"Id":{"type":"string","value":"3"},"Text":{"type":"string","value":"a \\"b\\""}}');
+    expect(
+      commentArgs(id: '3', text: 'a "b"'),
+      '{"Id":{"type":"string","value":"3"},"Text":{"type":"string","value":"a \\"b\\""}}',
+    );
     expect(commentArgs(text: 'x'), '{"Text":{"type":"string","value":"x"}}');
   });
 
   test('os abertos de um content.xml fechado', () {
-    const xml = '<text:p>Era <office:annotation office:name="a" loext:resolved="false"><dc:creator>A</dc:creator>'
+    const xml =
+        '<text:p>Era <office:annotation office:name="a" loext:resolved="false"><dc:creator>A</dc:creator>'
         '</office:annotation>um<office:annotation-end office:name="a"/> '
         '<office:annotation loext:parent-name="a" loext:resolved="false"></office:annotation>'
         '<office:annotation office:name="b" loext:resolved="true"></office:annotation>'
@@ -133,11 +173,24 @@ void main() {
   });
 
   test('o livro.json guarda os comentários, e um livro antigo reconta', () {
-    final node = BookNode(id: 'c1', kind: BookNodeKind.chapter, title: 'Um', words: 10, wordsStamp: 99, comments: 3);
+    final node = BookNode(
+      id: 'c1',
+      kind: BookNodeKind.chapter,
+      title: 'Um',
+      words: 10,
+      wordsStamp: 99,
+      comments: 3,
+    );
     final back = BookNode.fromJson(node.toJson());
     expect(back.comments, 3);
     expect(back.wordsStamp, 99);
-    final old = BookNode.fromJson({'id': 'c1', 'tipo': 'capitulo', 'titulo': 'Um', 'palavras': 10, 'palavrasEm': 99});
+    final old = BookNode.fromJson({
+      'id': 'c1',
+      'tipo': 'capitulo',
+      'titulo': 'Um',
+      'palavras': 10,
+      'palavrasEm': 99,
+    });
     expect(old.wordsStamp, 0);
   });
 }

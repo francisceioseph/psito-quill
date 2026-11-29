@@ -64,19 +64,19 @@ class BookNode {
   bool get isPart => kind == BookNodeKind.part;
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'tipo': isPart ? 'parte' : 'capitulo',
-        'titulo': title,
-        if (file != null) 'arquivo': file,
-        if (!isPart) 'status': status.name,
-        if (label != null) 'rotulo': label,
-        if (synopsis.isNotEmpty) 'sinopse': synopsis,
-        if (!isPart) 'palavras': words,
-        if (!isPart) 'palavrasEm': wordsStamp,
-        if (scenes.isNotEmpty) 'cenas': scenes,
-        if (!isPart) 'comentarios': comments,
-        if (isPart) 'filhos': [for (final c in children) c.toJson()],
-      };
+    'id': id,
+    'tipo': isPart ? 'parte' : 'capitulo',
+    'titulo': title,
+    if (file != null) 'arquivo': file,
+    if (!isPart) 'status': status.name,
+    if (label != null) 'rotulo': label,
+    if (synopsis.isNotEmpty) 'sinopse': synopsis,
+    if (!isPart) 'palavras': words,
+    if (!isPart) 'palavrasEm': wordsStamp,
+    if (scenes.isNotEmpty) 'cenas': scenes,
+    if (!isPart) 'comentarios': comments,
+    if (isPart) 'filhos': [for (final c in children) c.toJson()],
+  };
 
   static BookNode fromJson(Map<String, Object?> j) {
     final part = j['tipo'] == 'parte';
@@ -85,24 +85,36 @@ class BookNode {
       kind: part ? BookNodeKind.part : BookNodeKind.chapter,
       title: j['titulo'] as String? ?? '',
       file: j['arquivo'] as String?,
-      status: ChapterStatus.values.asNameMap()[j['status']] ?? ChapterStatus.draft,
+      status:
+          ChapterStatus.values.asNameMap()[j['status']] ?? ChapterStatus.draft,
       label: (j['rotulo'] as num?)?.toInt(),
       synopsis: j['sinopse'] as String? ?? '',
       words: (j['palavras'] as num?)?.toInt() ?? 0,
       // Um livro de antes dos comentários reconta tudo uma vez.
-      wordsStamp: j['comentarios'] == null ? 0 : (j['palavrasEm'] as num?)?.toInt() ?? 0,
+      wordsStamp: j['comentarios'] == null
+          ? 0
+          : (j['palavrasEm'] as num?)?.toInt() ?? 0,
       comments: (j['comentarios'] as num?)?.toInt() ?? 0,
-      scenes: [for (final c in (j['cenas'] as List<Object?>? ?? const [])) if (c is String) c],
+      scenes: [
+        for (final c in (j['cenas'] as List<Object?>? ?? const []))
+          if (c is String) c,
+      ],
       children: [
         if (part)
-          for (final c in (j['filhos'] as List<Object?>? ?? const [])) fromJson(c as Map<String, Object?>),
+          for (final c in (j['filhos'] as List<Object?>? ?? const []))
+            fromJson(c as Map<String, Object?>),
       ],
     );
   }
 }
 
 class Book {
-  Book({required this.title, this.author = '', this.goals = const BookGoals(), List<BookNode>? nodes}) : nodes = nodes ?? [];
+  Book({
+    required this.title,
+    this.author = '',
+    this.goals = const BookGoals(),
+    List<BookNode>? nodes,
+  }) : nodes = nodes ?? [];
 
   /// A versão do formato do `livro.json`. Um livro de versão maior (de um
   /// Quill mais novo) abre só para leitura no fichário.
@@ -150,22 +162,26 @@ class Book {
   }
 
   Map<String, Object?> toJson() => {
-        'formato': 'psito-quill-livro',
-        'versao': formatVersion,
-        'titulo': title,
-        if (author.isNotEmpty) 'autor': author,
-        if (!goals.isEmpty) 'metas': goals.toJson(),
-        'arvore': [for (final n in nodes) n.toJson()],
-      };
+    'formato': 'psito-quill-livro',
+    'versao': formatVersion,
+    'titulo': title,
+    if (author.isNotEmpty) 'autor': author,
+    if (!goals.isEmpty) 'metas': goals.toJson(),
+    'arvore': [for (final n in nodes) n.toJson()],
+  };
 
   /// Lança [FormatException] se não é um `livro.json`.
   static Book fromJson(Map<String, Object?> j) {
-    if (j['formato'] != 'psito-quill-livro') throw const FormatException('não é um livro do Quill');
+    if (j['formato'] != 'psito-quill-livro')
+      throw const FormatException('não é um livro do Quill');
     return Book(
       title: j['titulo'] as String? ?? '',
       author: j['autor'] as String? ?? '',
       goals: BookGoals.fromJson(j['metas']),
-      nodes: [for (final n in (j['arvore'] as List<Object?>? ?? const [])) BookNode.fromJson(n as Map<String, Object?>)],
+      nodes: [
+        for (final n in (j['arvore'] as List<Object?>? ?? const []))
+          BookNode.fromJson(n as Map<String, Object?>),
+      ],
     );
   }
 }

@@ -11,7 +11,13 @@
 import 'dart:io';
 
 class LoLock {
-  const LoLock({required this.name, required this.user, required this.host, required this.when, required this.profileUrl});
+  const LoLock({
+    required this.name,
+    required this.user,
+    required this.host,
+    required this.when,
+    required this.profileUrl,
+  });
 
   final String name, user, host, when, profileUrl;
 
@@ -70,13 +76,15 @@ class LockedBy extends LockVerdict {
 }
 
 class LockInspector {
-  LockInspector({required this.profileUrl, String? hostname}) : hostname = hostname ?? Platform.localHostname;
+  LockInspector({required this.profileUrl, String? hostname})
+    : hostname = hostname ?? Platform.localHostname;
 
   final String profileUrl;
   final String hostname;
 
   bool _same(String a, String b) => _norm(a) == _norm(b);
-  String _norm(String url) => Uri.decodeFull(url).replaceFirst(RegExp(r'/+$'), '');
+  String _norm(String url) =>
+      Uri.decodeFull(url).replaceFirst(RegExp(r'/+$'), '');
 
   /// Só pode ser chamado com o motor ligado (é ele que segura o perfil).
   LockVerdict inspect(String documentPath) {

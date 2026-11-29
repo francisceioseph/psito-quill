@@ -31,10 +31,16 @@ import '../molecules/side_panel.dart';
 import '../tokens/tokens.dart';
 
 /// Os nomes dos rótulos, na ordem dos `labels` do tema.
-List<String> labelNames(AppLocalizations l10n) =>
-    [l10n.labelRed, l10n.labelOrange, l10n.labelGreen, l10n.labelBlue, l10n.labelPurple];
+List<String> labelNames(AppLocalizations l10n) => [
+  l10n.labelRed,
+  l10n.labelOrange,
+  l10n.labelGreen,
+  l10n.labelBlue,
+  l10n.labelPurple,
+];
 
-String chapterStatusLabel(AppLocalizations l10n, ChapterStatus s) => switch (s) {
+String chapterStatusLabel(AppLocalizations l10n, ChapterStatus s) =>
+    switch (s) {
       ChapterStatus.draft => l10n.chapterStatusDraft,
       ChapterStatus.revision => l10n.chapterStatusRevision,
       ChapterStatus.done => l10n.chapterStatusDone,
@@ -46,7 +52,10 @@ typedef BinderRow = ({BookNode node, BookNode? part, int? scene});
 
 /// A árvore como lista, na ordem do livro. [scenesOf] diz quantas cenas
 /// mostrar embaixo de cada capítulo (0: fechado).
-List<BinderRow> binderRows(Book book, {int Function(BookNode chapter)? scenesOf}) {
+List<BinderRow> binderRows(
+  Book book, {
+  int Function(BookNode chapter)? scenesOf,
+}) {
   final rows = <BinderRow>[];
   void chapter(BookNode c, BookNode? part) {
     rows.add((node: c, part: part, scene: null));
@@ -74,11 +83,19 @@ List<BinderRow> binderRows(Book book, {int Function(BookNode chapter)? scenesOf}
 /// primeiro nível) e o índice nela, também contado antes de tirar o item
 /// (como o `BookController.move`). Um capítulo solto logo abaixo de uma
 /// parte entra nela; uma parte vai sempre para o primeiro nível.
-({String? partId, int index}) binderDrop(Book book, List<BinderRow> rows, int from, int to) {
+({String? partId, int index}) binderDrop(
+  Book book,
+  List<BinderRow> rows,
+  int from,
+  int to,
+) {
   final moving = rows[from].node;
   // As cenas do capítulo que se move vão com ele; as de outro contam como
   // o capítulo delas.
-  bool skip(int i) => i == from || rows[i].node == moving || (moving.isPart && rows[i].part == moving);
+  bool skip(int i) =>
+      i == from ||
+      rows[i].node == moving ||
+      (moving.isPart && rows[i].part == moving);
   // A linha logo acima de onde o item cai, sem ele (nem os filhos dele).
   BinderRow? above;
   for (var i = to - 1; i >= 0; i--) {
@@ -88,9 +105,17 @@ List<BinderRow> binderRows(Book book, {int Function(BookNode chapter)? scenesOf}
     }
   }
   if (above == null) return (partId: null, index: 0);
-  if (moving.isPart) return (partId: null, index: book.nodes.indexOf(above.part ?? above.node) + 1);
+  if (moving.isPart)
+    return (
+      partId: null,
+      index: book.nodes.indexOf(above.part ?? above.node) + 1,
+    );
   if (above.node.isPart) return (partId: above.node.id, index: 0);
-  if (above.part != null) return (partId: above.part!.id, index: above.part!.children.indexOf(above.node) + 1);
+  if (above.part != null)
+    return (
+      partId: above.part!.id,
+      index: above.part!.children.indexOf(above.node) + 1,
+    );
   return (partId: null, index: book.nodes.indexOf(above.node) + 1);
 }
 
@@ -153,7 +178,8 @@ class _BinderPanelState extends State<BinderPanel> {
   /// o da tela começa aberto, os outros fechados.
   final _toggled = <String>{};
 
-  bool _isCurrent(BookNode c) => !c.isPart && books.pathOf(c) == widget.currentPath;
+  bool _isCurrent(BookNode c) =>
+      !c.isPart && books.pathOf(c) == widget.currentPath;
 
   /// Os rótulos das cenas de [c]: as da cópia, no capítulo da tela.
   List<String> _sceneLabels(BookNode c) =>
@@ -161,7 +187,9 @@ class _BinderPanelState extends State<BinderPanel> {
 
   bool _expanded(BookNode c) => _toggled.contains(c.id) != _isCurrent(c);
 
-  void _toggle(BookNode c) => setState(() => _toggled.contains(c.id) ? _toggled.remove(c.id) : _toggled.add(c.id));
+  void _toggle(BookNode c) => setState(
+    () => _toggled.contains(c.id) ? _toggled.remove(c.id) : _toggled.add(c.id),
+  );
 
   @override
   void dispose() {
@@ -194,7 +222,10 @@ class _BinderPanelState extends State<BinderPanel> {
 
   void _startRename(BookNode n) {
     _renameText.text = n.title;
-    _renameText.selection = TextSelection(baseOffset: 0, extentOffset: n.title.length);
+    _renameText.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: n.title.length,
+    );
     setState(() {
       _selected = n.id;
       _renaming = n.id;
@@ -214,10 +245,20 @@ class _BinderPanelState extends State<BinderPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.binderDeleteTitle),
-        content: Text(n.isPart ? l10n.binderDeletePart(n.title) : l10n.binderDeleteChapter(n.title)),
+        content: Text(
+          n.isPart
+              ? l10n.binderDeletePart(n.title)
+              : l10n.binderDeleteChapter(n.title),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.dialogCancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.binderDelete)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.dialogCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.binderDelete),
+          ),
         ],
       ),
     );
@@ -233,11 +274,16 @@ class _BinderPanelState extends State<BinderPanel> {
     final box = Overlay.of(context).context.findRenderObject() as RenderBox;
     final choice = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromRect(at & const Size(1, 1), Offset.zero & box.size),
+      position: RelativeRect.fromRect(
+        at & const Size(1, 1),
+        Offset.zero & box.size,
+      ),
       items: [
-        if (!n.isPart) PopupMenuItem(value: 'open', child: Text(l10n.binderOpen)),
+        if (!n.isPart)
+          PopupMenuItem(value: 'open', child: Text(l10n.binderOpen)),
         PopupMenuItem(value: 'rename', child: Text(l10n.binderRename)),
-        if (!n.isPart && widget.onSnapshots != null) PopupMenuItem(value: 'snapshots', child: Text(l10n.binderSnapshots)),
+        if (!n.isPart && widget.onSnapshots != null)
+          PopupMenuItem(value: 'snapshots', child: Text(l10n.binderSnapshots)),
         PopupMenuItem(value: 'delete', child: Text(l10n.binderDelete)),
       ],
     );
@@ -253,47 +299,75 @@ class _BinderPanelState extends State<BinderPanel> {
     }
   }
 
-  KeyEventResult _onSceneKey(BookNode n, int scene, FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
+  KeyEventResult _onSceneKey(
+    BookNode n,
+    int scene,
+    FocusNode node,
+    KeyEvent e,
+  ) {
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent)
+      return KeyEventResult.ignored;
     final key = e.logicalKey;
-    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown) {
-      node.focusInDirection(key == LogicalKeyboardKey.arrowUp ? TraversalDirection.up : TraversalDirection.down);
+    if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown) {
+      node.focusInDirection(
+        key == LogicalKeyboardKey.arrowUp
+            ? TraversalDirection.up
+            : TraversalDirection.down,
+      );
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
       widget.onOpenScene(n, scene);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowLeft) {
       // Volta ao capítulo, e fecha as cenas.
       _toggle(n);
-      WidgetsBinding.instance.addPostFrameCallback((_) => _focusOf(n.id)?.requestFocus());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _focusOf(n.id)?.requestFocus(),
+      );
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
 
   KeyEventResult _onRowKey(BookNode n, FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent)
+      return KeyEventResult.ignored;
     if (_renaming == n.id) return KeyEventResult.ignored;
     final alt = HardwareKeyboard.instance.isAltPressed;
     final key = e.logicalKey;
-    if (!alt && !n.isPart && (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.arrowLeft)) {
+    if (!alt &&
+        !n.isPart &&
+        (key == LogicalKeyboardKey.arrowRight ||
+            key == LogicalKeyboardKey.arrowLeft)) {
       final open = key == LogicalKeyboardKey.arrowRight;
       if (_sceneLabels(n).isNotEmpty && _expanded(n) != open) _toggle(n);
       return KeyEventResult.handled;
     }
-    if (alt && (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown)) {
+    if (alt &&
+        (key == LogicalKeyboardKey.arrowUp ||
+            key == LogicalKeyboardKey.arrowDown)) {
       books.nudge(n.id, up: key == LogicalKeyboardKey.arrowUp);
       // A linha muda de lugar: o foco vai com ela no próximo quadro.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _focusOf(n.id)?.requestFocus());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _focusOf(n.id)?.requestFocus(),
+      );
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown) {
-      node.focusInDirection(key == LogicalKeyboardKey.arrowUp ? TraversalDirection.up : TraversalDirection.down);
+    if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown) {
+      node.focusInDirection(
+        key == LogicalKeyboardKey.arrowUp
+            ? TraversalDirection.up
+            : TraversalDirection.down,
+      );
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
       _activate(n);
       return KeyEventResult.handled;
     }
@@ -305,16 +379,26 @@ class _BinderPanelState extends State<BinderPanel> {
       unawaited(_remove(n));
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.contextMenu || (key == LogicalKeyboardKey.f10 && HardwareKeyboard.instance.isShiftPressed)) {
+    if (key == LogicalKeyboardKey.contextMenu ||
+        (key == LogicalKeyboardKey.f10 &&
+            HardwareKeyboard.instance.isShiftPressed)) {
       final box = node.context?.findRenderObject() as RenderBox?;
-      unawaited(_menu(n, box == null ? Offset.zero : box.localToGlobal(box.size.centerLeft(Offset.zero))));
+      unawaited(
+        _menu(
+          n,
+          box == null
+              ? Offset.zero
+              : box.localToGlobal(box.size.centerLeft(Offset.zero)),
+        ),
+      );
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
 
   final _focusNodes = <String, FocusNode>{};
-  static String _rowId(BinderRow r) => r.scene == null ? r.node.id : '${r.node.id}#${r.scene}';
+  static String _rowId(BinderRow r) =>
+      r.scene == null ? r.node.id : '${r.node.id}#${r.scene}';
   FocusNode? _focusOf(String id) => _focusNodes[id];
 
   @override
@@ -323,7 +407,10 @@ class _BinderPanelState extends State<BinderPanel> {
     final t = QuillTokens.of(context);
     final book = books.book;
     if (book == null) return const SizedBox.shrink();
-    final rows = binderRows(book, scenesOf: (c) => _expanded(c) ? _sceneLabels(c).length : 0);
+    final rows = binderRows(
+      book,
+      scenesOf: (c) => _expanded(c) ? _sceneLabels(c).length : 0,
+    );
     // Os nós de foco só das linhas que existem.
     final ids = {for (final r in rows) _rowId(r)};
     _focusNodes.removeWhere((id, f) {
@@ -347,11 +434,29 @@ class _BinderPanelState extends State<BinderPanel> {
         children: [
           Row(
             children: [
-              Expanded(child: WLabel(l10n.binderWords(book.words), tone: WLabelTone.muted, small: true)),
-              WButton(icon: Symbols.note_add_rounded, label: l10n.commandNewChapter, onPressed: widget.onNewChapter),
-              WButton(icon: Symbols.create_new_folder_rounded, label: l10n.commandNewPart, onPressed: widget.onNewPart),
+              Expanded(
+                child: WLabel(
+                  l10n.binderWords(book.words),
+                  tone: WLabelTone.muted,
+                  small: true,
+                ),
+              ),
+              WButton(
+                icon: Symbols.note_add_rounded,
+                label: l10n.commandNewChapter,
+                onPressed: widget.onNewChapter,
+              ),
+              WButton(
+                icon: Symbols.create_new_folder_rounded,
+                label: l10n.commandNewPart,
+                onPressed: widget.onNewPart,
+              ),
               if (widget.onCorkboard != null)
-                WButton(icon: Symbols.dashboard_rounded, label: l10n.commandCorkboard, onPressed: widget.onCorkboard),
+                WButton(
+                  icon: Symbols.dashboard_rounded,
+                  label: l10n.commandCorkboard,
+                  onPressed: widget.onCorkboard,
+                ),
             ],
           ),
           SizedBox(height: t.space.sm),
@@ -369,8 +474,17 @@ class _BinderPanelState extends State<BinderPanel> {
                       // conta antes de tirar.
                       onReorderItem: (from, after) {
                         if (rows[from].scene != null) return;
-                        final drop = binderDrop(book, rows, from, after >= from ? after + 1 : after);
-                        books.move(rows[from].node.id, partId: drop.partId, index: drop.index);
+                        final drop = binderDrop(
+                          book,
+                          rows,
+                          from,
+                          after >= from ? after + 1 : after,
+                        );
+                        books.move(
+                          rows[from].node.id,
+                          partId: drop.partId,
+                          index: drop.index,
+                        );
                       },
                       itemBuilder: (context, i) {
                         final r = rows[i];
@@ -382,21 +496,31 @@ class _BinderPanelState extends State<BinderPanel> {
                             number: scene + 1,
                             label: scene < labels.length ? labels[scene] : '',
                             inPart: r.part != null,
-                            focusNode: _focusNodes.putIfAbsent(_rowId(r), () => FocusNode(debugLabel: 'cena ${_rowId(r)}')),
+                            focusNode: _focusNodes.putIfAbsent(
+                              _rowId(r),
+                              () => FocusNode(debugLabel: 'cena ${_rowId(r)}'),
+                            ),
                             onTap: () => widget.onOpenScene(n, scene),
                             onKey: (node, e) => _onSceneKey(n, scene, node, e),
                           );
                         }
-                        final sceneCount = n.isPart ? 0 : _sceneLabels(n).length;
+                        final sceneCount = n.isPart
+                            ? 0
+                            : _sceneLabels(n).length;
                         return ReorderableDragStartListener(
                           key: ValueKey(n.id),
                           index: i,
                           child: _BinderRowView(
                             node: n,
                             inPart: r.part != null,
-                            open: !n.isPart && books.pathOf(n) == widget.currentPath,
+                            open:
+                                !n.isPart &&
+                                books.pathOf(n) == widget.currentPath,
                             selected: n.id == _selected,
-                            focusNode: _focusNodes.putIfAbsent(n.id, () => FocusNode(debugLabel: 'fichário ${n.id}')),
+                            focusNode: _focusNodes.putIfAbsent(
+                              n.id,
+                              () => FocusNode(debugLabel: 'fichário ${n.id}'),
+                            ),
                             renaming: n.id == _renaming ? _renameText : null,
                             onTap: () => _activate(n),
                             onFocus: () => _select(n),
@@ -404,7 +528,11 @@ class _BinderPanelState extends State<BinderPanel> {
                             onKey: (node, e) => _onRowKey(n, node, e),
                             onRenamed: (keep) => _endRename(keep: keep),
                             scenes: sceneCount,
-                            comments: n.isPart ? 0 : (_isCurrent(n) ? widget.currentComments : n.comments),
+                            comments: n.isPart
+                                ? 0
+                                : (_isCurrent(n)
+                                      ? widget.currentComments
+                                      : n.comments),
                             expanded: sceneCount > 0 && _expanded(n),
                             onToggle: () => _toggle(n),
                           ),
@@ -436,7 +564,10 @@ class _BinderPanelState extends State<BinderPanel> {
             WSegmented<ChapterStatus>(
               label: l10n.binderStatus,
               expanded: true,
-              segments: [for (final s in ChapterStatus.values) WSegment(s, chapterStatusLabel(l10n, s))],
+              segments: [
+                for (final s in ChapterStatus.values)
+                  WSegment(s, chapterStatusLabel(l10n, s)),
+              ],
               selected: n.status,
               onChanged: (s) => books.setStatus(n.id, s),
             ),
@@ -448,7 +579,12 @@ class _BinderPanelState extends State<BinderPanel> {
             spacing: t.space.xs,
             runSpacing: t.space.xs,
             children: [
-              WColorSwatch(rgb: null, label: l10n.labelNone, selected: n.label == null, onPressed: () => books.setLabel(n.id, null)),
+              WColorSwatch(
+                rgb: null,
+                label: l10n.labelNone,
+                selected: n.label == null,
+                onPressed: () => books.setLabel(n.id, null),
+              ),
               for (var i = 0; i < labels.length && i < names.length; i++)
                 WColorSwatch(
                   rgb: labels[i].toARGB32() & 0xFFFFFF,
@@ -468,7 +604,10 @@ class _BinderPanelState extends State<BinderPanel> {
             lines: 3,
             onChanged: (_) {
               _synopsisSave?.cancel();
-              _synopsisSave = Timer(const Duration(milliseconds: 600), _flushSynopsis);
+              _synopsisSave = Timer(
+                const Duration(milliseconds: 600),
+                _flushSynopsis,
+              );
             },
           ),
         ],
@@ -529,14 +668,16 @@ class _BinderRowViewState extends State<_BinderRowView> {
     final c = t.colors;
     final n = widget.node;
     final modern = t.component == ComponentStyle.modern;
-    final label = n.label == null || n.label! >= c.labels.length ? null : c.labels[n.label!];
+    final label = n.label == null || n.label! >= c.labels.length
+        ? null
+        : c.labels[n.label!];
     final status = n.isPart
         ? ''
         : ', ${chapterStatusLabel(l10n, n.status)}, ${l10n.binderWords(n.words)}'
-            '${widget.scenes > 0 ? ', ${l10n.binderScenes(widget.scenes)}' : ''}'
-            '${widget.comments > 0 ? ', ${l10n.commentsOpenCount(widget.comments)}' : ''}';
+              '${widget.scenes > 0 ? ', ${l10n.binderScenes(widget.scenes)}' : ''}'
+              '${widget.comments > 0 ? ', ${l10n.commentsOpenCount(widget.comments)}' : ''}';
     final text = TextStyle(
-      color: widget.open && modern ? c.onAccentSoft : c.onFrame,
+      color: widget.open && modern ? c.onSecondaryContainer : c.onSurface,
       fontSize: t.font.ui,
       fontWeight: n.isPart || widget.open ? FontWeight.w600 : FontWeight.w400,
       fontFamily: t.font.family,
@@ -544,13 +685,16 @@ class _BinderRowViewState extends State<_BinderRowView> {
     final renaming = widget.renaming;
     final row = Container(
       margin: EdgeInsets.only(bottom: t.space.xs),
-      padding: EdgeInsets.only(left: t.space.sm + (widget.inPart ? 18 : 0), right: t.space.sm),
+      padding: EdgeInsets.only(
+        left: t.space.sm + (widget.inPart ? 18 : 0),
+        right: t.space.sm,
+      ),
       decoration: BoxDecoration(
         color: widget.open
-            ? c.accentSoft
+            ? c.secondaryContainer
             : widget.selected || _hover
-                ? c.surfaceHigh
-                : null,
+            ? c.surfaceHigh
+            : null,
         borderRadius: BorderRadius.circular(modern ? 16 : 0),
         border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
       ),
@@ -565,33 +709,66 @@ class _BinderRowViewState extends State<_BinderRowView> {
                     child: GestureDetector(
                       onTap: widget.onToggle,
                       child: Icon(
-                        widget.expanded ? Symbols.expand_more_rounded : Symbols.chevron_right_rounded,
+                        widget.expanded
+                            ? Symbols.expand_more_rounded
+                            : Symbols.chevron_right_rounded,
                         size: 18,
-                        color: c.onFrameMuted,
+                        color: c.onSurfaceVariant,
                       ),
                     ),
                   ),
           ),
-          Icon(n.isPart ? Symbols.folder_rounded : Symbols.description_rounded, size: 18, color: c.onFrameMuted),
+          Icon(
+            n.isPart ? Symbols.folder_rounded : Symbols.description_rounded,
+            size: 18,
+            color: c.onSurfaceVariant,
+          ),
           SizedBox(width: t.space.sm),
           Expanded(
             child: renaming != null
-                ? _RenameField(controller: renaming, label: l10n.binderRename, onDone: widget.onRenamed)
-                : Text(n.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text),
+                ? _RenameField(
+                    controller: renaming,
+                    label: l10n.binderRename,
+                    onDone: widget.onRenamed,
+                  )
+                : Text(
+                    n.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text,
+                  ),
           ),
           if (label != null) ...[
             SizedBox(width: t.space.xs),
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: label, shape: BoxShape.circle)),
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(color: label, shape: BoxShape.circle),
+            ),
           ],
           if (widget.comments > 0 && renaming == null) ...[
             SizedBox(width: t.space.sm),
             Icon(Symbols.comment_rounded, size: 14, color: c.tertiary),
             const SizedBox(width: 2),
-            Text('${widget.comments}', style: text.copyWith(color: c.tertiary, fontWeight: FontWeight.w600, fontSize: t.font.small)),
+            Text(
+              '${widget.comments}',
+              style: text.copyWith(
+                color: c.tertiary,
+                fontWeight: FontWeight.w600,
+                fontSize: t.font.small,
+              ),
+            ),
           ],
           if (!n.isPart && renaming == null) ...[
             SizedBox(width: t.space.sm),
-            Text('${n.words}', style: text.copyWith(color: c.onFrameMuted, fontWeight: FontWeight.w400, fontSize: t.font.small)),
+            Text(
+              '${n.words}',
+              style: text.copyWith(
+                color: c.onSurfaceVariant,
+                fontWeight: FontWeight.w400,
+                fontSize: t.font.small,
+              ),
+            ),
           ],
         ],
       ),
@@ -630,7 +807,11 @@ class _BinderRowViewState extends State<_BinderRowView> {
 
 /// O nome em edição: Enter grava, Esc desiste, e sair do campo grava.
 class _RenameField extends StatefulWidget {
-  const _RenameField({required this.controller, required this.label, required this.onDone});
+  const _RenameField({
+    required this.controller,
+    required this.label,
+    required this.onDone,
+  });
   final TextEditingController controller;
   final String label;
   final ValueChanged<bool> onDone;
@@ -668,20 +849,20 @@ class _RenameFieldState extends State<_RenameField> {
 
   @override
   Widget build(BuildContext context) => Focus(
-        onKeyEvent: (node, e) {
-          if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape) {
-            _finish(false);
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: WTextField(
-          label: widget.label,
-          controller: widget.controller,
-          focusNode: _focus,
-          onSubmitted: (_) => _finish(true),
-        ),
-      );
+    onKeyEvent: (node, e) {
+      if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape) {
+        _finish(false);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    },
+    child: WTextField(
+      label: widget.label,
+      controller: widget.controller,
+      focusNode: _focus,
+      onSubmitted: (_) => _finish(true),
+    ),
+  );
 }
 
 /// Uma cena embaixo do capítulo: o número e o começo do texto dela.
@@ -716,7 +897,11 @@ class _SceneRowViewState extends State<_SceneRowView> {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final modern = t.component == ComponentStyle.modern;
-    final style = TextStyle(color: c.onFrameMuted, fontSize: t.font.small, fontFamily: t.font.family);
+    final style = TextStyle(
+      color: c.onSurfaceVariant,
+      fontSize: t.font.small,
+      fontFamily: t.font.family,
+    );
     final name = l10n.binderScene(widget.number);
     return Semantics(
       container: true,
@@ -739,15 +924,23 @@ class _SceneRowViewState extends State<_SceneRowView> {
             child: ExcludeSemantics(
               child: Container(
                 margin: EdgeInsets.only(bottom: t.space.xs),
-                padding: EdgeInsets.only(left: t.space.sm + 18 + 26 + (widget.inPart ? 18 : 0), right: t.space.sm),
+                padding: EdgeInsets.only(
+                  left: t.space.sm + 18 + 26 + (widget.inPart ? 18 : 0),
+                  right: t.space.sm,
+                ),
                 decoration: BoxDecoration(
                   color: _hover ? c.surfaceHigh : null,
                   borderRadius: BorderRadius.circular(modern ? 16 : 0),
-                  border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
+                  border: _focused
+                      ? Border.all(color: c.focusRing, width: 2)
+                      : null,
                 ),
                 child: Row(
                   children: [
-                    Text('${widget.number}', style: style.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      '${widget.number}',
+                      style: style.copyWith(fontWeight: FontWeight.w600),
+                    ),
                     SizedBox(width: t.space.sm),
                     Expanded(
                       child: Text(

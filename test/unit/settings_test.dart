@@ -27,7 +27,8 @@ void main() {
   });
 
   test('arquivo estragado ou com valor desconhecido: os padrões', () {
-    final f = File('${dir.path}/preferencias.json')..writeAsStringSync('{"atalhos":"emacs"}');
+    final f = File('${dir.path}/preferencias.json')
+      ..writeAsStringSync('{"atalhos":"emacs"}');
     final s = Settings(f);
     expect(s.shortcuts, ShortcutScheme.wordPt);
     f.writeAsStringSync('lixo');

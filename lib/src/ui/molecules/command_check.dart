@@ -7,7 +7,13 @@ import '../../commands/command_registry.dart';
 import '../atoms/w_button.dart';
 
 class CommandCheck extends StatelessWidget {
-  const CommandCheck({super.key, required this.commands, required this.id, this.onRan, this.width = 168});
+  const CommandCheck({
+    super.key,
+    required this.commands,
+    required this.id,
+    this.onRan,
+    this.width = 168,
+  });
 
   final CommandRegistry commands;
   final String id;
@@ -21,7 +27,9 @@ class CommandCheck extends StatelessWidget {
     final on = c.active;
     return WControlSurface(
       width: width,
-      icon: on ? Symbols.check_box_rounded : Symbols.check_box_outline_blank_rounded,
+      icon: on
+          ? Symbols.check_box_rounded
+          : Symbols.check_box_outline_blank_rounded,
       text: c.label,
       tooltip: commands.tooltipOf(id),
       selected: false,

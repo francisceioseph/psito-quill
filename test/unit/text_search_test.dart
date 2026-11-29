@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/fodt.dart';
 
 void main() {
-  const xml = '<office:document><office:body><office:text>'
+  const xml =
+      '<office:document><office:body><office:text>'
       '<text:h text:outline-level="1">A estrada</text:h>'
       '<text:p>Ele disse a estrada<text:s/>velha acabou.</text:p>'
       '<text:soft-page-break/>'
@@ -17,8 +18,16 @@ void main() {
     expect(r.total, 3);
     expect(r.hits.map((h) => h.page), [1, 1, 2]);
     expect(r.hits[1].before, 'Ele disse a ');
-    expect(r.hits[1].after, ' velha acabou.', reason: 'o <text:s/> vira espaço');
-    expect(r.hits[2].match, 'Estrada', reason: 'o achado vem como está no texto');
+    expect(
+      r.hits[1].after,
+      ' velha acabou.',
+      reason: 'o <text:s/> vira espaço',
+    );
+    expect(
+      r.hits[2].match,
+      'Estrada',
+      reason: 'o achado vem como está no texto',
+    );
     expect(r.hits[2].after, ' & no posto (2016).');
   });
 
@@ -30,8 +39,16 @@ void main() {
   });
 
   test('a expressão: lookbehind e lookahead, com os especiais escapados', () {
-    const h = TextHit(page: 2, before: 'Na ', match: 'Estrada', after: ' & no posto (2016).');
+    const h = TextHit(
+      page: 2,
+      before: 'Na ',
+      match: 'Estrada',
+      after: ' & no posto (2016).',
+    );
     expect(h.regex, r'(?<=Na )Estrada(?= & no posto \(2016\)\.)');
-    expect(const TextHit(page: 1, before: '', match: 'a.b', after: '').regex, r'a\.b');
+    expect(
+      const TextHit(page: 1, before: '', match: 'a.b', after: '').regex,
+      r'a\.b',
+    );
   });
 }

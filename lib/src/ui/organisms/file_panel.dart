@@ -57,12 +57,16 @@ class FilePanel extends StatefulWidget {
 
 class _FilePanelState extends State<FilePanel> {
   late FileSection _section =
-      widget.section ?? (widget.workspace.doc.path != null ? FileSection.info : FileSection.recent);
+      widget.section ??
+      (widget.workspace.doc.path != null
+          ? FileSection.info
+          : FileSection.recent);
 
   @override
   void didUpdateWidget(FilePanel old) {
     super.didUpdateWidget(old);
-    if (widget.section != null && widget.section != old.section) _section = widget.section!;
+    if (widget.section != null && widget.section != old.section)
+      _section = widget.section!;
   }
 
   @override
@@ -87,88 +91,136 @@ class _FilePanelState extends State<FilePanel> {
       );
     }
 
-    Widget section(FileSection s, IconData icon, String label, {bool enabled = true}) => _BackstageItem(
-          icon: icon,
-          label: label,
-          selected: _section == s,
-          onPressed: enabled ? () => setState(() => _section = s) : null,
-        );
+    Widget section(
+      FileSection s,
+      IconData icon,
+      String label, {
+      bool enabled = true,
+    }) => _BackstageItem(
+      icon: icon,
+      label: label,
+      selected: _section == s,
+      onPressed: enabled ? () => setState(() => _section = s) : null,
+    );
 
     Widget divider() => Padding(
-          padding: EdgeInsets.symmetric(vertical: t.space.sm),
-          child: Divider(height: 1, color: t.colors.border),
-        );
+      padding: EdgeInsets.symmetric(vertical: t.space.sm),
+      child: Divider(height: 1, color: t.colors.outlineVariant),
+    );
 
     final (title, body) = switch (_section) {
       FileSection.recent => (
-          l10n.recentHeading,
-          RecentList(
-            recents: widget.recents,
-            onOpen: (p) {
-              widget.onClose();
-              unawaited(widget.workspace.openPath(p));
-            },
-          ),
+        l10n.recentHeading,
+        RecentList(
+          recents: widget.recents,
+          onOpen: (p) {
+            widget.onClose();
+            unawaited(widget.workspace.openPath(p));
+          },
         ),
-      FileSection.info => (l10n.fileInfo, _InfoView(workspace: widget.workspace)),
-      FileSection.preferences => (l10n.preferencesTitle, PreferencesView(settings: widget.settings, commands: widget.commands)),
+      ),
+      FileSection.info => (
+        l10n.fileInfo,
+        _InfoView(workspace: widget.workspace),
+      ),
+      FileSection.preferences => (
+        l10n.preferencesTitle,
+        PreferencesView(settings: widget.settings, commands: widget.commands),
+      ),
     };
 
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): widget.onClose},
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
+      },
       child: FocusScope(
         autofocus: true,
         child: ColoredBox(
-          color: t.colors.frameRaised,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(
-              width: 260,
-              decoration: BoxDecoration(
-                color: t.colors.frame,
-                border: Border(right: BorderSide(color: t.colors.border)),
-              ),
-              child: FocusTraversalGroup(
-                child: ListView(padding: EdgeInsets.all(t.space.md), children: [
-                  _BackstageItem(icon: Symbols.arrow_back_rounded, label: l10n.fileBack, onPressed: widget.onClose, autofocus: true),
-                  divider(),
-                  command(CommandIds.newDocument),
-                  command(LayoutCommandIds.newFromTemplate),
-                  command(CommandIds.open),
-                  divider(),
-                  command(BookCommandIds.newBook),
-                  command(BookCommandIds.openBook),
-                  command(BookCommandIds.importManuscript),
-                  command(BookCommandIds.compile),
-                  divider(),
-                  section(FileSection.recent, Symbols.history_rounded, l10n.recentTitle),
-                  divider(),
-                  section(FileSection.info, Symbols.info_rounded, l10n.fileInfo, enabled: doc.isOpen),
-                  command(CommandIds.save),
-                  command(CommandIds.saveAs),
-                  command(LayoutCommandIds.saveAsTemplate),
-                  command(CommandIds.closeTab),
-                  divider(),
-                  section(FileSection.preferences, Symbols.settings_rounded, l10n.preferencesTitle),
-                  command(ViewCommandIds.about),
-                ]),
-              ),
-            ),
-            Expanded(
-              child: FocusTraversalGroup(
-                child: ListView(
-                  padding: EdgeInsets.symmetric(horizontal: t.space.xl * 2, vertical: t.space.xl),
-                  children: [
-                    Semantics(header: true, child: WLabel(title, heading: true)),
-                    SizedBox(height: t.space.lg),
-                    Align(
-                      alignment: Alignment.topLeft,
-                      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 960), child: body),
-                    ),
-                  ],
+          color: t.colors.surfaceContainerLow,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 260,
+                decoration: BoxDecoration(
+                  color: t.colors.surface,
+                  border: Border(
+                    right: BorderSide(color: t.colors.outlineVariant),
+                  ),
+                ),
+                child: FocusTraversalGroup(
+                  child: ListView(
+                    padding: EdgeInsets.all(t.space.md),
+                    children: [
+                      _BackstageItem(
+                        icon: Symbols.arrow_back_rounded,
+                        label: l10n.fileBack,
+                        onPressed: widget.onClose,
+                        autofocus: true,
+                      ),
+                      divider(),
+                      command(CommandIds.newDocument),
+                      command(LayoutCommandIds.newFromTemplate),
+                      command(CommandIds.open),
+                      divider(),
+                      command(BookCommandIds.newBook),
+                      command(BookCommandIds.openBook),
+                      command(BookCommandIds.importManuscript),
+                      command(BookCommandIds.compile),
+                      divider(),
+                      section(
+                        FileSection.recent,
+                        Symbols.history_rounded,
+                        l10n.recentTitle,
+                      ),
+                      divider(),
+                      section(
+                        FileSection.info,
+                        Symbols.info_rounded,
+                        l10n.fileInfo,
+                        enabled: doc.isOpen,
+                      ),
+                      command(CommandIds.save),
+                      command(CommandIds.saveAs),
+                      command(LayoutCommandIds.saveAsTemplate),
+                      command(CommandIds.closeTab),
+                      divider(),
+                      section(
+                        FileSection.preferences,
+                        Symbols.settings_rounded,
+                        l10n.preferencesTitle,
+                      ),
+                      command(ViewCommandIds.about),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ]),
+              Expanded(
+                child: FocusTraversalGroup(
+                  child: ListView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: t.space.xl * 2,
+                      vertical: t.space.xl,
+                    ),
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: WLabel(title, heading: true),
+                      ),
+                      SizedBox(height: t.space.lg),
+                      Align(
+                        alignment: Alignment.topLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: body,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -241,7 +293,8 @@ class _InfoView extends StatelessWidget {
         final st = file.statSync();
         if (st.type != FileSystemEntityType.notFound) {
           size = formatFileSize(st.size, l10n);
-          when = '${loc.formatMediumDate(st.modified)} ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(st.modified))}';
+          when =
+              '${loc.formatMediumDate(st.modified)} ${loc.formatTimeOfDay(TimeOfDay.fromDateTime(st.modified))}';
         }
       } on FileSystemException {
         size = null;
@@ -249,43 +302,51 @@ class _InfoView extends StatelessWidget {
     }
     final w = doc.wordCount;
     Widget row(String label, String value) => Padding(
-          padding: EdgeInsets.symmetric(vertical: t.space.sm),
-          child: MergeSemantics(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 180, child: WLabel(label, tone: WLabelTone.muted)),
-              Expanded(child: WLabel(value, maxLines: 3)),
-            ]),
-          ),
-        );
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      WLabel(file?.uri.pathSegments.last ?? l10n.untitled, heading: true),
-      SizedBox(height: t.space.md),
-      if (file != null) row(l10n.infoFolder, file.parent.path),
-      if (size != null) row(l10n.infoSize, size),
-      if (when != null) row(l10n.infoModified, when),
-      if (file == null) row(l10n.infoFolder, l10n.infoNotSaved),
-      if (doc.page case (_, final pages)) row(l10n.statusInfoPages, '$pages'),
-      if (w != null && !w.selection) ...[
-        row(l10n.statusInfoWords, '${w.words}'),
-        row(l10n.infoCharactersWithSpaces, '${w.characters}'),
-      ],
-      // Da cópia, que o LibreOffice conta ao gravar (D-091).
-      if (doc.snapshot.charactersNoSpaces case final n?) row(l10n.infoCharactersNoSpaces, '$n'),
-      if (doc.snapshot.paragraphs case final n?) row(l10n.infoParagraphs, '$n'),
-      SizedBox(height: t.space.lg),
-      WLabel(l10n.infoProperties, heading: true),
-      SizedBox(height: t.space.sm),
-      _PropertiesForm(doc: doc),
-      if (file != null) ...[
-        SizedBox(height: t.space.lg),
-        WTextButton(
-          label: l10n.infoOpenFolder,
-          icon: Symbols.folder_open_rounded,
-          pill: false,
-          onPressed: () => openFolder(file.parent.path),
+      padding: EdgeInsets.symmetric(vertical: t.space.sm),
+      child: MergeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 180, child: WLabel(label, tone: WLabelTone.muted)),
+            Expanded(child: WLabel(value, maxLines: 3)),
+          ],
         ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        WLabel(file?.uri.pathSegments.last ?? l10n.untitled, heading: true),
+        SizedBox(height: t.space.md),
+        if (file != null) row(l10n.infoFolder, file.parent.path),
+        if (size != null) row(l10n.infoSize, size),
+        if (when != null) row(l10n.infoModified, when),
+        if (file == null) row(l10n.infoFolder, l10n.infoNotSaved),
+        if (doc.page case (_, final pages)) row(l10n.statusInfoPages, '$pages'),
+        if (w != null && !w.selection) ...[
+          row(l10n.statusInfoWords, '${w.words}'),
+          row(l10n.infoCharactersWithSpaces, '${w.characters}'),
+        ],
+        // Da cópia, que o LibreOffice conta ao gravar (D-091).
+        if (doc.snapshot.charactersNoSpaces case final n?)
+          row(l10n.infoCharactersNoSpaces, '$n'),
+        if (doc.snapshot.paragraphs case final n?)
+          row(l10n.infoParagraphs, '$n'),
+        SizedBox(height: t.space.lg),
+        WLabel(l10n.infoProperties, heading: true),
+        SizedBox(height: t.space.sm),
+        _PropertiesForm(doc: doc),
+        if (file != null) ...[
+          SizedBox(height: t.space.lg),
+          WTextButton(
+            label: l10n.infoOpenFolder,
+            icon: Symbols.folder_open_rounded,
+            pill: false,
+            onPressed: () => openFolder(file.parent.path),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 }
 
@@ -301,11 +362,19 @@ class _PropertiesForm extends StatefulWidget {
 }
 
 class _PropertiesFormState extends State<_PropertiesForm> {
-  final _title = TextEditingController(), _subject = TextEditingController(), _author = TextEditingController();
+  final _title = TextEditingController(),
+      _subject = TextEditingController(),
+      _author = TextEditingController();
   final _keywords = TextEditingController(), _comment = TextEditingController();
   late DocProperties _shown = widget.doc.snapshot.properties;
 
-  List<TextEditingController> get _all => [_title, _subject, _author, _keywords, _comment];
+  List<TextEditingController> get _all => [
+    _title,
+    _subject,
+    _author,
+    _keywords,
+    _comment,
+  ];
 
   @override
   void initState() {
@@ -322,12 +391,12 @@ class _PropertiesFormState extends State<_PropertiesForm> {
   }
 
   DocProperties get _edited => DocProperties(
-        title: _title.text.trim(),
-        subject: _subject.text.trim(),
-        author: _author.text.trim(),
-        keywords: parseKeywords(_keywords.text),
-        comment: _comment.text.trim(),
-      );
+    title: _title.text.trim(),
+    subject: _subject.text.trim(),
+    author: _author.text.trim(),
+    keywords: parseKeywords(_keywords.text),
+    comment: _comment.text.trim(),
+  );
 
   @override
   void didUpdateWidget(_PropertiesForm old) {
@@ -355,43 +424,55 @@ class _PropertiesFormState extends State<_PropertiesForm> {
     final editable = widget.doc.canEdit;
     final changed = _edited != _shown;
     Widget field(String label, TextEditingController c) => Padding(
-          padding: EdgeInsets.symmetric(vertical: t.space.xs),
-          child: Row(children: [
-            SizedBox(width: 180, child: WLabel(label, tone: WLabelTone.muted)),
-            Expanded(
-              child: WTextField(label: label, controller: c, enabled: editable, onChanged: (_) => setState(() {})),
+      padding: EdgeInsets.symmetric(vertical: t.space.xs),
+      child: Row(
+        children: [
+          SizedBox(width: 180, child: WLabel(label, tone: WLabelTone.muted)),
+          Expanded(
+            child: WTextField(
+              label: label,
+              controller: c,
+              enabled: editable,
+              onChanged: (_) => setState(() {}),
             ),
-          ]),
-        );
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      field(l10n.infoTitle, _title),
-      field(l10n.infoSubject, _subject),
-      field(l10n.infoAuthor, _author),
-      field(l10n.infoKeywords, _keywords),
-      field(l10n.infoComment, _comment),
-      SizedBox(height: t.space.sm),
-      Row(children: [
-        WTextButton(
-          label: l10n.infoApplyProperties,
-          icon: Symbols.check_rounded,
-          pill: false,
-          onPressed: editable && changed
-              ? () {
-                  final p = _edited;
-                  widget.doc.setDocumentProperties(p);
-                  setState(() => _shown = p);
-                }
-              : null,
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        field(l10n.infoTitle, _title),
+        field(l10n.infoSubject, _subject),
+        field(l10n.infoAuthor, _author),
+        field(l10n.infoKeywords, _keywords),
+        field(l10n.infoComment, _comment),
+        SizedBox(height: t.space.sm),
+        Row(
+          children: [
+            WTextButton(
+              label: l10n.infoApplyProperties,
+              icon: Symbols.check_rounded,
+              pill: false,
+              onPressed: editable && changed
+                  ? () {
+                      final p = _edited;
+                      widget.doc.setDocumentProperties(p);
+                      setState(() => _shown = p);
+                    }
+                  : null,
+            ),
+            SizedBox(width: t.space.sm),
+            WTextButton(
+              label: l10n.infoUndoProperties,
+              icon: Symbols.undo_rounded,
+              pill: false,
+              onPressed: changed ? () => setState(() => _fill(_shown)) : null,
+            ),
+          ],
         ),
-        SizedBox(width: t.space.sm),
-        WTextButton(
-          label: l10n.infoUndoProperties,
-          icon: Symbols.undo_rounded,
-          pill: false,
-          onPressed: changed ? () => setState(() => _fill(_shown)) : null,
-        ),
-      ]),
-    ]);
+      ],
+    );
   }
 }
 
@@ -399,5 +480,9 @@ class _PropertiesFormState extends State<_PropertiesForm> {
 String formatFileSize(int bytes, AppLocalizations l10n) {
   if (bytes < 1024) return l10n.sizeBytes(bytes);
   if (bytes < 1024 * 1024) return l10n.sizeKb((bytes / 1024).round());
-  return l10n.sizeMb((bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', l10n.decimalSeparator));
+  return l10n.sizeMb(
+    (bytes / (1024 * 1024))
+        .toStringAsFixed(1)
+        .replaceAll('.', l10n.decimalSeparator),
+  );
 }

@@ -22,31 +22,41 @@ const compileFileName = 'compilar.json';
 enum BuiltInModel {
   /// O manuscrito para enviar: Times 12, espaço duplo, o recuo, o cabeçalho
   /// "Sobrenome / TÍTULO / página" e o "#" nas cenas, em DOCX.
-  manuscript(CompileSettings(
-    toc: false,
-    scenes: SceneBreakMode.hash,
-    format: CompileFormat.docx,
-    style: OutputStyle(
-      page: PageChoice.a4,
-      font: 'Times New Roman',
-      fontSize: 12,
-      spacing: LineSpacing.double,
-      indent: IndentChoice.on,
-      headers: HeaderMode.manuscript,
+  manuscript(
+    CompileSettings(
+      toc: false,
+      scenes: SceneBreakMode.hash,
+      format: CompileFormat.docx,
+      style: OutputStyle(
+        page: PageChoice.a4,
+        font: 'Times New Roman',
+        fontSize: 12,
+        spacing: LineSpacing.double,
+        indent: IndentChoice.on,
+        headers: HeaderMode.manuscript,
+      ),
     ),
-  )),
+  ),
 
   /// O livro impresso de 15,24 × 22,86 cm: as margens espelhadas, os
   /// cabeçalhos alternados e o capítulo na página ímpar, em PDF.
-  sixByNine(CompileSettings(
-    style: OutputStyle(page: PageChoice.sixByNine, headers: HeaderMode.book, rightPage: true),
-  )),
+  sixByNine(
+    CompileSettings(
+      style: OutputStyle(
+        page: PageChoice.sixByNine,
+        headers: HeaderMode.book,
+        rightPage: true,
+      ),
+    ),
+  ),
 
   /// O e-book: EPUB, o sumário sem páginas e sem cabeçalhos.
-  ebook(CompileSettings(
-    format: CompileFormat.epub,
-    style: OutputStyle(headers: HeaderMode.none),
-  ));
+  ebook(
+    CompileSettings(
+      format: CompileFormat.epub,
+      style: OutputStyle(headers: HeaderMode.none),
+    ),
+  );
 
   const BuiltInModel(this.settings);
   final CompileSettings settings;
@@ -65,7 +75,8 @@ class CompileModel {
 
 /// O `compilar.json` de um livro.
 class CompileStore {
-  CompileStore({List<CompileModel>? models, this.last, this.choices}) : models = models ?? [];
+  CompileStore({List<CompileModel>? models, this.last, this.choices})
+    : models = models ?? [];
 
   /// Os modelos de quem escreve, na ordem em que foram criados.
   final List<CompileModel> models;
@@ -76,11 +87,13 @@ class CompileStore {
   /// A janela da última vez.
   CompileSettings? choices;
 
-  CompileModel? named(String name) => models.where((m) => m.name == name).firstOrNull;
+  CompileModel? named(String name) =>
+      models.where((m) => m.name == name).firstOrNull;
 
   /// As escolhas do modelo [id] (um pronto ou de quem escreve); null se não há.
   CompileSettings? settingsOf(String id) =>
-      BuiltInModel.values.where((b) => b.id == id).firstOrNull?.settings ?? named(id)?.settings;
+      BuiltInModel.values.where((b) => b.id == id).firstOrNull?.settings ??
+      named(id)?.settings;
 
   /// Grava [settings] como o modelo [name] (troca um que já tem o nome).
   void save(String name, CompileSettings settings) {
@@ -113,11 +126,15 @@ class CompileStore {
         models: [
           if (list is List)
             for (final m in list)
-              if (m is Map && m['nome'] is String && (m['nome'] as String).trim().isNotEmpty)
+              if (m is Map &&
+                  m['nome'] is String &&
+                  (m['nome'] as String).trim().isNotEmpty)
                 CompileModel(m['nome'] as String, CompileSettings.fromJson(m)),
         ],
         last: j['ultimo'] is String ? j['ultimo'] as String : null,
-        choices: j['escolhas'] is Map ? CompileSettings.fromJson(j['escolhas']) : null,
+        choices: j['escolhas'] is Map
+            ? CompileSettings.fromJson(j['escolhas'])
+            : null,
       );
     } on FileSystemException {
       return CompileStore();
@@ -127,16 +144,19 @@ class CompileStore {
   }
 
   Map<String, Object?> toJson() => {
-        'versao': 1,
-        if (last != null) 'ultimo': last,
-        if (choices != null) 'escolhas': choices!.toJson(),
-        'modelos': [for (final m in models) m.toJson()],
-      };
+    'versao': 1,
+    if (last != null) 'ultimo': last,
+    if (choices != null) 'escolhas': choices!.toJson(),
+    'modelos': [for (final m in models) m.toJson()],
+  };
 
   /// Grava de forma atômica, como o `livro.json`.
   void write(String dir) {
     final tmp = File('$dir/.$compileFileName.tmp');
-    tmp.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(toJson()), flush: true);
+    tmp.writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(toJson()),
+      flush: true,
+    );
     tmp.renameSync('$dir/$compileFileName');
   }
 }

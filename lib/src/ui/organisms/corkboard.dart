@@ -35,7 +35,12 @@ List<BookNode> corkCards(Book book, String? partId) {
 /// cartão de destino (null, o primeiro nível) e o índice nela, contado antes
 /// de tirar o cartão (como o `BookController.move`). Indo para a frente, ele
 /// fica depois do destino; para trás, antes.
-({String? partId, int index}) corkDrop(Book book, List<BookNode> cards, int from, int to) {
+({String? partId, int index}) corkDrop(
+  Book book,
+  List<BookNode> cards,
+  int from,
+  int to,
+) {
   final target = cards[to];
   final (_, list) = book.find(target.id)!;
   final at = list.indexOf(target);
@@ -90,7 +95,8 @@ class _CorkboardState extends State<Corkboard> {
     super.dispose();
   }
 
-  FocusNode _nodeOf(String id) => _nodes.putIfAbsent(id, () => FocusNode(debugLabel: 'cartão $id'));
+  FocusNode _nodeOf(String id) =>
+      _nodes.putIfAbsent(id, () => FocusNode(debugLabel: 'cartão $id'));
 
   /// Solta os nós de foco dos capítulos que saíram da lista.
   void _prune(List<BookNode> cards) {
@@ -115,7 +121,9 @@ class _CorkboardState extends State<Corkboard> {
       if (top < p.pixels) {
         _scroll.jumpTo(top.clamp(0, p.maxScrollExtent));
       } else if (bottom > p.pixels + p.viewportDimension) {
-        _scroll.jumpTo((bottom - p.viewportDimension).clamp(0, p.maxScrollExtent));
+        _scroll.jumpTo(
+          (bottom - p.viewportDimension).clamp(0, p.maxScrollExtent),
+        );
       }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -153,7 +161,8 @@ class _CorkboardState extends State<Corkboard> {
   }
 
   KeyEventResult _onKey(List<BookNode> cards, int i, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent)
+      return KeyEventResult.ignored;
     final k = e.logicalKey;
     final alt = HardwareKeyboard.instance.isAltPressed;
     final step = switch (k) {
@@ -199,87 +208,117 @@ class _CorkboardState extends State<Corkboard> {
     if (_part != null && book.find(_part!)?.$1.isPart != true) _part = null;
     final cards = corkCards(book, _part);
     _prune(cards);
-    final parts = [for (final n in book.nodes) if (n.isPart) n];
-    final scopeName = _part == null ? l10n.corkAll : book.find(_part!)!.$1.title;
+    final parts = [
+      for (final n in book.nodes)
+        if (n.isPart) n,
+    ];
+    final scopeName = _part == null
+        ? l10n.corkAll
+        : book.find(_part!)!.$1.title;
 
     final header = Padding(
-      padding: EdgeInsets.fromLTRB(t.space.xl, t.space.lg, t.space.xl, t.space.md),
-      child: Row(children: [
-        Icon(Symbols.dashboard_rounded, size: 20, color: c.onFrameMuted),
-        SizedBox(width: t.space.sm),
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: WLabel(l10n.corkTitle(book.title), heading: true),
+      padding: EdgeInsets.fromLTRB(
+        t.space.xl,
+        t.space.lg,
+        t.space.xl,
+        t.space.md,
+      ),
+      child: Row(
+        children: [
+          Icon(Symbols.dashboard_rounded, size: 20, color: c.onSurfaceVariant),
+          SizedBox(width: t.space.sm),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: WLabel(l10n.corkTitle(book.title), heading: true),
+            ),
           ),
-        ),
-        if (parts.isNotEmpty) ...[
-          WDropdown<String?>(
-            label: l10n.corkScope,
-            text: scopeName,
-            width: 220,
-            items: [
-              WDropdownItem(null, l10n.corkAll),
-              for (final p in parts) WDropdownItem(p.id, p.title),
-            ],
-            onSelected: (v) => setState(() {
-              _part = v;
-              _focusId = null;
-            }),
+          if (parts.isNotEmpty) ...[
+            WDropdown<String?>(
+              label: l10n.corkScope,
+              text: scopeName,
+              width: 220,
+              items: [
+                WDropdownItem(null, l10n.corkAll),
+                for (final p in parts) WDropdownItem(p.id, p.title),
+              ],
+              onSelected: (v) => setState(() {
+                _part = v;
+                _focusId = null;
+              }),
+            ),
+            SizedBox(width: t.space.md),
+          ],
+          WTextButton(
+            label: l10n.corkBack,
+            icon: Symbols.description_rounded,
+            onPressed: widget.onClose,
           ),
-          SizedBox(width: t.space.md),
         ],
-        WTextButton(label: l10n.corkBack, icon: Symbols.description_rounded, onPressed: widget.onClose),
-      ]),
+      ),
     );
 
     final grid = cards.isEmpty
         ? Center(child: WLabel(l10n.corkEmpty, tone: WLabelTone.muted))
-        : LayoutBuilder(builder: (context, box) {
-            final width = box.maxWidth - 2 * t.space.xl;
-            _columns = math.max(1, ((width + _spacing) / (_minWidth + _spacing)).floor());
-            final cardWidth = (width - (_columns - 1) * _spacing) / _columns;
-            _rowExtent = cardWidth / _aspect + _spacing;
-            return GridView.builder(
-              controller: _scroll,
-              padding: EdgeInsets.fromLTRB(t.space.xl, t.space.sm, t.space.xl, t.space.xl),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: _columns,
-                mainAxisSpacing: _spacing,
-                crossAxisSpacing: _spacing,
-                childAspectRatio: _aspect,
-              ),
-              itemCount: cards.length,
-              itemBuilder: (context, i) {
-                final n = cards[i];
-                return _DropSlot(
-                  index: i,
-                  onAccept: (from) => _move(cards, from, i),
-                  child: _CorkCard(
-                    key: ValueKey(n.id),
-                    node: n,
+        : LayoutBuilder(
+            builder: (context, box) {
+              final width = box.maxWidth - 2 * t.space.xl;
+              _columns = math.max(
+                1,
+                ((width + _spacing) / (_minWidth + _spacing)).floor(),
+              );
+              final cardWidth = (width - (_columns - 1) * _spacing) / _columns;
+              _rowExtent = cardWidth / _aspect + _spacing;
+              return GridView.builder(
+                controller: _scroll,
+                padding: EdgeInsets.fromLTRB(
+                  t.space.xl,
+                  t.space.sm,
+                  t.space.xl,
+                  t.space.xl,
+                ),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: _columns,
+                  mainAxisSpacing: _spacing,
+                  crossAxisSpacing: _spacing,
+                  childAspectRatio: _aspect,
+                ),
+                itemCount: cards.length,
+                itemBuilder: (context, i) {
+                  final n = cards[i];
+                  return _DropSlot(
                     index: i,
-                    width: cardWidth,
-                    open: n.id == widget.currentId,
-                    focusNode: _nodeOf(n.id),
-                    autofocus: n.id == _focusId || (_focusId == null && i == 0),
-                    editing: _editing == n.id ? _synopsis : null,
-                    onKey: (e) => _onKey(cards, i, e),
-                    onFocus: () => _focusId = n.id,
-                    onOpen: () => widget.onOpen(n),
-                    onEdit: () => _edit(n),
-                    onEditDone: (save) => _endEdit(save: save),
-                  ),
-                );
-              },
-            );
-          });
+                    onAccept: (from) => _move(cards, from, i),
+                    child: _CorkCard(
+                      key: ValueKey(n.id),
+                      node: n,
+                      index: i,
+                      width: cardWidth,
+                      open: n.id == widget.currentId,
+                      focusNode: _nodeOf(n.id),
+                      autofocus:
+                          n.id == _focusId || (_focusId == null && i == 0),
+                      editing: _editing == n.id ? _synopsis : null,
+                      onKey: (e) => _onKey(cards, i, e),
+                      onFocus: () => _focusId = n.id,
+                      onOpen: () => widget.onOpen(n),
+                      onEdit: () => _edit(n),
+                      onEditDone: (save) => _endEdit(save: save),
+                    ),
+                  );
+                },
+              );
+            },
+          );
 
     return ColoredBox(
-      color: c.frame,
+      color: c.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [header, Expanded(child: grid)],
+        children: [
+          header,
+          Expanded(child: grid),
+        ],
       ),
     );
   }
@@ -287,7 +326,11 @@ class _CorkboardState extends State<Corkboard> {
 
 /// O lugar de um cartão, que aceita outro cartão solto em cima.
 class _DropSlot extends StatelessWidget {
-  const _DropSlot({required this.index, required this.onAccept, required this.child});
+  const _DropSlot({
+    required this.index,
+    required this.onAccept,
+    required this.child,
+  });
   final int index;
   final void Function(int from) onAccept;
   final Widget child;
@@ -303,7 +346,10 @@ class _DropSlot extends StatelessWidget {
         position: DecorationPosition.foreground,
         decoration: candidates.isEmpty
             ? const BoxDecoration()
-            : BoxDecoration(border: Border.all(color: c.accent, width: 2), borderRadius: BorderRadius.circular(radius)),
+            : BoxDecoration(
+                border: Border.all(color: c.primary, width: 2),
+                borderRadius: BorderRadius.circular(radius),
+              ),
         child: child,
       ),
     );
@@ -352,11 +398,21 @@ class _CorkCardState extends State<_CorkCard> {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final n = widget.node;
-    final label = n.label == null || n.label! >= c.labels.length ? null : c.labels[n.label!];
+    final label = n.label == null || n.label! >= c.labels.length
+        ? null
+        : c.labels[n.label!];
     final m = MaterialLocalizations.of(context);
-    final status = '${chapterStatusLabel(l10n, n.status)} · ${l10n.corkWords(m.formatDecimal(n.words))}';
-    final text = TextStyle(color: c.onFrame, fontSize: t.font.ui, fontFamily: t.font.family);
-    final muted = text.copyWith(color: c.onFrameMuted, fontSize: t.font.small);
+    final status =
+        '${chapterStatusLabel(l10n, n.status)} · ${l10n.corkWords(m.formatDecimal(n.words))}';
+    final text = TextStyle(
+      color: c.onSurface,
+      fontSize: t.font.ui,
+      fontFamily: t.font.family,
+    );
+    final muted = text.copyWith(
+      color: c.onSurfaceVariant,
+      fontSize: t.font.small,
+    );
     final editing = widget.editing;
 
     final card = Container(
@@ -364,7 +420,9 @@ class _CorkCardState extends State<_CorkCard> {
         color: _hover && editing == null ? c.surfaceHigh : c.surfaceContainer,
         borderRadius: BorderRadius.circular(t.radius.panel),
         border: Border.all(
-          color: _focused ? c.focusRing : (widget.open ? c.accent : c.border),
+          color: _focused
+              ? c.focusRing
+              : (widget.open ? c.primary : c.outlineVariant),
           width: _focused || widget.open ? 2 : 1,
         ),
       ),
@@ -376,26 +434,54 @@ class _CorkCardState extends State<_CorkCard> {
           Container(height: 6, color: label),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(t.space.md, t.space.sm, t.space.sm, t.space.sm),
+              padding: EdgeInsets.fromLTRB(
+                t.space.md,
+                t.space.sm,
+                t.space.sm,
+                t.space.sm,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(children: [
-                    Expanded(
-                      child: Text(n.title,
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: text.copyWith(fontWeight: FontWeight.w600)),
-                    ),
-                    if (editing == null)
-                      WButton(icon: Symbols.edit_rounded, label: l10n.corkEditSynopsis, onPressed: widget.onEdit),
-                  ]),
-                  Text(status, style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          n.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (editing == null)
+                        WButton(
+                          icon: Symbols.edit_rounded,
+                          label: l10n.corkEditSynopsis,
+                          onPressed: widget.onEdit,
+                        ),
+                    ],
+                  ),
+                  Text(
+                    status,
+                    style: muted,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   SizedBox(height: t.space.sm),
                   Expanded(
                     child: editing != null
-                        ? _SynopsisField(controller: editing, label: l10n.corkSynopsis, onDone: widget.onEditDone)
+                        ? _SynopsisField(
+                            controller: editing,
+                            label: l10n.corkSynopsis,
+                            onDone: widget.onEditDone,
+                          )
                         : Text(
-                            n.synopsis.isEmpty ? l10n.corkNoSynopsis : n.synopsis,
-                            style: n.synopsis.isEmpty ? muted.copyWith(fontStyle: FontStyle.italic) : text,
+                            n.synopsis.isEmpty
+                                ? l10n.corkNoSynopsis
+                                : n.synopsis,
+                            style: n.synopsis.isEmpty
+                                ? muted.copyWith(fontStyle: FontStyle.italic)
+                                : text,
                             overflow: TextOverflow.fade,
                           ),
                   ),
@@ -411,12 +497,14 @@ class _CorkCardState extends State<_CorkCard> {
       container: true,
       button: true,
       selected: widget.open,
-      label: '${n.title}, $status, ${n.synopsis.isEmpty ? l10n.corkNoSynopsis : n.synopsis}',
+      label:
+          '${n.title}, $status, ${n.synopsis.isEmpty ? l10n.corkNoSynopsis : n.synopsis}',
       hint: l10n.corkKeysHint,
       child: Focus(
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        onKeyEvent: (_, e) => editing != null ? KeyEventResult.ignored : widget.onKey(e),
+        onKeyEvent: (_, e) =>
+            editing != null ? KeyEventResult.ignored : widget.onKey(e),
         onFocusChange: (v) {
           setState(() => _focused = v);
           if (v) widget.onFocus();
@@ -438,7 +526,14 @@ class _CorkCardState extends State<_CorkCard> {
       data: widget.index,
       feedback: Material(
         type: MaterialType.transparency,
-        child: Opacity(opacity: 0.85, child: SizedBox(width: widget.width, height: widget.width / 1.35, child: card)),
+        child: Opacity(
+          opacity: 0.85,
+          child: SizedBox(
+            width: widget.width,
+            height: widget.width / 1.35,
+            child: card,
+          ),
+        ),
       ),
       childWhenDragging: Opacity(opacity: 0.35, child: card),
       child: body,
@@ -448,7 +543,11 @@ class _CorkCardState extends State<_CorkCard> {
 
 /// A sinopse em edição: sair do campo grava, Esc desiste, Ctrl+Enter grava.
 class _SynopsisField extends StatefulWidget {
-  const _SynopsisField({required this.controller, required this.label, required this.onDone});
+  const _SynopsisField({
+    required this.controller,
+    required this.label,
+    required this.onDone,
+  });
   final TextEditingController controller;
   final String label;
   final void Function(bool save) onDone;
@@ -486,19 +585,25 @@ class _SynopsisFieldState extends State<_SynopsisField> {
 
   @override
   Widget build(BuildContext context) => Focus(
-        onKeyEvent: (_, e) {
-          if (e is! KeyDownEvent) return KeyEventResult.ignored;
-          if (e.logicalKey == LogicalKeyboardKey.escape) {
-            _finish(false);
-            return KeyEventResult.handled;
-          }
-          if ((e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.numpadEnter) &&
-              HardwareKeyboard.instance.isControlPressed) {
-            _finish(true);
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
-        child: WTextField(label: widget.label, controller: widget.controller, focusNode: _focus, expands: true),
-      );
+    onKeyEvent: (_, e) {
+      if (e is! KeyDownEvent) return KeyEventResult.ignored;
+      if (e.logicalKey == LogicalKeyboardKey.escape) {
+        _finish(false);
+        return KeyEventResult.handled;
+      }
+      if ((e.logicalKey == LogicalKeyboardKey.enter ||
+              e.logicalKey == LogicalKeyboardKey.numpadEnter) &&
+          HardwareKeyboard.instance.isControlPressed) {
+        _finish(true);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    },
+    child: WTextField(
+      label: widget.label,
+      controller: widget.controller,
+      focusNode: _focus,
+      expands: true,
+    ),
+  );
 }

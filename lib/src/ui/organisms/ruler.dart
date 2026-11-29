@@ -33,7 +33,12 @@ enum RulerMark { firstLine, left, right }
 /// O que a régua horizontal mostra, sem a posição na tela.
 @immutable
 class RulerData {
-  const RulerData({required this.info, required this.leftCm, required this.firstLineCm, required this.rightCm});
+  const RulerData({
+    required this.info,
+    required this.leftCm,
+    required this.firstLineCm,
+    required this.rightCm,
+  });
 
   final RulerInfo info;
 
@@ -75,20 +80,23 @@ class HRulerGeometry {
 
   double get pxPerMm100 => view.pxPerTwip * _twipsPerMm100;
   double get pxPerCm => pxPerMm100 * 1000;
+
   /// A página do cursor, pelo `pageOffset` do motor, que é onde ela começa
   /// no documento (sondado na 24.2): com uma página por linha, o vão (501);
   /// no modo Livro, com a primeira página sozinha à direita, o vão mais uma
   /// página (21502), porque as duas de um par se encostam.
-  double get pageLeft => view.left + (data.info.pageOffset ?? _gapMm100) * pxPerMm100;
+  double get pageLeft =>
+      view.left + (data.info.pageOffset ?? _gapMm100) * pxPerMm100;
   double get pageRight => pageLeft + data.info.pageWidth * pxPerMm100;
   double get marginLeft => pageLeft + data.info.leftMargin * pxPerMm100;
   double get marginRight => marginLeft + data.info.textWidth * pxPerMm100;
 
   double xOf(RulerMark m) => switch (m) {
-        RulerMark.left => marginLeft + data.leftCm * pxPerCm,
-        RulerMark.firstLine => marginLeft + (data.leftCm + data.firstLineCm) * pxPerCm,
-        RulerMark.right => marginRight - data.rightCm * pxPerCm,
-      };
+    RulerMark.left => marginLeft + data.leftCm * pxPerCm,
+    RulerMark.firstLine =>
+      marginLeft + (data.leftCm + data.firstLineCm) * pxPerCm,
+    RulerMark.right => marginRight - data.rightCm * pxPerCm,
+  };
 
   /// A posição [x] em cm da margem esquerda (o zero da régua).
   double cmAt(double x) => (x - marginLeft) / pxPerCm;
@@ -97,12 +105,19 @@ class HRulerGeometry {
 /// Os recuos novos depois de arrastar [mark] até [cm] (da margem esquerda;
 /// para o direito, da margem direita). Arrastar o esquerdo leva a primeira
 /// linha junto, como no Word: ela fica onde estava na página.
-({double? left, double? firstLine, double? right}) indentsAfterDrag(RulerData d, RulerMark mark, double cm) =>
-    switch (mark) {
-      RulerMark.left => (left: cm, firstLine: d.firstLineCm + d.leftCm - cm, right: null),
-      RulerMark.firstLine => (left: null, firstLine: cm - d.leftCm, right: null),
-      RulerMark.right => (left: null, firstLine: null, right: cm),
-    };
+({double? left, double? firstLine, double? right}) indentsAfterDrag(
+  RulerData d,
+  RulerMark mark,
+  double cm,
+) => switch (mark) {
+  RulerMark.left => (
+    left: cm,
+    firstLine: d.firstLineCm + d.leftCm - cm,
+    right: null,
+  ),
+  RulerMark.firstLine => (left: null, firstLine: cm - d.leftCm, right: null),
+  RulerMark.right => (left: null, firstLine: null, right: cm),
+};
 
 /// Arredonda para o milímetro (a régua "gruda" de 1 em 1 mm).
 double snapCm(double cm) => (cm * 10).roundToDouble() / 10;
@@ -124,7 +139,10 @@ class RulerLabels {
       _color = color;
     }
     return _cache[text] ??= TextPainter(
-      text: TextSpan(text: text, style: TextStyle(color: color, fontSize: 9)),
+      text: TextSpan(
+        text: text,
+        style: TextStyle(color: color, fontSize: 9),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
   }
@@ -158,7 +176,8 @@ class HorizontalRuler extends StatefulWidget {
   final RulerUnit unit;
 
   /// Os recuos novos, em cm (os que não mudaram vêm null).
-  final void Function({double? left, double? firstLine, double? right})? onIndents;
+  final void Function({double? left, double? firstLine, double? right})?
+  onIndents;
 
   /// Duplo clique: o painel Formatar na seção Parágrafo.
   final VoidCallback? onDoubleTap;
@@ -204,7 +223,12 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
     if (v == null) {
       _horizontal.value = null;
     } else if (h == null || h.left != v.left || h.pxPerTwip != v.pxPerTwip) {
-      _horizontal.value = DocViewport(left: v.left, top: 0, pxPerTwip: v.pxPerTwip, viewSize: v.viewSize);
+      _horizontal.value = DocViewport(
+        left: v.left,
+        top: 0,
+        pxPerTwip: v.pxPerTwip,
+        viewSize: v.viewSize,
+      );
     }
   }
 
@@ -230,7 +254,10 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
     var bestD = _markHalfWidth + 3;
     for (final m in RulerMark.values) {
       if (m == RulerMark.firstLine && !top) continue;
-      if (m != RulerMark.firstLine && top && (g.xOf(RulerMark.firstLine) - p.dx).abs() < _markHalfWidth + 3) continue;
+      if (m != RulerMark.firstLine &&
+          top &&
+          (g.xOf(RulerMark.firstLine) - p.dx).abs() < _markHalfWidth + 3)
+        continue;
       final d = (g.xOf(m) - p.dx).abs();
       if (d < bestD) {
         bestD = d;
@@ -241,14 +268,21 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
   }
 
   void _commit(RulerMark mark, double x, HRulerGeometry g) {
-    final raw = mark == RulerMark.right ? (g.marginRight - x) / g.pxPerCm : g.cmAt(x);
+    final raw = mark == RulerMark.right
+        ? (g.marginRight - x) / g.pxPerCm
+        : g.cmAt(x);
     final i = indentsAfterDrag(g.data, mark, snapCm(raw));
-    widget.onIndents?.call(left: i.left, firstLine: i.firstLine, right: i.right);
+    widget.onIndents?.call(
+      left: i.left,
+      firstLine: i.firstLine,
+      right: i.right,
+    );
   }
 
   /// O teclado numa marca: as setas andam 1 mm; com Shift, 1 cm.
   KeyEventResult _onKey(RulerMark mark, KeyEvent e) {
-    if (e is KeyUpEvent || widget.onIndents == null) return KeyEventResult.ignored;
+    if (e is KeyUpEvent || widget.onIndents == null)
+      return KeyEventResult.ignored;
     final d = widget.data;
     if (d == null) return KeyEventResult.ignored;
     final step = HardwareKeyboard.instance.isShiftPressed ? 1.0 : 0.1;
@@ -272,14 +306,18 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
     };
     final next = snapCm(now + (mark == RulerMark.right ? -deltaCm : deltaCm));
     final i = indentsAfterDrag(d, mark, next);
-    widget.onIndents?.call(left: i.left, firstLine: i.firstLine, right: i.right);
+    widget.onIndents?.call(
+      left: i.left,
+      firstLine: i.firstLine,
+      right: i.right,
+    );
   }
 
   String _markName(AppLocalizations l10n, RulerMark m) => switch (m) {
-        RulerMark.firstLine => l10n.rulerFirstLine,
-        RulerMark.left => l10n.rulerLeftIndent,
-        RulerMark.right => l10n.rulerRightIndent,
-      };
+    RulerMark.firstLine => l10n.rulerFirstLine,
+    RulerMark.left => l10n.rulerLeftIndent,
+    RulerMark.right => l10n.rulerRightIndent,
+  };
 
   double _markValue(RulerMark m) {
     final d = widget.data!;
@@ -362,31 +400,56 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
                     builder: (context, view, _) {
                       if (view == null) return const SizedBox.expand();
                       final g = HRulerGeometry(view, widget.data!);
-                      return Stack(clipBehavior: Clip.none, children: [
-                        for (final m in RulerMark.values)
-                          Positioned(
-                            left: g.xOf(m) - 6,
-                            top: m == RulerMark.firstLine ? 0 : rulerThickness / 2,
-                            width: 12,
-                            height: rulerThickness / 2,
-                            child: Semantics(
-                              label: _markName(l10n, m),
-                              // Aumentar e diminuir mexem no valor do recuo (o
-                              // direito anda para a esquerda ao aumentar).
-                              value: l10n.measureCm(formatCm(_markValue(m), locale)),
-                              increasedValue: l10n.measureCm(formatCm(snapCm(_markValue(m) + 0.1), locale)),
-                              decreasedValue: l10n.measureCm(formatCm(snapCm(_markValue(m) - 0.1), locale)),
-                              onIncrease: editable ? () => _nudge(m, m == RulerMark.right ? -0.1 : 0.1) : null,
-                              onDecrease: editable ? () => _nudge(m, m == RulerMark.right ? 0.1 : -0.1) : null,
-                              child: Focus(
-                                canRequestFocus: editable,
-                                onFocusChange: (f) => _focused.value = f ? m : (_focused.value == m ? null : _focused.value),
-                                onKeyEvent: (_, e) => _onKey(m, e),
-                                child: const SizedBox.expand(),
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final m in RulerMark.values)
+                            Positioned(
+                              left: g.xOf(m) - 6,
+                              top: m == RulerMark.firstLine
+                                  ? 0
+                                  : rulerThickness / 2,
+                              width: 12,
+                              height: rulerThickness / 2,
+                              child: Semantics(
+                                label: _markName(l10n, m),
+                                // Aumentar e diminuir mexem no valor do recuo (o
+                                // direito anda para a esquerda ao aumentar).
+                                value: l10n.measureCm(
+                                  formatCm(_markValue(m), locale),
+                                ),
+                                increasedValue: l10n.measureCm(
+                                  formatCm(snapCm(_markValue(m) + 0.1), locale),
+                                ),
+                                decreasedValue: l10n.measureCm(
+                                  formatCm(snapCm(_markValue(m) - 0.1), locale),
+                                ),
+                                onIncrease: editable
+                                    ? () => _nudge(
+                                        m,
+                                        m == RulerMark.right ? -0.1 : 0.1,
+                                      )
+                                    : null,
+                                onDecrease: editable
+                                    ? () => _nudge(
+                                        m,
+                                        m == RulerMark.right ? 0.1 : -0.1,
+                                      )
+                                    : null,
+                                child: Focus(
+                                  canRequestFocus: editable,
+                                  onFocusChange: (f) => _focused.value = f
+                                      ? m
+                                      : (_focused.value == m
+                                            ? null
+                                            : _focused.value),
+                                  onKeyEvent: (_, e) => _onKey(m, e),
+                                  child: const SizedBox.expand(),
+                                ),
                               ),
                             ),
-                          ),
-                      ]);
+                        ],
+                      );
                     },
                   ),
           ),
@@ -424,17 +487,23 @@ class _HRulerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = colors;
-    canvas.drawRect(Offset.zero & size, Paint()..color = c.frame);
+    canvas.drawRect(Offset.zero & size, Paint()..color = c.surface);
     final v = viewport.value, d = data;
     if (v == null || d == null) return;
     final g = HRulerGeometry(v, d);
     final band = Rect.fromLTRB(g.pageLeft, 3, g.pageRight, size.height - 3);
     // As margens em cinza, o texto em branco.
     canvas.drawRect(band, Paint()..color = c.surfaceHigh);
-    canvas.drawRect(Rect.fromLTRB(g.marginLeft, band.top, g.marginRight, band.bottom), Paint()..color = c.surfaceLowest);
-    canvas.drawRect(band, Paint()
-      ..color = c.border
-      ..style = PaintingStyle.stroke);
+    canvas.drawRect(
+      Rect.fromLTRB(g.marginLeft, band.top, g.marginRight, band.bottom),
+      Paint()..color = c.surfaceLowest,
+    );
+    canvas.drawRect(
+      band,
+      Paint()
+        ..color = c.outlineVariant
+        ..style = PaintingStyle.stroke,
+    );
 
     _ticks(canvas, g, band);
     _tabs(canvas, g, band);
@@ -442,31 +511,46 @@ class _HRulerPainter extends CustomPainter {
     final dragging = drag.value;
     for (final m in RulerMark.values) {
       final x = dragging != null && dragging.$1 == m ? dragging.$2 : g.xOf(m);
-      _mark(canvas, m, x, band, active: dragging?.$1 == m || focused.value == m);
+      _mark(
+        canvas,
+        m,
+        x,
+        band,
+        active: dragging?.$1 == m || focused.value == m,
+      );
     }
     if (dragging != null) {
-      final cm = dragging.$1 == RulerMark.right ? (g.marginRight - dragging.$2) / g.pxPerCm : g.cmAt(dragging.$2);
-      _label(canvas, '${formatCm(snapCm(cm), locale)} $unitLabel', Offset(dragging.$2 + 8, 0), size);
+      final cm = dragging.$1 == RulerMark.right
+          ? (g.marginRight - dragging.$2) / g.pxPerCm
+          : g.cmAt(dragging.$2);
+      _label(
+        canvas,
+        '${formatCm(snapCm(cm), locale)} $unitLabel',
+        Offset(dragging.$2 + 8, 0),
+        size,
+      );
     }
   }
 
   /// O passo maior (com número) em cm, e quantas divisões ele tem.
   (double, int, double Function(double)) get _scale => switch (unit) {
-        RulerUnit.cm => (1, 4, (cm) => cm),
-        RulerUnit.mm => (1, 4, (cm) => cm * 10),
-        RulerUnit.inch => (2.54, 8, (cm) => cm / 2.54),
-        RulerUnit.pt => (2.54, 8, (cm) => cm / 2.54 * 72),
-      };
+    RulerUnit.cm => (1, 4, (cm) => cm),
+    RulerUnit.mm => (1, 4, (cm) => cm * 10),
+    RulerUnit.inch => (2.54, 8, (cm) => cm / 2.54),
+    RulerUnit.pt => (2.54, 8, (cm) => cm / 2.54 * 72),
+  };
 
   void _ticks(Canvas canvas, HRulerGeometry g, Rect band) {
     final (majorCm, divisions, label) = _scale;
     final majorPx = majorCm * g.pxPerCm;
     if (majorPx < 8) return;
     // Num zoom pequeno, menos divisões.
-    final div = majorPx / divisions >= 5 ? divisions : (majorPx / 2 >= 5 ? 2 : 1);
+    final div = majorPx / divisions >= 5
+        ? divisions
+        : (majorPx / 2 >= 5 ? 2 : 1);
     final step = majorPx / div;
     final ink = Paint()
-      ..color = colors.onFrameMuted
+      ..color = colors.onSurfaceVariant
       ..strokeWidth = 1;
     final mid = band.center.dy;
     final first = ((g.pageLeft - g.marginLeft) / step).ceil();
@@ -479,10 +563,16 @@ class _HRulerPainter extends CustomPainter {
         final n = (i ~/ div).abs();
         if (n != 0 && n % every == 0) {
           final value = label(n * majorCm);
-          final text = value == value.roundToDouble() ? value.round().toString() : value.toStringAsFixed(1);
+          final text = value == value.roundToDouble()
+              ? value.round().toString()
+              : value.toStringAsFixed(1);
           _number(canvas, text, Offset(x, mid));
         } else if (n == 0) {
-          canvas.drawLine(Offset(x, band.top + 2), Offset(x, band.bottom - 2), ink);
+          canvas.drawLine(
+            Offset(x, band.top + 2),
+            Offset(x, band.bottom - 2),
+            ink,
+          );
         }
       } else {
         final h = div >= 4 && i % (div ~/ 2) == 0 ? 4.0 : 2.0;
@@ -493,14 +583,19 @@ class _HRulerPainter extends CustomPainter {
 
   void _tabs(Canvas canvas, HRulerGeometry g, Rect band) {
     final ink = Paint()
-      ..color = colors.onFrameMuted
+      ..color = colors.onSurfaceVariant
       ..strokeWidth = 1;
     for (final tab in g.data.info.tabs) {
       final x = g.marginLeft + tab.position * g.pxPerMm100;
       if (x < g.marginLeft || x > g.marginRight) continue;
       // As padrão (tipo 4 na 24.2) são só um tracinho embaixo.
       canvas.drawLine(Offset(x, band.bottom - 3), Offset(x, band.bottom), ink);
-      if (tab.style != 4) canvas.drawLine(Offset(x, band.bottom), Offset(x + 4, band.bottom), ink..strokeWidth = 1.5);
+      if (tab.style != 4)
+        canvas.drawLine(
+          Offset(x, band.bottom),
+          Offset(x + 4, band.bottom),
+          ink..strokeWidth = 1.5,
+        );
     }
   }
 
@@ -509,7 +604,13 @@ class _HRulerPainter extends CustomPainter {
   /// arrasta os dois) e o triângulo do direito. Com contorno e cantos
   /// suaves, inteiras dentro da régua; na cor de destaque com o foco ou
   /// arrastando.
-  void _mark(Canvas canvas, RulerMark m, double x, Rect band, {required bool active}) {
+  void _mark(
+    Canvas canvas,
+    RulerMark m,
+    double x,
+    Rect band, {
+    required bool active,
+  }) {
     const w = _markHalfWidth;
     final top = band.top - 2, bottom = band.bottom + 2;
     final path = Path();
@@ -534,11 +635,14 @@ class _HRulerPainter extends CustomPainter {
           ..lineTo(x - w, bottom)
           ..close();
     }
-    canvas.drawPath(path, Paint()..color = active ? colors.accentContainer : colors.surfaceLowest);
+    canvas.drawPath(
+      path,
+      Paint()..color = active ? colors.primaryContainer : colors.surfaceLowest,
+    );
     canvas.drawPath(
       path,
       Paint()
-        ..color = active ? colors.accent : colors.onFrameMuted
+        ..color = active ? colors.primary : colors.onSurfaceVariant
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
         ..strokeJoin = modern ? StrokeJoin.round : StrokeJoin.miter,
@@ -546,31 +650,54 @@ class _HRulerPainter extends CustomPainter {
   }
 
   void _number(Canvas canvas, String text, Offset center) {
-    final tp = labels.get(text, colors.onFrameMuted);
+    final tp = labels.get(text, colors.onSurfaceVariant);
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 
   void _label(Canvas canvas, String text, Offset at, Size size) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: TextStyle(color: colors.onAccent, fontSize: 10, fontWeight: FontWeight.w500)),
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: colors.onPrimary,
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final r = Rect.fromLTWH(math.min(at.dx, size.width - tp.width - 8), 2, tp.width + 8, size.height - 4);
-    canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(modern ? 4 : 0)), Paint()..color = colors.accent);
+    final r = Rect.fromLTWH(
+      math.min(at.dx, size.width - tp.width - 8),
+      2,
+      tp.width + 8,
+      size.height - 4,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r, Radius.circular(modern ? 4 : 0)),
+      Paint()..color = colors.primary,
+    );
     tp.paint(canvas, Offset(r.left + 4, r.center.dy - tp.height / 2));
     tp.dispose();
   }
 
   @override
   bool shouldRepaint(_HRulerPainter old) =>
-      old.data != data || old.unit != unit || old.colors != colors || old.viewport != viewport;
+      old.data != data ||
+      old.unit != unit ||
+      old.colors != colors ||
+      old.viewport != viewport;
 }
 
 /// A régua vertical: as margens de cima e de baixo de cada página visível,
 /// com a medida a partir da margem de cima. Só mostra (as margens mudam pelo
 /// painel Formatar ou pela faixa Layout).
 class VerticalRuler extends StatefulWidget {
-  const VerticalRuler({super.key, required this.viewport, required this.pages, this.margins});
+  const VerticalRuler({
+    super.key,
+    required this.viewport,
+    required this.pages,
+    this.margins,
+  });
 
   final ValueListenable<DocViewport?> viewport;
 
@@ -632,8 +759,13 @@ int pageRows(int pages, {int columns = 1, bool book = false}) {
 }
 
 class _VRulerPainter extends CustomPainter {
-  _VRulerPainter({required this.viewport, required this.pages, required this.margins, required this.colors, required this.labels})
-      : super(repaint: viewport);
+  _VRulerPainter({
+    required this.viewport,
+    required this.pages,
+    required this.margins,
+    required this.colors,
+    required this.labels,
+  }) : super(repaint: viewport);
 
   final RulerLabels labels;
 
@@ -644,15 +776,16 @@ class _VRulerPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = colors.frame);
+    canvas.drawRect(Offset.zero & size, Paint()..color = colors.surface);
     final v = viewport.value, p = pages;
     if (v == null || p == null || p.count <= 0) return;
     final s = v.pxPerTwip;
     final pageH = p.page.height * s;
-    final ink = Paint()..color = colors.onFrameMuted;
+    final ink = Paint()..color = colors.onSurfaceVariant;
     final cm = 1440 / 2.54 * s;
     for (var i = 0; i < p.count; i++) {
-      final top = v.top + (pageGapTwips + i * (p.page.height + pageGapTwips)) * s;
+      final top =
+          v.top + (pageGapTwips + i * (p.page.height + pageGapTwips)) * s;
       if (top > size.height) break;
       if (top + pageH < 0) continue;
       final band = Rect.fromLTRB(3, top, size.width - 3, top + pageH);
@@ -660,21 +793,35 @@ class _VRulerPainter extends CustomPainter {
       final m = margins;
       final textTop = m == null ? top : top + m.top * cm;
       final textBottom = m == null ? top + pageH : top + pageH - m.bottom * cm;
-      canvas.drawRect(Rect.fromLTRB(band.left, textTop, band.right, textBottom), Paint()..color = colors.surfaceLowest);
+      canvas.drawRect(
+        Rect.fromLTRB(band.left, textTop, band.right, textBottom),
+        Paint()..color = colors.surfaceLowest,
+      );
       if (cm < 8) continue;
       for (var k = 1; textTop + k * cm < textBottom; k++) {
         final y = textTop + k * cm;
         if (y < -10 || y > size.height + 10) continue;
-        final tp = labels.get('$k', colors.onFrameMuted);
-        tp.paint(canvas, Offset(size.width / 2 - tp.width / 2, y - tp.height / 2));
-        if (cm >= 20) canvas.drawLine(Offset(size.width / 2 - 2, y - cm / 2), Offset(size.width / 2 + 2, y - cm / 2), ink);
+        final tp = labels.get('$k', colors.onSurfaceVariant);
+        tp.paint(
+          canvas,
+          Offset(size.width / 2 - tp.width / 2, y - tp.height / 2),
+        );
+        if (cm >= 20)
+          canvas.drawLine(
+            Offset(size.width / 2 - 2, y - cm / 2),
+            Offset(size.width / 2 + 2, y - cm / 2),
+            ink,
+          );
       }
     }
   }
 
   @override
   bool shouldRepaint(_VRulerPainter old) =>
-      old.pages != pages || old.margins != margins || old.colors != colors || old.viewport != viewport;
+      old.pages != pages ||
+      old.margins != margins ||
+      old.colors != colors ||
+      old.viewport != viewport;
 }
 
 /// A página com as réguas: em cima a horizontal (com o canto), à esquerda a
@@ -699,7 +846,8 @@ class RulerFrame extends StatefulWidget {
   final RulerUnit unit;
   final ({Size page, int count})? pages;
   final ({double top, double bottom})? margins;
-  final void Function({double? left, double? firstLine, double? right})? onIndents;
+  final void Function({double? left, double? firstLine, double? right})?
+  onIndents;
   final VoidCallback? onDoubleTap;
 
   @override
@@ -718,32 +866,55 @@ class _RulerFrameState extends State<RulerFrame> {
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        SizedBox(width: rulerThickness, height: rulerThickness, child: ColoredBox(color: t.colors.frame)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            SizedBox(
+              width: rulerThickness,
+              height: rulerThickness,
+              child: ColoredBox(color: t.colors.surface),
+            ),
+            Expanded(
+              child: HorizontalRuler(
+                viewport: widget.viewport,
+                data: widget.data,
+                unit: widget.unit,
+                onIndents: widget.onIndents,
+                onDoubleTap: widget.onDoubleTap,
+                guide: _guide,
+              ),
+            ),
+          ],
+        ),
         Expanded(
-          child: HorizontalRuler(
-            viewport: widget.viewport,
-            data: widget.data,
-            unit: widget.unit,
-            onIndents: widget.onIndents,
-            onDoubleTap: widget.onDoubleTap,
-            guide: _guide,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              VerticalRuler(
+                viewport: widget.viewport,
+                pages: widget.pages,
+                margins: widget.margins,
+              ),
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    widget.child,
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: _GuidePainter(_guide, t.colors.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-      ]),
-      Expanded(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          VerticalRuler(viewport: widget.viewport, pages: widget.pages, margins: widget.margins),
-          Expanded(
-            child: Stack(fit: StackFit.expand, children: [
-              widget.child,
-              IgnorePointer(child: CustomPaint(painter: _GuidePainter(_guide, t.colors.accent))),
-            ]),
-          ),
-        ]),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -766,5 +937,6 @@ class _GuidePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GuidePainter old) => old.color != color || old.guide != guide;
+  bool shouldRepaint(_GuidePainter old) =>
+      old.color != color || old.guide != guide;
 }

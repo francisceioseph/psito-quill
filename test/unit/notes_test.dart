@@ -11,17 +11,30 @@ void main() {
   tearDown(() => book.deleteSync(recursive: true));
 
   test('o cabeçalho vai e volta; sem cabeçalho, o nome é o do arquivo', () {
-    const n = Note(file: 'ana.md', name: 'Ana Ruiz', kind: NoteKind.faction, aliases: ['Ana', 'a Ruiva'], body: 'Linha 1\n---\nLinha 3');
+    const n = Note(
+      file: 'ana.md',
+      name: 'Ana Ruiz',
+      kind: NoteKind.faction,
+      aliases: ['Ana', 'a Ruiva'],
+      body: 'Linha 1\n---\nLinha 3',
+    );
     final back = parseNote('ana.md', formatNote(n));
     expect(back.name, 'Ana Ruiz');
     expect(back.kind, NoteKind.faction);
     expect(back.aliases, ['Ana', 'a Ruiva']);
-    expect(back.body, 'Linha 1\n---\nLinha 3', reason: 'um --- no texto não fecha o cabeçalho de novo');
+    expect(
+      back.body,
+      'Linha 1\n---\nLinha 3',
+      reason: 'um --- no texto não fecha o cabeçalho de novo',
+    );
     final bare = parseNote('poco-fundo.md', 'Só texto\r\nsegunda');
     expect(bare.name, 'poco-fundo');
     expect(bare.kind, NoteKind.character);
     expect(bare.body, 'Só texto\nsegunda');
-    expect(parseNote('x.md', '---\ntipo: desconhecido\n---\n').kind, NoteKind.character);
+    expect(
+      parseNote('x.md', '---\ntipo: desconhecido\n---\n').kind,
+      NoteKind.character,
+    );
   });
 
   test('criar, gravar, listar pelo nome e mandar para a lixeira', () {
@@ -31,9 +44,19 @@ void main() {
     expect(a.file, 'ze-do-poco.md');
     expect(c.file, 'ze-do-poco-2.md');
     writeNote(book.path, b.copyWith(body: 'Fica no [[Zé do Poço]].'));
-    expect(Directory('${book.path}/notas').listSync().map((f) => f.path).where((p) => p.endsWith('.tmp')), isEmpty);
+    expect(
+      Directory('${book.path}/notas')
+          .listSync()
+          .map((f) => f.path)
+          .where((p) => p.endsWith('.tmp')),
+      isEmpty,
+    );
     final list = listNotes(book.path);
-    expect(list.map((n) => n.name), ['Árvore Seca', 'Zé do Poço', 'Zé do Poço'], reason: 'sem acento na ordem');
+    expect(list.map((n) => n.name), [
+      'Árvore Seca',
+      'Zé do Poço',
+      'Zé do Poço',
+    ], reason: 'sem acento na ordem');
     expect(list.first.body, 'Fica no [[Zé do Poço]].');
     removeNote(book.path, a.file);
     expect(listNotes(book.path), hasLength(2));
@@ -42,10 +65,18 @@ void main() {
   });
 
   test('as ligações, a nota pelo apelido e as menções', () {
-    expect(noteLinks('A [[Ana]] e [[Poço Fundo]], de novo [[ana]]. [[]] [[a\nb]]'), ['Ana', 'Poço Fundo']);
+    expect(
+      noteLinks('A [[Ana]] e [[Poço Fundo]], de novo [[ana]]. [[]] [[a\nb]]'),
+      ['Ana', 'Poço Fundo'],
+    );
     expect(noteLinkRanges('x [[A]] y').toList(), [(2, 7)]);
     const ana = Note(file: 'ana.md', name: 'Ana Ruiz', aliases: ['Ruiva']);
-    const poco = Note(file: 'poco.md', name: 'Poço Fundo', kind: NoteKind.place, body: 'A [[ruiva]] nasceu aqui.');
+    const poco = Note(
+      file: 'poco.md',
+      name: 'Poço Fundo',
+      kind: NoteKind.place,
+      body: 'A [[ruiva]] nasceu aqui.',
+    );
     const outra = Note(file: 'o.md', name: 'Outra', body: 'Nada.');
     final notes = [ana, poco, outra];
     expect(findNote(notes, 'RUIVA'), same(ana));
@@ -58,7 +89,8 @@ void main() {
   });
 
   test('os eventos da linha do tempo, na ordem escrita', () {
-    const body = '# Antes\n- Ano 3: a Poeira chega\n* Ano 1 — o [[Poço Fundo]] seca\ntexto solto\n- antes da Poeira - nasce a Ana';
+    const body =
+        '# Antes\n- Ano 3: a Poeira chega\n* Ano 1 — o [[Poço Fundo]] seca\ntexto solto\n- antes da Poeira - nasce a Ana';
     expect(timelineEvents(body), [
       (when: 'Ano 3', text: 'a Poeira chega'),
       (when: 'Ano 1', text: 'o [[Poço Fundo]] seca'),

@@ -14,7 +14,11 @@ import 'package:psito_quill/src/settings/settings.dart';
 
 class FakeFileDialogs implements FileDialogs {
   /// O que as janelas respondem (null: cancelou).
-  String? openAnswer, saveAnswer, imageAnswer, directoryAnswer, manuscriptAnswer;
+  String? openAnswer,
+      saveAnswer,
+      imageAnswer,
+      directoryAnswer,
+      manuscriptAnswer;
   final opens = <String>[];
   final images = <String>[];
 
@@ -23,13 +27,18 @@ class FakeFileDialogs implements FileDialogs {
     images.add(label);
     return imageAnswer;
   }
+
   final saves = <String>[];
 
   @override
-  Future<String?> pickDirectory({required String label, String? initialDirectory}) async => directoryAnswer;
+  Future<String?> pickDirectory({
+    required String label,
+    String? initialDirectory,
+  }) async => directoryAnswer;
 
   @override
-  Future<String?> pickManuscript({required String label}) async => manuscriptAnswer;
+  Future<String?> pickManuscript({required String label}) async =>
+      manuscriptAnswer;
 
   @override
   Future<String?> pickOpen({required String label}) async {
@@ -42,7 +51,11 @@ class FakeFileDialogs implements FileDialogs {
   final exports = <String>[];
 
   @override
-  Future<String?> pickExportPdf({required String suggestedName, String? initialDirectory, required String label}) async {
+  Future<String?> pickExportPdf({
+    required String suggestedName,
+    String? initialDirectory,
+    required String label,
+  }) async {
     exports.add(suggestedName);
     return exportAnswer;
   }
@@ -117,8 +130,14 @@ class Harness {
   }
 
   /// Uma trava do LibreOffice ao lado de [path].
-  void lock(String path, {String host = testHost, String profile = testProfileUrl, String user = 'outra'}) =>
-      LoLock.fileFor(path).writeAsStringSync(',$user,$host,22.11.2026 10:00,$profile;');
+  void lock(
+    String path, {
+    String host = testHost,
+    String profile = testProfileUrl,
+    String user = 'outra',
+  }) =>
+      LoLock.fileFor(path)
+          .writeAsStringSync(',$user,$host,22.11.2026 10:00,$profile;');
 
   void dispose() {
     workspace.dispose();

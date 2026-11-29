@@ -75,50 +75,74 @@ class _StyleCardState extends State<StyleCard> {
     final edge = _focused
         ? BorderSide(color: c.focusRing, width: 2)
         : widget.selected
-            ? BorderSide(color: modern ? c.accent : c.onFrame, width: 2)
-            : BorderSide(color: _hover ? c.outline : c.border);
+        ? BorderSide(color: modern ? c.primary : c.onSurface, width: 2)
+        : BorderSide(color: _hover ? c.outline : c.outlineVariant);
     final card = Container(
       width: widget.width,
       height: t.density.control * 2 - 6,
-      padding: EdgeInsets.symmetric(horizontal: 8 - (edge.width - 1), vertical: 5 - (edge.width - 1)),
+      padding: EdgeInsets.symmetric(
+        horizontal: 8 - (edge.width - 1),
+        vertical: 5 - (edge.width - 1),
+      ),
       decoration: BoxDecoration(
         color: c.paper,
         border: Border.fromBorderSide(edge),
         borderRadius: BorderRadius.circular(modern ? t.radius.control : 0),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(
-          s.text,
-          maxLines: 1,
-          overflow: TextOverflow.clip,
-          softWrap: false,
-          textAlign: s.center ? TextAlign.center : TextAlign.start,
-          style: TextStyle(
-            // A cor do documento, menos o preto; no papel escuro, como o motor
-            // a mostra (invertida, D-074).
-            color: s.rgb == null || s.rgb == 0
-                ? c.paperInk
-                : Color((enginePaper(t).invert?.apply(s.rgb!) ?? s.rgb!) | _opaque),
-            fontSize: 13 * s.scale,
-            height: 1.1,
-            fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
-            fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
-            fontFamily: s.fontFamily ?? 'serif',
-          ),
-        ),
-        Row(children: [
-          Expanded(
-            child: Text(
-              widget.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.onFrameMuted, fontSize: 10, fontWeight: FontWeight.w500, fontFamily: t.font.family),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            s.text,
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            softWrap: false,
+            textAlign: s.center ? TextAlign.center : TextAlign.start,
+            style: TextStyle(
+              // A cor do documento, menos o preto; no papel escuro, como o motor
+              // a mostra (invertida, D-074).
+              color: s.rgb == null || s.rgb == 0
+                  ? c.paperInk
+                  : Color(
+                      (enginePaper(t).invert?.apply(s.rgb!) ?? s.rgb!) |
+                          _opaque,
+                    ),
+              fontSize: 13 * s.scale,
+              height: 1.1,
+              fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
+              fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
+              fontFamily: s.fontFamily ?? 'serif',
             ),
           ),
-          if (widget.shortcut case final k?)
-            Text(k, style: TextStyle(color: c.onFrameMuted, fontSize: 9, fontFamily: t.font.family)),
-        ]),
-      ]),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.onSurfaceVariant,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: t.font.family,
+                  ),
+                ),
+              ),
+              if (widget.shortcut case final k?)
+                Text(
+                  k,
+                  style: TextStyle(
+                    color: c.onSurfaceVariant,
+                    fontSize: 9,
+                    fontFamily: t.font.family,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
     return Semantics(
       container: true,
@@ -128,16 +152,23 @@ class _StyleCardState extends State<StyleCard> {
       label: widget.semanticLabel,
       child: FocusableActionDetector(
         enabled: enabled,
-        mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
         onShowHoverHighlight: (v) => setState(() => _hover = v),
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-            widget.onPressed?.call();
-            return null;
-          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onPressed?.call();
+              return null;
+            },
+          ),
         },
-        child: GestureDetector(onTap: widget.onPressed, child: ExcludeSemantics(child: card)),
+        child: GestureDetector(
+          onTap: widget.onPressed,
+          child: ExcludeSemantics(child: card),
+        ),
       ),
     );
   }

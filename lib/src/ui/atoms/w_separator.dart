@@ -13,7 +13,7 @@ class WSeparator extends StatelessWidget {
       width: 1,
       height: t.density.control,
       margin: EdgeInsets.symmetric(horizontal: t.space.md),
-      color: t.colors.border,
+      color: t.colors.outlineVariant,
     );
   }
 }

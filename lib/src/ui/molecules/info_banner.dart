@@ -7,7 +7,13 @@ import '../tokens/tokens.dart';
 /// Uma faixa de aviso acima do documento (só leitura, por exemplo), com uma
 /// ação.
 class InfoBanner extends StatelessWidget {
-  const InfoBanner({super.key, required this.icon, required this.text, this.actionLabel, this.onAction});
+  const InfoBanner({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final IconData icon;
   final String text;
@@ -21,20 +27,25 @@ class InfoBanner extends StatelessWidget {
       liveRegion: true,
       container: true,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: t.space.lg, vertical: t.space.sm),
-        decoration: BoxDecoration(
-          color: t.colors.accentSoft,
-          border: Border(bottom: BorderSide(color: t.colors.border)),
+        padding: EdgeInsets.symmetric(
+          horizontal: t.space.lg,
+          vertical: t.space.sm,
         ),
-        child: Row(children: [
-          Icon(icon, size: 18, color: t.colors.onFrame),
-          SizedBox(width: t.space.md),
-          Expanded(child: WLabel(text, maxLines: 2)),
-          if (actionLabel case final label?) ...[
+        decoration: BoxDecoration(
+          color: t.colors.secondaryContainer,
+          border: Border(bottom: BorderSide(color: t.colors.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: t.colors.onSurface),
             SizedBox(width: t.space.md),
-            WTextButton(label: label, onPressed: onAction),
+            Expanded(child: WLabel(text, maxLines: 2)),
+            if (actionLabel case final label?) ...[
+              SizedBox(width: t.space.md),
+              WTextButton(label: label, onPressed: onAction),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }

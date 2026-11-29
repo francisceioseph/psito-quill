@@ -32,10 +32,10 @@ enum SceneBreakMode {
   hash;
 
   String? get text => switch (this) {
-        keep => null,
-        stars => '* * *',
-        hash => '#',
-      };
+    keep => null,
+    stars => '* * *',
+    hash => '#',
+  };
 }
 
 /// Um item do livro compilado, na ordem.
@@ -132,13 +132,19 @@ void joinFodt(List<JoinItem> items, JoinOptions o, String out) {
       final input = bodyFile.openSync();
       try {
         final buf = List<int>.filled(1 << 16, 0);
-        for (var n = input.readIntoSync(buf); n > 0; n = input.readIntoSync(buf)) {
+        for (
+          var n = input.readIntoSync(buf);
+          n > 0;
+          n = input.readIntoSync(buf)
+        ) {
           sink.writeFromSync(buf, 0, n);
         }
       } finally {
         input.closeSync();
       }
-      sink.writeStringSync('${j.tail()}</office:text></office:body></office:document>\n');
+      sink.writeStringSync(
+        '${j.tail()}</office:text></office:body></office:document>\n',
+      );
     } finally {
       sink.closeSync();
     }
@@ -195,23 +201,30 @@ class _Joiner {
       width = width * 18 / height;
       height = 18;
     }
-    _cover = '<text:p text:style-name="QuillCapa"><draw:frame draw:name="QuillCapa" text:anchor-type="as-char" '
+    _cover =
+        '<text:p text:style-name="QuillCapa"><draw:frame draw:name="QuillCapa" text:anchor-type="as-char" '
         'svg:width="${width.toStringAsFixed(2)}cm" svg:height="${height.toStringAsFixed(2)}cm">'
         '<draw:image><office:binary-data>${base64.encode(bytes)}</office:binary-data></draw:image></draw:frame></text:p>';
   }
 
   /// O começo de uma página nova: na página ímpar, pelo estilo de página da
   /// abertura (o motor põe a branca que faltar); senão, a quebra.
-  String get _breakStyleAttr => o.style.rightPage ? ' style:master-page-name="$openingMaster"' : '';
-  String get _breakProp => o.style.rightPage ? 'style:page-number="auto"' : 'fo:break-before="page"';
+  String get _breakStyleAttr =>
+      o.style.rightPage ? ' style:master-page-name="$openingMaster"' : '';
+  String get _breakProp =>
+      o.style.rightPage ? 'style:page-number="auto"' : 'fo:break-before="page"';
 
   /// O leiaute do corpo (o do estilo de página do primeiro capítulo).
   String? _mainLayout;
 
   void part(String title, RandomAccessFile body) {
     _front();
-    final style = o.pageBreaks && _needBreak ? 'QuillParteQuebra' : 'QuillParte';
-    body.writeStringSync('<text:h text:style-name="$style" text:outline-level="1">${_escape(title)}</text:h>');
+    final style = o.pageBreaks && _needBreak
+        ? 'QuillParteQuebra'
+        : 'QuillParte';
+    body.writeStringSync(
+      '<text:h text:style-name="$style" text:outline-level="1">${_escape(title)}</text:h>',
+    );
     _needBreak = true;
     // O capítulo depois do título da parte vai na mesma página só se não há
     // quebras; com elas, ele começa outra.
@@ -245,7 +258,8 @@ class _Joiner {
       if (n > 0 && isLayout) continue;
       if (isLayout) {
         a = styleLayout(a, o.style);
-        if (o.style.rightPage && _attr(a, 'style:name') == _mainLayout) autos.add(openingLayoutOf(a));
+        if (o.style.rightPage && _attr(a, 'style:name') == _mainLayout)
+          autos.add(openingLayoutOf(a));
       } else {
         a = styleAuto(a, o.style);
       }
@@ -257,7 +271,8 @@ class _Joiner {
     }
 
     var inner = xml.substring(textOpen.end, textClose);
-    if (o.scenes.text != null) inner = _replaceScenes(inner, sceneStyleNames(xml), o.scenes.text!);
+    if (o.scenes.text != null)
+      inner = _replaceScenes(inner, sceneStyleNames(xml), o.scenes.text!);
 
     // Os blocos do corpo: as declarações do primeiro vão no começo do livro;
     // as dos outros saem (os campos deles usam as do primeiro).
@@ -277,27 +292,44 @@ class _Joiner {
 
     if (n == 0) {
       first = _First(
-        document: _documentOpen.firstMatch(xml)?[0] ?? '<office:document office:version="1.3">',
+        document:
+            _documentOpen.firstMatch(xml)?[0] ??
+            '<office:document office:version="1.3">',
         settings: _whole(xml, 'office:settings') ?? '',
         scripts: _whole(xml, 'office:scripts') ?? '',
         masters: _whole(xml, 'office:master-styles') ?? '',
         textOpen: textOpen[0]!,
         decls: decls.toString(),
-        language: RegExp(r'<dc:language>([^<]*)</dc:language>').firstMatch(xml)?[1],
+        language: RegExp(r'<dc:language>([^<]*)</dc:language>')
+            .firstMatch(xml)?[1],
       );
     }
 
     // O título que falta e a quebra de página no primeiro bloco.
-    final lead = blocks.indexWhere((b) => !b.startsWith('<text:bookmark') && !b.startsWith('<office:annotation'));
+    final lead = blocks.indexWhere(
+      (b) =>
+          !b.startsWith('<text:bookmark') &&
+          !b.startsWith('<office:annotation'),
+    );
     final startsWithHeading = lead >= 0 && blocks[lead].startsWith('<text:h');
     _front();
     final breakHere = o.pageBreaks && _needBreak;
     if (!startsWithHeading && o.chapterTitles && title.trim().isNotEmpty) {
       final style = breakHere ? 'QuillCapituloQuebra' : 'QuillCapitulo';
-      blocks.insert(lead < 0 ? 0 : lead, '<text:h text:style-name="$style" text:outline-level="1">${_escape(title)}</text:h>');
+      blocks.insert(
+        lead < 0 ? 0 : lead,
+        '<text:h text:style-name="$style" text:outline-level="1">${_escape(title)}</text:h>',
+      );
     } else if (breakHere) {
       final at = lead < 0 ? 0 : lead;
-      final broken = lead < 0 ? null : _withBreak(blocks[at], 'QuillQuebra$n', autos, right: o.style.rightPage);
+      final broken = lead < 0
+          ? null
+          : _withBreak(
+              blocks[at],
+              'QuillQuebra$n',
+              autos,
+              right: o.style.rightPage,
+            );
       if (broken != null) {
         blocks[at] = broken;
       } else {
@@ -305,8 +337,15 @@ class _Joiner {
       }
     }
     // O sumário vai até o nível do título que abre cada capítulo.
-    final h = blocks.firstWhere((b) => b.startsWith('<text:h'), orElse: () => '');
-    final level = int.tryParse(RegExp(r'text:outline-level="(\d+)"').firstMatch(h)?[1] ?? '') ?? 1;
+    final h = blocks.firstWhere(
+      (b) => b.startsWith('<text:h'),
+      orElse: () => '',
+    );
+    final level =
+        int.tryParse(
+          RegExp(r'text:outline-level="(\d+)"').firstMatch(h)?[1] ?? '',
+        ) ??
+        1;
     if (level > _tocLevel) _tocLevel = level.clamp(1, 3);
 
     var text = blocks.join();
@@ -335,9 +374,17 @@ class _Joiner {
     final out = StringBuffer();
     if (_cover != null) out.write(_cover);
     if (o.titlePage) {
-      out.write('<text:p text:style-name="QuillRostoTitulo">${_escape(o.title)}</text:p>');
-      if (o.subtitle.trim().isNotEmpty) out.write('<text:p text:style-name="QuillRostoSubtitulo">${_escape(o.subtitle)}</text:p>');
-      if (o.author.trim().isNotEmpty) out.write('<text:p text:style-name="QuillRostoAutor">${_escape(o.author)}</text:p>');
+      out.write(
+        '<text:p text:style-name="QuillRostoTitulo">${_escape(o.title)}</text:p>',
+      );
+      if (o.subtitle.trim().isNotEmpty)
+        out.write(
+          '<text:p text:style-name="QuillRostoSubtitulo">${_escape(o.subtitle)}</text:p>',
+        );
+      if (o.author.trim().isNotEmpty)
+        out.write(
+          '<text:p text:style-name="QuillRostoAutor">${_escape(o.author)}</text:p>',
+        );
     }
     if (o.toc) out.write(_tocXml());
     if (o.figures) out.write(_figuresXml());
@@ -345,14 +392,17 @@ class _Joiner {
   }
 
   /// O número da página nas entradas (o EPUB não tem páginas).
-  String get _pageEntry =>
-      o.tocPageNumbers ? '<text:index-entry-tab-stop style:type="right" style:leader-char="."/><text:index-entry-page-number/>' : '';
+  String get _pageEntry => o.tocPageNumbers
+      ? '<text:index-entry-tab-stop style:type="right" style:leader-char="."/><text:index-entry-page-number/>'
+      : '';
 
   /// O índice das legendas "Figura" (a sequência `Figure`), como o
   /// LibreOffice grava; o `UpdateAllIndexes` preenche.
   String _figuresXml() {
     final title = _escape(o.figuresTitle);
-    final titleStyle = o.pageBreaks && (o.titlePage || o.toc) ? 'QuillFigurasQuebra' : 'Figure_20_Index_20_Heading';
+    final titleStyle = o.pageBreaks && (o.titlePage || o.toc)
+        ? 'QuillFigurasQuebra'
+        : 'Figure_20_Index_20_Heading';
     return '<text:illustration-index text:name="QuillFiguras" text:protected="true">'
         '<text:illustration-index-source text:caption-sequence-name="Figure" text:caption-sequence-format="text">'
         '<text:index-title-template text:style-name="$titleStyle">$title</text:index-title-template>'
@@ -369,11 +419,15 @@ class _Joiner {
     if (!o.index) return '';
     final title = _escape(o.indexTitle);
     final titleStyle = o.pageBreaks ? 'QuillIndiceQuebra' : 'Index_20_Heading';
-    final entries = StringBuffer('<text:alphabetical-index-entry-template text:outline-level="separator" '
-        'text:style-name="Index_20_Separator"><text:index-entry-text/></text:alphabetical-index-entry-template>');
+    final entries = StringBuffer(
+      '<text:alphabetical-index-entry-template text:outline-level="separator" '
+      'text:style-name="Index_20_Separator"><text:index-entry-text/></text:alphabetical-index-entry-template>',
+    );
     for (var l = 1; l <= 3; l++) {
-      entries.write('<text:alphabetical-index-entry-template text:outline-level="$l" text:style-name="Index_20_$l">'
-          '<text:index-entry-text/>$_pageEntry</text:alphabetical-index-entry-template>');
+      entries.write(
+        '<text:alphabetical-index-entry-template text:outline-level="$l" text:style-name="Index_20_$l">'
+        '<text:index-entry-text/>$_pageEntry</text:alphabetical-index-entry-template>',
+      );
     }
     return '<text:alphabetical-index text:name="QuillIndice" text:protected="true">'
         '<text:alphabetical-index-source text:ignore-case="true" text:alphabetical-separators="true">'
@@ -386,13 +440,17 @@ class _Joiner {
 
   String _tocXml() {
     final title = _escape(o.tocTitle);
-    final titleStyle = o.pageBreaks && o.titlePage ? 'QuillSumarioQuebra' : 'Contents_20_Heading';
+    final titleStyle = o.pageBreaks && o.titlePage
+        ? 'QuillSumarioQuebra'
+        : 'Contents_20_Heading';
     final entries = StringBuffer();
     for (var l = 1; l <= _tocLevel; l++) {
-      entries.write('<text:table-of-content-entry-template text:outline-level="$l" text:style-name="Contents_20_$l">'
-          '<text:index-entry-link-start text:style-name="Index_20_Link"/><text:index-entry-text/>'
-          '${o.tocPageNumbers ? '<text:index-entry-tab-stop style:type="right" style:leader-char="."/><text:index-entry-page-number/>' : ''}'
-          '<text:index-entry-link-end/></text:table-of-content-entry-template>');
+      entries.write(
+        '<text:table-of-content-entry-template text:outline-level="$l" text:style-name="Contents_20_$l">'
+        '<text:index-entry-link-start text:style-name="Index_20_Link"/><text:index-entry-text/>'
+        '${o.tocPageNumbers ? '<text:index-entry-tab-stop style:type="right" style:leader-char="."/><text:index-entry-page-number/>' : ''}'
+        '<text:index-entry-link-end/></text:table-of-content-entry-template>',
+      );
     }
     return '<text:table-of-content text:name="QuillSumario" text:protected="true">'
         '<text:table-of-content-source text:outline-level="$_tocLevel">'
@@ -408,11 +466,15 @@ class _Joiner {
     final f = first!;
     final font = o.style.font.trim();
     final meta = StringBuffer('<office:meta>');
-    if (o.title.trim().isNotEmpty) meta.write('<dc:title>${_escape(o.title)}</dc:title>');
+    if (o.title.trim().isNotEmpty)
+      meta.write('<dc:title>${_escape(o.title)}</dc:title>');
     if (o.author.trim().isNotEmpty) {
-      meta.write('<meta:initial-creator>${_escape(o.author)}</meta:initial-creator><dc:creator>${_escape(o.author)}</dc:creator>');
+      meta.write(
+        '<meta:initial-creator>${_escape(o.author)}</meta:initial-creator><dc:creator>${_escape(o.author)}</dc:creator>',
+      );
     }
-    if (f.language != null) meta.write('<dc:language>${f.language}</dc:language>');
+    if (f.language != null)
+      meta.write('<dc:language>${f.language}</dc:language>');
     meta.write('</office:meta>');
     final out = StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n')
       ..write(f.document)
@@ -421,15 +483,30 @@ class _Joiner {
       ..write(f.scripts)
       ..write('<office:font-face-decls>')
       ..writeAll(_fonts.values)
-      ..write(font.isNotEmpty && !_fonts.containsKey('style:font-face|$font|') ? fontFaceXml(font) : '')
+      ..write(
+        font.isNotEmpty && !_fonts.containsKey('style:font-face|$font|')
+            ? fontFaceXml(font)
+            : '',
+      )
       ..write('</office:font-face-decls><office:styles>')
       ..writeAll(_styles.values.map((e) => styleNamed(e, o.style)))
       ..write('</office:styles><office:automatic-styles>')
       ..write(_autos)
-      ..write(_ownAutos.replaceAll(_breakMarker, _breakProp).replaceAll(_breakStyleMarker, _breakStyleAttr))
-      ..write(o.style.headers == HeaderMode.manuscript || o.style.headers == HeaderMode.book ? headerAutos : '')
+      ..write(
+        _ownAutos
+            .replaceAll(_breakMarker, _breakProp)
+            .replaceAll(_breakStyleMarker, _breakStyleAttr),
+      )
+      ..write(
+        o.style.headers == HeaderMode.manuscript ||
+                o.style.headers == HeaderMode.book
+            ? headerAutos
+            : '',
+      )
       ..write('</office:automatic-styles>')
-      ..write(styleMasters(f.masters, o.style, title: o.title, author: o.author))
+      ..write(
+        styleMasters(f.masters, o.style, title: o.title, author: o.author),
+      )
       ..write('<office:body>')
       ..write(f.textOpen)
       ..write(f.decls)
@@ -438,11 +515,13 @@ class _Joiner {
   }
 
   /// Onde a quebra das partes e dos capítulos entra (ver [_breakProp]).
-  static const _breakMarker = 'QUILL_BREAK_PROP', _breakStyleMarker = ' QUILL_BREAK_STYLE';
+  static const _breakMarker = 'QUILL_BREAK_PROP',
+      _breakStyleMarker = ' QUILL_BREAK_STYLE';
 
   /// Os automáticos do compilar. Os pais são estilos que o LibreOffice sempre
   /// tem (Título, Subtítulo, Título 1, Sumário), mesmo sem estar no arquivo.
-  static const _ownAutos = '<style:style style:name="QuillRostoTitulo" style:family="paragraph" style:parent-style-name="Title">'
+  static const _ownAutos =
+      '<style:style style:name="QuillRostoTitulo" style:family="paragraph" style:parent-style-name="Title">'
       '<style:paragraph-properties fo:margin-top="6cm" fo:text-align="center" fo:text-indent="0cm"/></style:style>'
       '<style:style style:name="QuillRostoSubtitulo" style:family="paragraph" style:parent-style-name="Subtitle">'
       '<style:paragraph-properties fo:text-align="center" fo:text-indent="0cm"/></style:style>'
@@ -474,7 +553,9 @@ class _Joiner {
 
 final _bodyOpen = RegExp(r'<office:text\b[^>]*>');
 final _documentOpen = RegExp(r'<office:document\b[^>]*>');
-final _token = RegExp(r'<(/?)([A-Za-z0-9:_.-]+)\b[^>]*?(/?)>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|[^<]+');
+final _token = RegExp(
+  r'<(/?)([A-Za-z0-9:_.-]+)\b[^>]*?(/?)>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|[^<]+',
+);
 
 /// O conteúdo de `<tag>…</tag>` (o primeiro); null sem a seção.
 String? _section(String xml, String tag) {
@@ -534,13 +615,18 @@ bool _isDecl(String b) =>
     b.startsWith('<office:forms') ||
     b.startsWith('<table:calculation-settings');
 
-final _styleRef = RegExp(r'(\s[A-Za-z0-9-]+:(?:[A-Za-z0-9-]*style-name|name))="([^"]*)"');
+final _styleRef = RegExp(
+  r'(\s[A-Za-z0-9-]+:(?:[A-Za-z0-9-]*style-name|name))="([^"]*)"',
+);
 final _idRef = RegExp(r'(\s(?:text:id|xml:id|text:ref-name))="([^"]*)"');
-final _idTag = RegExp(r'<[A-Za-z][^>]*\s(?:text:id|xml:id|text:ref-name)="[^>]*>');
+final _idTag = RegExp(
+  r'<[A-Za-z][^>]*\s(?:text:id|xml:id|text:ref-name)="[^>]*>',
+);
 
 /// O sumário e os índices de um capítulo, no primeiro nível do corpo.
-final _chapterIndex =
-    RegExp(r'^<text:(table-of-content|illustration-index|alphabetical-index|table-index|object-index|user-index|bibliography)[\s>]');
+final _chapterIndex = RegExp(
+  r'^<text:(table-of-content|illustration-index|alphabetical-index|table-index|object-index|user-index|bibliography)[\s>]',
+);
 
 /// Os nomes de [names] com o [prefix], onde quer que um atributo de estilo os
 /// use; e os ids (as notas, os comentários) com ele também.
@@ -556,7 +642,9 @@ String _prefixed(String xml, Set<String> names, String prefix) {
   // marcador de outro capítulo (D-090). As das legendas e das notas, sim.
   out = out.replaceAllMapped(_idTag, (t) {
     final tag = t[0]!;
-    if (tag.startsWith('<text:bookmark-ref') || tag.startsWith('<text:reference-ref')) return tag;
+    if (tag.startsWith('<text:bookmark-ref') ||
+        tag.startsWith('<text:reference-ref'))
+      return tag;
     return tag.replaceAllMapped(_idRef, (m) => '${m[1]}="$prefix${m[2]}"');
   });
   return out;
@@ -593,24 +681,45 @@ String _replaceScenes(String inner, Set<String> styles, String text) {
 /// O bloco [block] (um parágrafo ou um título) começando uma página: um
 /// automático novo, [name], copiado do dele com a quebra (ou filho do estilo
 /// com nome dele), entra em [autos]. null se o bloco não é um parágrafo.
-String? _withBreak(String block, String name, List<String> autos, {bool right = false}) {
+String? _withBreak(
+  String block,
+  String name,
+  List<String> autos, {
+  bool right = false,
+}) {
   final open = RegExp(r'^<text:(p|h)\b([^>]*?)(/?)>').firstMatch(block);
   if (open == null) return null;
   final style = _styleNameAttr.firstMatch(open[2]!)?[1];
   String def;
-  final source = style == null ? null : autos.where((a) => _attr(a, 'style:name') == style && _attr(a, 'style:family') == 'paragraph').firstOrNull;
+  final source = style == null
+      ? null
+      : autos
+            .where(
+              (a) =>
+                  _attr(a, 'style:name') == style &&
+                  _attr(a, 'style:family') == 'paragraph',
+            )
+            .firstOrNull;
   if (source != null) {
-    def = _breakBefore(source.replaceFirst(RegExp(r'\sstyle:name="[^"]*"'), ' style:name="$name"'), right: right);
+    def = _breakBefore(
+      source.replaceFirst(
+        RegExp(r'\sstyle:name="[^"]*"'),
+        ' style:name="$name"',
+      ),
+      right: right,
+    );
   } else {
     final parent = style ?? 'Standard';
     def = right
         ? '<style:style style:name="$name" style:family="paragraph" style:parent-style-name="$parent" '
-            'style:master-page-name="$openingMaster"><style:paragraph-properties style:page-number="auto"/></style:style>'
+              'style:master-page-name="$openingMaster"><style:paragraph-properties style:page-number="auto"/></style:style>'
         : '<style:style style:name="$name" style:family="paragraph" style:parent-style-name="$parent">'
-            '<style:paragraph-properties fo:break-before="page"/></style:style>';
+              '<style:paragraph-properties fo:break-before="page"/></style:style>';
   }
   autos.add(def);
-  final attrs = style == null ? '${open[2]} text:style-name="$name"' : open[2]!.replaceFirst(_styleNameAttr, ' text:style-name="$name"');
+  final attrs = style == null
+      ? '${open[2]} text:style-name="$name"'
+      : open[2]!.replaceFirst(_styleNameAttr, ' text:style-name="$name"');
   return '<text:${open[1]}$attrs${open[3]}>${block.substring(open.end)}';
 }
 
@@ -621,22 +730,44 @@ String _breakBefore(String def, {bool right = false}) {
     var out = def.replaceAll(RegExp(r'\sfo:break-before="[^"]*"'), '');
     out = out.replaceAll(RegExp(r'\sstyle:master-page-name="[^"]*"'), '');
     final open = RegExp(r'^<style:style\b([^>]*?)(/?)>').firstMatch(out)!;
-    out = out.replaceRange(open.start, open.end, '<style:style${open[1]} style:master-page-name="$openingMaster"${open[2]}>');
-    final props = RegExp(r'<style:paragraph-properties\b([^>]*?)(/?)>').firstMatch(out);
+    out = out.replaceRange(
+      open.start,
+      open.end,
+      '<style:style${open[1]} style:master-page-name="$openingMaster"${open[2]}>',
+    );
+    final props = RegExp(r'<style:paragraph-properties\b([^>]*?)(/?)>')
+        .firstMatch(out);
     if (props != null) {
-      final a = props[1]!.replaceAll(RegExp(r'\sstyle:page-number="[^"]*"'), '');
-      return out.replaceRange(props.start, props.end, '<style:paragraph-properties$a style:page-number="auto"${props[2]}>');
+      final a = props[1]!.replaceAll(
+        RegExp(r'\sstyle:page-number="[^"]*"'),
+        '',
+      );
+      return out.replaceRange(
+        props.start,
+        props.end,
+        '<style:paragraph-properties$a style:page-number="auto"${props[2]}>',
+      );
     }
     const p = '<style:paragraph-properties style:page-number="auto"/>';
     final o2 = RegExp(r'^<style:style\b([^>]*?)(/?)>').firstMatch(out)!;
-    return o2[2] == '/' ? '<style:style${o2[1]}>$p</style:style>' : out.replaceRange(o2.end, o2.end, p);
+    return o2[2] == '/'
+        ? '<style:style${o2[1]}>$p</style:style>'
+        : out.replaceRange(o2.end, o2.end, p);
   }
-  final props = RegExp(r'<style:paragraph-properties\b([^>]*?)(/?)>').firstMatch(def);
+  final props = RegExp(r'<style:paragraph-properties\b([^>]*?)(/?)>')
+      .firstMatch(def);
   if (props != null) {
     final attrs = props[1]!.contains('fo:break-before=')
-        ? props[1]!.replaceFirst(RegExp(r'fo:break-before="[^"]*"'), 'fo:break-before="page"')
+        ? props[1]!.replaceFirst(
+            RegExp(r'fo:break-before="[^"]*"'),
+            'fo:break-before="page"',
+          )
         : '${props[1]} fo:break-before="page"';
-    return def.replaceRange(props.start, props.end, '<style:paragraph-properties$attrs${props[2]}>');
+    return def.replaceRange(
+      props.start,
+      props.end,
+      '<style:paragraph-properties$attrs${props[2]}>',
+    );
   }
   final open = RegExp(r'^<style:style\b([^>]*?)(/?)>').firstMatch(def)!;
   const p = '<style:paragraph-properties fo:break-before="page"/>';
@@ -645,4 +776,8 @@ String _breakBefore(String def, {bool right = false}) {
       : def.replaceRange(open.end, open.end, p);
 }
 
-String _escape(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+String _escape(String s) => s
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
