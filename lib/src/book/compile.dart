@@ -313,8 +313,9 @@ class CompileJob {
         if (_cancelled) return const CompileResult(CompileOutcome.cancelled);
         onProgress?.call(CompileStage.chapters, i, chosen.length);
         final (part, chapter) = chosen[i];
-        if (part != null && part != lastPart && s.partTitles)
+        if (part != null && part != lastPart && s.partTitles) {
           items.add(JoinPart(part.title));
+        }
         lastPart = part;
         final source = await sourceOf(chapter);
         if (source == null) continue;
@@ -331,8 +332,9 @@ class CompileJob {
         }
         items.add(JoinChapter(fodt, chapter.title));
       }
-      if (!items.any((i) => i is JoinChapter))
+      if (!items.any((i) => i is JoinChapter)) {
         return const CompileResult(CompileOutcome.noChapters);
+      }
       if (_cancelled) return const CompileResult(CompileOutcome.cancelled);
 
       onProgress?.call(CompileStage.joining, chosen.length, chosen.length);

@@ -105,17 +105,19 @@ List<BinderRow> binderRows(
     }
   }
   if (above == null) return (partId: null, index: 0);
-  if (moving.isPart)
+  if (moving.isPart) {
     return (
       partId: null,
       index: book.nodes.indexOf(above.part ?? above.node) + 1,
     );
+  }
   if (above.node.isPart) return (partId: above.node.id, index: 0);
-  if (above.part != null)
+  if (above.part != null) {
     return (
       partId: above.part!.id,
       index: above.part!.children.indexOf(above.node) + 1,
     );
+  }
   return (partId: null, index: book.nodes.indexOf(above.node) + 1);
 }
 
@@ -305,8 +307,9 @@ class _BinderPanelState extends State<BinderPanel> {
     FocusNode node,
     KeyEvent e,
   ) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent)
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
+    }
     final key = e.logicalKey;
     if (key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.arrowDown) {
@@ -334,8 +337,9 @@ class _BinderPanelState extends State<BinderPanel> {
   }
 
   KeyEventResult _onRowKey(BookNode n, FocusNode node, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent)
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
+    }
     if (_renaming == n.id) return KeyEventResult.ignored;
     final alt = HardwareKeyboard.instance.isAltPressed;
     final key = e.logicalKey;

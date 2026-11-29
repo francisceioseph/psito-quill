@@ -333,8 +333,9 @@ class _StylesDialogState extends State<StylesDialog> {
                                         _character
                                             ? doc.applyCharacterStyle(s)
                                             : doc.applyParagraphStyle(s);
-                                        if (dropdown)
+                                        if (dropdown) {
                                           Navigator.of(context).pop();
+                                        }
                                       }
                                     : null,
                               ),
@@ -362,8 +363,9 @@ class _StylesDialogState extends State<StylesDialog> {
                                       context,
                                       doc,
                                     );
-                                    if (name != null)
+                                    if (name != null) {
                                       doc.newStyleFromSelection(name);
+                                    }
                                   }
                                 : null,
                           ),

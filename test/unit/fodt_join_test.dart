@@ -59,8 +59,9 @@ void main() {
       out,
     );
     final xml = File(out).readAsStringSync();
-    if (Platform.environment['QUILL_JOIN_OUT'] case final copy?)
+    if (Platform.environment['QUILL_JOIN_OUT'] case final copy?) {
       File(out).copySync(copy);
+    }
 
     expect(xml, startsWith('<?xml'));
     expect(xml.trimRight(), endsWith('</office:document>'));

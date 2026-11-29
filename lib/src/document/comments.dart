@@ -46,8 +46,9 @@ List<CommentThread> commentThreads(List<DocComment> comments) {
   threads.sort((a, b) {
     final pa = a.root.range.firstOrNull?.topLeft ?? a.root.anchor?.topLeft;
     final pb = b.root.range.firstOrNull?.topLeft ?? b.root.anchor?.topLeft;
-    if (pa == null || pb == null)
+    if (pa == null || pb == null) {
       return (pa == null ? 1 : 0) - (pb == null ? 1 : 0);
+    }
     // Na mesma linha (o topo perto), vale a coluna.
     if ((pa.dy - pb.dy).abs() > 20) return pa.dy.compareTo(pb.dy);
     return pa.dx.compareTo(pb.dx);

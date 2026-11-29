@@ -294,8 +294,9 @@ FodtSnapshot parseFodt(String xml) {
     if (name.isEmpty) continue;
     raw[name] = props;
     final pct = t['fo:font-size'];
-    if (pct != null && pct.endsWith('%'))
+    if (pct != null && pct.endsWith('%')) {
       percent[name] = double.tryParse(pct.substring(0, pct.length - 1));
+    }
   }
 
   final resolved = <String, StyleProps>{};
@@ -438,8 +439,9 @@ PageMarginsCm? _pageMargins(String xml) {
     final a = _attrs(m[2]!);
     final top = _cm(a['fo:margin-top']), bottom = _cm(a['fo:margin-bottom']);
     final left = _cm(a['fo:margin-left']), right = _cm(a['fo:margin-right']);
-    if (top == null || bottom == null || left == null || right == null)
+    if (top == null || bottom == null || left == null || right == null) {
       return null;
+    }
     return (top: top, bottom: bottom, left: left, right: right);
   }
   return null;
@@ -677,8 +679,9 @@ Set<String> _sceneStyles(String xml) {
     final display = a['style:display-name'] ?? decodeStyleName(name);
     final parent = a['style:parent-style-name'];
     if (display == sceneStyleName ||
-        (parent != null && decodeStyleName(parent) == sceneStyleName))
+        (parent != null && decodeStyleName(parent) == sceneStyleName)) {
       out.add(name);
+    }
   }
   return out;
 }
@@ -723,10 +726,11 @@ List<SceneEntry> odfScenes(String xml) {
   var label = '';
   var started = false;
   void flush() {
-    if (started || label.isNotEmpty)
+    if (started || label.isNotEmpty) {
       scenes.add(
         SceneEntry(label: label, searchKey: key, occurrence: occurrence),
       );
+    }
   }
 
   for (final m in _bodyParas.allMatches(body)) {

@@ -270,11 +270,12 @@ class Ribbon extends StatelessWidget {
         },
       ),
     );
-    if (fileOpen || collapsed)
+    if (fileOpen || collapsed) {
       return ListenableBuilder(
         listenable: commands,
         builder: (context, _) => tabs,
       );
+    }
     return ListenableBuilder(
       listenable: commands,
       builder: (context, _) => Column(
@@ -1034,8 +1035,9 @@ class StyleGallery extends StatelessWidget {
         if (doc.paragraphStyles.isEmpty || doc.paragraphStyles.contains(s)) s,
       ...doc.customParagraphStyles,
     ];
-    if (max case final m? when styles.length > m)
+    if (max case final m? when styles.length > m) {
       styles = styles.take(m).toList();
+    }
     if (width case final w?) {
       final fit = ((w - sideWidth(t)) / cardStep(t)).floor().clamp(1, 1 << 20);
       if (styles.length > fit) {

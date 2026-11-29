@@ -234,10 +234,11 @@ class _ImportDialogState extends State<_ImportDialog> {
         _drafts = m.chapters(_level);
       });
     } on ImportException catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = _message(AppLocalizations.of(context), e.error),
         );
+      }
     }
   }
 

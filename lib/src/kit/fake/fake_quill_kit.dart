@@ -746,8 +746,9 @@ class FakeQuillKit implements QuillKit {
   void setGraphicSelection(GraphicDrag type, int x, int y) {
     graphicDrags.add((type, x, y));
     final g = graphic;
-    if (type == GraphicDrag.start)
+    if (type == GraphicDrag.start) {
       _dragFrom = Offset(x.toDouble(), y.toDouble());
+    }
     if (type == GraphicDrag.end && g != null) {
       // Como o motor (sondado no D-043): a alça da direita muda só a
       // largura, a de baixo só a altura, e a do canto as duas.

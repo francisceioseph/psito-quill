@@ -157,8 +157,9 @@ BookmarkNameProblem? bookmarkNameProblem(
 ) {
   final n = name.trim();
   if (n.isEmpty) return BookmarkNameProblem.empty;
-  if (n.startsWith('_') || _badBookmarkChars.hasMatch(n))
+  if (n.startsWith('_') || _badBookmarkChars.hasMatch(n)) {
     return BookmarkNameProblem.characters;
+  }
   if (existing.contains(n)) return BookmarkNameProblem.exists;
   return null;
 }
@@ -233,7 +234,7 @@ List<CaptionEntry> odfCaptions(String body) {
       return value.isEmpty ? '$n' : value;
     });
     final f = first;
-    if (f != null)
+    if (f != null) {
       out.add(
         CaptionEntry(
           sequence: f.sequence,
@@ -241,6 +242,7 @@ List<CaptionEntry> odfCaptions(String body) {
           text: _text(shown),
         ),
       );
+    }
   }
   return out;
 }

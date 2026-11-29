@@ -65,8 +65,9 @@ class MarginBell {
     }
     if (_rung ||
         cursor.left < right - warningTwips ||
-        cursor.left > right + warningTwips)
+        cursor.left > right + warningTwips) {
       return false;
+    }
     _rung = true;
     return true;
   }

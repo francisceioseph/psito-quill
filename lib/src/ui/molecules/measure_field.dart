@@ -90,8 +90,9 @@ class _MeasureFieldState extends State<MeasureField> {
       _sync();
       return;
     }
-    if (widget.value == null || (v - widget.value!).abs() > 0.005)
+    if (widget.value == null || (v - widget.value!).abs() > 0.005) {
       widget.onChanged!(v);
+    }
   }
 
   @override

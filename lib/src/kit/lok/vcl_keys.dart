@@ -77,10 +77,12 @@ VclKeyStroke? vclKeyFor(
     final label = key.keyLabel.toLowerCase();
     if (label.length == 1) {
       final c = label.codeUnitAt(0);
-      if (c >= 0x61 && c <= 0x7a)
+      if (c >= 0x61 && c <= 0x7a) {
         return VclKeyStroke(0, (VclKey.a + c - 0x61) | mods);
-      if (c >= 0x30 && c <= 0x39)
+      }
+      if (c >= 0x30 && c <= 0x39) {
         return VclKeyStroke(0, (VclKey.num0 + c - 0x30) | mods);
+      }
     }
     return null;
   }
@@ -126,8 +128,9 @@ enum KeyRoute {
 
 KeyRoute routeKey(KeyEvent event, {required bool control, required bool alt}) {
   final key = event.logicalKey;
-  if (_special.containsKey(key) || _functionKeys.contains(key))
+  if (_special.containsKey(key) || _functionKeys.contains(key)) {
     return KeyRoute.engine;
+  }
   if (control) return KeyRoute.swallow;
   // O AltGr do ABNT2 conta como Alt, mas traz caractere (AltGr+Q = "/").
   final ch = event.character;

@@ -161,8 +161,9 @@ class _CorkboardState extends State<Corkboard> {
   }
 
   KeyEventResult _onKey(List<BookNode> cards, int i, KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent)
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
+    }
     final k = e.logicalKey;
     final alt = HardwareKeyboard.instance.isAltPressed;
     final step = switch (k) {

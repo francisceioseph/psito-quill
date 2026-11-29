@@ -82,8 +82,9 @@ class QuillAppState extends State<QuillApp> {
   /// O papel segue o tema: a cada documento aberto, o esquema certo (e, num
   /// tema escuro, a inversão, D-074).
   void _syncPaper() {
-    if (doc.docStatus == DocStatus.open && _paperFor != DocStatus.open)
+    if (doc.docStatus == DocStatus.open && _paperFor != DocStatus.open) {
       _applyPaper();
+    }
     _paperFor = doc.docStatus;
   }
 

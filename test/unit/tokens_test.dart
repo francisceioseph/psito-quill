@@ -139,8 +139,9 @@ void main() {
     ).listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart') ||
           f.path.contains('/tokens/themes/') ||
-          f.path.contains('/l10n/gen/'))
+          f.path.contains('/l10n/gen/')) {
         continue;
+      }
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         if (literal.hasMatch(lines[i])) offenders.add('${f.path}:${i + 1}');

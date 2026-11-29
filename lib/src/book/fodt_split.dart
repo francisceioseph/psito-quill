@@ -86,8 +86,9 @@ class FodtManuscript {
   static FodtManuscript parse(String xml) {
     final open = _bodyOpen.firstMatch(xml);
     final close = xml.lastIndexOf('</office:text>');
-    if (open == null || close < open.end)
+    if (open == null || close < open.end) {
       throw const FormatException('sem office:text');
+    }
     final body = xml.substring(open.end, close);
     final blocks = <String>[];
     final prelude = StringBuffer();
@@ -145,8 +146,9 @@ class FodtManuscript {
     if (m == null || m[2] == '/') return null;
     if (!isSceneSeparatorText(
       odfHeadingText(block.substring(m.end, block.length - '</text:p>'.length)),
-    ))
+    )) {
       return null;
+    }
     final attrs = m[1]!.replaceAll(_styleAttr, '');
     return '<text:p text:style-name="$sceneStyleName"$attrs>${block.substring(m.end)}';
   }
@@ -263,8 +265,9 @@ class FodtManuscript {
           ? ends.contains(name)
           : starts.contains(name);
       if (paired) return m[0]!;
-      if (m[2] == 'start' && m[1] == 'text:bookmark')
+      if (m[2] == 'start' && m[1] == 'text:bookmark') {
         return '<text:bookmark${m[3]}/>';
+      }
       return '';
     });
     final opened = {for (final m in _annotationName.allMatches(out)) m[1]!};

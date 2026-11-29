@@ -143,13 +143,14 @@ extension SceneOps on DocumentController {
   }
 
   void removeBookmark(String name) {
-    if (isOpen)
+    if (isOpen) {
       kit.uno(
         '.uno:DeleteBookmark',
         jsonEncode({
           'Bookmark': {'type': 'string', 'value': name},
         }),
       );
+    }
   }
 
   /// Apaga do cursor (o marcador [name]) ao fim do documento, e tira o

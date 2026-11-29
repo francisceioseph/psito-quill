@@ -26,8 +26,9 @@ class RecentList extends StatelessWidget {
     return ListenableBuilder(
       listenable: recents,
       builder: (context, _) {
-        if (recents.paths.isEmpty)
+        if (recents.paths.isEmpty) {
           return WLabel(l10n.recentEmpty, tone: WLabelTone.muted);
+        }
         return Semantics(
           label: l10n.recentTitle,
           child: Column(

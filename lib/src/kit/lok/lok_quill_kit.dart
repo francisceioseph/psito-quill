@@ -247,11 +247,12 @@ class LokQuillKit implements QuillKit {
       LibreOfficeKitExtTextInputType.LOK_EXT_TEXTINPUT,
       text,
     );
-    if (commit)
+    if (commit) {
       _native.extTextInput(
         LibreOfficeKitExtTextInputType.LOK_EXT_TEXTINPUT_END,
         '',
       );
+    }
   }
 
   @override

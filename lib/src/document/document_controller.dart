@@ -779,8 +779,9 @@ class DocumentController extends ChangeNotifier {
     // Mudou: a contagem do motor (pega também o desfazer) ou uma edição
     // daqui (a contagem chega depois, pelo callback).
     final count = '${commandStates['.uno:StateWordCount']}#$_editSerial';
-    if (fresh && _searchCopyReady != null && _searchCopyCount != count)
+    if (fresh && _searchCopyReady != null && _searchCopyCount != count) {
       endTextSearch();
+    }
     if (_searchCopyReady == null) {
       _searchCopyCount = count;
       final path = '$copyDir/$_copyPrefix$pid-${_copies++}.fodt';
@@ -963,8 +964,9 @@ class DocumentController extends ChangeNotifier {
 
   /// Seleciona a alteração seguinte (ou a anterior) a partir do cursor.
   void nextChange({bool back = false}) {
-    if (isOpen)
+    if (isOpen) {
       kit.uno(back ? '.uno:PreviousTrackedChange' : '.uno:NextTrackedChange');
+    }
   }
 
   /// Leva o cursor ao começo da alteração.
@@ -1187,8 +1189,9 @@ class DocumentController extends ChangeNotifier {
     _autosaveTimer = null;
     if (_disposed || !_recoveryDirty) return;
     // Abrindo, salvando ou trocando de aba: tenta depois da pausa.
-    if (busy != null || _switching || !isOpen)
+    if (busy != null || _switching || !isOpen) {
       return _scheduleAutosave(autosavePause);
+    }
     final quiet = DateTime.now().difference(_lastEdit);
     if (quiet < autosavePause) return _scheduleAutosave(autosavePause - quiet);
     _writeRecovery();
@@ -1199,8 +1202,9 @@ class DocumentController extends ChangeNotifier {
   void _flushRecovery() {
     _autosaveTimer?.cancel();
     _autosaveTimer = null;
-    if (_recoveryDirty && !_switching && isOpen && busy == null)
+    if (_recoveryDirty && !_switching && isOpen && busy == null) {
       _writeRecovery(leaving: true);
+    }
   }
 
   /// Com [leaving] (a aba vai para o fundo), grava mesmo sem o "modificado":
@@ -1345,8 +1349,9 @@ class DocumentController extends ChangeNotifier {
   static void cleanStaleCopies() {
     try {
       for (final f in Directory(copyDir).listSync().whereType<File>()) {
-        if (f.uri.pathSegments.last.startsWith(_copyPrefix))
+        if (f.uri.pathSegments.last.startsWith(_copyPrefix)) {
           _deleteCopy(f.path);
+        }
       }
     } on FileSystemException {
       // Sem acesso à pasta: nada a limpar.
@@ -2160,8 +2165,9 @@ class DocumentController extends ChangeNotifier {
       case CommandStateChanged(:final command, :final value):
         if (commandStates[command] == value) return;
         commandStates[command] = value;
-        if (command == '.uno:ModifiedStatus' && value == 'true')
+        if (command == '.uno:ModifiedStatus' && value == 'true') {
           _markRecovery();
+        }
         if (statusOnlyStates.contains(command)) {
           // A página e as palavras mudam ao rolar e a cada tecla, e só a barra
           // de status e a Estrutura as leem: não refazem a faixa nem o painel.

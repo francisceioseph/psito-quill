@@ -256,8 +256,9 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
       if (m == RulerMark.firstLine && !top) continue;
       if (m != RulerMark.firstLine &&
           top &&
-          (g.xOf(RulerMark.firstLine) - p.dx).abs() < _markHalfWidth + 3)
+          (g.xOf(RulerMark.firstLine) - p.dx).abs() < _markHalfWidth + 3) {
         continue;
+      }
       final d = (g.xOf(m) - p.dx).abs();
       if (d < bestD) {
         bestD = d;
@@ -281,8 +282,9 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
 
   /// O teclado numa marca: as setas andam 1 mm; com Shift, 1 cm.
   KeyEventResult _onKey(RulerMark mark, KeyEvent e) {
-    if (e is KeyUpEvent || widget.onIndents == null)
+    if (e is KeyUpEvent || widget.onIndents == null) {
       return KeyEventResult.ignored;
+    }
     final d = widget.data;
     if (d == null) return KeyEventResult.ignored;
     final step = HardwareKeyboard.instance.isShiftPressed ? 1.0 : 0.1;
@@ -590,12 +592,13 @@ class _HRulerPainter extends CustomPainter {
       if (x < g.marginLeft || x > g.marginRight) continue;
       // As padrão (tipo 4 na 24.2) são só um tracinho embaixo.
       canvas.drawLine(Offset(x, band.bottom - 3), Offset(x, band.bottom), ink);
-      if (tab.style != 4)
+      if (tab.style != 4) {
         canvas.drawLine(
           Offset(x, band.bottom),
           Offset(x + 4, band.bottom),
           ink..strokeWidth = 1.5,
         );
+      }
     }
   }
 
@@ -806,12 +809,13 @@ class _VRulerPainter extends CustomPainter {
           canvas,
           Offset(size.width / 2 - tp.width / 2, y - tp.height / 2),
         );
-        if (cm >= 20)
+        if (cm >= 20) {
           canvas.drawLine(
             Offset(size.width / 2 - 2, y - cm / 2),
             Offset(size.width / 2 + 2, y - cm / 2),
             ink,
           );
+        }
       }
     }
   }

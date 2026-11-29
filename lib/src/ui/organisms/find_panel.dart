@@ -425,10 +425,11 @@ class FindPanelState extends State<FindPanel> {
     if (_find.text.trim().length < 2) return const SizedBox.shrink();
     if (!_current) return _note(l10n.searchSearching, t);
     if (_bookScope) return _bookHits(context, l10n, t);
-    if (_result.hits.isEmpty)
+    if (_result.hits.isEmpty) {
       return _result.badPattern
           ? const SizedBox.shrink()
           : _note(l10n.searchNoHits, t);
+    }
     final more = _result.total - _result.hits.length;
     return Semantics(
       container: true,

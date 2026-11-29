@@ -84,8 +84,9 @@ void main() {
     }) async {
       final end = DateTime.now().add(Duration(seconds: seconds));
       while (!test()) {
-        if (DateTime.now().isAfter(end))
+        if (DateTime.now().isAfter(end)) {
           fail('esperou demais: $what ${detail?.call() ?? ''}');
+        }
         await tester.pump(const Duration(milliseconds: 20));
       }
     }
@@ -1581,8 +1582,9 @@ void main() {
         '<text:bookmark-ref text:reference-format="page" text:ref-name="fim do rio">',
       ),
     );
-    if (Platform.environment['QUILL_REF_OUT'] case final copy?)
+    if (Platform.environment['QUILL_REF_OUT'] case final copy?) {
       File(copy).writeAsStringSync(refXml);
+    }
     expect(
       refXml,
       contains('Aqui.<text:bookmark text:name="fim do rio"/>[aqui] Mais.'),
@@ -1771,8 +1773,9 @@ void main() {
     await workspace.save();
     await until(() => !doc.modified && doc.busy == null, 'salvar o Layout');
     final laidXml = readOdtContent(laid)!;
-    if (Platform.environment['QUILL_LAYOUT_OUT'] case final copy?)
+    if (Platform.environment['QUILL_LAYOUT_OUT'] case final copy?) {
       File(copy).writeAsStringSync(laidXml);
+    }
     final laidStyles = utf8.decode(
       readZipEntry(File(laid).readAsBytesSync(), 'styles.xml')!,
     );

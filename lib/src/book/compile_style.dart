@@ -180,8 +180,9 @@ String _withProps(String el, String tag, Map<String, String> attrs) {
   if (open == null) return el;
   final name = open[1]!;
   if (open[3] == '/') return '<$name${open[2]}>$props</$name>';
-  if (tag == 'paragraph-properties')
+  if (tag == 'paragraph-properties') {
     return el.replaceRange(open.end, open.end, props);
+  }
   final close = el.lastIndexOf('</$name>');
   return close < 0 ? el : el.replaceRange(close, close, props);
 }
@@ -258,8 +259,9 @@ String mainMasterName(String masters) {
 /// O `style:page-layout-name` do estilo de página [master].
 String? masterLayoutName(String masters, String master) {
   for (final m in RegExp(r'<style:master-page\b[^>]*>').allMatches(masters)) {
-    if (_attr(m[0]!, 'style:name') == master)
+    if (_attr(m[0]!, 'style:name') == master) {
       return _attr(m[0]!, 'style:page-layout-name');
+    }
   }
   return null;
 }
@@ -358,8 +360,9 @@ String styleMasters(
         p = p.replaceAll(_block(t), '');
       }
       if (headers.isEmpty) return p;
-      if (p.endsWith('/>'))
+      if (p.endsWith('/>')) {
         return '${p.substring(0, p.length - 2)}>$headers</style:master-page>';
+      }
       final open = p.indexOf('>') + 1;
       return p.replaceRange(open, open, headers);
     });

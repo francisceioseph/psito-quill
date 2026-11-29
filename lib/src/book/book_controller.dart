@@ -129,8 +129,9 @@ class BookController extends ChangeNotifier {
     }
     final book = Book(title: title);
     final file = newChapterFile(dir, firstChapter);
-    if (!await _convert.convert('', '$dir/$file', 'odt'))
+    if (!await _convert.convert('', '$dir/$file', 'odt')) {
       throw const BookException(BookError.writeFailed);
+    }
     book.nodes.add(
       BookNode(
         id: newNodeId(book),
@@ -147,8 +148,9 @@ class BookController extends ChangeNotifier {
 
   void _onKit(KitEvent e) {
     // Salvar um capítulo do livro reconta as palavras dele.
-    if (e is DocumentSaved && chapterAt(e.path) != null)
+    if (e is DocumentSaved && chapterAt(e.path) != null) {
       unawaited(refreshWords());
+    }
   }
 
   /// Reconta as palavras dos capítulos cujo arquivo mudou desde a última
@@ -162,8 +164,9 @@ class BookController extends ChangeNotifier {
       if (p == null) continue;
       final f = File(p);
       if (!f.existsSync()) continue;
-      if (f.lastModifiedSync().millisecondsSinceEpoch != c.wordsStamp)
+      if (f.lastModifiedSync().millisecondsSinceEpoch != c.wordsStamp) {
         stale[p] = c;
+      }
     }
     if (stale.isEmpty) {
       if (_recordGoals()) _changed(save: false);
@@ -268,8 +271,9 @@ class BookController extends ChangeNotifier {
     final from = source.isEmpty && File(template).existsSync()
         ? template
         : source;
-    if (!await _convert.convert(from, '$dir/$file', 'odt'))
+    if (!await _convert.convert(from, '$dir/$file', 'odt')) {
       throw const BookException(BookError.writeFailed);
+    }
     final node = BookNode(
       id: newNodeId(book),
       kind: BookNodeKind.chapter,
@@ -357,8 +361,11 @@ class BookController extends ChangeNotifier {
     if (book == null || found == null) return;
     final (node, from) = found;
     final target = partId == null ? book.nodes : book.find(partId)?.$1.children;
-    if (target == null || (node.isPart && partId != null) || node.id == partId)
+    if (target == null ||
+        (node.isPart && partId != null) ||
+        node.id == partId) {
       return;
+    }
     final old = from.indexOf(node);
     from.removeAt(old);
     var i = index;

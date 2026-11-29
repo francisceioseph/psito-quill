@@ -45,8 +45,9 @@ void main() {
         showMemory: false,
       ),
     );
-    if (h.doc.kitStatus == KitStatus.ready)
+    if (h.doc.kitStatus == KitStatus.ready) {
       h.doc.open(path, lockOwner: lockOwner);
+    }
     await tester.pump();
   }
 

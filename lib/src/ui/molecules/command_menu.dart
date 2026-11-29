@@ -24,8 +24,9 @@ List<Widget> commandMenuItems(
   final items = <Widget>[];
   for (final id in ids) {
     if (id == commandMenuDivider) {
-      if (items.isNotEmpty && items.last is! Divider)
+      if (items.isNotEmpty && items.last is! Divider) {
         items.add(Divider(height: t.space.md, color: c.outlineVariant));
+      }
       continue;
     }
     final cmd = commands[id];

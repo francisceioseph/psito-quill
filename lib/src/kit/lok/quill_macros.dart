@@ -51,8 +51,9 @@ class MacroText {
 /// só letras sem acento, números e `_`.
 class MacroName {
   MacroName(this.name) {
-    if (!RegExp(r'^[A-Za-z0-9_]+$').hasMatch(name))
+    if (!RegExp(r'^[A-Za-z0-9_]+$').hasMatch(name)) {
       throw ArgumentError.value(name, 'name');
+    }
   }
   final String name;
 }

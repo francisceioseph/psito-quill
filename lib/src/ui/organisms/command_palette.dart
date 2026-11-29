@@ -213,8 +213,9 @@ class _CommandPaletteState extends State<CommandPalette> {
           padding: EdgeInsets.all(t.space.md),
           child: Focus(
             onKeyEvent: (_, e) {
-              if (e is KeyUpEvent || choices.isEmpty)
+              if (e is KeyUpEvent || choices.isEmpty) {
                 return KeyEventResult.ignored;
+              }
               if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
                 setState(() => _index = (_index + 1) % choices.length);
                 return KeyEventResult.handled;
@@ -235,8 +236,9 @@ class _CommandPaletteState extends State<CommandPalette> {
                   autofocus: true,
                   onChanged: _changed,
                   onSubmitted: (_) {
-                    if (selected >= 0)
+                    if (selected >= 0) {
                       _pick((items[selected] as _Choice).choice);
+                    }
                   },
                 ),
                 SizedBox(height: t.space.sm),

@@ -219,8 +219,9 @@ String xmlDocumentHyphenation(String xml, bool on) {
   String setIn(String style) {
     if (_hyphenate.hasMatch(style)) return style.replaceAll(_hyphenate, value);
     final props = RegExp(r'<style:text-properties\b').firstMatch(style);
-    if (props != null)
+    if (props != null) {
       return style.replaceRange(props.end, props.end, ' $value');
+    }
     // Sem as propriedades de texto: entram antes do fim do estilo.
     if (style.endsWith('/>')) {
       return '${style.substring(0, style.length - 2)}><style:text-properties $value/></style:default-style>';
@@ -238,8 +239,9 @@ String xmlDocumentHyphenation(String xml, bool on) {
       final s = m[0]!;
       final head = s.substring(0, s.indexOf('>'));
       if (!_hyphenate.hasMatch(s) ||
-          head.contains('style:default-outline-level'))
+          head.contains('style:default-outline-level')) {
         return s;
+      }
       return s.replaceAll(_hyphenate, value);
     },
   );
@@ -263,8 +265,9 @@ String paragraphStyleXmlName(String xml, String name) {
     final display = RegExp(r'style:display-name="([^"]*)"')
         .firstMatch(head)?[1];
     if (xmlName == null) continue;
-    if (xmlName == name || (display != null && _unescape(display) == name))
+    if (xmlName == name || (display != null && _unescape(display) == name)) {
       return xmlName;
+    }
   }
   return encodeStyleName(name);
 }

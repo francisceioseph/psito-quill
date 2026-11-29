@@ -108,8 +108,9 @@ class LoProfile {
     for (final (path, name, value) in privacy) {
       items.writeln(propItem(path, name, value));
     }
-    if (current != null)
+    if (current != null) {
       items.writeln(propItem(_schemePath, 'CurrentColorScheme', current));
+    }
     items.writeln(propItem(_spellPath, 'IsSpellUpperCase', '$spellUpperCase'));
     items.writeln(
       propItem(_spellPath, 'IsSpellWithDigits', '$spellWithDigits'),

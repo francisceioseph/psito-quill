@@ -84,8 +84,9 @@ class _CompileDialogState extends State<CompileDialog> {
     super.initState();
     final dir = _bookDir;
     _store = dir == null ? CompileStore() : CompileStore.read(dir);
-    if (_store.last != null && _store.settingsOf(_store.last!) != null)
+    if (_store.last != null && _store.settingsOf(_store.last!) != null) {
       _model = _store.last;
+    }
   }
 
   @override

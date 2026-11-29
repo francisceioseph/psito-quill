@@ -75,13 +75,15 @@ class DocxImporter {
   Future<FodtManuscript> read(String path) async {
     final copy = _tmp('manuscrito');
     try {
-      if (!await _convert.convert(path, copy, 'fodt'))
+      if (!await _convert.convert(path, copy, 'fodt')) {
         throw const ImportException(ImportError.unreadable);
+      }
       final m = await Isolate.run(
         () => FodtManuscript.parse(File(copy).readAsStringSync()),
       );
-      if (m.chapters(m.suggestedLevel).isEmpty)
+      if (m.chapters(m.suggestedLevel).isEmpty) {
         throw const ImportException(ImportError.emptyManuscript);
+      }
       return m;
     } on FormatException {
       throw const ImportException(ImportError.unreadable);
@@ -124,8 +126,9 @@ class DocxImporter {
         final xml = m.chapterXml(d);
         scenes = [for (final s in odfScenes(xml)) s.label];
         File(tmp).writeAsStringSync(xml);
-        if (!await _convert.convert(tmp, '$dir/$file', 'odt'))
+        if (!await _convert.convert(tmp, '$dir/$file', 'odt')) {
           throw const ImportException(ImportError.writeFailed);
+        }
       } on FileSystemException {
         throw const ImportException(ImportError.writeFailed);
       } finally {

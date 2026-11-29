@@ -337,8 +337,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (status != _lastStatus) {
       _lastStatus = status;
       // Documento novo: a tela inteira precisa de ladrilhos.
-      if (status == DocStatus.open)
+      if (status == DocStatus.open) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
+      }
       _syncInput();
     }
     if (widget.doc.contextMenu != null && !_menuShowing) {
@@ -449,8 +450,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (sound == null ||
         !widget.sounds ||
         !widget.doc.canEdit ||
-        widget.doc.busy != null)
+        widget.doc.busy != null) {
       return;
+    }
     widget.doc.kit.playTypewriterSound(sound);
     _bellArmed = sound != TypewriterSound.backspace;
   }
@@ -484,8 +486,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         !input.attached ||
         g == null ||
         box == null ||
-        !box.attached)
+        !box.attached) {
       return;
+    }
     input.setEditableSizeAndTransform(box.size, box.getTransformTo(null));
     final caret = g.toLocal(widget.doc.cursor).shift(-_scrollOffset);
     input.setCaretRect(caret);
@@ -652,8 +655,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         );
         if (stroke == null) return KeyEventResult.ignored;
         // Só leitura: só navegar (setas, Page Up…), não apagar.
-        if (!widget.doc.canEdit && !isNavigationKey(event.logicalKey))
+        if (!widget.doc.canEdit && !isNavigationKey(event.logicalKey)) {
           return KeyEventResult.handled;
+        }
         _sound(soundForVclKey(stroke.keyCode));
         widget.doc.postKey(stroke.charCode, stroke.keyCode);
         _restartBlink();
@@ -680,8 +684,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     final menu = widget.doc.contextMenu;
     final g = _geometry;
     final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
-    if (menu == null || g == null || box == null || _menuShowing || !mounted)
+    if (menu == null || g == null || box == null || _menuShowing || !mounted) {
       return;
+    }
     _menuShowing = true;
     widget.doc.clearContextMenu();
     final local = g
@@ -718,8 +723,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     final drag = _graphicDrag;
     switch (type) {
       case MouseEventType.down:
-        if (!widget.doc.canEdit || e.buttons != kPrimaryMouseButton)
+        if (!widget.doc.canEdit || e.buttons != kPrimaryMouseButton) {
           return false;
+        }
         final hit = _graphicHit(g, e.localPosition);
         if (hit == null) return false;
         final from = hit >= 0
@@ -747,8 +753,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
       case MouseEventType.up:
         if (drag == null) return false;
         setState(() => _graphicDrag = null);
-        if ((drag.to - drag.from).distance * g.pxPerTwip > 3)
+        if ((drag.to - drag.from).distance * g.pxPerTwip > 3) {
           widget.doc.dragGraphic(drag.from, drag.to);
+        }
         return true;
     }
   }
@@ -823,8 +830,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         final before = _geometry;
         if (before != null &&
             before.zoom != g.zoom &&
-            !before.documentTwips.isEmpty)
+            !before.documentTwips.isEmpty) {
           _keepAnchor(before, g);
+        }
         final changed =
             _geometry == null ||
             _geometry!.zoom != g.zoom ||
@@ -833,8 +841,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
             _scaleMilli != scaleMilli;
         _geometry = g;
         _scaleMilli = scaleMilli;
-        if (changed)
+        if (changed) {
           WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
+        }
 
         final tileSize = doc.kit.tileSize;
         final children = <Widget>[
@@ -1096,8 +1105,9 @@ class _RenderDocumentSemantics extends RenderProxyBox {
     if (label == _label &&
         readOnly == _readOnly &&
         text == _text &&
-        caret == _caret)
+        caret == _caret) {
       return;
+    }
     _label = label;
     _readOnly = readOnly;
     _text = text;

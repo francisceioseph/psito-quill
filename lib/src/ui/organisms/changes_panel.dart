@@ -20,8 +20,9 @@ List<TrackedChange> changesInTextOrder(List<TrackedChange> changes) {
   final out = [...changes];
   out.sort((a, b) {
     final pa = a.range.firstOrNull?.topLeft, pb = b.range.firstOrNull?.topLeft;
-    if (pa == null || pb == null)
+    if (pa == null || pb == null) {
       return (pa == null ? 1 : 0) - (pb == null ? 1 : 0);
+    }
     if ((pa.dy - pb.dy).abs() > 20) return pa.dy.compareTo(pb.dy);
     return pa.dx.compareTo(pb.dx);
   });

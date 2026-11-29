@@ -258,8 +258,9 @@ class _Joiner {
       if (n > 0 && isLayout) continue;
       if (isLayout) {
         a = styleLayout(a, o.style);
-        if (o.style.rightPage && _attr(a, 'style:name') == _mainLayout)
+        if (o.style.rightPage && _attr(a, 'style:name') == _mainLayout) {
           autos.add(openingLayoutOf(a));
+        }
       } else {
         a = styleAuto(a, o.style);
       }
@@ -271,8 +272,9 @@ class _Joiner {
     }
 
     var inner = xml.substring(textOpen.end, textClose);
-    if (o.scenes.text != null)
+    if (o.scenes.text != null) {
       inner = _replaceScenes(inner, sceneStyleNames(xml), o.scenes.text!);
+    }
 
     // Os blocos do corpo: as declarações do primeiro vão no começo do livro;
     // as dos outros saem (os campos deles usam as do primeiro).
@@ -377,14 +379,16 @@ class _Joiner {
       out.write(
         '<text:p text:style-name="QuillRostoTitulo">${_escape(o.title)}</text:p>',
       );
-      if (o.subtitle.trim().isNotEmpty)
+      if (o.subtitle.trim().isNotEmpty) {
         out.write(
           '<text:p text:style-name="QuillRostoSubtitulo">${_escape(o.subtitle)}</text:p>',
         );
-      if (o.author.trim().isNotEmpty)
+      }
+      if (o.author.trim().isNotEmpty) {
         out.write(
           '<text:p text:style-name="QuillRostoAutor">${_escape(o.author)}</text:p>',
         );
+      }
     }
     if (o.toc) out.write(_tocXml());
     if (o.figures) out.write(_figuresXml());
@@ -466,15 +470,17 @@ class _Joiner {
     final f = first!;
     final font = o.style.font.trim();
     final meta = StringBuffer('<office:meta>');
-    if (o.title.trim().isNotEmpty)
+    if (o.title.trim().isNotEmpty) {
       meta.write('<dc:title>${_escape(o.title)}</dc:title>');
+    }
     if (o.author.trim().isNotEmpty) {
       meta.write(
         '<meta:initial-creator>${_escape(o.author)}</meta:initial-creator><dc:creator>${_escape(o.author)}</dc:creator>',
       );
     }
-    if (f.language != null)
+    if (f.language != null) {
       meta.write('<dc:language>${f.language}</dc:language>');
+    }
     meta.write('</office:meta>');
     final out = StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n')
       ..write(f.document)
@@ -643,8 +649,9 @@ String _prefixed(String xml, Set<String> names, String prefix) {
   out = out.replaceAllMapped(_idTag, (t) {
     final tag = t[0]!;
     if (tag.startsWith('<text:bookmark-ref') ||
-        tag.startsWith('<text:reference-ref'))
+        tag.startsWith('<text:reference-ref')) {
       return tag;
+    }
     return tag.replaceAllMapped(_idRef, (m) => '${m[1]}="$prefix${m[2]}"');
   });
   return out;

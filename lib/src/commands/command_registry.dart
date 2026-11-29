@@ -38,8 +38,7 @@ class Command {
 class CommandRegistry extends ChangeNotifier {
   // O campo é privado (o setter avisa os ouvintes); o parâmetro, não.
   // ignore: prefer_initializing_formals
-  CommandRegistry({ShortcutScheme scheme = ShortcutScheme.wordPt})
-    : _scheme = scheme;
+  CommandRegistry({this._scheme = ShortcutScheme.wordPt});
 
   ShortcutScheme _scheme;
   ShortcutScheme get scheme => _scheme;

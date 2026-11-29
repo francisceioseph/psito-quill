@@ -109,8 +109,9 @@ ChapterCut? cutAtBookmark(String fodt, String bookmark) {
     if (name == null) {
       // Texto (ou um comentário): dentro de um parágrafo, é conteúdo.
       if (m[0]!.startsWith('<!--')) continue;
-      if (stack.any((e) => e.$2 == 'text:p' || e.$2 == 'text:h'))
+      if (stack.any((e) => e.$2 == 'text:p' || e.$2 == 'text:h')) {
         contentInParagraph = true;
+      }
       continue;
     }
     if (m[1] == '/') {

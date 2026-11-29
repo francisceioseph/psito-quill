@@ -92,8 +92,9 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
       return KeyEventResult.ignored;
     }
     if (e.logicalKey == LogicalKeyboardKey.tab &&
-        !HardwareKeyboard.instance.isControlPressed)
+        !HardwareKeyboard.instance.isControlPressed) {
       return KeyEventResult.ignored;
+    }
     final k = HardwareKeyboard.instance;
     final a = SingleActivator(
       e.logicalKey,
@@ -231,8 +232,9 @@ Map<String, String> applyShortcutChoice(
       out.remove(id);
       // O do jogo pode estar com outro agora: aquele perde.
       if (commands.defaultShortcutOf(id) case final a?) {
-        if (commands.commandWithShortcut(a, except: id) case final other?)
+        if (commands.commandWithShortcut(a, except: id) case final other?) {
           set(other.id, null);
+        }
       }
   }
   return out;

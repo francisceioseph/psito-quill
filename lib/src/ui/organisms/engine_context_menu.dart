@@ -151,8 +151,9 @@ List<Widget> contextMenuChildren(
   for (final e in entries) {
     switch (e) {
       case SeparatorEntry():
-        if (out.isNotEmpty && out.last is! Divider)
+        if (out.isNotEmpty && out.last is! Divider) {
           out.add(Divider(height: t.space.md, color: c.outlineVariant));
+        }
       case EngineEntry(:final label, :final command):
         final suggestion = command.startsWith(_suggestion);
         out.add(

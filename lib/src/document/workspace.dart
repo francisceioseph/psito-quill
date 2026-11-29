@@ -159,8 +159,9 @@ class Workspace extends ChangeNotifier {
   /// editado no lugar, com a trava ao lado dele (a sonda).
   Future<bool> newFromTemplate(String template) async {
     final copy = '${_templateCopy()}.odt';
-    if (!await KitConverter(doc.kit).convert(template, copy, 'odt'))
+    if (!await KitConverter(doc.kit).convert(template, copy, 'odt')) {
       return false;
+    }
     doc.open(copy, asNew: true);
     return true;
   }
@@ -433,8 +434,9 @@ class Workspace extends ChangeNotifier {
     if (!autoSnapshots ||
         node == null ||
         dir == null ||
-        !File(path).existsSync())
+        !File(path).existsSync()) {
       return;
+    }
     final now = DateTime.now();
     final key = '${node.id}@${now.year}-${now.month}-${now.day}';
     if (_autoDone.contains(key)) return;
@@ -523,15 +525,17 @@ class Workspace extends ChangeNotifier {
     required String fallbackTitle,
   }) async {
     final current = book.chapterAt(doc.path);
-    if (current == null || !doc.canEdit || doc.busy != null)
+    if (current == null || !doc.canEdit || doc.busy != null) {
       return (error: ChapterEditError.notInBook, created: null);
+    }
     return doc.whileWorking(() async {
       final mark = 'psito-quill-corte-${DateTime.now().microsecondsSinceEpoch}';
       final copy = doc.tempCopy('dividir', 'fodt');
       final rest = doc.tempCopy('dividir-resto', 'fodt');
       try {
-        if (!await doc.markAndCopy(mark, copy))
+        if (!await doc.markAndCopy(mark, copy)) {
           return (error: ChapterEditError.failed, created: null);
+        }
         final cut = await _cutInIsolate(copy, rest, mark);
         if (cut == null || cut.empty) {
           doc.removeBookmark(mark);
@@ -549,8 +553,9 @@ class Workspace extends ChangeNotifier {
           return (error: ChapterEditError.failed, created: null);
         }
         doc.deleteToEnd(mark, joinEmpty: cut.joinEmpty);
-        if (!await save())
+        if (!await save()) {
           return (error: ChapterEditError.failed, created: created);
+        }
         return (error: null, created: created);
       } on Object {
         doc.removeBookmark(mark);
@@ -596,8 +601,9 @@ class Workspace extends ChangeNotifier {
   /// próximo aberto numa aba fecha antes; com alterações, não junta.
   Future<ChapterEditError?> joinWithNext() async {
     final current = book.chapterAt(doc.path);
-    if (current == null || !doc.canEdit || doc.busy != null)
+    if (current == null || !doc.canEdit || doc.busy != null) {
       return ChapterEditError.notInBook;
+    }
     final next = nextChapter;
     final nextPath = next == null ? null : book.pathOf(next);
     if (next == null || nextPath == null) return ChapterEditError.noNext;

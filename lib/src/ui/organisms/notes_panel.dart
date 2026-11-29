@@ -538,18 +538,20 @@ class NotesPanelState extends State<NotesPanel> {
 
   Widget _linkChip(AppLocalizations l10n, String link) {
     final note = findNote(_notes, link);
-    if (note != null)
+    if (note != null) {
       return WChip(
         label: link,
         icon: noteKindIcon(note.kind),
         onPressed: () => _follow(link),
       );
-    if (_chapterNamed(link) != null)
+    }
+    if (_chapterNamed(link) != null) {
       return WChip(
         label: link,
         icon: Symbols.article_rounded,
         onPressed: () => _follow(link),
       );
+    }
     return WChip(
       label: l10n.noteCreateLink(link),
       icon: Symbols.add_rounded,
@@ -560,12 +562,13 @@ class NotesPanelState extends State<NotesPanel> {
   Widget _timeline(BuildContext context, List<TimelineEvent> events) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    if (events.isEmpty)
+    if (events.isEmpty) {
       return WLabel(
         l10n.noteTimelineEmpty,
         tone: WLabelTone.muted,
         maxLines: 5,
       );
+    }
     return Semantics(
       container: true,
       label: l10n.noteKindTimeline,

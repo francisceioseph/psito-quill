@@ -65,8 +65,9 @@ class _FilePanelState extends State<FilePanel> {
   @override
   void didUpdateWidget(FilePanel old) {
     super.didUpdateWidget(old);
-    if (widget.section != null && widget.section != old.section)
+    if (widget.section != null && widget.section != old.section) {
       _section = widget.section!;
+    }
   }
 
   @override

@@ -56,8 +56,9 @@ class BenchRunner {
   }) async {
     final end = DateTime.now().add(timeout);
     while (!test()) {
-      if (DateTime.now().isAfter(end))
+      if (DateTime.now().isAfter(end)) {
         throw TimeoutException('bench: esperou demais');
+      }
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
   }
@@ -189,8 +190,9 @@ class BenchRunner {
     // luminância dos ladrilhos e pela resposta do .uno:ChangeTheme.
     final results = <String>[];
     final sub = doc.kit.events.listen((e) {
-      if (e is OtherKitEvent && e.payload.contains('ChangeTheme'))
+      if (e is OtherKitEvent && e.payload.contains('ChangeTheme')) {
         results.add(e.payload);
+      }
     });
     final lumaClaro = doc.kit.debugTilesLuma();
     app.currentState!.setTheme(escuro);

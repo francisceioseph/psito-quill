@@ -172,8 +172,9 @@ class Book {
 
   /// Lança [FormatException] se não é um `livro.json`.
   static Book fromJson(Map<String, Object?> j) {
-    if (j['formato'] != 'psito-quill-livro')
+    if (j['formato'] != 'psito-quill-livro') {
       throw const FormatException('não é um livro do Quill');
+    }
     return Book(
       title: j['titulo'] as String? ?? '',
       author: j['autor'] as String? ?? '',

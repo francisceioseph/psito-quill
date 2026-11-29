@@ -225,8 +225,9 @@ class _EditorPageState extends State<EditorPage>
     final before = doc.snapshot;
     final arrived = Completer<void>();
     void listener() {
-      if (!identical(doc.snapshot, before) && !arrived.isCompleted)
+      if (!identical(doc.snapshot, before) && !arrived.isCompleted) {
         arrived.complete();
+      }
     }
 
     doc.addListener(listener);
@@ -313,8 +314,9 @@ class _EditorPageState extends State<EditorPage>
       folder: templatesDir(),
     );
     if (path == null || !mounted) return;
-    if (!await widget.workspace.newFromTemplate(path))
+    if (!await widget.workspace.newFromTemplate(path)) {
       doc.notice(l10n.templatesOpenFailed);
+    }
   }
 
   @override
@@ -339,8 +341,9 @@ class _EditorPageState extends State<EditorPage>
   Future<void> _saveBookTemplate() async {
     final l10n = AppLocalizations.of(context);
     final ok = await widget.workspace.saveBookTemplate();
-    if (mounted)
+    if (mounted) {
       doc.notice(ok ? l10n.templatesBookSaved : l10n.templatesSaveFailed);
+    }
   }
 
   @override
@@ -491,8 +494,9 @@ class _EditorPageState extends State<EditorPage>
   bool _readingEscape(KeyEvent e) {
     if (e is! KeyDownEvent ||
         e.logicalKey != LogicalKeyboardKey.escape ||
-        !doc.reading)
+        !doc.reading) {
       return false;
+    }
     HardwareKeyboard.instance.removeHandler(_readingEscape);
     doc.reading = false;
     _backToDocument();
@@ -801,8 +805,9 @@ class _EditorPageState extends State<EditorPage>
     if (!doc.isOpen ||
         tab == null ||
         _zoomed[tab] == true ||
-        _viewport.value == null)
+        _viewport.value == null) {
       return;
+    }
     _zoomed[tab] = true;
     switch (widget.settings.zoomOnOpen) {
       case 'largura':
@@ -994,8 +999,9 @@ class _EditorPageState extends State<EditorPage>
   bool _zenEscape(KeyEvent e) {
     if (e is! KeyDownEvent ||
         e.logicalKey != LogicalKeyboardKey.escape ||
-        !widget.settings.zen)
+        !widget.settings.zen) {
       return false;
+    }
     toggleZen();
     return true;
   }
@@ -1151,8 +1157,9 @@ class _EditorPageState extends State<EditorPage>
   @override
   void dispose() {
     if (doc.onLinkClicked == openLink) doc.onLinkClicked = null;
-    if (_soundApplied?.$1 ?? false)
+    if (_soundApplied?.$1 ?? false) {
       doc.kit.setTypewriterSound(enabled: false, volume: 0);
+    }
     widget.settings.removeListener(_onSettings);
     books.removeListener(_onBook);
     if (widget.workspace.onUnsaved != null) widget.workspace.onUnsaved = null;
@@ -1166,12 +1173,14 @@ class _EditorPageState extends State<EditorPage>
   }
 
   String _documentName(AppLocalizations l10n) {
-    if (doc.recovered case final r?)
+    if (doc.recovered case final r?) {
       return l10n.recoveredName(r.name ?? l10n.untitled);
+    }
     final p = doc.path;
     final chapter = books.chapterAt(p);
-    if (chapter != null)
+    if (chapter != null) {
       return l10n.bookChapterName(books.book!.title, chapter.title);
+    }
     return p == null ? l10n.untitled : File(p).uri.pathSegments.last;
   }
 
@@ -1223,8 +1232,9 @@ class _EditorPageState extends State<EditorPage>
   bool _fieldKeeps(KeyEvent event) {
     final focus = FocusManager.instance.primaryFocus?.context;
     if (focus == null ||
-        focus.findAncestorWidgetOfExactType<EditableText>() == null)
+        focus.findAncestorWidgetOfExactType<EditableText>() == null) {
       return false;
+    }
     final k = HardwareKeyboard.instance;
     if (k.isAltPressed) return false;
     if (!k.isControlPressed && !k.isMetaPressed) {
@@ -1248,8 +1258,9 @@ class _EditorPageState extends State<EditorPage>
         listenable: Listenable.merge([doc, commands, books]),
         builder: (context, _) {
           widget.window?.setTitle(_windowTitle(l10n));
-          if (widget.settings.zen && doc.isOpen && !doc.documentSize.isEmpty)
+          if (widget.settings.zen && doc.isOpen && !doc.documentSize.isEmpty) {
             return _zenView(l10n);
+          }
           if (doc.reading && doc.isOpen) return _readingView(l10n);
           final classic = t.component == ComponentStyle.bevel;
           // Tudo o que a faixa e o painel leem e não vem do motor.
@@ -1333,8 +1344,9 @@ class _EditorPageState extends State<EditorPage>
                             _fileOpen = false;
                           });
                           // Com a faixa recolhida, a aba a mostra de novo.
-                          if (widget.settings.ribbonCollapsed)
+                          if (widget.settings.ribbonCollapsed) {
                             widget.settings.ribbonCollapsed = false;
+                          }
                           _backToDocument();
                         },
                         onRan: _backToDocument,
@@ -1574,8 +1586,9 @@ class _EditorPageState extends State<EditorPage>
                           return;
                         }
                         setState(() => _part = p);
-                        if (!widget.settings.inspector)
+                        if (!widget.settings.inspector) {
                           widget.settings.inspector = true;
+                        }
                       },
                     ),
                   ),

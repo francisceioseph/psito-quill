@@ -118,8 +118,9 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
           l10n.snapshotRestoreBody(when),
           l10n.snapshotRestore,
         ) ||
-        !mounted)
+        !mounted) {
       return;
+    }
     setState(() => _working = true);
     final ok = await widget.workspace.restoreSnapshot(
       widget.chapter,

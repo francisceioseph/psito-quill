@@ -85,12 +85,13 @@ void main() {
           of: ribbon,
           matching: find.byType(SingleChildScrollView),
         );
-        if (size.width >= 1280)
+        if (size.width >= 1280) {
           expect(
             scroll,
             findsNothing,
             reason: 'a partir de 1280 px nada rola de lado',
           );
+        }
 
         final statusBar = find.byType(StatusBar);
         expect(statusBar, findsOneWidget);

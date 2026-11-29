@@ -1,4 +1,4 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-dart format --output=none --set-exit-if-changed .
+dart format . && git add -u '*.dart' && flutter analyze

@@ -60,8 +60,9 @@ List<PaperScheme> paperSchemes(Iterable<QuillTokens> themes, {int? spell}) => [
 /// o esquema escuro do LibreOffice só clareia o texto de cor automática, e o
 /// texto com cor fixa escura (o cinza de muitos DOCX) sumia no papel escuro.
 ({String scheme, PaperInvert? invert}) enginePaper(QuillTokens t) {
-  if (t.brightness == Brightness.light)
+  if (t.brightness == Brightness.light) {
     return (scheme: t.paperScheme, invert: null);
+  }
   final light = isHighContrast(t) ? altoContrasteClaro : claro;
   return (
     scheme: light.paperScheme,

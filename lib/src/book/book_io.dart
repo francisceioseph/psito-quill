@@ -154,8 +154,9 @@ String? moveToTrash(String dir, String relative) {
   if (!f.existsSync()) return null;
   Directory('$dir/$trashDir').createSync(recursive: true);
   var name = relative.split('/').last;
-  if (File('$dir/$trashDir/$name').existsSync())
+  if (File('$dir/$trashDir/$name').existsSync()) {
     name = '${DateTime.now().millisecondsSinceEpoch}-$name';
+  }
   f.renameSync('$dir/$trashDir/$name');
   return '$trashDir/$name';
 }
