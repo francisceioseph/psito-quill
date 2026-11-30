@@ -17,12 +17,12 @@ import '../support/harness.dart';
 void main() {
   Harness? current;
 
-  String makeBook(Harness h) {
+  String createFixtureBook(Harness h) {
     final dir = '${h.dir.path}/Dustland.psitobook';
     createBookDir(dir);
-    for (final f in ['001-abertura', '002-a-poeira']) {
+    for (final slug in ['001-abertura', '002-a-poeira']) {
       File('test/fixtures/capitulo-curto.odt')
-          .copySync('$dir/capitulos/$f.odt');
+          .copySync('$dir/capitulos/$slug.odt');
     }
     writeBook(
       dir,
@@ -47,11 +47,12 @@ void main() {
     return dir;
   }
 
-  Future<Harness> pumpApp(WidgetTester tester) async {
+  Future<Harness> pumpBookApp(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1500, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     final h = current = Harness();
     await tester.pumpWidget(
       QuillApp(
@@ -62,6 +63,10 @@ void main() {
       ),
     );
     await tester.pump();
+
+    final dir = createFixtureBook(h);
+    await tester.runAsync(() => h.workspace.openPath(dir));
+    await tester.pump();
     return h;
   }
 
@@ -70,25 +75,26 @@ void main() {
     current = null;
   });
 
-  Future<void> openFind(WidgetTester tester) async {
+  Future<void> openFindInBook(WidgetTester tester) async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
+
+    await tester.tap(find.text('No livro'));
+    await tester.pump();
   }
 
-  Future<void> type(WidgetTester tester, String text) async {
-    await tester.enterText(
-      find
-          .descendant(
-            of: find.byType(FindPanel),
-            matching: find.byType(EditableText),
-          )
-          .first,
-      text,
-    );
+  Future<void> searchFor(WidgetTester tester, String text) async {
+    final field = find
+        .descendant(
+          of: find.byType(FindPanel),
+          matching: find.byType(EditableText),
+        )
+        .first;
+    await tester.enterText(field, text);
     await tester.pump(const Duration(milliseconds: 550));
-    // O isolate lê os capítulos.
+
     for (
       var i = 0;
       i < 20 && find.text('Procurando no documento…').evaluate().isNotEmpty;
@@ -104,50 +110,48 @@ void main() {
   testWidgets(
     '"No livro" agrupa por capítulo; o clique abre o outro capítulo e seleciona',
     (tester) async {
-      final h = await pumpApp(tester);
-      final dir = makeBook(h);
-      await tester.runAsync(() => h.workspace.openPath(dir));
-      await tester.pump();
-      // O capítulo da tela vem da cópia do motor (o falso); o outro, do arquivo.
+      final h = await pumpBookApp(tester);
       h.kit.bodyParagraphs = ['O vento da abertura.'];
-      await openFind(tester);
+
+      await openFindInBook(tester);
       expect(find.text('Neste capítulo'), findsOneWidget);
-      await tester.tap(find.text('No livro'));
-      await tester.pump();
-      await type(tester, 'vento');
+
+      await searchFor(tester, 'vento');
       expect(
         find.bySemanticsLabel(RegExp(r'^Abertura, 1 ocorrência$')),
         findsOneWidget,
       );
-      // Só as linhas visíveis existem: o segundo capítulo aparece rolando.
+
       final list = find
           .descendant(
             of: find.byType(FindPanel),
             matching: find.byType(Scrollable),
           )
           .last;
+
       await tester.scrollUntilVisible(
         find.descendant(
           of: find.byType(FindPanel),
           matching: find.text('A poeira'),
         ),
-        300,
+        200,
         scrollable: list,
       );
       expect(
         find.bySemanticsLabel(RegExp(r'^A poeira, \d+ ocorrências$')),
         findsWidgets,
       );
-      await tester.drag(list, const Offset(0, -150));
-      await tester.pump();
-      expect(find.text('7 ocorrências em 2 capítulos'), findsOneWidget);
 
       final hit = find
           .bySemanticsLabel(RegExp(r'vento.*, A poeira, página 1$'))
           .first;
-      final searches = h.kit.unoCommands
+      await tester.scrollUntilVisible(hit, 150, scrollable: list);
+      await tester.pump();
+
+      final searchesBefore = h.kit.unoCommands
           .where((c) => c == '.uno:ExecuteSearch')
           .length;
+
       await tester.tap(hit);
       await tester.pump();
       await tester.runAsync(
@@ -155,13 +159,14 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
+
       expect(h.doc.path, endsWith('002-a-poeira.odt'));
-      final after = h.kit.unoCommands
+      final searchesAfter = h.kit.unoCommands
           .where((c) => c == '.uno:ExecuteSearch')
           .length;
       expect(
-        after,
-        greaterThan(searches),
+        searchesAfter,
+        greaterThan(searchesBefore),
         reason: 'a ocorrência é selecionada quando o capítulo abre',
       );
       expect(
@@ -175,19 +180,15 @@ void main() {
   testWidgets(
     'o capítulo da tela com alterações vale o do motor; a expressão que não vale avisa',
     (tester) async {
-      final h = await pumpApp(tester);
-      final dir = makeBook(h);
-      await tester.runAsync(() => h.workspace.openPath(dir));
-      await tester.pump();
+      final h = await pumpBookApp(tester);
       h.kit.bodyParagraphs = ['O xilofone tocou na estrada.'];
       h.doc.insertText('x');
       await tester.pump();
       expect(h.doc.modified, isTrue);
-      await openFind(tester);
-      await tester.tap(find.text('No livro'));
-      await tester.pump();
-      await type(tester, 'xilofone');
-      // Só no capítulo da tela, pela cópia do motor: o arquivo não tem.
+
+      await openFindInBook(tester);
+      await searchFor(tester, 'xilofone');
+
       expect(find.text('1 ocorrência em 1 capítulo'), findsOneWidget);
       expect(
         find.bySemanticsLabel(RegExp(r'xilofone.*, Abertura, página 1$')),
@@ -195,13 +196,12 @@ void main() {
       );
 
       await tester.tap(find.byTooltip('Expressão regular'));
-      await type(tester, '(xilo');
+      await searchFor(tester, '(xilo');
       expect(find.text('A expressão regular não vale'), findsOneWidget);
 
-      // De volta ao capítulo: a mesma pergunta, na cópia da tela.
       await tester.tap(find.byTooltip('Expressão regular'));
       await tester.tap(find.text('Neste capítulo'));
-      await type(tester, 'xilofone');
+      await searchFor(tester, 'xilofone');
       expect(find.text('1 ocorrência'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
     },

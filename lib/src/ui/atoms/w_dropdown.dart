@@ -43,9 +43,8 @@ class WDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final c = t.colors;
-    final style = TextStyle(
+    final style = t.font.body.copyWith(
       color: c.onSurface,
-      fontSize: t.font.ui,
       fontFamily: t.font.family,
     );
     return MenuAnchor(

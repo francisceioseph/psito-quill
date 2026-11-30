@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
 import 'package:psito_quill/src/ui/atoms/w_button.dart';
+import 'package:psito_quill/src/ui/atoms/w_dropdown.dart';
 import 'package:psito_quill/src/ui/molecules/style_card.dart';
 import 'package:psito_quill/src/ui/organisms/font_picker.dart';
-import 'package:psito_quill/src/ui/atoms/w_dropdown.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
 
 void main() {
   Harness? current;
-  late Harness h;
-  late FakeQuillKit kit;
 
-  Future<void> pumpApp(
+  Future<Harness> pumpApp(
     WidgetTester tester, {
     String path = '/livro/cap.docx',
     String? lockOwner,
@@ -32,11 +30,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [locale];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-    h = current = Harness(kit: fake);
-    kit = h.kit;
-    // O painel Formatar repete os botões da faixa: os testes da faixa o
-    // fecham, para cada ícone aparecer uma vez.
+
+    final h = current = Harness(kit: fake);
+    // O painel Formatar repete os botões da faixa: fechar garante ocorrência única.
     h.settings.inspector = inspector;
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -49,6 +47,7 @@ void main() {
       h.doc.open(path, lockOwner: lockOwner);
     }
     await tester.pump();
+    return h;
   }
 
   tearDown(() {
@@ -58,38 +57,50 @@ void main() {
 
   Future<void> ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    addTearDown(() => tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft));
     await tester.sendKeyEvent(key);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
   }
 
-  void type(WidgetTester tester, String text) =>
-      tester.testTextInput.updateEditingValue(TextEditingValue(text: text));
+  void typeIme(WidgetTester tester, String text) {
+    tester.testTextInput.updateEditingValue(TextEditingValue(text: text));
+  }
 
-  testWidgets('o botão Negrito acende pelo estado do motor', (tester) async {
-    await pumpApp(tester);
-    WToggle bold() => tester.widget<WToggle>(
-      find.widgetWithIcon(WToggle, Symbols.format_bold_rounded),
+  testWidgets('o botão Negrito reflete e alterna o estado do motor', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
+    final boldFinder = find.widgetWithIcon(
+      WToggle,
+      Symbols.format_bold_rounded,
     );
-    expect(bold().value, isFalse);
-    await tester.tap(find.widgetWithIcon(WToggle, Symbols.format_bold_rounded));
+
+    expect(tester.widget<WToggle>(boldFinder).value, isFalse);
+
+    await tester.tap(boldFinder);
     await tester.pump();
-    expect(kit.unoCommands, contains('.uno:Bold'));
-    expect(bold().value, isTrue);
+
+    expect(h.kit.unoCommands, contains('.uno:Bold'));
+    expect(tester.widget<WToggle>(boldFinder).value, isTrue);
   });
 
-  testWidgets('a aba Início tem os grupos da faixa', (tester) async {
+  testWidgets('a aba Início exibe os grupos e ícones principais da faixa', (
+    tester,
+  ) async {
     await pumpApp(tester);
-    for (final g in [
+
+    for (final group in const [
       'Área de transferência',
       'Estilos',
       'Fonte',
       'Parágrafo',
     ]) {
-      expect(find.text(g), findsWidgets, reason: g);
+      expect(find.text(group), findsWidgets, reason: group);
     }
-    for (final icon in [
-      Symbols.save_rounded, // acesso rápido, ao lado das abas
+
+    for (final icon in const [
+      Symbols.save_rounded,
       Symbols.undo_rounded,
       Symbols.content_paste_rounded,
       Symbols.format_italic_rounded,
@@ -99,101 +110,113 @@ void main() {
     }
   });
 
-  testWidgets('a dica do botão traz o atalho do jogo atual', (tester) async {
+  testWidgets('a dica do botão exibe o atalho do esquema ativo', (
+    tester,
+  ) async {
     await pumpApp(tester);
-    expect(
-      tester
-          .widget<WToggle>(
-            find.widgetWithIcon(WToggle, Symbols.format_bold_rounded),
-          )
-          .tooltip,
-      'Negrito (Ctrl+N)',
+    final bold = tester.widget<WToggle>(
+      find.widgetWithIcon(WToggle, Symbols.format_bold_rounded),
     );
+    expect(bold.tooltip, 'Negrito (Ctrl+N)');
   });
 
-  testWidgets('Salvar grava e a barra de status avisa', (tester) async {
-    await pumpApp(tester);
+  testWidgets('Salvar grava o arquivo e exibe confirmação na barra de status', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
     await tester.tap(find.widgetWithIcon(WButton, Symbols.save_rounded));
     await tester.pump();
-    expect(kit.saved.single, ('/livro/cap.docx', 'docx'));
+
+    expect(h.kit.saved.single, ('/livro/cap.docx', 'docx'));
     expect(find.text('Salvo em /livro/cap.docx'), findsOneWidget);
   });
 
-  testWidgets('documento novo: Salvar pergunta onde', (tester) async {
-    await pumpApp(tester, path: '');
+  testWidgets('documento novo solicita destino ao salvar e atualiza recentes', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester, path: '');
     h.dialogs.saveAnswer = '/livro/novo.odt';
+
     await ctrl(tester, LogicalKeyboardKey.keyB);
     await tester.pump();
+
     expect(h.dialogs.saves.single, 'Documento sem título.odt');
-    expect(kit.saved.single, ('/livro/novo.odt', 'odt'));
+    expect(h.kit.saved.single, ('/livro/novo.odt', 'odt'));
     expect(h.recents.paths.first, '/livro/novo.odt');
   });
 
-  testWidgets('Desfazer e Refazer seguem o estado do motor', (tester) async {
-    await pumpApp(tester);
-    WButton undo() => tester.widget<WButton>(
-      find.widgetWithIcon(WButton, Symbols.undo_rounded),
-    );
-    expect(undo().onPressed, isNull);
-    type(tester, 'olá');
-    await tester.pump();
-    expect(undo().onPressed, isNotNull);
-    await ctrl(tester, LogicalKeyboardKey.keyZ);
-    expect(kit.text, '');
-    await ctrl(tester, LogicalKeyboardKey.keyR); // Refazer no Word em português
-    expect(kit.text, 'olá');
-  });
-
-  testWidgets('copiar e colar: o texto vai para a área de transferência', (
+  testWidgets('Desfazer e Refazer acompanham o histórico do motor', (
     tester,
   ) async {
-    await pumpApp(tester);
-    kit.selectedText = 'palavra';
-    await ctrl(
-      tester,
-      LogicalKeyboardKey.keyC,
-    ); // sem seleção, Copiar não faz nada
+    final h = await pumpApp(tester);
+    final undoFinder = find.widgetWithIcon(WButton, Symbols.undo_rounded);
+
+    expect(tester.widget<WButton>(undoFinder).onPressed, isNull);
+
+    typeIme(tester, 'olá');
+    await tester.pump();
+    expect(tester.widget<WButton>(undoFinder).onPressed, isNotNull);
+
+    await ctrl(tester, LogicalKeyboardKey.keyZ);
+    expect(h.kit.text, '');
+
+    await ctrl(tester, LogicalKeyboardKey.keyR);
+    expect(h.kit.text, 'olá');
+  });
+
+  testWidgets('copiar e colar respeita seleção e origem do clipboard', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
+    h.kit.selectedText = 'palavra';
+
+    // Sem seleção ativa, copiar não deve preencher o clipboard.
+    await ctrl(tester, LogicalKeyboardKey.keyC);
     expect(h.clipboard.text, isNull);
-    kit.emit(const SelectionChanged([Rect.fromLTWH(0, 0, 100, 100)]));
+
+    h.kit.emit(const SelectionChanged([Rect.fromLTWH(0, 0, 100, 100)]));
     await ctrl(tester, LogicalKeyboardKey.keyC);
     expect(h.clipboard.text, 'palavra');
+
+    // Conteúdo copiado pelo próprio editor cola via comando do motor.
     await ctrl(tester, LogicalKeyboardKey.keyV);
     await tester.pump();
-    expect(
-      kit.unoCommands.last,
-      '.uno:Paste',
-      reason: 'o que o Quill copiou cola com formatação',
-    );
+    expect(h.kit.unoCommands.last, '.uno:Paste');
+
+    // Texto externo colado vai direto para o fluxo de colagem.
     h.clipboard.text = 'de fora';
     await ctrl(tester, LogicalKeyboardKey.keyV);
     await tester.pump();
-    expect(kit.pasted, ['de fora']);
+    expect(h.kit.pasted, ['de fora']);
   });
 
-  testWidgets('a galeria de estilos aplica pelo nome do LibreOffice', (
+  testWidgets('galeria de estilos aplica o estilo mapeado no motor', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final h = await pumpApp(tester);
     await tester.tap(
       find
           .ancestor(of: find.text('Título 2'), matching: find.byType(StyleCard))
           .first,
     );
     await tester.pump();
-    expect(kit.unoCommands.last, '.uno:StyleApply');
-    expect(kit.unoArgs.last, contains('"Heading 2"'));
+
+    expect(h.kit.unoCommands.last, '.uno:StyleApply');
+    expect(h.kit.unoArgs.last, contains('"Heading 2"'));
   });
 
-  testWidgets('a lista de fontes vem do motor, e o tamanho aplica em pontos', (
+  testWidgets('seletor de fonte e tamanho enviam parâmetros ao motor', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final h = await pumpApp(tester);
+
     await tester.tap(find.byType(FontPicker));
     await tester.pumpAndSettle();
     expect(find.text('Noto Serif'), findsOneWidget);
     await tester.tap(find.text('Noto Serif'));
     await tester.pumpAndSettle();
-    expect(kit.unoArgs.last, contains('"Noto Serif"'));
+    expect(h.kit.unoArgs.last, contains('"Noto Serif"'));
+
     await tester.tap(
       find.byWidgetPredicate(
         (w) => w is WDropdown && w.label == 'Tamanho da fonte',
@@ -202,103 +225,118 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('10,5'));
     await tester.pumpAndSettle();
-    expect(kit.unoCommands.last, '.uno:FontHeight');
-    expect(kit.unoArgs.last, contains('10.5'));
+
+    expect(h.kit.unoCommands.last, '.uno:FontHeight');
+    expect(h.kit.unoArgs.last, contains('10.5'));
   });
 
-  testWidgets('barra de status: página, palavras, zoom', (tester) async {
-    await pumpApp(tester);
-    kit
+  testWidgets('barra de status atualiza página, palavras e zoom', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
+    h.kit
       ..emitState('.uno:StatePageNumber', 'Página 2 de 30')
       ..emitState('.uno:StateWordCount', '21.069 palavras, 117.537 caracteres');
     await tester.pump();
+
     expect(find.text('Página 2 de 30'), findsOneWidget);
     expect(find.text('21069 palavras'), findsOneWidget);
     expect(find.text('100 %'), findsOneWidget);
+
     await tester.tap(find.widgetWithIcon(WButton, Symbols.zoom_in_rounded));
     await tester.pump();
     expect(find.text('110 %'), findsOneWidget);
   });
 
-  testWidgets(
-    'só leitura: aviso com quem está com o arquivo, e Salvar vira Salvar como',
-    (tester) async {
-      await pumpApp(tester, lockOwner: 'Maria');
-      expect(
-        find.textContaining('Maria está com este arquivo aberto'),
-        findsOneWidget,
-      );
-      expect(find.text('só leitura'), findsOneWidget);
-      expect(
-        tester
-            .widget<WToggle>(
-              find.widgetWithIcon(WToggle, Symbols.format_bold_rounded),
-            )
-            .onPressed,
-        isNull,
-      );
-      h.dialogs.saveAnswer = '/livro/copia.docx';
-      await tester.tap(find.text('Salvar uma cópia…'));
-      await tester.pump();
-      expect(kit.saved.single.$1, '/livro/copia.docx');
-      await tester.pump();
-      // A cópia reabre, editável.
-      expect(kit.opened.last, '/livro/copia.docx');
-      expect(h.doc.readOnly, isFalse);
-    },
-  );
-
-  testWidgets('o título da janela mostra o nome e o "modificado"', (
+  testWidgets('somente leitura bloqueia edição e permite salvar cópia', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final h = await pumpApp(tester, lockOwner: 'Maria');
+
+    expect(
+      find.textContaining('Maria está com este arquivo aberto'),
+      findsOneWidget,
+    );
+    expect(find.text('só leitura'), findsOneWidget);
+
+    final bold = tester.widget<WToggle>(
+      find.widgetWithIcon(WToggle, Symbols.format_bold_rounded),
+    );
+    expect(bold.onPressed, isNull);
+
+    h.dialogs.saveAnswer = '/livro/copia.docx';
+    await tester.tap(find.text('Salvar uma cópia…'));
+    await tester.pumpAndSettle();
+
+    expect(h.kit.saved.single.$1, '/livro/copia.docx');
+    expect(h.kit.opened.last, '/livro/copia.docx');
+    expect(h.doc.readOnly, isFalse);
+  });
+
+  testWidgets('título da janela indica arquivo ativo e estado modificado', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
     expect(h.window.titles.last, 'cap.docx — Psito Quill');
-    type(tester, 'x');
+
+    typeIme(tester, 'x');
     await tester.pump();
     expect(h.window.titles.last, '• cap.docx — Psito Quill');
   });
 
   testWidgets(
-    'Novo abre numa aba sem perguntar; Ctrl+W com alterações pergunta (D-054)',
+    'Novo abre aba sem diálogo; fechar aba modificada confirma (D-054)',
     (tester) async {
-      await pumpApp(tester);
-      type(tester, 'texto');
+      final h = await pumpApp(tester);
+      typeIme(tester, 'texto');
       await tester.pump();
-      await ctrl(tester, LogicalKeyboardKey.keyO); // Novo, no Word em português
+
+      await ctrl(tester, LogicalKeyboardKey.keyO);
       await tester.pumpAndSettle();
       expect(find.text('Salvar as alterações?'), findsNothing);
-      expect(kit.opened, ['/livro/cap.docx', '']);
+      expect(h.kit.opened, ['/livro/cap.docx', '']);
+
       h.doc.activateTab(h.doc.tabs.first);
       await tester.pumpAndSettle();
+
       await ctrl(tester, LogicalKeyboardKey.keyW);
       await tester.pumpAndSettle();
       expect(find.text('Salvar as alterações?'), findsOneWidget);
+
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
       expect(h.doc.tabs, hasLength(2));
+
       await ctrl(tester, LogicalKeyboardKey.keyW);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Não salvar'));
       await tester.pumpAndSettle();
+
       expect(h.doc.tabs, hasLength(1));
-      expect(h.doc.path, isNull, reason: 'sobrou o documento novo');
-      expect(kit.saved, isEmpty);
+      expect(h.doc.path, isNull);
+      expect(h.kit.saved, isEmpty);
     },
   );
 
-  testWidgets('painel Arquivo: recentes abrem, Esc volta', (tester) async {
-    await pumpApp(tester);
+  testWidgets('painel Arquivo abre item recente e fecha com Esc', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
     final recent = h.file('capitulo-2.odt');
     h.recents.add(recent);
+
     await tester.tap(find.text('Arquivo'));
     await tester.pumpAndSettle();
     expect(find.text('Recentes'), findsOneWidget);
+
     await tester.tap(find.text('Recentes'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('capitulo-2.odt'));
     await tester.pumpAndSettle();
-    expect(kit.opened.last, recent);
-    expect(find.text('Recentes'), findsNothing, reason: 'o painel fecha');
+
+    expect(h.kit.opened.last, recent);
+    expect(find.text('Recentes'), findsNothing);
+
     await tester.tap(find.text('Arquivo'));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -306,43 +344,48 @@ void main() {
     expect(find.text('Recentes'), findsNothing);
   });
 
-  testWidgets(
-    'preferências: o jogo de atalhos em inglês troca Ctrl+S e Ctrl+B',
-    (tester) async {
-      await pumpApp(tester);
-      await tester.tap(find.text('Arquivo'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Preferências'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Atalhos de teclado'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Word em inglês'));
-      await tester.pumpAndSettle();
-      expect(h.settings.shortcuts, ShortcutScheme.wordEn);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      await ctrl(tester, LogicalKeyboardKey.keyB);
-      expect(kit.unoCommands.last, '.uno:Bold');
-      await ctrl(tester, LogicalKeyboardKey.keyS);
-      expect(kit.saved, hasLength(1));
-    },
-  );
+  testWidgets('esquema de atalhos Word em inglês alterna Ctrl+B e Ctrl+S', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
 
-  testWidgets(
-    'o tema escuro troca a moldura e o papel do motor, e fica nas preferências',
-    (tester) async {
-      await pumpApp(tester);
-      kit.unoCommands.clear();
-      await tester.tap(find.widgetWithIcon(WToggle, Symbols.dark_mode_rounded));
-      await tester.pumpAndSettle();
-      expect(kit.unoCommands, ['.uno:ChangeTheme']);
-      expect(h.settings.theme, 'escuro');
-      final scaffold = Theme.of(tester.element(find.byType(Scaffold)));
-      expect(scaffold.scaffoldBackgroundColor, escuro.colors.surface);
-    },
-  );
+    await tester.tap(find.text('Arquivo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preferências'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Atalhos de teclado'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Word em inglês'));
+    await tester.pumpAndSettle();
 
-  testWidgets('arquivo que não abre aparece em vermelho com o nome', (
+    expect(h.settings.shortcuts, ShortcutScheme.wordEn);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    await ctrl(tester, LogicalKeyboardKey.keyB);
+    expect(h.kit.unoCommands.last, '.uno:Bold');
+
+    await ctrl(tester, LogicalKeyboardKey.keyS);
+    expect(h.kit.saved, hasLength(1));
+  });
+
+  testWidgets('alternar para o tema escuro atualiza tema e preferências', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
+    h.kit.unoCommands.clear();
+
+    await tester.tap(find.widgetWithIcon(WToggle, Symbols.dark_mode_rounded));
+    await tester.pumpAndSettle();
+
+    expect(h.kit.unoCommands, ['.uno:ChangeTheme']);
+    expect(h.settings.theme, 'escuro');
+    final scaffold = Theme.of(tester.element(find.byType(Scaffold)));
+    expect(scaffold.scaffoldBackgroundColor, escuro.colors.surface);
+  });
+
+  testWidgets('exibe mensagem de erro quando o arquivo falha ao abrir', (
     tester,
   ) async {
     await pumpApp(
@@ -356,30 +399,39 @@ void main() {
     );
   });
 
-  testWidgets('motor que não liga aparece em vermelho na barra', (
-    tester,
-  ) async {
+  testWidgets('exibe aviso quando o motor falha ao iniciar', (tester) async {
     await pumpApp(tester, fake: FakeQuillKit(failStart: true));
     expect(find.textContaining('O motor não ligou'), findsWidgets);
   });
 
-  testWidgets('em inglês, os rótulos mudam', (tester) async {
+  testWidgets('localização em inglês traduz rótulos da interface', (
+    tester,
+  ) async {
     await pumpApp(tester, locale: const Locale('en'));
-    expect(
-      tester
-          .widget<WToggle>(
-            find.widgetWithIcon(WToggle, Symbols.format_bold_rounded),
-          )
-          .label,
-      'Bold',
+    final bold = tester.widget<WToggle>(
+      find.widgetWithIcon(WToggle, Symbols.format_bold_rounded),
     );
+    expect(bold.label, 'Bold');
     expect(find.text('Home'), findsOneWidget);
   });
 
-  testWidgets('toda ação tem nome para o leitor de tela', (tester) async {
+  testWidgets('ações e regiões principais possuem rótulo semântico', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
+    var disposed = false;
+    void disposeHandle() {
+      if (!disposed) {
+        disposed = true;
+        handle.dispose();
+      }
+    }
+
+    addTearDown(disposeHandle);
+
     await pumpApp(tester);
-    for (final name in [
+
+    for (final name in const [
       'Negrito',
       'Itálico',
       'Desfazer',
@@ -401,12 +453,12 @@ void main() {
         reason: name,
       );
     }
-    handle.dispose();
+
+    disposeHandle();
   });
 
-  test('o kit falso cobre a porta inteira', () {
-    // Se a porta ganhar um método, este teste lembra de cobrir no falso.
-    final QuillKit k = FakeQuillKit();
-    expect(k.textureId(0), -1);
+  test('FakeQuillKit implementa a interface QuillKit', () {
+    final QuillKit kit = FakeQuillKit();
+    expect(kit.textureId(0), -1);
   });
 }

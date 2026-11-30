@@ -15,196 +15,232 @@ import 'package:psito_quill/src/ui/tokens/tokens.dart';
 import 'helpers.dart';
 
 void main() {
-  for (final t in builtInThemes) {
-    final name = t.id;
+  for (final theme in builtInThemes) {
+    final themeId = theme.id;
 
-    testWidgets('WToggle ligado: tonal e com o ícone preenchido ($name)', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        themed(
-          Center(
-            child: WToggle(
-              icon: Icons.format_bold,
-              label: 'N',
-              value: true,
-              onPressed: () {},
-            ),
-          ),
-          t,
-        ),
-      );
-      final icon = tester.widget<Icon>(find.byType(Icon));
-      if (t.component == ComponentStyle.modern) {
-        expect(icon.fill, 1);
-        expect(icon.color, t.colors.onSecondaryContainer);
-        final box =
-            tester
-                    .widget<AnimatedContainer>(find.byType(AnimatedContainer))
-                    .decoration!
-                as BoxDecoration;
-        expect(box.color, t.colors.secondaryContainer);
-      }
-      expect(
-        tester.getSize(find.byType(AnimatedContainer)).height,
-        t.density.control,
-      );
-    });
-
-    testWidgets('WSegmented escolhe pelo clique e pelo teclado ($name)', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      var value = 'texto';
-      await tester.pumpWidget(
-        themed(
-          StatefulBuilder(
-            builder: (context, setState) => Center(
-              child: WSegmented<String>(
-                label: 'Seção',
-                segments: const [
-                  WSegment('texto', 'Texto'),
-                  WSegment('paragrafo', 'Parágrafo'),
-                  WSegment('pagina', 'Página'),
-                ],
-                selected: value,
-                onChanged: (v) => setState(() => value = v),
+    group('Átomos interativos por tema ($themeId)', () {
+      testWidgets('WToggle ligado: tonal e com o ícone preenchido ($themeId)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          themed(
+            Center(
+              child: WToggle(
+                icon: Icons.format_bold,
+                label: 'N',
+                value: true,
+                onPressed: () {},
               ),
             ),
+            theme,
           ),
-          t,
-        ),
-      );
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Texto')),
-        isSemantics(isSelected: true, isInMutuallyExclusiveGroup: true),
-      );
-      await tester.tap(find.text('Página'));
-      await tester.pump();
-      expect(value, 'pagina');
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pump();
-      expect(value, 'paragrafo');
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Parágrafo')),
-        isSemantics(isSelected: true),
-      );
-      handle.dispose();
-    });
+        );
 
-    testWidgets(
-      'WSwitch liga pelo clique e pelo Espaço, e diz o estado ($name)',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        var value = false;
+        final icon = tester.widget<Icon>(find.byType(Icon));
+        if (theme.component == ComponentStyle.modern) {
+          expect(icon.fill, 1);
+          expect(icon.color, theme.colors.onSecondaryContainer);
+          final box =
+              tester
+                      .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+                      .decoration!
+                  as BoxDecoration;
+          expect(box.color, theme.colors.secondaryContainer);
+        }
+
+        expect(
+          tester.getSize(find.byType(AnimatedContainer)).height,
+          theme.density.control,
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('WSegmented escolhe pelo clique e pelo teclado ($themeId)', (
+        tester,
+      ) async {
+        var selectedValue = 'texto';
+
         await tester.pumpWidget(
           themed(
             StatefulBuilder(
               builder: (context, setState) => Center(
-                child: WSwitch(
-                  label: 'Reduzir movimento',
-                  value: value,
-                  onChanged: (v) => setState(() => value = v),
+                child: WSegmented<String>(
+                  label: 'Seção',
+                  segments: const [
+                    WSegment('texto', 'Texto'),
+                    WSegment('paragrafo', 'Parágrafo'),
+                    WSegment('pagina', 'Página'),
+                  ],
+                  selected: selectedValue,
+                  onChanged: (valueChanged) =>
+                      setState(() => selectedValue = valueChanged),
                 ),
               ),
             ),
-            t,
+            theme,
           ),
         );
+
         expect(
-          tester.getSemantics(find.byType(WSwitch)),
-          isSemantics(
-            label: 'Reduzir movimento',
-            hasToggledState: true,
-            isToggled: false,
-          ),
+          tester.getSemantics(find.bySemanticsLabel('Texto')),
+          isSemantics(isSelected: true, isInMutuallyExclusiveGroup: true),
         );
-        await tester.tap(find.byType(WSwitch));
-        await tester.pumpAndSettle();
-        expect(value, isTrue);
+
+        await tester.tap(find.text('Página'));
+        await tester.pump();
+        expect(selectedValue, 'pagina');
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.space);
-        await tester.pumpAndSettle();
-        expect(value, isFalse);
-        handle.dispose();
-      },
-    );
+        await tester.pump();
 
-    testWidgets('WSlider muda pelas setas e só avisa o fim ao soltar ($name)', (
-      tester,
-    ) async {
-      var value = 100.0;
-      double? end;
-      await tester.pumpWidget(
-        themed(
-          StatefulBuilder(
-            builder: (context, setState) => Center(
-              child: WSlider(
-                label: 'Zoom',
-                value: value,
-                min: 20,
-                max: 500,
-                divisions: 48,
-                valueLabel: '${value.round()} %',
-                onChanged: (v) => setState(() => value = v),
-                onChangeEnd: (v) => end = v,
+        expect(selectedValue, 'paragrafo');
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Parágrafo')),
+          isSemantics(isSelected: true),
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        'WSwitch liga pelo clique e pelo Espaço, e diz o estado ($themeId)',
+        (tester) async {
+          var enabled = false;
+
+          await tester.pumpWidget(
+            themed(
+              StatefulBuilder(
+                builder: (context, setState) => Center(
+                  child: WSwitch(
+                    label: 'Reduzir movimento',
+                    value: enabled,
+                    onChanged: (valueChanged) =>
+                        setState(() => enabled = valueChanged),
+                  ),
+                ),
+              ),
+              theme,
+            ),
+          );
+
+          expect(
+            tester.getSemantics(find.byType(WSwitch)),
+            isSemantics(
+              label: 'Reduzir movimento',
+              hasToggledState: true,
+              isToggled: false,
+            ),
+          );
+
+          await tester.tap(find.byType(WSwitch));
+          await tester.pumpAndSettle();
+          expect(enabled, isTrue);
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await tester.pumpAndSettle();
+          expect(enabled, isFalse);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'WSlider muda pelas setas e só avisa o fim ao soltar ($themeId)',
+        (tester) async {
+          var zoomValue = 100.0;
+          double? finalValue;
+
+          await tester.pumpWidget(
+            themed(
+              StatefulBuilder(
+                builder: (context, setState) => Center(
+                  child: WSlider(
+                    label: 'Zoom',
+                    value: zoomValue,
+                    min: 20,
+                    max: 500,
+                    divisions: 48,
+                    valueLabel: '${zoomValue.round()} %',
+                    onChanged: (valueChanged) =>
+                        setState(() => zoomValue = valueChanged),
+                    onChangeEnd: (valueChanged) => finalValue = valueChanged,
+                  ),
+                ),
+              ),
+              theme,
+            ),
+          );
+
+          await tester.drag(find.byType(Slider), const Offset(30, 0));
+          await tester.pumpAndSettle();
+
+          expect(zoomValue, greaterThan(100));
+          expect(finalValue, zoomValue);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets('WChip é um botão com estado de escolhido ($themeId)', (
+        tester,
+      ) async {
+        var taps = 0;
+
+        await tester.pumpWidget(
+          themed(
+            Center(
+              child: WChip(
+                label: 'Com serifa',
+                selected: true,
+                onPressed: () => taps++,
               ),
             ),
+            theme,
           ),
-          t,
-        ),
-      );
-      await tester.drag(find.byType(Slider), const Offset(30, 0));
-      await tester.pumpAndSettle();
-      expect(value, greaterThan(100));
-      expect(end, value);
-    });
+        );
 
-    testWidgets('WChip é um botão com estado de escolhido ($name)', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      var taps = 0;
-      await tester.pumpWidget(
-        themed(
-          Center(
-            child: WChip(
-              label: 'Com serifa',
-              selected: true,
-              onPressed: () => taps++,
-            ),
-          ),
-          t,
-        ),
-      );
-      await tester.tap(find.byType(WChip));
-      expect(taps, 1);
-      expect(
-        tester.getSemantics(find.byType(WChip)),
-        isSemantics(label: 'Com serifa', isButton: true, isSelected: true),
-      );
-      expect(tester.getSize(find.byType(AnimatedContainer)).height, 28);
-      handle.dispose();
+        await tester.tap(find.byType(WChip));
+        expect(taps, 1);
+        expect(
+          tester.getSemantics(find.byType(WChip)),
+          isSemantics(label: 'Com serifa', isButton: true, isSelected: true),
+        );
+        expect(tester.getSize(find.byType(AnimatedContainer)).height, 28);
+        expect(tester.takeException(), isNull);
+      });
     });
   }
 
-  testWidgets('a densidade confortável aumenta os botões para 44 px', (
-    tester,
-  ) async {
-    final big = claro.copyWith(density: QuillDensity.comfortable);
-    await tester.pumpWidget(
-      themed(
-        Center(
-          child: WButton(icon: Icons.save, label: 'Salvar', onPressed: () {}),
-        ),
-        big,
-      ),
+  group('Densidade confortável (44 px)', () {
+    testWidgets(
+      'aumenta o tamanho do botão e o ícone para densidade confortável',
+      (tester) async {
+        final comfortableTheme = claro.copyWith(
+          density: QuillDensity.comfortable,
+        );
+
+        await tester.pumpWidget(
+          themed(
+            Center(
+              child: WButton(
+                icon: Icons.save,
+                label: 'Salvar',
+                onPressed: () {},
+              ),
+            ),
+            comfortableTheme,
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(AnimatedContainer)),
+          const Size(44, 44),
+        );
+        expect(tester.widget<Icon>(find.byType(Icon)).size, 24);
+        expect(tester.takeException(), isNull);
+      },
     );
-    expect(tester.getSize(find.byType(AnimatedContainer)), const Size(44, 44));
-    expect(tester.widget<Icon>(find.byType(Icon)).size, 24);
   });
 }

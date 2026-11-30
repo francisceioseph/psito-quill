@@ -396,9 +396,8 @@ class _HitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final style = TextStyle(
+    final style = t.font.body.copyWith(
       color: t.colors.onSurface,
-      fontSize: t.font.ui,
       fontFamily: t.font.family,
     );
     final text = '${hit.before}${hit.match}${hit.after}';

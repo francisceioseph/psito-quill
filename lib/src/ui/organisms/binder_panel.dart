@@ -680,9 +680,8 @@ class _BinderRowViewState extends State<_BinderRowView> {
         : ', ${chapterStatusLabel(l10n, n.status)}, ${l10n.binderWords(n.words)}'
               '${widget.scenes > 0 ? ', ${l10n.binderScenes(widget.scenes)}' : ''}'
               '${widget.comments > 0 ? ', ${l10n.commentsOpenCount(widget.comments)}' : ''}';
-    final text = TextStyle(
+    final text = t.font.body.copyWith(
       color: widget.open && modern ? c.onSecondaryContainer : c.onSurface,
-      fontSize: t.font.ui,
       fontWeight: n.isPart || widget.open ? FontWeight.w600 : FontWeight.w400,
       fontFamily: t.font.family,
     );
@@ -759,7 +758,7 @@ class _BinderRowViewState extends State<_BinderRowView> {
               style: text.copyWith(
                 color: c.tertiary,
                 fontWeight: FontWeight.w600,
-                fontSize: t.font.small,
+                fontSize: t.font.bodySmall.fontSize,
               ),
             ),
           ],
@@ -770,7 +769,7 @@ class _BinderRowViewState extends State<_BinderRowView> {
               style: text.copyWith(
                 color: c.onSurfaceVariant,
                 fontWeight: FontWeight.w400,
-                fontSize: t.font.small,
+                fontSize: t.font.bodySmall.fontSize,
               ),
             ),
           ],
@@ -901,9 +900,8 @@ class _SceneRowViewState extends State<_SceneRowView> {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final modern = t.component == ComponentStyle.modern;
-    final style = TextStyle(
+    final style = t.font.bodySmall.copyWith(
       color: c.onSurfaceVariant,
-      fontSize: t.font.small,
       fontFamily: t.font.family,
     );
     final name = l10n.binderScene(widget.number);

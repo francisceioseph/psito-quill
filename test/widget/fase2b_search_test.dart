@@ -22,6 +22,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     h = current = Harness();
     kit = h.kit
       ..bodyParagraphs = const [
@@ -29,6 +30,7 @@ void main() {
         'Nada aqui.',
         'Na estrada, o posto.',
       ];
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -47,15 +49,19 @@ void main() {
     current = null;
   });
 
-  Future<void> typeAndWait(WidgetTester tester, String text) async {
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(CommandPalette),
-        matching: find.byType(EditableText),
-      ),
-      text,
-    );
-    await tester.pump(const Duration(milliseconds: 300));
+  Future<void> pressCtrl(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    addTearDown(() => tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft));
+    await tester.sendKeyEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> waitForCopyRead(
+    WidgetTester tester, {
+    Duration settleDelay = const Duration(milliseconds: 300),
+  }) async {
+    await tester.pump(settleDelay);
     // A leitura da cópia roda num isolate: tempo de verdade.
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 400)),
@@ -63,109 +69,140 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('Ctrl+L abre a busca única: o texto e os comandos juntos', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
-    expect(find.byType(CommandPalette), findsOneWidget);
-    await typeAndWait(tester, 'estrada');
-    expect(find.text('No documento'), findsOneWidget);
-    expect(find.text('2 ocorrências'), findsOneWidget);
-    expect(find.text('p. 1'), findsNWidgets(2));
-    final copy = kit.copies.last.$1;
-    expect(
-      File(copy).existsSync(),
-      isTrue,
-      reason: 'a cópia vive enquanto a busca está aberta',
+  Future<void> enterInPalette(WidgetTester tester, String text) async {
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(CommandPalette),
+        matching: find.byType(EditableText),
+      ),
+      text,
     );
-    await tester.tap(find.textContaining('posto', findRichText: true));
-    await tester.pumpAndSettle();
-    expect(find.byType(CommandPalette), findsNothing);
-    expect(kit.unoCommands.last, '.uno:ExecuteSearch');
-    expect(kit.unoArgs.last, contains(r'(?<=Na )estrada(?=, o posto\\.)'));
-    expect(File(copy).existsSync(), isFalse, reason: 'fechou, a cópia saiu');
+    await waitForCopyRead(tester);
+  }
+
+  Future<void> enterInFindPanel(WidgetTester tester, String text) async {
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(FindPanel),
+            matching: find.byType(EditableText),
+          )
+          .first,
+      text,
+    );
+    await waitForCopyRead(
+      tester,
+      settleDelay: const Duration(milliseconds: 350),
+    );
+  }
+
+  group('Busca única e paleta de comandos (D-050)', () {
+    testWidgets(
+      'Ctrl+L busca no documento e nos comandos; clicar salta e descarta a cópia',
+      (tester) async {
+        await pumpApp(tester);
+        await pressCtrl(tester, LogicalKeyboardKey.keyL);
+
+        expect(find.byType(CommandPalette), findsOneWidget);
+        await enterInPalette(tester, 'estrada');
+
+        expect(find.text('No documento'), findsOneWidget);
+        expect(find.text('2 ocorrências'), findsOneWidget);
+        expect(find.text('p. 1'), findsNWidgets(2));
+
+        final copyPath = kit.copies.last.$1;
+        expect(
+          File(copyPath).existsSync(),
+          isTrue,
+          reason: 'a cópia vive enquanto a busca está aberta',
+        );
+
+        await tester.tap(find.textContaining('posto', findRichText: true));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CommandPalette), findsNothing);
+        expect(kit.unoCommands.last, '.uno:ExecuteSearch');
+        expect(kit.unoArgs.last, contains(r'(?<=Na )estrada(?=, o posto\\.)'));
+        expect(
+          File(copyPath).existsSync(),
+          isFalse,
+          reason: 'fechou, a cópia saiu',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Ctrl+K encontra comando por nome e executa ao confirmar', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyK);
+
+      await enterInPalette(tester, 'negrito');
+      expect(find.text('Comandos'), findsOneWidget);
+      expect(find.text('Nada no documento'), findsOneWidget);
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(kit.unoCommands.last, '.uno:Bold');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'ação "com opções" abre o painel Localizar e substituir com o termo atual',
+      (tester) async {
+        await pumpApp(tester);
+
+        await tester.tap(find.text('Pesquisar no texto e nos comandos'));
+        await tester.pumpAndSettle();
+        await enterInPalette(tester, 'estrada');
+
+        await tester.tap(find.text('Localizar e substituir, com opções…'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FindPanel), findsOneWidget);
+        expect(find.widgetWithText(TextField, 'estrada'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
-  testWidgets('os comandos continuam: "negrito" acha e roda', (tester) async {
-    await pumpApp(tester);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pumpAndSettle();
-    await typeAndWait(tester, 'negrito');
-    expect(find.text('Comandos'), findsOneWidget);
-    expect(find.text('Nada no documento'), findsOneWidget);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(kit.unoCommands.last, '.uno:Bold');
-  });
+  group('Painel Localizar e invalidação da cópia (D-062)', () {
+    testWidgets(
+      'lista ocorrências, salta mantendo painel aberto e recria cópia após mudança',
+      (tester) async {
+        await pumpApp(tester);
+        await pressCtrl(tester, LogicalKeyboardKey.keyU);
 
-  testWidgets(
-    '"com opções" abre o painel Localizar e substituir com a palavra',
-    (tester) async {
-      await pumpApp(tester);
-      await tester.tap(find.text('Pesquisar no texto e nos comandos'));
-      await tester.pumpAndSettle();
-      await typeAndWait(tester, 'estrada');
-      await tester.tap(find.text('Localizar e substituir, com opções…'));
-      await tester.pumpAndSettle();
-      expect(find.byType(FindPanel), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'estrada'), findsWidgets);
-    },
-  );
+        expect(find.byType(FindPanel), findsOneWidget);
+        await enterInFindPanel(tester, 'estrada');
 
-  testWidgets(
-    'o painel Localizar lista as ocorrências; o clique leva; editar refaz a cópia (D-062)',
-    (tester) async {
-      await pumpApp(tester);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pumpAndSettle();
-      expect(find.byType(FindPanel), findsOneWidget);
-      Future<void> type(String text) async {
-        await tester.enterText(
-          find
-              .descendant(
-                of: find.byType(FindPanel),
-                matching: find.byType(EditableText),
-              )
-              .first,
-          text,
+        expect(find.text('2 ocorrências'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp(r'Na estrada, o posto.*página 1')),
+          findsOneWidget,
         );
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 400)),
-        );
+
+        final copiesBeforeJump = kit.copies.length;
+        await tester.tap(find.textContaining('posto', findRichText: true));
         await tester.pump();
-      }
 
-      await type('estrada');
-      expect(find.text('2 ocorrências'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(RegExp(r'Na estrada, o posto.*página 1')),
-        findsOneWidget,
-      );
-      final copies = kit.copies.length;
-      await tester.tap(find.textContaining('posto', findRichText: true));
-      await tester.pump();
-      expect(kit.unoArgs.last, contains(r'(?<=Na )estrada(?=, o posto\\.)'));
-      expect(
-        find.byType(FindPanel),
-        findsOneWidget,
-        reason: 'o painel fica aberto',
-      );
+        expect(kit.unoArgs.last, contains(r'(?<=Na )estrada(?=, o posto\\.)'));
+        expect(
+          find.byType(FindPanel),
+          findsOneWidget,
+          reason: 'o painel fica aberto',
+        );
 
-      // Sem mudar o texto, a mesma cópia; depois de mudar, outra.
-      await type('posto');
-      expect(kit.copies.length, copies);
-      kit.emitState('.uno:StateWordCount', '99 palavras, 500 caracteres');
-      await type('estrada');
-      expect(kit.copies.length, copies + 1);
-    },
-  );
+        // Sem mudar o documento, reutiliza a cópia existente; após alteração, gera outra.
+        await enterInFindPanel(tester, 'posto');
+        expect(kit.copies.length, copiesBeforeJump);
+
+        kit.emitState('.uno:StateWordCount', '99 palavras, 500 caracteres');
+        await enterInFindPanel(tester, 'estrada');
+        expect(kit.copies.length, copiesBeforeJump + 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }

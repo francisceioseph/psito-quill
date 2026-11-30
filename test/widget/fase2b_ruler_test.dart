@@ -19,9 +19,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     h = current = Harness();
     kit = h.kit;
     h.settings.inspector = false;
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -40,76 +42,98 @@ void main() {
     current = null;
   });
 
-  testWidgets(
-    'a régua aparece com o documento, com as marcas para o leitor de tela',
-    (tester) async {
-      final handle = tester.ensureSemantics();
+  group('Visibilidade e alternância da régua', () {
+    testWidgets(
+      'exibe réguas horizontal e vertical com marcas semânticas ao abrir',
+      (tester) async {
+        await pumpApp(tester);
+
+        expect(find.byType(HorizontalRuler), findsOneWidget);
+        expect(find.byType(VerticalRuler), findsOneWidget);
+        expect(find.bySemanticsLabel('Recuo esquerdo'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Recuo da primeira linha'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('Recuo direito'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('Exibir › Régua oculta a régua e persiste preferência', (
+      tester,
+    ) async {
       await pumpApp(tester);
-      expect(find.byType(HorizontalRuler), findsOneWidget);
-      expect(find.byType(VerticalRuler), findsOneWidget);
-      expect(find.bySemanticsLabel('Recuo esquerdo'), findsOneWidget);
-      expect(find.bySemanticsLabel('Recuo da primeira linha'), findsOneWidget);
-      expect(find.bySemanticsLabel('Recuo direito'), findsOneWidget);
-      handle.dispose();
-    },
-  );
 
-  testWidgets('arrastar o recuo esquerdo manda os recuos ao soltar', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await pumpApp(tester);
-    final mark = tester.getCenter(find.bySemanticsLabel('Recuo esquerdo'));
-    final before = kit.unoCommands.length;
-    final gesture = await tester.startGesture(mark);
-    await gesture.moveBy(const Offset(60, 0));
-    await tester.pump();
-    expect(
-      kit.unoCommands.length,
-      before,
-      reason: 'no meio do arrasto, nada vai ao motor',
-    );
-    await gesture.up();
-    await tester.pump();
-    expect(kit.unoCommands.last, '.uno:LeftRightParaMargin');
-    expect(kit.unoArgs.last, contains('LRSpace.LeftMargin'));
-    expect(kit.unoArgs.last, contains('LRSpace.FirstLineIndent'));
-    // O duplo clique da régua espera o segundo toque.
-    await tester.pump(const Duration(milliseconds: 400));
-    handle.dispose();
+      await tester.tap(find.text('Exibir'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Régua'));
+      await tester.pump();
+
+      expect(find.byType(HorizontalRuler), findsNothing);
+      expect(h.settings.ruler, isFalse);
+      expect(tester.takeException(), isNull);
+    });
   });
 
-  testWidgets('pelo teclado: Tab até a marca, a seta anda 1 mm', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await pumpApp(tester);
-    // O foco da marca (o Tab chega nela; aqui, direto).
-    final box = find
-        .descendant(
-          of: find.bySemanticsLabel('Recuo direito'),
-          matching: find.byType(SizedBox),
-        )
-        .first;
-    Focus.of(tester.element(box)).requestFocus();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pump();
-    expect(kit.unoCommands.last, '.uno:LeftRightParaMargin');
-    expect(
-      kit.unoArgs.last,
-      contains('"LRSpace.RightMargin":{"type":"long","value":100}'),
-    );
-    handle.dispose();
-  });
+  group('Manipulação dos recuos por arraste e teclado', () {
+    testWidgets(
+      'arrastar recuo esquerdo envia margens apenas ao soltar o ponteiro',
+      (tester) async {
+        await pumpApp(tester);
 
-  testWidgets('Exibir › Régua esconde e mostra (e guarda)', (tester) async {
-    await pumpApp(tester);
-    await tester.tap(find.text('Exibir'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Régua'));
-    await tester.pump();
-    expect(find.byType(HorizontalRuler), findsNothing);
-    expect(h.settings.ruler, isFalse);
+        final leftIndent = tester.getCenter(
+          find.bySemanticsLabel('Recuo esquerdo'),
+        );
+        final commandsBefore = kit.unoCommands.length;
+
+        final gesture = await tester.startGesture(leftIndent);
+        await gesture.moveBy(const Offset(60, 0));
+        await tester.pump();
+
+        expect(
+          kit.unoCommands.length,
+          commandsBefore,
+          reason: 'no meio do arrasto, nada vai ao motor',
+        );
+
+        await gesture.up();
+        await tester.pump();
+
+        expect(kit.unoCommands.last, '.uno:LeftRightParaMargin');
+        expect(kit.unoArgs.last, contains('LRSpace.LeftMargin'));
+        expect(kit.unoArgs.last, contains('LRSpace.FirstLineIndent'));
+
+        // O duplo clique da régua espera o segundo toque.
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'seta para a esquerda na marca de recuo direito ajusta em 1 mm (100 twips)',
+      (tester) async {
+        await pumpApp(tester);
+
+        final rightIndentBox = find
+            .descendant(
+              of: find.bySemanticsLabel('Recuo direito'),
+              matching: find.byType(SizedBox),
+            )
+            .first;
+        Focus.of(tester.element(rightIndentBox)).requestFocus();
+        await tester.pump();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pump();
+
+        expect(kit.unoCommands.last, '.uno:LeftRightParaMargin');
+        expect(
+          kit.unoArgs.last,
+          contains('"LRSpace.RightMargin":{"type":"long","value":100}'),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

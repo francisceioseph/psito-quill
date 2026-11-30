@@ -57,6 +57,9 @@ class WTextField extends StatelessWidget {
     final c = t.colors;
     final bevel = t.component == ComponentStyle.bevel;
     final edge = error ? c.danger : c.outlineVariant;
+
+    final singleLine = lines == 1 && !expands;
+
     InputBorder border(Color color, double w) => bevel
         // Afundado: escuro em cima e à esquerda.
         ? OutlineInputBorder(
@@ -67,16 +70,16 @@ class WTextField extends StatelessWidget {
             borderRadius: BorderRadius.circular(t.radius.control),
             borderSide: BorderSide(color: color, width: w),
           );
+
     return SizedBox(
       width: width,
-      height: lines == 1 && !expands ? t.density.control : null,
       child: TextField(
         enabled: enabled,
         expands: expands,
         minLines: expands ? null : lines,
-        maxLines: expands ? null : (lines == 1 ? 1 : lines + 4),
+        maxLines: expands ? null : (singleLine ? 1 : lines + 4),
         textAlignVertical: expands ? TextAlignVertical.top : null,
-        keyboardType: lines == 1 && !expands ? null : TextInputType.multiline,
+        keyboardType: singleLine ? null : TextInputType.multiline,
         controller: controller,
         focusNode: focusNode,
         autofocus: autofocus,
@@ -85,9 +88,8 @@ class WTextField extends StatelessWidget {
         onEditingComplete: onEditingComplete,
         textAlign: textAlign,
         cursorColor: c.onSurface,
-        style: TextStyle(
+        style: t.font.body.copyWith(
           color: c.onSurface,
-          fontSize: t.font.ui,
           fontFamily: t.font.family,
         ),
         decoration: InputDecoration(
@@ -95,12 +97,10 @@ class WTextField extends StatelessWidget {
           filled: true,
           fillColor: bevel ? c.paper : c.surfaceLowest,
           hintText: hint ?? label,
-          hintStyle: TextStyle(
+          hintStyle: t.font.body.copyWith(
             color: c.onSurfaceVariant,
-            fontSize: t.font.ui,
             fontFamily: t.font.family,
           ),
-          semanticCounterText: '',
           contentPadding: EdgeInsets.symmetric(
             horizontal: t.space.md,
             vertical: t.space.sm + 2,

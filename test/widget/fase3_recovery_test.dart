@@ -10,6 +10,7 @@ import '../support/harness.dart';
 
 void main() {
   Harness? current;
+
   tearDown(() {
     current?.dispose();
     current = null;
@@ -20,23 +21,29 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     final h = current = Harness();
-    final dir = Directory('${h.dir.path}/recuperacao');
-    final old = RecoveryStore(dir, session: 'caiu')..ensureDir();
-    for (final (n, original, title) in [
+    final recoveryDir = Directory('${h.dir.path}/recuperacao');
+    final previousStore = RecoveryStore(recoveryDir, session: 'caiu')
+      ..ensureDir();
+
+    for (final (index, original, title) in [
       (1, '${h.dir.path}/livros/Silicon.odt', null),
       (2, null, 'Dustland — A poeira'),
     ]) {
-      File(old.writingPath(old.idFor(n))).writeAsStringSync('odt');
-      old.commit(
-        old.idFor(n),
+      final id = previousStore.idFor(index);
+      File(previousStore.writingPath(id)).writeAsStringSync('odt');
+      previousStore.commit(
+        id,
         original: original,
         title: title,
-        at: DateTime(2026, 11, 20 + n, 9, 30),
+        at: DateTime(2026, 11, 20 + index, 9, 30),
       );
     }
-    h.doc.recovery = RecoveryStore(dir, session: 'agora');
+
+    h.doc.recovery = RecoveryStore(recoveryDir, session: 'agora');
     h.workspace.loadRecoverable();
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -46,52 +53,71 @@ void main() {
       ),
     );
     await tester.pump();
-    return (h, old);
+    return (h, previousStore);
   }
 
-  testWidgets('a tela inicial oferece as cópias, com o nome e a data', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    expect(find.text('Recuperar arquivos'), findsOneWidget);
-    expect(find.text('Silicon.odt'), findsOneWidget);
-    expect(find.text('Dustland — A poeira'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel(RegExp(r'^Dustland — A poeira, cópia de ')),
-      findsOneWidget,
+  group('Listagem e semântica na tela inicial', () {
+    testWidgets(
+      'exibe seções, títulos, rótulos semânticos e ações de recuperar/descartar',
+      (tester) async {
+        await pumpApp(tester);
+
+        expect(find.text('Recuperar arquivos'), findsOneWidget);
+        expect(find.text('Silicon.odt'), findsOneWidget);
+        expect(find.text('Dustland — A poeira'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp(r'^Dustland — A poeira, cópia de ')),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('Recuperar'), findsNWidgets(2));
+        expect(find.bySemanticsLabel('Descartar'), findsNWidgets(2));
+        expect(tester.takeException(), isNull);
+      },
     );
-    expect(find.bySemanticsLabel('Recuperar'), findsNWidgets(2));
-    expect(find.bySemanticsLabel('Descartar'), findsNWidgets(2));
-    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Recuperar abre numa aba "(recuperado)" e some da lista', (
-    tester,
-  ) async {
-    final (h, _) = await pumpApp(tester);
-    await tester.tap(find.bySemanticsLabel('Recuperar').first);
-    await tester.pump();
-    await tester.pump();
-    expect(h.doc.isOpen, isTrue);
-    expect(h.doc.path, isNull);
-    // A fileira das abas só aparece com duas (D-054): o nome está no título.
-    expect(h.window.titles.last, contains('Dustland — A poeira (recuperado)'));
-    expect(h.workspace.recoverable, hasLength(1));
-  });
+  group('Recuperar ou descartar cópias', () {
+    testWidgets(
+      'Recuperar abre documento com sufixo "(recuperado)" e remove item da fila',
+      (tester) async {
+        final (h, _) = await pumpApp(tester);
 
-  testWidgets('Descartar pergunta antes e apaga a cópia', (tester) async {
-    final (h, old) = await pumpApp(tester);
-    await tester.tap(find.bySemanticsLabel('Descartar').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Descartar a cópia?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Descartar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Silicon.odt'), findsNothing);
-    expect(
-      File(old.writingPath(old.idFor(1)).replaceAll('.gravando', ''))
-          .existsSync(),
-      isFalse,
+        await tester.tap(find.bySemanticsLabel('Recuperar').first);
+        await tester.pump();
+        await tester.pump();
+
+        expect(h.doc.isOpen, isTrue);
+        expect(h.doc.path, isNull);
+        // A fileira das abas só aparece com duas (D-054): o nome está no título.
+        expect(
+          h.window.titles.last,
+          contains('Dustland — A poeira (recuperado)'),
+        );
+        expect(h.workspace.recoverable, hasLength(1));
+        expect(tester.takeException(), isNull);
+      },
     );
-    expect(h.workspace.recoverable, hasLength(1));
+
+    testWidgets(
+      'Descartar pede confirmação, apaga arquivo recuperável e atualiza lista',
+      (tester) async {
+        final (h, previousStore) = await pumpApp(tester);
+
+        await tester.tap(find.bySemanticsLabel('Descartar').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Descartar a cópia?'), findsOneWidget);
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Descartar'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Silicon.odt'), findsNothing);
+        final committedPath = previousStore
+            .writingPath(previousStore.idFor(1))
+            .replaceAll('.gravando', '');
+        expect(File(committedPath).existsSync(), isFalse);
+        expect(h.workspace.recoverable, hasLength(1));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

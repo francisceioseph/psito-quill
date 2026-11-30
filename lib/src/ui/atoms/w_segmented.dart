@@ -150,9 +150,8 @@ class _SegmentState<T> extends State<_Segment<T>> {
               s.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: t.font.bodySmall.copyWith(
                 color: fg,
-                fontSize: t.font.small,
                 fontWeight: FontWeight.w500,
                 fontFamily: t.font.family,
               ),

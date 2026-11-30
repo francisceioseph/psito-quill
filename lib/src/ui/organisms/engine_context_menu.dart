@@ -142,9 +142,8 @@ List<Widget> contextMenuChildren(
 }) {
   final t = QuillTokens.of(context);
   final c = t.colors;
-  final style = TextStyle(
+  final style = t.font.body.copyWith(
     color: c.onSurface,
-    fontSize: t.font.ui,
     fontFamily: t.font.family,
   );
   final out = <Widget>[];

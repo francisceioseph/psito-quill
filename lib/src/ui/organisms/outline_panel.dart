@@ -293,11 +293,10 @@ class _PanelListItemState extends State<PanelListItem> {
                 widget.text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: t.font.body.copyWith(
                   color: on && modern
                       ? c.onSecondaryContainer
                       : c.onSurfaceVariant,
-                  fontSize: t.font.ui,
                   fontWeight: on || widget.level == 1
                       ? FontWeight.w500
                       : FontWeight.w400,

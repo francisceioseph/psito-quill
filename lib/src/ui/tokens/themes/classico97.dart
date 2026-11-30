@@ -4,6 +4,7 @@ import '../tokens.dart';
 
 /// Clássico 97: cinza #C0C0C0, bisel 3D, destaque azul-marinho. A fonte é a
 /// Liberation Sans, livre e instalada junto com o LibreOffice (D-034).
+
 const classico97 = QuillTokens(
   id: 'classico97',
   brightness: Brightness.light,
@@ -12,10 +13,21 @@ const classico97 = QuillTokens(
   radius: QuillRadius(control: 0, panel: 0),
   font: QuillFont(
     family: 'Liberation Sans',
-    ui: 12,
-    small: 11,
-    title: 13,
-    tab: 12,
+    title: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.2),
+    subtitle: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, height: 1.2),
+    body: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, height: 1.25),
+    bodySmall: TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w400,
+      height: 1.25,
+    ),
+    caption: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, height: 1.15),
+    tabular: TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w400,
+      height: 1.15,
+      fontFeatures: [FontFeature.tabularFigures()],
+    ),
   ),
   density: QuillDensity(
     control: 26,

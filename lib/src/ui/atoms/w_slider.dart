@@ -58,9 +58,8 @@ class WSlider extends StatelessWidget {
               ),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
               valueIndicatorColor: c.onSurface,
-              valueIndicatorTextStyle: TextStyle(
+              valueIndicatorTextStyle: t.font.bodySmall.copyWith(
                 color: c.surface,
-                fontSize: t.font.small,
                 fontFamily: t.font.family,
               ),
               showValueIndicator: ShowValueIndicator.onDrag,

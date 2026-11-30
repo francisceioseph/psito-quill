@@ -16,34 +16,65 @@ import 'package:psito_quill/src/ui/tokens/tokens.dart';
 import '../support/harness.dart';
 import 'helpers.dart';
 
-void main() {
-  late FakeQuillKit kit;
-  Harness? h;
-  late DocumentController doc;
-  late CommandRegistry commands;
+class _EditorSession {
+  _EditorSession(this.harness)
+    : kit = harness.kit,
+      doc = harness.doc,
+      commands = CommandRegistry();
 
-  Future<void> pump(WidgetTester tester, {String? lockOwner}) async {
+  final Harness harness;
+  final FakeQuillKit kit;
+  final DocumentController doc;
+  final CommandRegistry commands;
+
+  void dispose() => harness.dispose();
+}
+
+ScrollPosition _scrollPosition(WidgetTester tester, AxisDirection direction) {
+  final finder = find.byWidgetPredicate(
+    (w) => w is Scrollable && w.axisDirection == direction,
+  );
+  return tester.state<ScrollableState>(finder.first).position;
+}
+
+Future<void> _withControl(
+  WidgetTester tester,
+  Future<void> Function() action,
+) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  addTearDown(() => tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft));
+  await action();
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+}
+
+void main() {
+  _EditorSession? session;
+
+  Future<_EditorSession> pumpEditor(
+    WidgetTester tester, {
+    String? lockOwner,
+  }) async {
     await tester.binding.setSurfaceSize(const Size(1200, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    h = Harness();
-    kit = h!.kit;
-    doc = h!.doc..open('/livro/cap.docx', lockOwner: lockOwner);
-    commands = CommandRegistry();
+
+    final s = session = _EditorSession(Harness());
+    s.doc.open('/livro/cap.docx', lockOwner: lockOwner);
+
     await tester.pumpWidget(
       themed(
         Builder(
           builder: (context) {
-            if (commands.all.isEmpty) {
+            if (s.commands.all.isEmpty) {
               registerEditorCommands(
-                commands,
-                doc: doc,
-                workspace: h!.workspace,
+                s.commands,
+                doc: s.doc,
+                workspace: s.harness.workspace,
                 l10n: AppLocalizations.of(context),
               );
             }
             return DocumentView(
-              doc: doc,
-              commands: commands,
+              doc: s.doc,
+              commands: s.commands,
               semanticLabel: 'Documento',
             );
           },
@@ -52,35 +83,32 @@ void main() {
       ),
     );
     await tester.pump();
+    return s;
   }
 
   tearDown(() {
-    h?.dispose();
-    h = null;
+    session?.dispose();
+    session = null;
   });
 
-  test('geometria: twips ↔ pixels, centralizada', () {
-    const g = PageGeometry(
-      zoom: 1,
-      viewSize: Size(1200, 800),
-      documentTwips: Size(12000, 30000),
-    );
-    expect(g.documentWidth, 800);
-    expect(g.origin, const Offset(200, 24));
-    expect(
-      g.toTwips(const Offset(200 + 100, 24 + 10)),
-      const Offset(1500, 150),
-    );
-    // Só o documento: os lados vazios não pedem ladrilhos.
-    expect(g.visibleTwips(0, 24), const Rect.fromLTWH(0, 0, 12000, 12000));
-    // No fim, só até o fim do documento.
-    expect(g.visibleTwips(0, 24 + 25000 / 15).bottom, 30000);
-  });
+  group('PageGeometry e ladrilhos', () {
+    test('twips ↔ pixels centralizados e recorte visível', () {
+      const g = PageGeometry(
+        zoom: 1,
+        viewSize: Size(1200, 800),
+        documentTwips: Size(12000, 30000),
+      );
+      expect(g.documentWidth, 800);
+      expect(g.origin, const Offset(200, 24));
+      expect(
+        g.toTwips(const Offset(200 + 100, 24 + 10)),
+        const Offset(1500, 150),
+      );
+      expect(g.visibleTwips(0, 24), const Rect.fromLTWH(0, 0, 12000, 12000));
+      expect(g.visibleTwips(0, 24 + 25000 / 15).bottom, 30000);
+    });
 
-  test(
-    'geometria com zoom alto: a página passa da janela e rola para o lado',
-    () {
-      // 12000 twips a 300 % = 2400 px, numa janela de 1200.
+    test('zoom alto estoura a largura e permite rolagem lateral', () {
       const g = PageGeometry(
         zoom: 3,
         viewSize: Size(1200, 800),
@@ -88,297 +116,325 @@ void main() {
       );
       expect(g.contentWidth, 2400 + 48);
       expect(g.origin.dx, 24);
-      final v = g.visibleTwips(624, 24);
-      expect(v.left, 3000);
-      expect(v.width, 6000);
-    },
-  );
+      final visible = g.visibleTwips(624, 24);
+      expect(visible.left, 3000);
+      expect(visible.width, 6000);
+    });
 
-  test('zoom ancorado: o ponto sob a âncora continua lá', () {
-    const before = PageGeometry(
-      zoom: 1,
-      viewSize: Size(1200, 800),
-      documentTwips: Size(12000, 30000),
-    );
-    const after = PageGeometry(
-      zoom: 2,
-      viewSize: Size(1200, 800),
-      documentTwips: Size(12000, 30000),
-    );
-    const anchor = Offset(600, 400);
-    const scroll = Offset(0, 1000);
-    final point = before.toTwips(anchor + scroll);
-    final s = after.scrollFor(point, anchor);
-    expect(after.toTwips(anchor + s), point);
-  });
+    test('zoom ancorado preserva o ponto sob a âncora', () {
+      const before = PageGeometry(
+        zoom: 1,
+        viewSize: Size(1200, 800),
+        documentTwips: Size(12000, 30000),
+      );
+      const after = PageGeometry(
+        zoom: 2,
+        viewSize: Size(1200, 800),
+        documentTwips: Size(12000, 30000),
+      );
+      const anchor = Offset(600, 400);
+      const scroll = Offset(0, 1000);
+      final docPoint = before.toTwips(anchor + scroll);
+      final adjustedScroll = after.scrollFor(docPoint, anchor);
+      expect(after.toTwips(anchor + adjustedScroll), docPoint);
+    });
 
-  test('ladrilhos encostam sem fresta em escala fracionária', () {
-    for (final scale in [1000, 1100, 1250, 1500]) {
-      for (var c = 0; c < 10; c++) {
-        final a = tileRectTwips(TileKey(c, 0, scale), 256),
-            b = tileRectTwips(TileKey(c + 1, 0, scale), 256);
-        expect(a.right, b.left, reason: 'escala $scale coluna $c');
+    test('ladrilhos encostam sem fresta em escalas fracionárias', () {
+      for (final scale in [1000, 1100, 1250, 1500]) {
+        for (var col = 0; col < 10; col++) {
+          final current = tileRectTwips(TileKey(col, 0, scale), 256);
+          final next = tileRectTwips(TileKey(col + 1, 0, scale), 256);
+          expect(
+            current.right,
+            next.left,
+            reason: 'escala $scale, coluna $col',
+          );
+        }
       }
-    }
+    });
   });
 
-  testWidgets('abre e pede os ladrilhos da tela', (tester) async {
-    await pump(tester);
-    expect(kit.viewports, isNotEmpty);
-    expect(doc.tiles, isNotEmpty);
-    // O kit falso não tem texturas: os ladrilhos aparecem como papel.
-    expect(find.byType(Texture), findsNothing);
-  });
+  group('Renderização, rolagem e zoom', () {
+    testWidgets('abre o documento e pede ladrilhos iniciais', (tester) async {
+      final s = await pumpEditor(tester);
+      expect(s.kit.viewports, isNotEmpty);
+      expect(s.doc.tiles, isNotEmpty);
+      expect(find.byType(Texture), findsNothing);
+    });
 
-  testWidgets('rolar pede a nova área ao motor', (tester) async {
-    await pump(tester);
-    final before = kit.viewports.last.$2.top;
-    await tester.drag(find.byType(DocumentView), const Offset(0, -400));
-    await tester.pump();
-    expect(kit.viewports.last.$2.top, greaterThan(before));
-  });
-
-  testWidgets('o texto vem pelo IME; Enter e setas vão direto ao motor', (
-    tester,
-  ) async {
-    await pump(tester);
-    expect(
-      tester.testTextInput.hasAnyClients,
-      isTrue,
-      reason: 'com o foco, a conexão com o IME abre',
-    );
-    tester.testTextInput.updateEditingValue(const TextEditingValue(text: 'a'));
-    await tester.pump();
-    expect(kit.text, 'a');
-    // Um caractere vai como tecla, para o autocorrigir do motor (D-076).
-    expect(kit.keys.first, (KeyEventType.input, 0x61, 0));
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    expect(
-      kit.keys
-          .where((k) => k.$1 == KeyEventType.input && k.$3 != 0)
-          .map((k) => k.$3),
-      [VclKey.enter, VclKey.left],
-    );
-  });
-
-  testWidgets('acento composto (´ + e): pré-edição e depois o texto final', (
-    tester,
-  ) async {
-    await pump(tester);
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(text: '´', composing: TextRange(start: 0, end: 1)),
-    );
-    await tester.pump();
-    expect(kit.preedit, '´');
-    expect(kit.text, '');
-    // Durante a composição, as teclas são do IME (o Backspace não apaga o
-    // documento).
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    expect(kit.keys, isEmpty);
-    tester.testTextInput.updateEditingValue(const TextEditingValue(text: 'é'));
-    await tester.pump();
-    expect(kit.preedit, '');
-    expect(kit.text, 'é');
-  });
-
-  testWidgets('pré-edição cancelada (´ e depois Esc): o ´ sai do motor', (
-    tester,
-  ) async {
-    await pump(tester);
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(text: '´', composing: TextRange(start: 0, end: 1)),
-    );
-    await tester.pump();
-    expect(kit.preedit, '´');
-    // O IME cancela: o valor volta vazio, sem composição.
-    tester.testTextInput.updateEditingValue(TextEditingValue.empty);
-    await tester.pump();
-    expect(
-      kit.preedit,
-      '',
-      reason: 'antes, o controlador ignorava o texto vazio e o ´ ficava',
-    );
-    expect(kit.text, '');
-  });
-
-  testWidgets('Ctrl+letra que não é atalho do Quill não chega ao motor', (
-    tester,
-  ) async {
-    await pump(tester);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyL, character: 'l');
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    expect(kit.keys, isEmpty);
-    expect(kit.unoCommands, isEmpty);
-  });
-
-  testWidgets('Ctrl+setas andam por palavra (vão ao motor com o Ctrl)', (
-    tester,
-  ) async {
-    await pump(tester);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    expect(kit.keys.first.$3, VclKey.right | VclKey.mod1);
-  });
-
-  testWidgets('só leitura: anda, mas não apaga nem abre o IME', (tester) async {
-    await pump(tester, lockOwner: 'Maria');
-    expect(tester.testTextInput.hasAnyClients, isFalse);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    expect(kit.keys.map((k) => k.$3).toSet(), {VclKey.down});
-  });
-
-  testWidgets(
-    'zoom pelo botão mantém o centro da tela no mesmo ponto do documento',
-    (tester) async {
-      await pump(tester);
-      final scroll = tester
-          .state<ScrollableState>(find.byType(Scrollable).first)
-          .position;
-      scroll.jumpTo(1500);
+    testWidgets('rolar verticalmente solicita nova área ao motor', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      final beforeTop = s.kit.viewports.last.$2.top;
+      await tester.drag(find.byType(DocumentView), const Offset(0, -400));
       await tester.pump();
-      const size = Size(1200, 800);
+      expect(s.kit.viewports.last.$2.top, greaterThan(beforeTop));
+    });
+
+    testWidgets('zoom mantém o ponto central da tela estável', (tester) async {
+      final s = await pumpEditor(tester);
+      final vertical = _scrollPosition(tester, AxisDirection.down);
+      vertical.jumpTo(1500);
+      await tester.pump();
+
+      const viewSize = Size(1200, 800);
       final before = PageGeometry(
         zoom: 1,
-        viewSize: size,
-        documentTwips: kit.documentSize,
+        viewSize: viewSize,
+        documentTwips: s.kit.documentSize,
       );
-      final center = before.toTwips(Offset(600, 400 + scroll.pixels));
-      doc.setZoom(2);
+      final centerTwips = before.toTwips(Offset(600, 400 + vertical.pixels));
+
+      s.doc.setZoom(2);
       await tester.pump();
       await tester.pump();
+
       final after = PageGeometry(
         zoom: 2,
-        viewSize: size,
-        documentTwips: kit.documentSize,
+        viewSize: viewSize,
+        documentTwips: s.kit.documentSize,
       );
-      final h = tester
-          .state<ScrollableState>(find.byType(Scrollable).at(1))
-          .position
-          .pixels;
-      final now = after.toTwips(Offset(600 + h, 400 + scroll.pixels));
-      expect(
-        (now - center).distance,
-        lessThan(30),
-        reason: 'no máximo 2 twips de erro por pixel',
+      final horizontal = _scrollPosition(tester, AxisDirection.right);
+      final currentTwips = after.toTwips(
+        Offset(600 + horizontal.pixels, 400 + vertical.pixels),
       );
-    },
-  );
 
-  testWidgets(
-    'no zoom, os ladrilhos da escala anterior ficam por baixo até os novos chegarem',
-    (tester) async {
-      await pump(tester);
-      final before = doc.tiles.map((t) => t.key).toSet();
-      doc.setZoom(1.5);
-      await tester.pump();
-      await tester.pump();
-      expect(doc.staleTiles.map((t) => t.key).toSet(), before);
       expect(
-        doc.tiles.every((t) => t.key.scaleMilli != before.first.scaleMilli),
+        (currentTwips - centerTwips).distance,
+        lessThan(30),
+        reason: 'margem máxima esperada na conversão twips/pixel',
+      );
+    });
+
+    testWidgets('ladrilhos anteriores permanecem até os novos chegarem', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      final previousKeys = s.doc.tiles.map((t) => t.key).toSet();
+
+      s.doc.setZoom(1.5);
+      await tester.pump();
+      await tester.pump();
+
+      expect(s.doc.staleTiles.map((t) => t.key).toSet(), previousKeys);
+      expect(
+        s.doc.tiles.every(
+          (t) => t.key.scaleMilli != previousKeys.first.scaleMilli,
+        ),
         isTrue,
       );
-    },
-  );
+    });
 
-  testWidgets('clique triplo seleciona o parágrafo (vai como 4 ao motor)', (
-    tester,
-  ) async {
-    await pump(tester);
-    final at = tester.getCenter(find.byType(DocumentView));
-    for (var i = 0; i < 3; i++) {
-      await tester.tapAt(at);
-      await tester.pump(const Duration(milliseconds: 120));
-    }
-    expect(
-      kit.mice.where((m) => m.$1 == MouseEventType.down).map((m) => m.$4),
-      [1, 2, 4],
-    );
-  });
-
-  testWidgets(
-    'Ctrl + roda do mouse muda o zoom e pede ladrilhos na escala nova',
-    (tester) async {
-      await pump(tester);
+    testWidgets('Ctrl + roda do mouse ajusta zoom e pede nova resolução', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
       final center = tester.getCenter(find.byType(DocumentView));
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendEventToBinding(
-        PointerScrollEvent(position: center, scrollDelta: const Offset(0, -50)),
-      );
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+
+      await _withControl(tester, () async {
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: center,
+            scrollDelta: const Offset(0, -50),
+          ),
+        );
+      });
       await tester.pump();
       await tester.pump();
-      expect(doc.zoom, closeTo(1.1, 1e-9));
+
+      expect(s.doc.zoom, closeTo(1.1, 1e-9));
       expect(
-        kit.viewports.last.$1,
+        s.kit.viewports.last.$1,
         (tester.view.devicePixelRatio * 1100).round(),
       );
-    },
-  );
-
-  testWidgets('Ctrl+N é negrito (Word em português), e não vai como texto', (
-    tester,
-  ) async {
-    await pump(tester);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyN, character: 'n');
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    expect(kit.unoCommands, ['.uno:Bold']);
-    expect(kit.keys, isEmpty);
+    });
   });
 
-  testWidgets('clique vira evento de mouse em twips', (tester) async {
-    await pump(tester);
-    // O documento falso tem 12474 twips (831,6 px) de largura: centralizado em 1200.
-    final origin =
-        tester.getTopLeft(find.byType(DocumentView)) +
-        const Offset((1200 - 12474 / 15) / 2, 24);
-    await tester.tapAt(origin + const Offset(100, 50));
-    expect(kit.mice.first.$1, MouseEventType.down);
-    expect(kit.mice.first.$2, closeTo(1500, 1));
-    expect(kit.mice.first.$3, closeTo(750, 1));
+  group('Teclado, IME e modo somente leitura', () {
+    testWidgets('texto entra pelo IME; Enter e setas vão ao motor', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(text: 'a'),
+      );
+      await tester.pump();
+      expect(s.kit.text, 'a');
+      expect(s.kit.keys.first, (KeyEventType.input, 0x61, 0));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+
+      final specialKeys = s.kit.keys
+          .where((k) => k.$1 == KeyEventType.input && k.$3 != 0)
+          .map((k) => k.$3);
+      expect(specialKeys, [VclKey.enter, VclKey.left]);
+    });
+
+    testWidgets('composição de acento (´ + e) atualiza pré-edição e confirma', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '´',
+          composing: TextRange(start: 0, end: 1),
+        ),
+      );
+      await tester.pump();
+      expect(s.kit.preedit, '´');
+      expect(s.kit.text, '');
+
+      // Backspace durante pré-edição pertence ao IME, não ao documento.
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      expect(s.kit.keys, isEmpty);
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(text: 'é'),
+      );
+      await tester.pump();
+      expect(s.kit.preedit, '');
+      expect(s.kit.text, 'é');
+    });
+
+    testWidgets('cancelar pré-edição limpa o texto pendente do motor', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '´',
+          composing: TextRange(start: 0, end: 1),
+        ),
+      );
+      await tester.pump();
+      expect(s.kit.preedit, '´');
+
+      tester.testTextInput.updateEditingValue(TextEditingValue.empty);
+      await tester.pump();
+      expect(s.kit.preedit, '');
+      expect(s.kit.text, '');
+    });
+
+    testWidgets('Ctrl+letra sem atalho não dispara comando nem tecla', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      await _withControl(tester, () async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyL, character: 'l');
+      });
+      expect(s.kit.keys, isEmpty);
+      expect(s.kit.unoCommands, isEmpty);
+    });
+
+    testWidgets('Ctrl+seta envia modificador Mod1 ao motor', (tester) async {
+      final s = await pumpEditor(tester);
+      await _withControl(tester, () async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      });
+      expect(s.kit.keys.first.$3, VclKey.right | VclKey.mod1);
+    });
+
+    testWidgets('Ctrl+N executa negrito sem inserir texto literal', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      await _withControl(tester, () async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyN, character: 'n');
+      });
+      expect(s.kit.unoCommands, ['.uno:Bold']);
+      expect(s.kit.keys, isEmpty);
+    });
+
+    testWidgets('somente leitura permite navegar, mas não edita nem abre IME', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester, lockOwner: 'Maria');
+      expect(tester.testTextInput.hasAnyClients, isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+
+      expect(s.kit.keys.map((k) => k.$3).toSet(), {VclKey.down});
+      expect(s.kit.text, isEmpty);
+    });
   });
 
-  testWidgets('o cursor aparece e pisca logo ao abrir, antes de digitar', (
-    tester,
-  ) async {
-    await pump(tester);
-    bool caret() => tester
-        .widgetList<ColoredBox>(find.byType(ColoredBox))
-        .any((b) => b.color == claro.colors.cursor);
-    expect(
-      caret(),
-      isTrue,
-      reason:
-          'o LOK não manda "visível" ao abrir; o cursor aparece mesmo assim',
+  group('Mouse e cursor', () {
+    testWidgets('clique triplo envia contagem de cliques 1, 2 e 4', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      final center = tester.getCenter(find.byType(DocumentView));
+
+      for (var i = 0; i < 3; i++) {
+        await tester.tapAt(center);
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+
+      final clickCounts = s.kit.mice
+          .where((m) => m.$1 == MouseEventType.down)
+          .map((m) => m.$4);
+      expect(clickCounts, [1, 2, 4]);
+    });
+
+    testWidgets('clique converte coordenadas de tela para twips', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      const docWidthPx = 12474 / 15;
+      final origin =
+          tester.getTopLeft(find.byType(DocumentView)) +
+          const Offset((1200 - docWidthPx) / 2, 24);
+
+      await tester.tapAt(origin + const Offset(100, 50));
+
+      expect(s.kit.mice.first.$1, MouseEventType.down);
+      expect(s.kit.mice.first.$2, closeTo(1500, 1));
+      expect(s.kit.mice.first.$3, closeTo(750, 1));
+    });
+
+    testWidgets(
+      'cursor aparece ao abrir, pisca e respeita visibilidade do LOK',
+      (tester) async {
+        final s = await pumpEditor(tester);
+        final blink = const QuillMotion().caretBlink;
+
+        bool isCaretVisible() => tester
+            .widgetList<ColoredBox>(find.byType(ColoredBox))
+            .any((box) => box.color == claro.colors.cursor);
+
+        expect(isCaretVisible(), isTrue);
+
+        await tester.pump(blink);
+        expect(isCaretVisible(), isFalse);
+
+        await tester.pump(blink);
+        expect(isCaretVisible(), isTrue);
+
+        s.kit.emit(const CursorVisibility(false));
+        await tester.pump();
+        expect(isCaretVisible(), isFalse);
+      },
     );
-    await tester.pump(const QuillMotion().caretBlink);
-    expect(caret(), isFalse, reason: 'pisca');
-    await tester.pump(const QuillMotion().caretBlink);
-    expect(caret(), isTrue);
-    kit.emit(const CursorVisibility(false));
-    await tester.pump();
-    expect(
-      caret(),
-      isFalse,
-      reason: 'o motor pode esconder (com uma imagem selecionada, por exemplo)',
-    );
-  });
 
-  testWidgets('cursor e seleção usam as cores do tema', (tester) async {
-    await pump(tester);
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(text: 'a'),
-    ); // mexe o cursor
-    await tester.pump();
-    final boxes = tester
-        .widgetList<ColoredBox>(find.byType(ColoredBox))
-        .map((b) => b.color)
-        .toSet();
-    expect(boxes, contains(claro.colors.cursor));
-    expect(boxes, contains(claro.colors.backdrop));
+    testWidgets('cursor e seleção refletem cores do tema', (tester) async {
+      await pumpEditor(tester);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(text: 'a'),
+      );
+      await tester.pump();
+
+      final colors = tester
+          .widgetList<ColoredBox>(find.byType(ColoredBox))
+          .map((box) => box.color)
+          .toSet();
+
+      expect(colors, contains(claro.colors.cursor));
+      expect(colors, contains(claro.colors.backdrop));
+    });
   });
 }

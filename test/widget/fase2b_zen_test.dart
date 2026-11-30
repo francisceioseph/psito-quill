@@ -19,6 +19,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     h = current = Harness();
     await tester.pumpWidget(
       QuillApp(
@@ -38,46 +39,60 @@ void main() {
     current = null;
   });
 
-  testWidgets('F11 entra: tela cheia, sem faixa nem barra de status; Esc sai', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    expect(find.byType(Ribbon), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.f11);
-    await tester.pump();
-    expect(find.byType(ZenView), findsOneWidget);
-    expect(find.byType(Ribbon), findsNothing);
-    expect(find.byType(StatusBar), findsNothing);
-    expect(h.window.fullscreen, [true]);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    expect(find.byType(ZenView), findsNothing);
-    expect(find.byType(Ribbon), findsOneWidget);
-    expect(h.window.fullscreen, [true, false]);
-    expect(h.settings.zen, isFalse);
+  group('Alternância de tela cheia e saída por Esc', () {
+    testWidgets(
+      'F11 entra no modo zen ocultando faixa e barra de status; Esc restaura',
+      (tester) async {
+        await pumpApp(tester);
+        expect(find.byType(Ribbon), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.f11);
+        await tester.pump();
+
+        expect(find.byType(ZenView), findsOneWidget);
+        expect(find.byType(Ribbon), findsNothing);
+        expect(find.byType(StatusBar), findsNothing);
+        expect(h.window.fullscreen, [true]);
+
+        await tester.pump(const Duration(seconds: 3));
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+
+        expect(find.byType(ZenView), findsNothing);
+        expect(find.byType(Ribbon), findsOneWidget);
+        expect(h.window.fullscreen, [true, false]);
+        expect(h.settings.zen, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
-  testWidgets(
-    'a barrinha liga e desliga o foco e a máquina de escrever, e troca o papel',
-    (tester) async {
+  group('Controles da barrinha do modo zen', () {
+    testWidgets('alterna foco no parágrafo, máquina de escrever e papel', (
+      tester,
+    ) async {
       await pumpApp(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.f11);
       await tester.pump();
-      final focus = h.settings.zenFocus,
-          typewriter = h.settings.zenTypewriter,
-          paper = h.settings.zenPaper;
+
+      final initialFocus = h.settings.zenFocus;
+      final initialTypewriter = h.settings.zenTypewriter;
+      final initialPaper = h.settings.zenPaper;
+
       await tester.tap(find.text('Foco no parágrafo'));
       await tester.pump();
       await tester.tap(find.text('Máquina de escrever'));
       await tester.pump();
       await tester.tap(find.text('Papel'));
       await tester.pump();
-      expect(h.settings.zenFocus, !focus);
-      expect(h.settings.zenTypewriter, !typewriter);
-      expect(h.settings.zenPaper, isNot(paper));
+
+      expect(h.settings.zenFocus, !initialFocus);
+      expect(h.settings.zenTypewriter, !initialTypewriter);
+      expect(h.settings.zenPaper, isNot(initialPaper));
+
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump(const Duration(seconds: 3));
-    },
-  );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

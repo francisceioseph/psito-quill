@@ -20,6 +20,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     final h = current = Harness();
     await tester.pumpWidget(
       QuillApp(
@@ -40,94 +41,112 @@ void main() {
     current = null;
   });
 
-  test('os callbacks 9, 10 e 11 viram o progresso', () {
-    expect(
-      (LokQuillKit.translate(9, 'Carregando: ')! as ProgressStarted).label,
-      'Carregando:',
+  group('Callbacks de progresso do LOK', () {
+    test('traduz eventos 9, 10 e 11 para progresso e satura em 100 %', () {
+      final started =
+          LokQuillKit.translate(9, 'Carregando: ')! as ProgressStarted;
+      expect(started.label, 'Carregando:');
+
+      expect((LokQuillKit.translate(10, '75')! as ProgressValue).percent, 75);
+      expect((LokQuillKit.translate(10, '140')! as ProgressValue).percent, 100);
+      expect(LokQuillKit.translate(11, ''), isA<ProgressFinished>());
+    });
+  });
+
+  group('Estado ocupado, rodapé e timeout', () {
+    testWidgets('salvar bloqueia entrada sem diálogo e libera ao concluir', (
+      tester,
+    ) async {
+      final h = await pumpApp(tester);
+      h.kit.holdSaves = true;
+      h.kit.emitState('.uno:ModifiedStatus', 'true');
+      await tester.pump();
+
+      final saveFuture = h.workspace.save();
+      await tester.pump();
+
+      expect(h.doc.busy, BusyKind.saving);
+      expect(tester.widget<BusyScope>(find.byType(BusyScope)).busy, isTrue);
+      expect(
+        find.descendant(
+          of: find.byType(StatusBar),
+          matching: find.byType(StatusProgress),
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Salvando…'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+
+      // Teclas e inserções diretas não alteram o documento enquanto salva.
+      final keyCountBefore = h.kit.keys.length;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(h.kit.keys.length, keyCountBefore);
+
+      h.doc.insertText('x');
+      expect(h.kit.text, isNot(contains('x')));
+
+      h.kit.finishSave();
+      await tester.pump();
+
+      expect(await saveFuture, isTrue);
+      expect(h.doc.busy, isNull);
+      expect(tester.widget<BusyScope>(find.byType(BusyScope)).busy, isFalse);
+      expect(find.byType(StatusProgress), findsNothing);
+    });
+
+    testWidgets(
+      'progresso de abertura exibe percentual no rodapé até concluir',
+      (tester) async {
+        final h = await pumpApp(tester);
+        h.doc.docStatus = DocStatus.opening;
+        h.kit.emit(const ProgressStarted('Carregando: '));
+        h.kit.emit(const ProgressValue(50));
+        await tester.pump();
+
+        expect(find.bySemanticsLabel('Abrindo… 50 %'), findsOneWidget);
+
+        h.kit.emit(const ProgressFinished());
+        h.doc.docStatus = DocStatus.open;
+        h.kit.emitState('.uno:ModifiedStatus', 'false');
+        await tester.pump();
+
+        expect(find.byType(StatusProgress), findsNothing);
+      },
     );
-    expect((LokQuillKit.translate(10, '75')! as ProgressValue).percent, 75);
-    expect((LokQuillKit.translate(10, '140')! as ProgressValue).percent, 100);
-    expect(LokQuillKit.translate(11, ''), isA<ProgressFinished>());
-  });
 
-  testWidgets('salvar trava a tela até o motor responder, sem janela', (
-    tester,
-  ) async {
-    final h = await pumpApp(tester);
-    h.kit.holdSaves = true;
-    h.kit.emitState('.uno:ModifiedStatus', 'true');
-    await tester.pump();
-    final saved = h.workspace.save();
-    await tester.pump();
-    expect(h.doc.busy, BusyKind.saving);
-    expect(tester.widget<BusyScope>(find.byType(BusyScope)).busy, isTrue);
-    expect(
-      find.descendant(
-        of: find.byType(StatusBar),
-        matching: find.byType(StatusProgress),
-      ),
-      findsOneWidget,
+    testWidgets('tarefa em segundo plano aparece no rodapé sem travar a tela', (
+      tester,
+    ) async {
+      final h = await pumpApp(tester);
+      h.kit.emit(const ProgressStarted('Verificando: '));
+      await tester.pump();
+
+      expect(h.doc.backgroundTask, 'Verificando: ');
+      expect(find.bySemanticsLabel('Verificando 0 %'), findsOneWidget);
+      expect(h.doc.busy, isNull);
+      expect(tester.widget<BusyScope>(find.byType(BusyScope)).busy, isFalse);
+
+      h.kit.emit(const ProgressFinished());
+      await tester.pump();
+      expect(find.byType(StatusProgress), findsNothing);
+    });
+
+    testWidgets(
+      'destrava estado ocupado quando o salvamento estoura o tempo limite',
+      (tester) async {
+        final h = await pumpApp(tester);
+        h.kit.holdSaves = true;
+        h.doc.save();
+        await tester.pump();
+
+        expect(h.doc.busy, BusyKind.saving);
+
+        await tester.pump(
+          DocumentController.savingTimeout + const Duration(seconds: 1),
+        );
+        expect(h.doc.busy, isNull);
+      },
     );
-    expect(find.bySemanticsLabel('Salvando…'), findsOneWidget);
-    expect(find.byType(Dialog), findsNothing);
-
-    // As teclas param enquanto salva.
-    final keys = h.kit.keys.length;
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
-    expect(h.kit.keys.length, keys);
-    h.doc.insertText('x');
-    expect(h.kit.text, isNot(contains('x')));
-
-    h.kit.finishSave();
-    await tester.pump();
-    expect(await saved, isTrue);
-    expect(h.doc.busy, isNull);
-    expect(tester.widget<BusyScope>(find.byType(BusyScope)).busy, isFalse);
-    expect(find.byType(StatusProgress), findsNothing);
-  });
-
-  testWidgets('o progresso de abrir vai no rodapé, com o número', (
-    tester,
-  ) async {
-    final h = await pumpApp(tester);
-    // Um pedido ainda sem resposta: o motor manda o progresso.
-    h.doc.docStatus = DocStatus.opening;
-    h.kit.emit(const ProgressStarted('Carregando: '));
-    h.kit.emit(const ProgressValue(50));
-    await tester.pump();
-    expect(find.bySemanticsLabel('Abrindo… 50 %'), findsOneWidget);
-    h.kit.emit(const ProgressFinished());
-    h.doc.docStatus = DocStatus.open;
-    h.kit.emitState('.uno:ModifiedStatus', 'false');
-    await tester.pump();
-    expect(find.byType(StatusProgress), findsNothing);
-  });
-
-  testWidgets('um trabalho de fundo aparece no rodapé e não trava', (
-    tester,
-  ) async {
-    final h = await pumpApp(tester);
-    h.kit.emit(const ProgressStarted('Verificando: '));
-    await tester.pump();
-    expect(h.doc.backgroundTask, 'Verificando: ');
-    expect(find.bySemanticsLabel('Verificando 0 %'), findsOneWidget);
-    expect(h.doc.busy, isNull);
-    expect(tester.widget<BusyScope>(find.byType(BusyScope)).busy, isFalse);
-    h.kit.emit(const ProgressFinished());
-    await tester.pump();
-    expect(find.byType(StatusProgress), findsNothing);
-  });
-
-  testWidgets('se o motor nunca responder, a tela destrava', (tester) async {
-    final h = await pumpApp(tester);
-    h.kit.holdSaves = true;
-    h.doc.save();
-    await tester.pump();
-    expect(h.doc.busy, BusyKind.saving);
-    await tester.pump(
-      DocumentController.savingTimeout + const Duration(seconds: 1),
-    );
-    expect(h.doc.busy, isNull);
   });
 }

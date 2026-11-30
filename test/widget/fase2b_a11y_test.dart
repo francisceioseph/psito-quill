@@ -26,8 +26,10 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     final h = current = Harness();
     before?.call(h);
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -47,77 +49,83 @@ void main() {
     current = null;
   });
 
-  for (final id in ['altoContrasteEscuro', 'altoContrasteClaro']) {
-    testWidgets('o tema $id troca a moldura e o papel', (tester) async {
-      final h = await pumpApp(tester, before: (h) => h.settings.theme = id);
-      final theme = themeById(id);
-      expect(
-        Theme.of(tester.element(find.byType(Scaffold))).scaffoldBackgroundColor,
-        theme.colors.surface,
-      );
-      // O escuro pede o papel claro irmão e inverte os ladrilhos (D-074).
-      final paper = enginePaper(theme);
-      expect(h.kit.unoArgs.any((a) => a.contains(paper.scheme)), isTrue);
-      expect(h.kit.paperInverts.last, paper.invert);
-      expect(paper.invert == null, theme.brightness == Brightness.light);
-      expect(tester.takeException(), isNull);
-    });
-  }
+  group('Temas de alto contraste', () {
+    for (final id in ['altoContrasteEscuro', 'altoContrasteClaro']) {
+      testWidgets('tema $id ajusta moldura e papel do motor', (tester) async {
+        final h = await pumpApp(tester, before: (h) => h.settings.theme = id);
+        final theme = themeById(id);
 
-  for (final (size, scale) in const [
-    (Size(1366, 768), 1.5),
-    (Size(1920, 1080), 2.0),
-    (Size(2560, 1440), 2.0),
-  ]) {
-    testWidgets(
-      'a interface a ${(scale * 100).round()} % em ${size.width.toInt()} px: nada vaza na faixa nem no painel',
-      (tester) async {
-        await pumpApp(
-          tester,
-          size: size,
-          before: (h) {
-            h.settings
-              ..uiScale = scale
-              ..inspector = true;
-          },
-        );
-        await tester.pumpAndSettle();
-        final ctx = tester.element(find.byType(Ribbon));
-        expect(
-          MediaQuery.sizeOf(ctx).width,
-          size.width / scale,
-          reason: 'a área encolhe e tudo cresce junto',
-        );
-        expect(
-          MediaQuery.devicePixelRatioOf(ctx),
-          closeTo(tester.view.devicePixelRatio * scale, 0.001),
-        );
-        expect(
-          tester.getRect(find.byType(Ribbon)).width,
-          closeTo(size.width, 1),
-          reason: 'desenhada na janela inteira',
-        );
-        expect(find.byType(Inspector), findsOneWidget);
+        final scaffoldColor = Theme.of(tester.element(find.byType(Scaffold)))
+            .scaffoldBackgroundColor;
+        expect(scaffoldColor, theme.colors.surface);
+
+        // O escuro pede o papel claro irmão e inverte os ladrilhos (D-074).
+        final paper = enginePaper(theme);
+        expect(h.kit.unoArgs.any((arg) => arg.contains(paper.scheme)), isTrue);
+        expect(h.kit.paperInverts.last, paper.invert);
+        expect(paper.invert == null, theme.brightness == Brightness.light);
         expect(tester.takeException(), isNull);
-      },
-    );
-  }
+      });
+    }
+  });
 
-  testWidgets(
-    'a interface a 200 %: a página continua do mesmo tamanho (D-070)',
-    (tester) async {
-      Future<(int, double)> measure(double scale) async {
+  group('Escala da interface e densidade', () {
+    for (final (size, scale) in const [
+      (Size(1366, 768), 1.5),
+      (Size(1920, 1080), 2.0),
+      (Size(2560, 1440), 2.0),
+    ]) {
+      testWidgets(
+        'escala ${(scale * 100).round()} % em ${size.width.toInt()} px sem vazamento em faixa ou inspetor',
+        (tester) async {
+          await pumpApp(
+            tester,
+            size: size,
+            before: (h) {
+              h.settings
+                ..uiScale = scale
+                ..inspector = true;
+            },
+          );
+          await tester.pumpAndSettle();
+
+          final ribbonContext = tester.element(find.byType(Ribbon));
+          expect(
+            MediaQuery.sizeOf(ribbonContext).width,
+            size.width / scale,
+            reason: 'a área lógica encolhe proporcionalmente à escala da UI',
+          );
+          expect(
+            MediaQuery.devicePixelRatioOf(ribbonContext),
+            closeTo(tester.view.devicePixelRatio * scale, 0.001),
+          );
+          expect(
+            tester.getRect(find.byType(Ribbon)).width,
+            closeTo(size.width, 1),
+          );
+          expect(find.byType(Inspector), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
+    testWidgets('escala a 200 % mantém o tamanho da página na tela (D-070)', (
+      tester,
+    ) async {
+      Future<(int scaleMilli, double tileWidth)> measureAtScale(
+        double scale,
+      ) async {
         final h = await pumpApp(
           tester,
           before: (h) => h.settings.uiScale = scale,
         );
         await tester.pumpAndSettle();
+
         final scaleMilli = h.kit.viewports.last.$1;
-        // O primeiro ladrilho (sem textura no motor falso), na tela.
         final paper = QuillTokens.of(tester.element(find.byType(DocumentView)))
             .colors
             .paper;
-        final tile = find
+        final firstTile = find
             .descendant(
               of: find.byType(DocumentView),
               matching: find.byWidgetPredicate(
@@ -125,114 +133,149 @@ void main() {
               ),
             )
             .first;
-        final pageWidth = tester.getRect(tile).width;
+        final width = tester.getRect(firstTile).width;
+
         current?.dispose();
         current = null;
         await tester.pumpWidget(const SizedBox());
-        return (scaleMilli, pageWidth);
+        return (scaleMilli, width);
       }
 
-      final (normal, tile1) = await measure(1);
-      final (big, tile2) = await measure(2);
-      expect(big, normal, reason: 'o motor desenha na mesma escala da tela');
-      expect(tile2, closeTo(tile1, 0.5), reason: 'o mesmo tamanho na tela');
-    },
-  );
+      final (normalScale, normalTileWidth) = await measureAtScale(1);
+      final (scaled200, scaled200TileWidth) = await measureAtScale(2);
 
-  testWidgets('botões maiores: a densidade confortável', (tester) async {
-    await pumpApp(tester, before: (h) => h.settings.comfortable = true);
-    expect(
-      QuillTokens.of(tester.element(find.byType(Ribbon))).density.control,
-      44,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      expect(scaled200, normalScale);
+      expect(scaled200TileWidth, closeTo(normalTileWidth, 0.5));
+    });
 
-  testWidgets('o cursor: a espessura e o piscar vêm das preferências', (
-    tester,
-  ) async {
-    await pumpApp(
+    testWidgets('densidade confortável eleva altura de controle para 44 px', (
       tester,
-      before: (h) {
-        h.settings
-          ..caretWidth = 3
-          ..caretBlink = false;
-      },
-    );
-    final view = tester.widget<DocumentView>(find.byType(DocumentView));
-    expect(view.caretWidth, 3);
-    expect(view.caretBlink, isFalse);
+    ) async {
+      await pumpApp(tester, before: (h) => h.settings.comfortable = true);
+      final controlHeight = QuillTokens.of(tester.element(find.byType(Ribbon)))
+          .density
+          .control;
+      expect(controlHeight, 44);
+      expect(tester.takeException(), isNull);
+    });
   });
 
-  testWidgets('reduzir movimento: sem animações e as durações a zero', (
-    tester,
-  ) async {
-    await pumpApp(tester, before: (h) => h.settings.reduceMotion = true);
-    final ctx = tester.element(find.byType(Ribbon));
-    expect(MediaQuery.disableAnimationsOf(ctx), isTrue);
-    expect(QuillTokens.of(ctx).motion.fast, Duration.zero);
-  });
-
-  testWidgets('o zoom ao abrir: ajustar à largura', (tester) async {
-    final h = await pumpApp(
+  group('Cursor, movimento e zoom inicial', () {
+    testWidgets('espessura e piscar do cursor vêm das preferências', (
       tester,
-      before: (h) => h.settings.zoomOnOpen = 'largura',
-    );
-    await tester.pumpAndSettle();
-    expect(h.doc.zoom, isNot(1.0));
-  });
+    ) async {
+      await pumpApp(
+        tester,
+        before: (h) {
+          h.settings
+            ..caretWidth = 3
+            ..caretBlink = false;
+        },
+      );
+      final view = tester.widget<DocumentView>(find.byType(DocumentView));
+      expect(view.caretWidth, 3);
+      expect(view.caretBlink, isFalse);
+    });
 
-  testWidgets('o documento para o leitor de tela: o parágrafo e o cursor', (
-    tester,
-  ) async {
-    final h = await pumpApp(tester);
-    expect(h.kit.accessibility, isEmpty, reason: 'desligado por padrão');
-    h.settings.screenReaderDoc = true;
-    await tester.pump();
-    await tester.pump();
-    expect(h.kit.accessibility, [true]);
-    h.kit.emit(const A11yParagraph('Era uma vez um livro.', 7));
-    await tester.pump();
-    final node = tester.getSemantics(find.byType(DocumentSemantics));
-    expect(node.value, 'Era uma vez um livro.');
-    expect(node.textSelection, const TextSelection.collapsed(offset: 7));
-    expect(node.flagsCollection.isTextField, isTrue);
-    h.kit.emit(const A11yCaret(12));
-    await tester.pump();
-    expect(
-      tester.getSemantics(find.byType(DocumentSemantics)).textSelection,
-      const TextSelection.collapsed(offset: 12),
-    );
+    testWidgets('reduzir movimento desativa animações e zera durações', (
+      tester,
+    ) async {
+      await pumpApp(tester, before: (h) => h.settings.reduceMotion = true);
+      final ctx = tester.element(find.byType(Ribbon));
+      expect(MediaQuery.disableAnimationsOf(ctx), isTrue);
+      expect(QuillTokens.of(ctx).motion.fast, Duration.zero);
+    });
 
-    h.settings.screenReaderDoc = false;
-    await tester.pump();
-    await tester.pump();
-    expect(h.kit.accessibility, [true, false]);
-    expect(tester.getSemantics(find.byType(DocumentSemantics)).value, isEmpty);
-  });
-
-  testWidgets(
-    'Preferências › Acessibilidade: os botões maiores pelo interruptor',
-    (tester) async {
-      final h = await pumpApp(tester);
-      await tester.tap(find.text('Arquivo'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Preferências'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Acessibilidade'));
-      await tester.pumpAndSettle();
-      expect(find.text('Tamanho da interface'), findsOneWidget);
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is WSwitch && w.label == 'Botões maiores',
-        ),
+    testWidgets('zoom ao abrir em largura altera o zoom inicial', (
+      tester,
+    ) async {
+      final h = await pumpApp(
+        tester,
+        before: (h) => h.settings.zoomOnOpen = 'largura',
       );
       await tester.pumpAndSettle();
-      expect(h.settings.comfortable, isTrue);
-      await tester.tap(find.text('200 %'));
-      await tester.pumpAndSettle();
-      expect(h.settings.uiScale, 2);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      expect(h.doc.zoom, isNot(1.0));
+    });
+  });
+
+  group('Leitor de tela e preferências', () {
+    testWidgets('expõe parágrafo, cursor e alterna estado no motor', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      var disposed = false;
+      void disposeHandle() {
+        if (!disposed) {
+          disposed = true;
+          handle.dispose();
+        }
+      }
+
+      addTearDown(disposeHandle);
+
+      final h = await pumpApp(tester);
+      expect(h.kit.accessibility, isEmpty);
+
+      h.settings.screenReaderDoc = true;
+      await tester.pump();
+      await tester.pump();
+      expect(h.kit.accessibility, [true]);
+
+      h.kit.emit(const A11yParagraph('Era uma vez um livro.', 7));
+      await tester.pump();
+
+      final docSemantics = find.byType(DocumentSemantics);
+      final initialNode = tester.getSemantics(docSemantics);
+      expect(initialNode.value, 'Era uma vez um livro.');
+      expect(
+        initialNode.textSelection,
+        const TextSelection.collapsed(offset: 7),
+      );
+      expect(initialNode.flagsCollection.isTextField, isTrue);
+
+      h.kit.emit(const A11yCaret(12));
+      await tester.pump();
+      expect(
+        tester.getSemantics(docSemantics).textSelection,
+        const TextSelection.collapsed(offset: 12),
+      );
+
+      h.settings.screenReaderDoc = false;
+      await tester.pump();
+      await tester.pump();
+      expect(h.kit.accessibility, [true, false]);
+      expect(tester.getSemantics(docSemantics).value, isEmpty);
+
+      disposeHandle();
+    });
+
+    testWidgets(
+      'Preferências › Acessibilidade altera botões maiores e escala 200 %',
+      (tester) async {
+        final h = await pumpApp(tester);
+
+        await tester.tap(find.text('Arquivo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Preferências'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Acessibilidade'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Tamanho da interface'), findsOneWidget);
+
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) => w is WSwitch && w.label == 'Botões maiores',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(h.settings.comfortable, isTrue);
+
+        await tester.tap(find.text('200 %'));
+        await tester.pumpAndSettle();
+        expect(h.settings.uiScale, 2);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }

@@ -36,18 +36,21 @@ void main() {
           t,
         ),
       );
+
       await tester.tap(find.byType(WButton));
+      await tester.pump();
       expect(taps, 1);
+
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
       expect(taps, 2);
     });
 
     testWidgets('WToggle diz ao leitor de tela se está ligado ($name)', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themed(
           Center(
@@ -61,6 +64,7 @@ void main() {
           t,
         ),
       );
+
       expect(
         tester.getSemantics(find.byType(WToggle)),
         matchesSemantics(
@@ -75,49 +79,74 @@ void main() {
           hasFocusAction: true,
         ),
       );
-      handle.dispose();
     });
 
-    testWidgets('botão desligado não responde ($name)', (tester) async {
+    testWidgets('botão desligado não dispara ação e marca semântica ($name)', (
+      tester,
+    ) async {
+      var taps = 0;
       await tester.pumpWidget(
         themed(
           const Center(
-            child: WButton(icon: Icons.save_outlined, label: 'Salvar'),
+            child: WButton(
+              icon: Icons.save_outlined,
+              label: 'Salvar',
+              onPressed: null,
+            ),
           ),
           t,
         ),
       );
-      await tester.tap(find.byType(WButton));
+
+      await tester.tap(find.byType(WButton), warnIfMissed: false);
+      await tester.pump();
+      expect(taps, 0);
+
       expect(
-        tester
-            .getSemantics(find.byType(WButton))
-            .flagsCollection
-            .isEnabled
-            .toBoolOrNull(),
-        isFalse,
+        tester.getSemantics(find.byType(WButton)),
+        isSemantics(
+          label: 'Salvar',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
       );
     });
 
     testWidgets('as cores vêm dos tokens ($name)', (tester) async {
       await tester.pumpWidget(
-        themed(const WLabel('oi', tone: WLabelTone.danger), t),
+        themed(
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              WLabel('alerta', tone: WLabelTone.danger),
+              WLabel('normal'),
+            ],
+          ),
+          t,
+        ),
       );
-      final text = tester.widget<Text>(find.text('oi'));
-      expect(text.style!.color, t.colors.danger);
+
+      final dangerText = tester.widget<Text>(find.text('alerta'));
+      expect(dangerText.style?.color, t.colors.danger);
+
+      final normalText = tester.widget<Text>(find.text('normal'));
+      expect(normalText.style?.color, t.colors.onSurface);
     });
   }
 
   testWidgets('bisel ligado inverte as bordas (afundado)', (tester) async {
     final bevel = claro.copyWith(component: ComponentStyle.bevel);
-    Border borderOf() =>
-        (tester
-                        .widget<AnimatedContainer>(
-                          find.byType(AnimatedContainer),
-                        )
-                        .decoration!
-                    as BoxDecoration)
-                .border!
-            as Border;
+
+    Border borderOf() {
+      final toggle = find.byType(WToggle);
+      final container = tester.widget<AnimatedContainer>(
+        find.descendant(of: toggle, matching: find.byType(AnimatedContainer)),
+      );
+      final decoration = container.decoration! as BoxDecoration;
+      return decoration.border! as Border;
+    }
+
     await tester.pumpWidget(
       themed(
         Center(
@@ -132,6 +161,8 @@ void main() {
       ),
     );
     expect(borderOf().top.color, bevel.colors.bevelLight);
+    expect(borderOf().bottom.color, bevel.colors.bevelDark);
+
     await tester.pumpWidget(
       themed(
         Center(
@@ -146,6 +177,7 @@ void main() {
       ),
     );
     expect(borderOf().top.color, bevel.colors.bevelDark);
+    expect(borderOf().bottom.color, bevel.colors.bevelLight);
   });
 
   testWidgets('WDropdown mostra o valor atual, abre e escolhe; o menu fecha', (
@@ -153,6 +185,7 @@ void main() {
   ) async {
     double? chosen;
     var closed = 0;
+
     await tester.pumpWidget(
       themed(
         Center(
@@ -167,11 +200,16 @@ void main() {
         claro,
       ),
     );
+
     expect(find.text('12'), findsOneWidget);
+
     await tester.tap(find.text('12'));
     await tester.pumpAndSettle();
+    expect(find.text('14'), findsOneWidget);
+
     await tester.tap(find.text('14'));
     await tester.pumpAndSettle();
+
     expect(chosen, 14);
     expect(closed, 1);
     expect(find.text('10'), findsNothing);
@@ -191,7 +229,8 @@ void main() {
         claro,
       ),
     );
-    await tester.tap(find.text('Serif'));
+
+    await tester.tap(find.text('Serif'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(find.text('Um'), findsNothing);
   });
@@ -199,7 +238,6 @@ void main() {
   testWidgets(
     'WTextButton: a aba atual é "selecionada" para o leitor de tela',
     (tester) async {
-      final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         themed(
           Row(
@@ -211,15 +249,15 @@ void main() {
           claro,
         ),
       );
+
       expect(
         tester.getSemantics(find.bySemanticsLabel('Início')),
         isSemantics(label: 'Início', isButton: true, isSelected: true),
       );
       expect(
         tester.getSemantics(find.bySemanticsLabel('Arquivo')),
-        isSemantics(isSelected: false),
+        isSemantics(label: 'Arquivo', isButton: true, isSelected: false),
       );
-      handle.dispose();
     },
   );
 }

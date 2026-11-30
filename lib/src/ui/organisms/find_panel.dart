@@ -595,9 +595,8 @@ class _HitTileState extends State<_HitTile> {
     final hit = widget.hit;
     final modern = t.component == ComponentStyle.modern;
     final fg = widget.selected && modern ? c.onSecondaryContainer : c.onSurface;
-    final style = TextStyle(
+    final style = t.font.body.copyWith(
       color: fg,
-      fontSize: t.font.ui,
       fontFamily: t.font.family,
       height: 1.35,
     );

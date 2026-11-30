@@ -26,18 +26,25 @@ class WLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
+
     final color = switch (tone) {
       WLabelTone.normal => t.colors.onSurface,
       WLabelTone.muted => t.colors.onSurfaceVariant,
       WLabelTone.danger => t.colors.danger,
     };
+
+    final TextStyle style = switch ((heading, small)) {
+      (true, _) => t.font.title,
+      (false, true) => t.font.bodySmall,
+      (false, false) => t.font.body,
+    };
+
     return Text(
       text,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
+      style: style.copyWith(
         color: color,
-        fontSize: heading ? t.font.title : (small ? t.font.small : t.font.ui),
         fontWeight: heading ? FontWeight.w600 : null,
         fontFamily: t.font.family,
       ),

@@ -86,21 +86,27 @@ void main() {
 
   testWidgets('a disposição e os ajustes do zoom', (tester) async {
     final h = await pumpView(tester);
+
     await tester.tap(find.text('Várias páginas'));
     await tester.pumpAndSettle();
     expect(h.settings.pageLayout, 'varias');
+
     await tester.tap(find.text('Livro (pares)'));
     await tester.pumpAndSettle();
     expect(h.settings.pageLayout, 'livro');
     expect(h.doc.bookMode, isTrue);
+
     await tester.tap(find.text('Uma página'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ajustar à página'));
     await tester.pumpAndSettle();
+
     final page = h.doc.zoom;
+    await tester.ensureVisible(find.text('Ajustar à largura'));
     await tester.tap(find.text('Ajustar à largura'));
     await tester.pumpAndSettle();
+
     expect(
       h.doc.zoom,
       greaterThanOrEqualTo(page),

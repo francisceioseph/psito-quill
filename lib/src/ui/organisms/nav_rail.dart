@@ -97,16 +97,16 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = QuillTokens.of(context);
-    final colors = tokens.colors;
-    final isModernStyle = tokens.component == ComponentStyle.modern;
+    final t = QuillTokens.of(context);
+    final c = t.colors;
+    final isModernStyle = t.component == ComponentStyle.modern;
     final isSelected = widget.selected;
     final foregroundColor = isSelected && isModernStyle
-        ? colors.onSecondaryContainer
-        : colors.onSurfaceVariant;
+        ? c.onSecondaryContainer
+        : c.onSurfaceVariant;
     final icon = Icon(
       widget.item.icon,
-      size: tokens.density.icon,
+      size: t.density.icon,
       color: foregroundColor,
       fill: isSelected && isModernStyle ? 1 : 0,
       weight: isSelected ? 500 : 400,
@@ -136,24 +136,24 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
             onTap: widget.onPressed,
             child: ExcludeSemantics(
               child: AnimatedContainer(
-                duration: tokens.motion.fast,
+                duration: t.motion.fast,
                 width: size,
                 height: size,
                 padding: EdgeInsets.symmetric(
                   horizontal: 2,
-                  vertical: tokens.space.sm,
+                  vertical: t.space.sm,
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? colors.secondaryContainer
+                      ? c.secondaryContainer
                       : _hover
-                      ? colors.surfaceHigh
+                      ? c.surfaceHigh
                       : null,
                   borderRadius: BorderRadius.circular(
-                    isModernStyle ? tokens.radius.control : 0,
+                    isModernStyle ? t.radius.control : 0,
                   ),
                   border: _focused
-                      ? Border.all(color: colors.focusRing, width: 2)
+                      ? Border.all(color: c.focusRing, width: 2)
                       : null,
                 ),
                 child: Column(
@@ -161,18 +161,17 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     icon,
-                    SizedBox(height: tokens.space.sm),
+                    SizedBox(height: t.space.sm),
                     Text(
                       widget.item.label,
                       maxLines: 2,
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: t.font.bodySmall.copyWith(
                         color: foregroundColor,
-                        fontSize: tokens.font.small,
                         height: 1.15,
                         fontWeight: FontWeight.w500,
-                        fontFamily: tokens.font.family,
+                        fontFamily: t.font.family,
                       ),
                     ),
                   ],

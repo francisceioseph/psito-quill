@@ -54,9 +54,8 @@ List<Widget> commandMenuItems(
                 padding: EdgeInsets.only(left: t.space.xl),
                 child: Text(
                   shortcut,
-                  style: TextStyle(
+                  style: t.font.body.copyWith(
                     color: c.onSurfaceVariant,
-                    fontSize: t.font.small,
                     fontFamily: t.font.family,
                   ),
                 ),
@@ -69,11 +68,7 @@ List<Widget> commandMenuItems(
             : null,
         child: Text(
           cmd.label,
-          style: TextStyle(
-            color: fg,
-            fontSize: t.font.ui,
-            fontFamily: t.font.family,
-          ),
+          style: t.font.body.copyWith(color: fg, fontFamily: t.font.family),
         ),
       ),
     );
@@ -112,11 +107,7 @@ Widget plainMenuItem(
       checked: checked ? true : null,
       child: Text(
         label,
-        style: TextStyle(
-          color: fg,
-          fontSize: t.font.ui,
-          fontFamily: t.font.family,
-        ),
+        style: t.font.body.copyWith(color: fg, fontFamily: t.font.family),
       ),
     ),
   );

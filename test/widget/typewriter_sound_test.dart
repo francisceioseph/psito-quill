@@ -20,10 +20,12 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     h = current = Harness();
     h.settings
       ..zenTypewriter = true
       ..typewriterSound = sound;
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -37,14 +39,14 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> zen(WidgetTester tester) async {
+  Future<void> toggleZen(WidgetTester tester) async {
     await tester.sendKeyEvent(LogicalKeyboardKey.f11);
     await tester.pump();
     await tester.pump();
   }
 
   /// O texto chega pelo IME (o DocumentView é o cliente dele).
-  Future<void> type(WidgetTester tester, String text) async {
+  Future<void> typeText(WidgetTester tester, String text) async {
     tester.testTextInput.updateEditingValue(TextEditingValue(text: text));
     await tester.pump();
   }
@@ -54,87 +56,117 @@ void main() {
     current = null;
   });
 
-  testWidgets(
-    'fora do zen, nada; no zen, a tecla, o espaço, o Backspace e o retorno',
-    (tester) async {
-      await pumpApp(tester);
-      await type(tester, 'a');
-      expect(
-        h.kit.soundEnabled,
-        isFalse,
-        reason: 'fora do zen, o plugin nem liga',
-      );
-      expect(h.kit.sounds, isEmpty);
+  group('Comportamento no modo Zen e teclas', () {
+    testWidgets(
+      'não toca fora do zen, emite sons de tecla/espaço/backspace/retorno no zen e desliga ao sair',
+      (tester) async {
+        await pumpApp(tester);
 
-      await zen(tester);
-      expect(h.kit.soundEnabled, isTrue);
-      expect(h.kit.soundVolume, 0.6);
-      await type(tester, 'a');
-      await type(tester, ' ');
-      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await tester.pump();
-      expect(h.kit.sounds, [
-        TypewriterSound.key,
-        TypewriterSound.space,
-        TypewriterSound.backspace,
-        TypewriterSound.carriageReturn,
-      ]);
+        await typeText(tester, 'a');
+        expect(
+          h.kit.soundEnabled,
+          isFalse,
+          reason: 'fora do zen, o plugin nem liga',
+        );
+        expect(h.kit.sounds, isEmpty);
 
-      // Sair do zen desliga o plugin (e solta os sons).
-      await tester.pump(const Duration(seconds: 3));
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
-      expect(h.kit.soundEnabled, isFalse);
-    },
-  );
+        await toggleZen(tester);
+        expect(h.kit.soundEnabled, isTrue);
+        expect(h.kit.soundVolume, 0.6);
 
-  testWidgets('o sino toca perto da margem, uma vez na linha', (tester) async {
-    await pumpApp(tester);
-    await zen(tester);
-    final right = textRightTwips(h.doc.ruler)!;
-    int bells() => h.kit.sounds.where((s) => s == TypewriterSound.bell).length;
-    // O kit falso põe o cursor em 1440 + 120 twips por caractere, como o
-    // motor manda depois de cada tecla.
-    await type(tester, 'a');
-    await tester.pump();
-    expect(bells(), 0);
-    final upTo = ((right - MarginBell.warningTwips - 1440) / 120).ceil();
-    await type(tester, 'a' * (upTo - 1));
-    await tester.pump();
-    expect(
-      h.doc.cursor.left,
-      greaterThanOrEqualTo(right - MarginBell.warningTwips),
+        await typeText(tester, 'a');
+        await typeText(tester, ' ');
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pump();
+
+        expect(h.kit.sounds, [
+          TypewriterSound.key,
+          TypewriterSound.space,
+          TypewriterSound.backspace,
+          TypewriterSound.carriageReturn,
+        ]);
+
+        // Sair do zen desliga o plugin (e solta os sons).
+        await tester.pump(const Duration(seconds: 3));
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+
+        expect(h.kit.soundEnabled, isFalse);
+        expect(tester.takeException(), isNull);
+      },
     );
-    expect(bells(), 1);
-    await type(tester, 'b');
-    await tester.pump();
-    expect(bells(), 1, reason: 'uma vez na linha');
-    // Mover o cursor sem digitar não toca.
-    h.kit.emit(CursorMoved(Rect.fromLTWH(right - 300, 1800, 1, 280)));
-    await tester.pump();
-    expect(bells(), 1);
   });
 
-  testWidgets(
-    'sem a preferência, o zen fica mudo; o botão Som da barrinha liga',
-    (tester) async {
-      await pumpApp(tester, sound: false);
-      await zen(tester);
-      await type(tester, 'a');
-      expect(h.kit.soundEnabled, isFalse);
-      expect(h.kit.sounds, isEmpty);
-      await tester.tap(find.text('Som'));
-      await tester.pump();
-      expect(h.settings.typewriterSound, isTrue);
-      expect(h.kit.soundEnabled, isTrue);
-      await type(tester, 'b');
-      expect(h.kit.sounds, [TypewriterSound.key]);
-      // Sem a máquina de escrever, o som desliga.
-      await tester.tap(find.text('Máquina de escrever'));
-      await tester.pump();
-      expect(h.kit.soundEnabled, isFalse);
-    },
-  );
+  group('Sino de margem por linha', () {
+    testWidgets(
+      'toca ao aproximar da margem apenas uma vez por linha e não toca ao mover cursor sem digitar',
+      (tester) async {
+        await pumpApp(tester);
+        await toggleZen(tester);
+
+        final rightMarginTwips = textRightTwips(h.doc.ruler)!;
+        int bellCount() =>
+            h.kit.sounds.where((sound) => sound == TypewriterSound.bell).length;
+
+        // O kit falso põe o cursor em 1440 + 120 twips por caractere, como o
+        // motor manda depois de cada tecla.
+        await typeText(tester, 'a');
+        await tester.pump();
+        expect(bellCount(), 0);
+
+        final charsUntilBell =
+            ((rightMarginTwips - MarginBell.warningTwips - 1440) / 120).ceil();
+        await typeText(tester, 'a' * (charsUntilBell - 1));
+        await tester.pump();
+
+        expect(
+          h.doc.cursor.left,
+          greaterThanOrEqualTo(rightMarginTwips - MarginBell.warningTwips),
+        );
+        expect(bellCount(), 1);
+
+        await typeText(tester, 'b');
+        await tester.pump();
+        expect(bellCount(), 1, reason: 'uma vez na linha');
+
+        // Mover o cursor sem digitar não toca.
+        h.kit.emit(
+          CursorMoved(Rect.fromLTWH(rightMarginTwips - 300, 1800, 1, 280)),
+        );
+        await tester.pump();
+        expect(bellCount(), 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('Preferência de som e barrinha do Zen', () {
+    testWidgets(
+      'mantém zen mudo quando preferência está desligada, liga pelo botão Som e desliga sem máquina de escrever',
+      (tester) async {
+        await pumpApp(tester, sound: false);
+        await toggleZen(tester);
+
+        await typeText(tester, 'a');
+        expect(h.kit.soundEnabled, isFalse);
+        expect(h.kit.sounds, isEmpty);
+
+        await tester.tap(find.text('Som'));
+        await tester.pump();
+        expect(h.settings.typewriterSound, isTrue);
+        expect(h.kit.soundEnabled, isTrue);
+
+        await typeText(tester, 'b');
+        expect(h.kit.sounds, [TypewriterSound.key]);
+
+        // Sem a máquina de escrever, o som desliga.
+        await tester.tap(find.text('Máquina de escrever'));
+        await tester.pump();
+        expect(h.kit.soundEnabled, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }

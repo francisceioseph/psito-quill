@@ -405,14 +405,13 @@ class _CorkCardState extends State<_CorkCard> {
     final m = MaterialLocalizations.of(context);
     final status =
         '${chapterStatusLabel(l10n, n.status)} · ${l10n.corkWords(m.formatDecimal(n.words))}';
-    final text = TextStyle(
+    final text = t.font.body.copyWith(
       color: c.onSurface,
-      fontSize: t.font.ui,
       fontFamily: t.font.family,
     );
     final muted = text.copyWith(
       color: c.onSurfaceVariant,
-      fontSize: t.font.small,
+      fontSize: t.font.bodySmall.fontSize,
     );
     final editing = widget.editing;
 

@@ -18,6 +18,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     final h = current = Harness();
     await tester.pumpWidget(
       QuillApp(
@@ -40,101 +41,132 @@ void main() {
     current = null;
   });
 
-  test('o tamanho do arquivo', () {
-    final l10n = AppLocalizationsPt();
-    expect(formatFileSize(900, l10n), '900 bytes');
-    expect(formatFileSize(12 * 1024, l10n), '12 KB');
-    expect(formatFileSize(1468006, l10n), '1,4 MB');
-  });
+  Future<void> pressCtrlW(WidgetTester tester) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    addTearDown(() => tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
 
-  testWidgets('com um arquivo salvo, o Arquivo abre nas Informações', (
-    tester,
-  ) async {
-    final h = await pumpApp(tester);
-    h.kit.emitState('.uno:StateWordCount', '250 palavras, 1400 caracteres');
-    await tester.pump();
-    await tester.tap(find.text('Arquivo'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FilePanel), findsOneWidget);
-    expect(find.text('capitulo-1.odt'), findsOneWidget);
-    expect(find.text('Tamanho'), findsOneWidget);
-    expect(find.text('1 bytes'), findsOneWidget);
-    expect(find.text('250'), findsOneWidget);
-    expect(find.text('1400'), findsOneWidget);
+  group('Formatação e painel Arquivo', () {
+    test('formata tamanho de arquivo em bytes, KB e MB', () {
+      final l10n = AppLocalizationsPt();
+      expect(formatFileSize(900, l10n), '900 bytes');
+      expect(formatFileSize(12 * 1024, l10n), '12 KB');
+      expect(formatFileSize(1468006, l10n), '1,4 MB');
+    });
 
-    final opened = <String>[];
-    final before = openFolder;
-    openFolder = (d) async => opened.add(d);
-    addTearDown(() => openFolder = before);
-    await tester.tap(find.text('Abrir a pasta do arquivo'));
-    expect(opened, [h.dir.path]);
-    expect(tester.takeException(), isNull);
-  });
+    testWidgets(
+      'com arquivo salvo, Arquivo abre em Informações e permite abrir pasta',
+      (tester) async {
+        final h = await pumpApp(tester);
+        h.kit.emitState('.uno:StateWordCount', '250 palavras, 1400 caracteres');
+        await tester.pump();
 
-  testWidgets('Recentes: a tabela com a pasta, e o que sumiu fica apagado', (
-    tester,
-  ) async {
-    final h = await pumpApp(tester);
-    h.recents.add('/nao/existe/velho.odt');
-    await tester.tap(find.text('Arquivo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Recentes'));
-    await tester.pumpAndSettle();
-    expect(find.text('Arquivos recentes'), findsOneWidget);
-    expect(find.text('Não encontrado'), findsOneWidget);
-    await tester.tap(find.text('velho.odt'));
-    await tester.pumpAndSettle();
-    expect(
-      h.kit.opened.last,
-      isNot('/nao/existe/velho.odt'),
-      reason: 'apagado, não abre',
+        await tester.tap(find.text('Arquivo'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FilePanel), findsOneWidget);
+        expect(find.text('capitulo-1.odt'), findsOneWidget);
+        expect(find.text('Tamanho'), findsOneWidget);
+        expect(find.text('1 bytes'), findsOneWidget);
+        expect(find.text('250'), findsOneWidget);
+        expect(find.text('1400'), findsOneWidget);
+
+        final openedFolders = <String>[];
+        final previousOpenFolder = openFolder;
+        openFolder = (dir) async => openedFolders.add(dir);
+        addTearDown(() => openFolder = previousOpenFolder);
+
+        await tester.tap(find.text('Abrir a pasta do arquivo'));
+        expect(openedFolders, [h.dir.path]);
+        expect(tester.takeException(), isNull);
+      },
     );
-  });
 
-  testWidgets(
-    'Fechar a última aba leva à tela inicial; o cartão abre um documento',
-    (tester) async {
+    testWidgets(
+      'Recentes sinaliza arquivo inexistente e não abre item apagado',
+      (tester) async {
+        final h = await pumpApp(tester);
+        const missingPath = '/nao/existe/velho.odt';
+        h.recents.add(missingPath);
+
+        await tester.tap(find.text('Arquivo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Recentes'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Arquivos recentes'), findsOneWidget);
+        expect(find.text('Não encontrado'), findsOneWidget);
+
+        await tester.tap(find.text('velho.odt'));
+        await tester.pumpAndSettle();
+
+        expect(
+          h.kit.opened.last,
+          isNot(missingPath),
+          reason: 'apagado, não abre',
+        );
+      },
+    );
+
+    testWidgets('Preferências alterna abertura inicial sem arquivo', (
+      tester,
+    ) async {
       final h = await pumpApp(tester);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pumpAndSettle();
-      expect(h.doc.tabs, isEmpty);
-      expect(find.byType(StartScreen), findsOneWidget);
-      expect(
-        find.text('capitulo-1.odt'),
-        findsOneWidget,
-        reason: 'nos recentes',
-      );
-      await tester.tap(find.text('Documento em branco'));
-      await tester.pump();
-      await tester.pump();
-      expect(h.doc.tabs, hasLength(1));
-      expect(find.byType(StartScreen), findsNothing);
-    },
-  );
 
-  testWidgets('"Mais informações…" das palavras abre as Informações', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await tester.tap(find.textContaining('palavra'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mais informações…'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FilePanel), findsOneWidget);
-    expect(find.text('Tamanho'), findsOneWidget);
+      await tester.tap(find.text('Arquivo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preferências'));
+      await tester.pumpAndSettle();
+
+      expect(h.settings.startScreen, isTrue);
+
+      await tester.tap(find.text('Documento em branco'));
+      await tester.pumpAndSettle();
+      expect(h.settings.startScreen, isFalse);
+    });
   });
 
-  testWidgets('Preferências: a abertura sem arquivo', (tester) async {
-    final h = await pumpApp(tester);
-    await tester.tap(find.text('Arquivo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Preferências'));
-    await tester.pumpAndSettle();
-    expect(h.settings.startScreen, isTrue);
-    await tester.tap(find.text('Documento em branco'));
-    await tester.pumpAndSettle();
-    expect(h.settings.startScreen, isFalse);
+  group('Tela inicial e atalhos de informação', () {
+    testWidgets(
+      'fechar a última aba exibe StartScreen; cartão abre novo documento',
+      (tester) async {
+        final h = await pumpApp(tester);
+
+        await pressCtrlW(tester);
+
+        expect(h.doc.tabs, isEmpty);
+        expect(find.byType(StartScreen), findsOneWidget);
+        expect(
+          find.text('capitulo-1.odt'),
+          findsOneWidget,
+          reason: 'nos recentes',
+        );
+
+        await tester.tap(find.text('Documento em branco'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(h.doc.tabs, hasLength(1));
+        expect(find.byType(StartScreen), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '"Mais informações…" na contagem de palavras abre Informações',
+      (tester) async {
+        await pumpApp(tester);
+
+        await tester.tap(find.textContaining('palavra'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mais informações…'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FilePanel), findsOneWidget);
+        expect(find.text('Tamanho'), findsOneWidget);
+      },
+    );
   });
 }

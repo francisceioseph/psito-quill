@@ -69,17 +69,20 @@ class RibbonMetrics {
 /// por nome e tamanho de letra: um grupo nunca fica mais estreito que o nome.
 /// O estilo é o do rótulo (`WLabel`) sobre o padrão do tema, que traz o
 /// espaçamento entre as letras.
-final _titleWidths = <(String, double, String?, double?), double>{};
+final _titleWidths = <(String, double?, String?, double?), double>{};
 
 double ribbonTitleWidth(String title, QuillTokens t, TextStyle base) =>
     _titleWidths.putIfAbsent(
-      (title, t.font.small, t.font.family, base.letterSpacing),
+      (title, t.font.bodySmall.fontSize, t.font.family, base.letterSpacing),
       () {
         final p = TextPainter(
           text: TextSpan(
             text: title,
             style: base.merge(
-              TextStyle(fontSize: t.font.small, fontFamily: t.font.family),
+              TextStyle(
+                fontSize: t.font.bodySmall.fontSize,
+                fontFamily: t.font.family,
+              ),
             ),
           ),
           textDirection: TextDirection.ltr,

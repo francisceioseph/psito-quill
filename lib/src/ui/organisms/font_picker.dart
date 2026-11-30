@@ -139,9 +139,8 @@ class FontPicker extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: t.font.body.copyWith(
                   color: t.colors.onSurface,
-                  fontSize: t.font.ui,
                   fontFamily: name.isEmpty ? t.font.family : name,
                 ),
               ),

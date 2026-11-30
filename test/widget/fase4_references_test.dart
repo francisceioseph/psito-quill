@@ -25,6 +25,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     final h = current = Harness();
     h.kit
       ..headings = [(1, 'Capítulo um'), (2, 'Parte b')]
@@ -32,6 +33,7 @@ void main() {
       ..bookmark = 'mapa'
       ..extraBodyXml = _caption;
     h.settings.inspector = false;
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -60,188 +62,226 @@ void main() {
 
   /// Um botão da faixa (ela rola de lado quando falta espaço).
   Future<void> tapRibbon(WidgetTester tester, String label) async {
-    final f = find.bySemanticsLabel(label);
-    await tester.ensureVisible(f);
+    final targetFinder = find.bySemanticsLabel(label);
+    await tester.ensureVisible(targetFinder);
     await tester.pumpAndSettle();
-    await tester.tap(f);
+    await tester.tap(targetFinder);
     await tester.pump();
   }
 
-  Finder inDialog(Finder f) =>
-      find.descendant(of: find.byType(AlertDialog), matching: f);
+  Finder inDialog(Finder finder) =>
+      find.descendant(of: find.byType(AlertDialog), matching: finder);
 
   Future<void> openReferences(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(WTextButton, 'Referências'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'a faixa Referências: o sumário, os índices, atualizar e a legenda',
-    (tester) async {
-      final h = await pumpApp(tester);
-      await openReferences(tester);
-
-      await tapRibbon(tester, 'Inserir o sumário');
-      expect(
-        h.kit.unoCommands.last,
-        quillMacro('Sumario', [const MacroText('Sumário'), 3]),
-      );
-
-      await tapRibbon(tester, 'Índice de figuras');
-      expect(
-        h.kit.unoCommands.last,
-        quillMacro('Figuras', [
-          const MacroText('Índice de figuras'),
-          MacroName('Figure'),
-        ]),
-      );
-
-      await tapRibbon(tester, 'Índice de tabelas');
-      expect(h.kit.unoCommands.last, contains('"Table")'));
-
-      await tapRibbon(tester, 'Inserir o índice remissivo');
-      expect(
-        h.kit.unoCommands.last,
-        quillMacro('Remissivo', [const MacroText('Índice remissivo')]),
-      );
-
-      await tapRibbon(tester, 'Atualizar o sumário e os índices');
-      expect(h.kit.unoCommands, contains(quillMacro('Atualizar')));
-
-      // A legenda só com uma imagem selecionada ou o cursor numa tabela.
-      final before = h.kit.unoCommands.length;
-      await tapRibbon(tester, 'Inserir a legenda');
-      expect(h.kit.unoCommands.length, before);
-      h.kit.emit(const TableSelected(true));
-      await tester.pumpAndSettle();
-      await tapRibbon(tester, 'Inserir a legenda');
-      expect(
-        h.kit.unoCommands.where((c) => c.contains('.Legenda(')).single,
-        quillMacro('Legenda', [const MacroText('Tabela'), MacroName('Tabela')]),
-      );
-
-      // Marcar a entrada pede uma seleção.
-      expect(
-        h.kit.unoCommands.where((c) => c.contains('MarcarEntrada')),
-        isEmpty,
-      );
-      await waitCopy(tester);
-    },
-  );
-
-  testWidgets('os marcadores: inserir, o nome que não serve, ir e excluir', (
-    tester,
+  Future<void> pressCtrlShift(
+    WidgetTester tester,
+    LogicalKeyboardKey key,
   ) async {
-    final h = await pumpApp(tester);
-
-    Future<void> open() async {
-      // Ctrl+Shift+F5, como no Word.
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.f5);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    addTearDown(() async {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await waitCopy(tester);
-      expect(find.text('Marcadores'), findsWidgets);
-    }
+    });
+    await tester.sendKeyEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  }
 
-    await open();
-    expect(inDialog(find.text('mapa')), findsOneWidget);
-    final field = find.byType(TextField);
-    await tester.enterText(field, 'a.b');
-    await tester.pump();
-    expect(find.textContaining('O nome não pode'), findsOneWidget);
-    await tester.enterText(field, 'mapa');
-    await tester.pump();
-    expect(find.text('Já existe um marcador com esse nome.'), findsOneWidget);
-    await tester.enterText(field, 'rio');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
-    await tester.pumpAndSettle();
-    expect(
-      h.kit.unoArgs[h.kit.unoCommands.lastIndexOf('.uno:InsertBookmark')],
-      bookmarkArgs('rio'),
+  group('Faixa Referências: sumário, índices e legenda', () {
+    testWidgets(
+      'insere sumário, índices e atualização, e exige seleção para legenda e entrada',
+      (tester) async {
+        final h = await pumpApp(tester);
+        await openReferences(tester);
+
+        await tapRibbon(tester, 'Inserir o sumário');
+        expect(
+          h.kit.unoCommands.last,
+          quillMacro('Sumario', [const MacroText('Sumário'), 3]),
+        );
+
+        await tapRibbon(tester, 'Índice de figuras');
+        expect(
+          h.kit.unoCommands.last,
+          quillMacro('Figuras', [
+            const MacroText('Índice de figuras'),
+            MacroName('Figure'),
+          ]),
+        );
+
+        await tapRibbon(tester, 'Índice de tabelas');
+        expect(h.kit.unoCommands.last, contains('"Table")'));
+
+        await tapRibbon(tester, 'Inserir o índice remissivo');
+        expect(
+          h.kit.unoCommands.last,
+          quillMacro('Remissivo', [const MacroText('Índice remissivo')]),
+        );
+
+        await tapRibbon(tester, 'Atualizar o sumário e os índices');
+        expect(h.kit.unoCommands, contains(quillMacro('Atualizar')));
+
+        // A legenda só com uma imagem selecionada ou o cursor numa tabela.
+        final initialCommandCount = h.kit.unoCommands.length;
+        await tapRibbon(tester, 'Inserir a legenda');
+        expect(h.kit.unoCommands.length, initialCommandCount);
+
+        h.kit.emit(const TableSelected(true));
+        await tester.pumpAndSettle();
+        await tapRibbon(tester, 'Inserir a legenda');
+        expect(
+          h.kit.unoCommands.where((cmd) => cmd.contains('.Legenda(')).single,
+          quillMacro('Legenda', [
+            const MacroText('Tabela'),
+            MacroName('Tabela'),
+          ]),
+        );
+
+        // Marcar a entrada pede uma seleção.
+        expect(
+          h.kit.unoCommands.where((cmd) => cmd.contains('MarcarEntrada')),
+          isEmpty,
+        );
+
+        await waitCopy(tester);
+        expect(tester.takeException(), isNull);
+      },
     );
-    expect(h.kit.bookmark, 'rio');
-    h.kit.bookmark = 'mapa';
-
-    await open();
-    await tester.tap(find.bySemanticsLabel('Ir para mapa'));
-    await tester.pumpAndSettle();
-    expect(
-      h.kit.unoCommands.last,
-      quillMacro('IrMarcador', [const MacroText('mapa')]),
-    );
-
-    await open();
-    await tester.tap(find.bySemanticsLabel('Excluir mapa'));
-    await tester.pumpAndSettle();
-    expect(h.kit.unoCommands, contains('.uno:DeleteBookmark'));
-    expect(find.text('Nenhum marcador ainda.'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
-    await waitCopy(tester);
   });
 
-  testWidgets(
-    'a referência cruzada: a um título, a um marcador e a uma legenda',
-    (tester) async {
-      final h = await pumpApp(tester);
-      await openReferences(tester);
+  group('Marcadores: validação, navegação e exclusão', () {
+    testWidgets(
+      'valida nome inválido ou duplicado, insere, navega para marcador e exclui',
+      (tester) async {
+        final h = await pumpApp(tester);
 
-      Future<void> open() async {
-        await tapRibbon(tester, 'Referência cruzada');
+        Future<void> openBookmarksDialog() async {
+          // Ctrl+Shift+F5, como no Word.
+          await pressCtrlShift(tester, LogicalKeyboardKey.f5);
+          await waitCopy(tester);
+          expect(find.text('Marcadores'), findsWidgets);
+        }
+
+        await openBookmarksDialog();
+        expect(inDialog(find.text('mapa')), findsOneWidget);
+
+        final nameField = find.byType(TextField);
+        await tester.enterText(nameField, 'a.b');
+        await tester.pump();
+        expect(find.textContaining('O nome não pode'), findsOneWidget);
+
+        await tester.enterText(nameField, 'mapa');
+        await tester.pump();
+        expect(
+          find.text('Já existe um marcador com esse nome.'),
+          findsOneWidget,
+        );
+
+        await tester.enterText(nameField, 'rio');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.pumpAndSettle();
+
+        expect(
+          h.kit.unoArgs[h.kit.unoCommands.lastIndexOf('.uno:InsertBookmark')],
+          bookmarkArgs('rio'),
+        );
+        expect(h.kit.bookmark, 'rio');
+        h.kit.bookmark = 'mapa';
+
+        await openBookmarksDialog();
+        await tester.tap(find.bySemanticsLabel('Ir para mapa'));
+        await tester.pumpAndSettle();
+        expect(
+          h.kit.unoCommands.last,
+          quillMacro('IrMarcador', [const MacroText('mapa')]),
+        );
+
+        await openBookmarksDialog();
+        await tester.tap(find.bySemanticsLabel('Excluir mapa'));
+        await tester.pumpAndSettle();
+        expect(h.kit.unoCommands, contains('.uno:DeleteBookmark'));
+        expect(find.text('Nenhum marcador ainda.'), findsOneWidget);
+
+        await tester.tap(find.text('Cancelar'));
         await waitCopy(tester);
-      }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 
-      // O título, pela página.
-      await open();
-      expect(find.textContaining('Capítulo um'), findsWidgets);
-      await tester.tap(find.textContaining('Parte b'));
-      await tester.tap(find.bySemanticsLabel('A página'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
-      await tester.pumpAndSettle();
-      final macro = h.kit.unoCommands.last;
-      expect(
-        macro,
-        startsWith(
-          'macro:///PsitoQuill.Referencias.RefTitulo("1","0050006100720074006500200062","__RefHeading__quill_',
-        ),
-      );
-      expect(macro, endsWith('","0")'));
+  group('Referência cruzada: títulos, marcadores e legendas', () {
+    testWidgets(
+      'insere referência cruzada apontando para título, marcador e legenda',
+      (tester) async {
+        final h = await pumpApp(tester);
+        await openReferences(tester);
 
-      // O marcador, pelo texto.
-      await open();
-      await tester.tap(inDialog(find.bySemanticsLabel('Marcadores')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('mapa'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
-      await tester.pumpAndSettle();
-      expect(h.kit.unoCommands.last, '.uno:InsertField');
-      expect(h.kit.unoArgs.last, bookmarkRefArgs('mapa', RefFormat.text));
+        Future<void> openCrossReferenceDialog() async {
+          await tapRibbon(tester, 'Referência cruzada');
+          await waitCopy(tester);
+        }
 
-      // A legenda: "Figura e número".
-      await open();
-      await tester.tap(inDialog(find.bySemanticsLabel('Legendas')));
-      await tester.pumpAndSettle();
-      expect(find.text('Figura e número'), findsOneWidget);
-      await tester.tap(find.text('Figura 1: Mapa'));
-      await tester.pump();
-      await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
-      await tester.pumpAndSettle();
-      expect(
-        h.kit.unoArgs.last,
-        captionRefArgs(
-          const CaptionEntry(
-            sequence: 'Figure',
-            number: 0,
-            text: 'Figura 1: Mapa',
+        // O título, pela página.
+        await openCrossReferenceDialog();
+        expect(find.textContaining('Capítulo um'), findsWidgets);
+        await tester.tap(find.textContaining('Parte b'));
+        await tester.tap(find.bySemanticsLabel('A página'));
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.pumpAndSettle();
+
+        final headingMacro = h.kit.unoCommands.last;
+        expect(
+          headingMacro,
+          startsWith(
+            'macro:///PsitoQuill.Referencias.RefTitulo("1","0050006100720074006500200062","__RefHeading__quill_',
           ),
-          RefFormat.text,
-        ),
-      );
-      await waitCopy(tester);
-    },
-  );
+        );
+        expect(headingMacro, endsWith('","0")'));
+
+        // O marcador, pelo texto.
+        await openCrossReferenceDialog();
+        await tester.tap(inDialog(find.bySemanticsLabel('Marcadores')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('mapa'));
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.pumpAndSettle();
+
+        expect(h.kit.unoCommands.last, '.uno:InsertField');
+        expect(h.kit.unoArgs.last, bookmarkRefArgs('mapa', RefFormat.text));
+
+        // A legenda: "Figura e número".
+        await openCrossReferenceDialog();
+        await tester.tap(inDialog(find.bySemanticsLabel('Legendas')));
+        await tester.pumpAndSettle();
+        expect(find.text('Figura e número'), findsOneWidget);
+        await tester.tap(find.text('Figura 1: Mapa'));
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.pumpAndSettle();
+
+        expect(
+          h.kit.unoArgs.last,
+          captionRefArgs(
+            const CaptionEntry(
+              sequence: 'Figure',
+              number: 0,
+              text: 'Figura 1: Mapa',
+            ),
+            RefFormat.text,
+          ),
+        );
+
+        await waitCopy(tester);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }

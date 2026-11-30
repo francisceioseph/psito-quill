@@ -167,10 +167,9 @@ class _TabState extends State<_Tab> {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: t.font.body.copyWith(
                             color: fg,
                             fontFamily: t.font.family,
-                            fontSize: t.font.ui,
                             fontWeight: current
                                 ? FontWeight.w600
                                 : FontWeight.w400,

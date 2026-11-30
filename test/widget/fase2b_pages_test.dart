@@ -25,9 +25,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
     h = current = Harness();
     kit = h.kit..headings = headings;
     h.settings.inspector = false;
+
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -37,6 +39,7 @@ void main() {
       ),
     );
     h.doc.open('/livro/cap.odt');
+
     await tester.runAsync(() async {
       for (var i = 0; i < 50 && h.doc.snapshot.styles.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -51,190 +54,208 @@ void main() {
     current = null;
   });
 
-  List<String> layouts() => [
+  List<String> viewLayoutArgs() => [
     for (var i = 0; i < kit.unoCommands.length; i++)
       if (kit.unoCommands[i] == '.uno:ViewLayout') kit.unoArgs[i],
   ];
 
-  testWidgets(
-    'Livro: duas colunas no modo livro; Uma volta; o mesmo não repete',
-    (tester) async {
-      await pumpApp(tester);
-      expect(
-        layouts(),
-        isEmpty,
-        reason: 'uma página é o padrão: nada a mandar',
-      );
-      await tester.tap(find.byTooltip('Livro (pares)'));
-      await tester.pump();
-      expect(
-        layouts().last,
-        allOf(
-          contains('"value":2'),
-          contains('BookMode":{"type":"boolean","value":true}'),
+  ScrollPosition verticalScroll(WidgetTester tester) => tester
+      .stateList<ScrollableState>(
+        find.descendant(
+          of: find.byType(DocumentView),
+          matching: find.byType(Scrollable),
         ),
-      );
-      expect(h.settings.pageLayout, 'livro');
-      await tester.tap(find.byTooltip('Livro (pares)'));
-      await tester.pump();
-      expect(layouts(), hasLength(1));
-      await tester.tap(find.byTooltip('Uma página'));
-      await tester.pump();
-      expect(
-        layouts().last,
-        contains('"ViewLayout.Columns":{"type":"short","value":1}'),
-      );
-    },
-  );
+      )
+      .map((s) => s.position)
+      .firstWhere((p) => p.axis == Axis.vertical);
 
-  testWidgets('Várias: as colunas saem do zoom e mudam com ele', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await tester.tap(find.byTooltip('Várias páginas'));
-    await tester.pump();
-    final at100 = h.doc.viewColumns;
-    h.doc.setZoom(0.3);
-    await tester.pump();
-    await tester.pump();
-    expect(
-      h.doc.viewColumns,
-      greaterThan(at100),
-      reason: 'em 30 % cabem mais páginas',
-    );
-    expect(h.doc.zoom, 0.3, reason: 'o zoom mínimo caiu para 20 %');
-  });
+  group('Disposição de páginas e zoom', () {
+    testWidgets(
+      'Livro ativa duas colunas; repetir não reenvia; Uma página restaura',
+      (tester) async {
+        await pumpApp(tester);
+        expect(
+          viewLayoutArgs(),
+          isEmpty,
+          reason: 'uma página é o padrão: nada a mandar',
+        );
 
-  testWidgets(
-    'a Estrutura: os títulos da cópia, recuados, e o clique leva até lá',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      await pumpApp(
-        tester,
-        headings: const [
-          (1, 'Capítulo 3 · A estrada'),
-          (2, 'Cena 1 · O posto'),
-          (2, 'Cena 2 · A tempestade'),
-        ],
-      );
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byWidgetPredicate((w) => w is NavRail),
-              matching: find.bySemanticsLabel('Estrutura'),
-            )
-            .first,
-      );
-      await tester.pump();
-      expect(find.byType(OutlinePanel), findsOneWidget);
-      expect(find.text('Cena 2 · A tempestade'), findsOneWidget);
-      expect(h.doc.liveOutline, isTrue);
-      final item = tester.widget<PanelListItem>(
-        find.ancestor(
-          of: find.text('Cena 1 · O posto'),
-          matching: find.byType(PanelListItem),
-        ),
-      );
-      expect(item.level, 2);
-      expect(
-        tester
-            .widget<PanelListItem>(
-              find.ancestor(
-                of: find.text('Cena 2 · A tempestade'),
-                matching: find.byType(PanelListItem),
-              ),
-            )
-            .selected,
-        isTrue,
-        reason:
-            'os três estão na página 1, a do cursor: o atual é o último dela',
-      );
-      await tester.tap(find.text('Cena 2 · A tempestade'));
-      await tester.pump();
-      // O salto (D-072): ao começo, e uma busca a mais que as ocorrências antes.
-      final n = kit.unoCommands.length;
-      expect(kit.unoCommands.sublist(n - 2), [
-        '.uno:GoToStartOfDoc',
-        '.uno:ExecuteSearch',
-      ]);
-      expect(kit.unoArgs.last, contains('Cena 2 · A tempestade'));
-      expect(
-        h.doc.search.query,
-        isNull,
-        reason: 'o salto não acende o Localizar',
-      );
-      handle.dispose();
-    },
-  );
-
-  testWidgets('o cursor fora da tela: a vista rola até ele (D-072)', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    ScrollPosition vertical() => tester
-        .stateList<ScrollableState>(
-          find.descendant(
-            of: find.byType(DocumentView),
-            matching: find.byType(Scrollable),
+        await tester.tap(find.byTooltip('Livro (pares)'));
+        await tester.pump();
+        expect(
+          viewLayoutArgs().last,
+          allOf(
+            contains('"value":2'),
+            contains('BookMode":{"type":"boolean","value":true}'),
           ),
-        )
-        .map((s) => s.position)
-        .firstWhere((p) => p.axis == Axis.vertical);
-    expect(vertical().pixels, 0);
-    final far = h.doc.documentSize.height * 0.6;
-    kit.emit(CursorMoved(Rect.fromLTWH(2000, far, 20, 280)));
-    await tester.pump();
-    await tester.pump();
-    final at = vertical().pixels;
-    expect(at, greaterThan(0), reason: 'o salto longe rola');
-    // Rolar com a roda não puxa a vista de volta: o cursor não mudou.
-    vertical().jumpTo(0);
-    await tester.pump();
-    await tester.pump();
-    expect(vertical().pixels, 0);
-    // Uma tecla move o cursor um pouco: a vista vai até ele de novo.
-    kit.emit(CursorMoved(Rect.fromLTWH(2120, far, 20, 280)));
-    await tester.pump();
-    await tester.pump();
-    expect(vertical().pixels, closeTo(at, 2));
+        );
+        expect(h.settings.pageLayout, 'livro');
+
+        await tester.tap(find.byTooltip('Livro (pares)'));
+        await tester.pump();
+        expect(viewLayoutArgs(), hasLength(1));
+
+        await tester.tap(find.byTooltip('Uma página'));
+        await tester.pump();
+        expect(
+          viewLayoutArgs().last,
+          contains('"ViewLayout.Columns":{"type":"short","value":1}'),
+        );
+      },
+    );
+
+    testWidgets('Várias páginas ajusta colunas conforme o zoom e aceita 30 %', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Várias páginas'));
+      await tester.pump();
+
+      final columnsAt100 = h.doc.viewColumns;
+      h.doc.setZoom(0.3);
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        h.doc.viewColumns,
+        greaterThan(columnsAt100),
+        reason: 'em 30 % cabem mais páginas',
+      );
+      expect(h.doc.zoom, 0.3, reason: 'o zoom mínimo caiu para 20 %');
+    });
   });
 
-  testWidgets(
-    'com a Estrutura aberta, uma pausa de 2 s na digitação refaz a cópia; fechada, não',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      await pumpApp(tester);
-      final before = kit.copies.length;
-      h.doc.insertText('a');
-      await tester.pump(const Duration(seconds: 3));
-      expect(
-        kit.copies.length,
-        before,
-        reason: 'com o painel fechado, nenhuma cópia',
-      );
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byWidgetPredicate((w) => w is NavRail),
-              matching: find.bySemanticsLabel('Estrutura'),
-            )
-            .first,
-      );
-      await tester.pump();
-      final opened = kit.copies.length;
-      expect(
-        opened,
-        before + 1,
-        reason: 'abrir com edição pendente refaz na hora',
-      );
-      h.doc.insertText('b');
-      await tester.pump(const Duration(seconds: 1));
-      h.doc.insertText('c');
-      await tester.pump(const Duration(seconds: 1));
-      expect(kit.copies.length, opened, reason: 'ainda digitando');
-      await tester.pump(const Duration(seconds: 2));
-      expect(kit.copies.length, opened + 1);
-      handle.dispose();
-    },
-  );
+  group('Estrutura, salto e rolagem do cursor', () {
+    testWidgets(
+      'exibe títulos recuados, marca o atual e salta ao clicar (D-072)',
+      (tester) async {
+        await pumpApp(
+          tester,
+          headings: const [
+            (1, 'Capítulo 3 · A estrada'),
+            (2, 'Cena 1 · O posto'),
+            (2, 'Cena 2 · A tempestade'),
+          ],
+        );
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byWidgetPredicate((w) => w is NavRail),
+                matching: find.bySemanticsLabel('Estrutura'),
+              )
+              .first,
+        );
+        await tester.pump();
+
+        expect(find.byType(OutlinePanel), findsOneWidget);
+        expect(find.text('Cena 2 · A tempestade'), findsOneWidget);
+        expect(h.doc.liveOutline, isTrue);
+
+        final firstSceneItem = tester.widget<PanelListItem>(
+          find.ancestor(
+            of: find.text('Cena 1 · O posto'),
+            matching: find.byType(PanelListItem),
+          ),
+        );
+        expect(firstSceneItem.level, 2);
+
+        final secondSceneItem = tester.widget<PanelListItem>(
+          find.ancestor(
+            of: find.text('Cena 2 · A tempestade'),
+            matching: find.byType(PanelListItem),
+          ),
+        );
+        expect(
+          secondSceneItem.selected,
+          isTrue,
+          reason:
+              'os três estão na página 1, a do cursor: o atual é o último dela',
+        );
+
+        await tester.tap(find.text('Cena 2 · A tempestade'));
+        await tester.pump();
+
+        final cmdCount = kit.unoCommands.length;
+        expect(kit.unoCommands.sublist(cmdCount - 2), [
+          '.uno:GoToStartOfDoc',
+          '.uno:ExecuteSearch',
+        ]);
+        expect(kit.unoArgs.last, contains('Cena 2 · A tempestade'));
+        expect(
+          h.doc.search.query,
+          isNull,
+          reason: 'o salto não acende o Localizar',
+        );
+      },
+    );
+
+    testWidgets(
+      'rola até o cursor fora da tela e não puxa de volta na rolagem manual',
+      (tester) async {
+        await pumpApp(tester);
+        expect(verticalScroll(tester).pixels, 0);
+
+        final farOffset = h.doc.documentSize.height * 0.6;
+        kit.emit(CursorMoved(Rect.fromLTWH(2000, farOffset, 20, 280)));
+        await tester.pump();
+        await tester.pump();
+
+        final scrolledOffset = verticalScroll(tester).pixels;
+        expect(scrolledOffset, greaterThan(0), reason: 'o salto longe rola');
+
+        verticalScroll(tester).jumpTo(0);
+        await tester.pump();
+        await tester.pump();
+        expect(verticalScroll(tester).pixels, 0);
+
+        kit.emit(CursorMoved(Rect.fromLTWH(2120, farOffset, 20, 280)));
+        await tester.pump();
+        await tester.pump();
+        expect(verticalScroll(tester).pixels, closeTo(scrolledOffset, 2));
+      },
+    );
+
+    testWidgets(
+      'atualiza cópia após 2 s sem digitar só quando a Estrutura está aberta',
+      (tester) async {
+        await pumpApp(tester);
+        final initialCopies = kit.copies.length;
+
+        h.doc.insertText('a');
+        await tester.pump(const Duration(seconds: 3));
+        expect(
+          kit.copies.length,
+          initialCopies,
+          reason: 'com o painel fechado, nenhuma cópia',
+        );
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byWidgetPredicate((w) => w is NavRail),
+                matching: find.bySemanticsLabel('Estrutura'),
+              )
+              .first,
+        );
+        await tester.pump();
+
+        final copiesAfterOpen = kit.copies.length;
+        expect(
+          copiesAfterOpen,
+          initialCopies + 1,
+          reason: 'abrir com edição pendente refaz na hora',
+        );
+
+        h.doc.insertText('b');
+        await tester.pump(const Duration(seconds: 1));
+        h.doc.insertText('c');
+        await tester.pump(const Duration(seconds: 1));
+        expect(kit.copies.length, copiesAfterOpen, reason: 'ainda digitando');
+
+        await tester.pump(const Duration(seconds: 2));
+        expect(kit.copies.length, copiesAfterOpen + 1);
+      },
+    );
+  });
 }

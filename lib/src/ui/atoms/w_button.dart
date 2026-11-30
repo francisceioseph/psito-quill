@@ -98,9 +98,8 @@ class WBigButton extends StatelessWidget {
             maxLines: dropdown ? 1 : 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: t.font.bodySmall.copyWith(
               color: fg,
-              fontSize: t.font.small,
               height: 1.1,
               fontWeight: FontWeight.w500,
               fontFamily: t.font.family,
@@ -115,7 +114,7 @@ class WBigButton extends StatelessWidget {
               if (dropdown)
                 Icon(
                   Symbols.expand_more_rounded,
-                  size: t.font.small,
+                  size: t.font.bodySmall.fontSize,
                   color: fg,
                 ),
             ],
@@ -165,7 +164,7 @@ class WTextButton extends StatelessWidget {
     autofocus: autofocus,
     onPressed: onPressed,
     selected: selected,
-    fontSize: tab ? QuillTokens.of(context).font.tab : null,
+    fontSize: tab ? QuillTokens.of(context).font.bodySmall.fontSize : null,
     semantics: (child) => Semantics(
       container: true,
       button: true,
@@ -310,9 +309,9 @@ class _ControlSurfaceState extends State<WControlSurface> {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: t.font.body.copyWith(
               color: fg,
-              fontSize: widget.fontSize ?? t.font.ui,
+              fontSize: widget.fontSize ?? t.font.body.fontSize,
               fontFamily: t.font.family,
               fontWeight: modern && !widget.outlined ? FontWeight.w500 : null,
             ),

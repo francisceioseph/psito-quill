@@ -175,14 +175,69 @@ class QuillRadius {
 class QuillFont {
   const QuillFont({
     required this.family,
-    this.ui = 14,
-    this.small = 13,
-    this.title = 16,
-    this.tab = 15,
-    this.rail = 12,
+    this.monoFamily,
+    this.title = const TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      height: 1.25,
+    ),
+    this.subtitle = const TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+      height: 1.25,
+    ),
+    this.body = const TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w400,
+      height: 1.35,
+    ),
+    this.bodySmall = const TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      height: 1.3,
+    ),
+    this.caption = const TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w400,
+      height: 1.2,
+    ),
+    this.tabular = const TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w400,
+      height: 1.2,
+      fontFeatures: [FontFeature.tabularFigures()],
+    ),
+    this.mono = const TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      height: 1.35,
+      fontFeatures: [FontFeature.tabularFigures()],
+    ),
   });
+
   final String? family;
-  final double ui, small, title, tab, rail;
+  final String? monoFamily;
+
+  /// Títulos de janelas, diálogos e cabeçalhos principais de painel.
+  final TextStyle title;
+
+  /// Abas da faixa/ribbon, abas de documento e subtítulos de seção.
+  final TextStyle subtitle;
+
+  /// Texto padrão da UI: menus, botões, campos de texto e listas.
+  final TextStyle body;
+
+  /// Textos secundários, descrições de opções e atalhos.
+  final TextStyle bodySmall;
+
+  /// Legendas, labels de ícones na faixa e anotações curtas.
+  final TextStyle caption;
+
+  /// Contadores, zoom, coordenadas e status bar (números não saltam).
+  final TextStyle tabular;
+
+  /// Trechos técnicos, fórmulas, IDs ou inspeção estrutural.
+  final TextStyle mono;
 }
 
 @immutable
@@ -191,6 +246,7 @@ class QuillMotion {
     this.fast = const Duration(milliseconds: 90),
     this.normal = const Duration(milliseconds: 180),
   });
+
   final Duration fast, normal;
 
   /// Reduzir movimento (D-067): as transições acontecem na hora.
@@ -336,9 +392,8 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
       popupMenuTheme: PopupMenuThemeData(
         color: colors.surfaceContainer,
         surfaceTintColor: colors.surfaceContainer,
-        textStyle: TextStyle(
+        textStyle: font.body.copyWith(
           color: colors.onSurface,
-          fontSize: font.ui,
           fontFamily: font.family,
         ),
         shape: RoundedRectangleBorder(
@@ -392,7 +447,7 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
           foregroundColor: WidgetStatePropertyAll(colors.onSurface),
           overlayColor: WidgetStatePropertyAll(colors.surfaceHigh),
           textStyle: WidgetStatePropertyAll(
-            TextStyle(fontSize: font.ui, fontFamily: font.family),
+            font.body.copyWith(fontFamily: font.family),
           ),
         ),
       ),

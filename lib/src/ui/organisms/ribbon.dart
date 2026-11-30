@@ -527,9 +527,8 @@ class _SearchButton extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: t.font.body.copyWith(
                 color: c.onSurfaceVariant,
-                fontSize: t.font.ui,
                 fontFamily: t.font.family,
               ),
             ),
@@ -1685,9 +1684,8 @@ class _LineSpacingMenu extends StatelessWidget {
               onPressed: c.enabled ? () => commands.run(id) : null,
               child: Text(
                 c.label,
-                style: TextStyle(
+                style: t.font.body.copyWith(
                   color: t.colors.onSurface,
-                  fontSize: t.font.ui,
                   fontFamily: t.font.family,
                 ),
               ),
