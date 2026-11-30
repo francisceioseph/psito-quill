@@ -1,0 +1,25 @@
+# C1 de verdade (o passo do Francisco): copiar parágrafos de um capítulo e
+# colar numa aba nova. A área de transferência do LOK é de cada vista: o
+# .uno:Paste no documento novo não cola nada, e mesmo assim o marca como
+# modificado. O pastefrom passa a área do capítulo para o novo e cola.
+# Uso: troque CAPITULO pelo caminho de uma cópia de capitulo-curto.odt;
+#   lok_script <pasta> 8 < c1-colar.txt
+open CAPITULO
+wait 800
+ink ffffff
+uno .uno:SelectAll
+wait 300
+uno .uno:Copy
+wait 300
+open -
+view 1000 0 0 18000 12000
+wait 800
+ink ffffff
+# O defeito: nada entra (a tinta não muda).
+uno .uno:Paste
+wait 1000
+ink ffffff
+# O conserto: a tinta chega à do capítulo.
+pastefrom 1
+wait 1500
+ink ffffff

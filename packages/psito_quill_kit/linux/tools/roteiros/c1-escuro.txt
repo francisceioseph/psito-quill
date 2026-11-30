@@ -1,0 +1,20 @@
+# C1, H3: o tema escuro como o app (D-074): o esquema claro irmão e a
+# inversão para o papel do Escuro (1e2025, tinta e2e2e9). Pede uma cópia do
+# perfil do Quill em <pasta>/perfil-lo. Conta contra o papel escuro.
+invert 1e2025 e2e2e9 ffffff
+open -
+view 1000 0 0 18000 12000
+uno .uno:ChangeTheme {"NewTheme":{"type":"string","value":"PsitoQuillClaro"}}
+repaint
+wait 500
+open -
+view 1000 0 0 18000 12000
+uno .uno:ChangeTheme {"NewTheme":{"type":"string","value":"PsitoQuillClaro"}}
+repaint
+wait 500
+closedoc 1
+wait 300
+ink 1e2025
+type Era uma vez um texto digitado no documento novo, para contar a tinta.
+wait 800
+ink 1e2025

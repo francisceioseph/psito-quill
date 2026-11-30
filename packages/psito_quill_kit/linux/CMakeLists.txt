@@ -28,6 +28,7 @@ list(APPEND PLUGIN_SOURCES
   "core/font_info.cc"
   "core/typewriter_sound.cc"
   "core/file_names.cc"
+  "core/tile_ink.cc"
 )
 
 add_library(${PLUGIN_NAME} SHARED ${PLUGIN_SOURCES})

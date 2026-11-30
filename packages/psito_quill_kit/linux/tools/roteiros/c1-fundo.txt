@@ -1,0 +1,31 @@
+# C1, H1: duas abas, volta à primeira e fecha a de fundo. Digita na A.
+open -
+view 1000 0 0 18000 12000
+wait 500
+open -
+view 1000 0 0 18000 12000
+wait 500
+activate 1
+view 1000 0 0 18000 12000
+wait 500
+closedoc 2
+wait 300
+ink ffffff
+type Era uma vez um texto digitado no documento novo, para contar a tinta.
+wait 800
+ink ffffff
+# O caminho do app (D-076): cada caractere digitado é uma tecla.
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+key 77 0
+wait 800
+ink ffffff

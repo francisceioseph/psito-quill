@@ -21,6 +21,7 @@ import 'doc_tab.dart';
 import 'fodt.dart';
 import 'outline.dart';
 import 'paragraph_format.dart';
+import 'paste_route.dart';
 import 'recovery.dart';
 import 'references.dart';
 import 'search.dart';
@@ -1781,15 +1782,20 @@ class DocumentController extends ChangeNotifier {
   String? _lastCopied;
   bool _awaitingCopy = false;
 
+  /// O documento (no motor) onde se copiou: a área do motor é dele (C1).
+  int? _copiedFrom;
+
   void copy() {
     if (!isOpen || !hasSelection) return;
     kit.uno('.uno:Copy');
+    _copiedFrom = _current?.engineId;
     _awaitingCopy = true;
     kit.requestTextSelection();
   }
 
   void cut() {
     if (!canEdit || !hasSelection) return;
+    _copiedFrom = _current?.engineId;
     _awaitingCopy = true;
     kit.requestTextSelection(); // antes do recorte, na fila do motor
     kit.uno('.uno:Cut');
@@ -1799,10 +1805,19 @@ class DocumentController extends ChangeNotifier {
     if (!canEdit) return;
     final text = await clipboard.read();
     if (text == null || text.isEmpty) return;
-    if (text == _lastCopied) {
-      kit.uno('.uno:Paste');
-    } else {
-      kit.pasteText(text);
+    final route = pasteRoute(
+      fromQuill: text == _lastCopied,
+      copiedFrom: _copiedFrom,
+      current: _current?.engineId,
+      loaded: [for (final t in tabs) ?t.engineId],
+    );
+    switch (route) {
+      case PasteRoute.engine:
+        kit.uno('.uno:Paste');
+      case PasteRoute.fromDocument:
+        kit.pasteFrom(_copiedFrom!);
+      case PasteRoute.plainText:
+        kit.pasteText(text);
     }
   }
 

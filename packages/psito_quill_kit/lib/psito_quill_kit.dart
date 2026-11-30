@@ -230,6 +230,9 @@ class NativeQuillKit {
     );
   });
 
+  /// Cola o que se copiou no documento [sourceId] (C1).
+  void pasteFrom(int sourceId) => _b.pqk_paste_from(sourceId);
+
   void setGraphicSelection(int type, int x, int y) =>
       _b.pqk_set_graphic_selection(type, x, y);
 
@@ -273,6 +276,17 @@ class NativeQuillKit {
 
   /// Luminância média dos ladrilhos em uso (0–255), ou -1.
   double debugTilesLuma() => _b.pqk_debug_tiles_luma();
+
+  /// Para os testes (C1): as vagas pintadas, uma por linha,
+  /// "vaga,coluna,linha,escalaMilli,tinta", com a tinta contada contra
+  /// [paper] (0xRRGGBB).
+  String debugTiles(int paper, int tolerance) {
+    final out = _b.pqk_debug_tiles(paper, tolerance);
+    if (out == nullptr) return '';
+    final text = out.cast<Utf8>().toDartString();
+    _b.pqk_free_string(out);
+    return text;
+  }
 
   void _withString(String s, void Function(Pointer<Char>) fn) =>
       using((arena) => fn(s.toNativeUtf8(allocator: arena).cast()));

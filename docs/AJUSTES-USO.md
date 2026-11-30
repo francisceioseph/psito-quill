@@ -40,7 +40,9 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 
 ## Críticas
 
-### C1 · O documento em branco não mostra o texto digitado. A reproduzir.
+### C1 · O documento em branco não mostra o texto digitado. Resolvido (Etapa 2, D-097).
+
+**A causa achada** não é a tela, e não é nenhuma das suspeitas abaixo. O texto era **colado** de um capítulo numa aba nova, e não digitado. O colar do Quill usa o `.uno:Paste` quando o texto veio dele mesmo, mas a área de transferência do LibreOfficeKit é de cada documento: na aba nova, nada entra, e o documento fica marcado como modificado. O conserto passa a área da aba de origem para a da tela antes de colar (`pasteFrom`). As suspeitas e o plano original ficam abaixo, como registro.
 
 **O que foi visto.** Pelo `lok_script` (documento novo, `private:factory/swriter`, com e sem o dicionário pré-carregado, e com uma cópia do perfil do Quill e o `PsitoQuillClaro`), o texto digitado aparece nos ladrilhos: a contagem de pixels muda depois do `type`. O motor desenha. O teste de integração (`engine_test.dart:449`) digita no documento novo, mas só confere a contagem de palavras, nunca os pixels, então o defeito passa por ele.
 

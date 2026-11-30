@@ -87,6 +87,11 @@ class LokEngine {
   // A seleção como texto, no mime pedido; responde com kEvTextSelection.
   void textSelection(const std::string& mime);
   void paste(const std::string& mime, const std::string& data);
+  // Cola no ativo o que foi copiado no documento [sourceId] (C1). A área de
+  // transferência do LOK é de cada vista: o .uno:Paste só cola o que se
+  // copiou no próprio documento. Esta passa a área da origem para o ativo
+  // antes de colar.
+  void pasteFrom(int sourceId);
   // Devolve ao sistema a memória que o LibreOffice guarda em caches.
   void trimMemory(int target);
   // Redesenha todos os ladrilhos (troca de esquema de cor, por exemplo).

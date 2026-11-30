@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
+import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
 
@@ -141,6 +142,57 @@ void main() {
     }
     expect(doc.tabs.first.engineId, isNotNull);
     expect(doc.tabs[1].engineId, isNull);
+  });
+
+  group('colar entre abas (C1)', () {
+    late MemoryTextClipboard clip;
+    late DocumentController d;
+
+    setUp(() {
+      clip = MemoryTextClipboard();
+      d = DocumentController(kit, clipboard: clip)..start();
+    });
+    tearDown(() => d.dispose());
+
+    void copyIn(String text) {
+      kit
+        ..selectedText = text
+        ..emit(const SelectionChanged([Rect.fromLTWH(0, 0, 10, 10)]));
+      d.copy();
+    }
+
+    test(
+      'colar numa aba nova o que se copiou em outra passa a área do motor',
+      () async {
+        d.open('/capitulo.odt');
+        final origem = d.currentTab!.engineId;
+        copyIn('parágrafos do capítulo');
+        d.open('');
+        final antes = kit.unoCommands.length;
+        await d.paste();
+        expect(kit.pastedFrom, [origem]);
+        expect(kit.unoCommands.skip(antes), isNot(contains('.uno:Paste')));
+      },
+    );
+
+    test('colar na mesma aba continua pelo .uno:Paste', () async {
+      d.open('/capitulo.odt');
+      copyIn('um trecho');
+      await d.paste();
+      expect(kit.unoCommands.last, '.uno:Paste');
+      expect(kit.pastedFrom, isEmpty);
+    });
+
+    test('a aba de origem fechada: cola o texto', () async {
+      d.open('/capitulo.odt');
+      final capitulo = d.currentTab!;
+      copyIn('um trecho');
+      d.open('/outro.odt');
+      await d.closeTab(capitulo);
+      await d.paste();
+      expect(kit.pasted, ['um trecho']);
+      expect(kit.pastedFrom, isEmpty);
+    });
   });
 }
 

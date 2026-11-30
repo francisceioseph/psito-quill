@@ -101,6 +101,18 @@ TilePlaced? parseTilePlaced(String payload) {
   return TilePlaced(n[0]!, TileKey(n[1]!, n[2]!, n[3]!));
 }
 
+/// As vagas pintadas de pqk_debug_tiles (C1): uma por linha,
+/// "vaga,coluna,linha,escalaMilli,tinta". Uma linha estragada sai.
+List<DebugTile> parseDebugTiles(String payload) => [
+  for (final line in payload.split('\n')) ?_debugTile(line),
+];
+
+DebugTile? _debugTile(String line) {
+  final n = line.split(',').map((s) => int.tryParse(s.trim())).toList();
+  if (n.length != 5 || n.contains(null)) return null;
+  return DebugTile(n[0]!, TileKey(n[1]!, n[2]!, n[3]!), n[4]!);
+}
+
 /// Aberto: {"width":tw,"height":tw,"parts":n}.
 Size parseOpened(String payload) {
   final json = jsonDecode(payload) as Map<String, dynamic>;

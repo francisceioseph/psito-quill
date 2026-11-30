@@ -326,6 +326,44 @@ void LokEngine::paste(const std::string& mime, const std::string& data) {
   });
 }
 
+void LokEngine::pasteFrom(int sourceId) {
+  queue_.post([this, sourceId] {
+    if (!doc_) return;
+    const Doc* source = nullptr;
+    for (auto& d : docs_)
+      if (d->id == sourceId) source = d.get();
+    if (source && source->id != activeId_ && source->doc->pClass->getClipboard &&
+        doc_->pClass->setClipboard) {
+      // Todos os formatos da área da origem (o nativo do Writer, com os
+      // estilos, e os de texto), lidos na vista dela.
+      source->doc->pClass->setView(source->doc, source->view);
+      size_t count = 0;
+      char** mimes = nullptr;
+      size_t* sizes = nullptr;
+      char** streams = nullptr;
+      const bool got = source->doc->pClass->getClipboard(source->doc, nullptr, &count, &mimes,
+                                                         &sizes, &streams) &&
+                       count > 0;
+      // O getClipboard troca a vista corrente: volta à do ativo antes de
+      // pôr a área nele e colar.
+      focusView();
+      if (got)
+        doc_->pClass->setClipboard(doc_, count, const_cast<const char**>(mimes), sizes,
+                                   const_cast<const char**>(streams));
+      for (size_t i = 0; i < count; ++i) {
+        free(mimes[i]);
+        free(streams[i]);
+      }
+      free(mimes);
+      free(sizes);
+      free(streams);
+    } else {
+      focusView();
+    }
+    doc_->pClass->postUnoCommand(doc_, ".uno:Paste", nullptr, true);
+  });
+}
+
 void LokEngine::trimMemory(int target) {
   queue_.post([this, target] {
     if (kit_ && kit_->pClass->trimMemory) kit_->pClass->trimMemory(kit_, target);

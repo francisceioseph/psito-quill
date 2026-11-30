@@ -141,6 +141,10 @@ PQK_EXPORT void pqk_ext_text_input(int32_t type, const char* text);
 PQK_EXPORT void pqk_text_selection(const char* mime);
 // Cola dados (UTF-8) no cursor.
 PQK_EXPORT void pqk_paste(const char* mime, const char* data);
+// Cola no ativo o que se copiou no documento [source_id] (C1, D-097): a área
+// de transferência do LOK é de cada documento, e o .uno:Paste só cola a do
+// próprio. Passa a da origem (getClipboard) para o ativo (setClipboard).
+PQK_EXPORT void pqk_paste_from(int32_t source_id);
 // Devolve ao sistema a memória dos caches do LibreOffice (ao ficar ocioso).
 PQK_EXPORT void pqk_trim_memory(int32_t target);
 
@@ -165,6 +169,10 @@ PQK_EXPORT void pqk_reset_key_latency(void);
 // Luminância média (0–255) dos ladrilhos em uso: confere o papel escuro sem
 // olhar a tela.
 PQK_EXPORT double pqk_debug_tiles_luma(void);
+// Para os testes (C1): uma linha por vaga pintada, "vaga,coluna,linha,escalaMilli,tinta",
+// com a tinta contada contra [paper] (0xRRGGBB, pqk::countInk). Só lê, e não
+// guarda nada. Liberar com pqk_free_string.
+PQK_EXPORT char* pqk_debug_tiles(uint32_t paper, int32_t tolerance);
 
 // As classes das fontes (1 mono, 2 com serifa, 4 sem serifa; 0 se não está
 // instalada), uma família por linha na entrada e um número por linha na

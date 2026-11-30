@@ -1,0 +1,25 @@
+# C1, H3: o esquema trocado só na aba da tela vale para a de fundo? Duas
+# abas no PsitoQuillClaro; troca o B para o PsitoQuillEscuro (papel 1e2025
+# no esquema do LibreOffice, sem inversão) e volta à A sem o ChangeTheme.
+# Se o esquema é do programa, o papel de A é o escuro (ink 1e2025 baixo,
+# ink ffffff alto).
+open -
+view 1000 0 0 18000 12000
+uno .uno:ChangeTheme {"NewTheme":{"type":"string","value":"PsitoQuillClaro"}}
+repaint
+wait 500
+open -
+view 1000 0 0 18000 12000
+uno .uno:ChangeTheme {"NewTheme":{"type":"string","value":"PsitoQuillEscuro"}}
+repaint
+wait 500
+ink 1e2025
+activate 1
+view 1000 0 0 18000 12000
+wait 800
+ink 1e2025
+ink ffffff
+type Era uma vez um texto digitado no documento novo, para contar a tinta.
+wait 800
+ink 1e2025
+ink ffffff

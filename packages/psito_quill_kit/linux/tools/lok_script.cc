@@ -6,6 +6,10 @@
 //
 //   open <arquivo>            abre ("" ou "-" para um documento novo)
 //   close                     fecha o documento ativo (destroy)
+//   closedoc <id>             fecha um documento pelo número (o ativo ou um
+//                             de fundo, como o app faz com uma aba)
+//   activate <id>             troca o ativo (o número vem no [10002] do open:
+//                             {"id":n,...}; o primeiro é 1)
 //   open0 <arquivo>           abre sem mandar a área visível (como o app,
 //                             que manda no quadro seguinte)
 //   view <escala> <x> <y> <w> <h>  a área visível, em twips
@@ -18,6 +22,13 @@
 //                             (arrastar; mod 4096 = Shift)
 //   gsel <tipo> <x> <y>       setGraphicSelection (0 início, 1 fim), em twips
 //   sel                       a seleção como texto
+//   selas <mime>              a seleção no formato pedido (text/html,
+//                             text/rtf...), guardada para o pastesel
+//   pastesel                  cola o que o selas guardou (o paste do LOK,
+//                             com o formato que o motor devolveu)
+//   pastetext <texto>         cola texto simples (o pasteText do Quill)
+//   pastefrom <id>            cola no ativo o que se copiou no documento <id>
+//                             (LokEngine::pasteFrom, o colar entre abas)
 //   save <arquivo> <formato>  salvar como
 //   wait <ms>                 espera os callbacks
 //   preload <arquivo>         carrega o dicionário por um documento oculto
@@ -28,6 +39,8 @@
 //   author <nome>             o autor dos comentários (vale no próximo open)
 //   a11y on|off               setAccessibilityState (callbacks 62 e 63)
 //   color <rrggbb> [tol]      conta os pixels perto da cor nos ladrilhos
+//   ink <rrggbb> [tol]        a tinta (pqk::countInk, tolerância 48) das
+//                             vagas pintadas do ativo, contra o papel dado
 //   # ...                     comentário
 //
 // Uso: lok_script <pasta-de-trabalho> [filtro] < roteiro
@@ -42,12 +55,14 @@
 #include <cstdio>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <string>
 #include <thread>
 
 #include "core/lok_engine.h"
+#include "core/tile_ink.h"
 
 using namespace pqk;
 
@@ -57,6 +72,12 @@ class Printer : public EngineSink {
  public:
   explicit Printer(std::set<int> only) : only_(std::move(only)) {}
   void onEvent(int32_t type, const std::string& payload) override {
+    if (type == kEvTextSelection) {  // "mime\n" + conteúdo, para o pastesel
+      std::lock_guard<std::mutex> lock(mutex_);
+      auto nl = payload.find('\n');
+      lastMime_ = payload.substr(0, nl);
+      lastData_ = nl == std::string::npos ? "" : payload.substr(nl + 1);
+    }
     if (!only_.empty() && !only_.count(type)) return;
     if (only_.empty() && (type == LOK_CALLBACK_INVALIDATE_TILES || type == kEvTile)) return;
     std::string p = payload.size() > 40000 ? payload.substr(0, 40000) + "…" : payload;
@@ -65,7 +86,14 @@ class Printer : public EngineSink {
   }
   void onTileUpdated(int) override {}
 
+  std::pair<std::string, std::string> lastSelection() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return {lastMime_, lastData_};
+  }
+
  private:
+  std::mutex mutex_;
+  std::string lastMime_, lastData_;
   std::set<int> only_;
 };
 
@@ -105,6 +133,10 @@ int main(int argc, char** argv) {
       e.setViewport(1000, {0, 0, 18000, 12000});
     } else if (op == "close") {
       e.close();
+    } else if (op == "closedoc") {
+      e.closeDocument(std::stoi(rest));
+    } else if (op == "activate") {
+      e.activate(std::stoi(rest));
     } else if (op == "open0") {
       e.open(rest == "-" ? "" : rest);
     } else if (op == "view") {
@@ -158,6 +190,26 @@ int main(int argc, char** argv) {
       }
       printf("  cor %06x: %ld pixels\n", rgb, count);
       fflush(stdout);
+    } else if (op == "ink") {
+      unsigned paper = 0;
+      int tol = 48;
+      std::istringstream in(rest);
+      in >> std::hex >> paper >> std::dec >> tol;
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      e.drain();
+      // Só as vagas pintadas (as limpas guardam os pixels do documento
+      // anterior), sob o mutex delas, como o pqk_debug_tiles.
+      long long ink = 0;
+      int slots = 0;
+      for (int i = 0; i < e.tiles().slotCount(); ++i) {
+        auto& slot = e.tiles().slot(i);
+        std::lock_guard<std::mutex> lock(slot.mutex);
+        if (!slot.assigned || slot.dirty) continue;
+        ++slots;
+        ink += countInk(slot.pixels.get(), kTileSize * kTileSize, paper, tol);
+      }
+      printf("  tinta contra %06x: %lld pixels em %d vagas\n", paper, ink, slots);
+      fflush(stdout);
     } else if (op == "values") {
       e.commandValues(rest);
     } else if (op == "type") {
@@ -187,6 +239,17 @@ int main(int argc, char** argv) {
       e.setGraphicSelection(t, x, y);
     } else if (op == "sel") {
       e.textSelection("text/plain;charset=utf-8");
+    } else if (op == "selas") {
+      e.textSelection(rest);
+    } else if (op == "pastesel") {
+      auto [mime, data] = sink.lastSelection();
+      printf("  colando %zu bytes como %s\n", data.size(), mime.c_str());
+      fflush(stdout);
+      e.paste(mime, data);
+    } else if (op == "pastefrom") {
+      e.pasteFrom(std::stoi(rest));
+    } else if (op == "pastetext") {
+      e.paste("text/plain;charset=utf-8", rest);
     } else if (op == "save") {
       auto sp = rest.rfind(' ');
       e.saveAs(rest.substr(0, sp), rest.substr(sp + 1), "");

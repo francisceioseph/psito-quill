@@ -67,6 +67,31 @@ void main() {
     );
   });
 
+  group('parseDebugTiles (C1)', () {
+    test('o vazio não tem vagas', () {
+      expect(parseDebugTiles(''), isEmpty);
+      expect(parseDebugTiles('\n'), isEmpty);
+    });
+
+    test('uma linha é uma vaga com o ladrilho e a tinta', () {
+      final t = parseDebugTiles('7,1,3,1250,420').single;
+      expect(t.slot, 7);
+      expect(t.key, const TileKey(1, 3, 1250));
+      expect(t.ink, 420);
+    });
+
+    test('várias linhas, na ordem', () {
+      final ts = parseDebugTiles('0,0,0,1000,0\n3,1,0,1000,12\n');
+      expect(ts.map((t) => t.slot), [0, 3]);
+      expect(ts.last.ink, 12);
+    });
+
+    test('uma linha estragada sai, e as outras ficam', () {
+      final ts = parseDebugTiles('1,2,3\n2,0,1,1000,5\nx,0,0,1000,1');
+      expect(ts.single.slot, 2);
+    });
+  });
+
   group('LokQuillKit.translate', () {
     test('eventos do plugin', () {
       expect(

@@ -594,6 +594,11 @@ abstract interface class QuillKit {
   /// Cola texto simples no cursor.
   void pasteText(String text);
 
+  /// Cola no documento ativo o que se copiou no documento [sourceId], que
+  /// ainda está no motor (C1, D-097): a área de transferência do LOK é de
+  /// cada documento, e o kit passa a da origem para o ativo antes de colar.
+  void pasteFrom(int sourceId);
+
   /// Devolve ao sistema a memória de caches do motor (ao ficar ocioso).
   void trimMemory();
 
@@ -611,6 +616,22 @@ abstract interface class QuillKit {
 
   /// Luminância média (0–255) dos ladrilhos em uso, ou -1. Só para medir.
   double debugTilesLuma();
+
+  /// Para os testes (C1): as vagas que o motor pintou, com a tinta contada
+  /// contra o papel [paper] (0xRRGGBB). Lê os pixels sem guardar nada.
+  List<DebugTile> debugTiles(int paper, {int tolerance = 48});
+}
+
+/// Uma vaga pintada pelo motor, de [QuillKit.debugTiles]: o ladrilho que ela
+/// guarda e quantos pixels dele não são o papel.
+class DebugTile {
+  const DebugTile(this.slot, this.key, this.ink);
+  final int slot;
+  final TileKey key;
+  final int ink;
+
+  @override
+  String toString() => 'vaga $slot: $key, tinta $ink';
 }
 
 /// As classes de fonte de [QuillKit.fontClasses].

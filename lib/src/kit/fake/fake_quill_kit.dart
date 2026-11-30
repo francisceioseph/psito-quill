@@ -38,6 +38,9 @@ class FakeQuillKit implements QuillKit {
   final viewports = <(int, Rect)>[];
   final opened = <String>[];
   final pasted = <String>[];
+
+  /// Os documentos de onde se colou pela área do motor ([pasteFrom]).
+  final pastedFrom = <int>[];
   int trims = 0;
   String? openedPath;
 
@@ -599,6 +602,9 @@ class FakeQuillKit implements QuillKit {
   }
 
   @override
+  void pasteFrom(int sourceId) => pastedFrom.add(sourceId);
+
+  @override
   void trimMemory() => trims++;
 
   void _edit(String next) {
@@ -1058,6 +1064,13 @@ class FakeQuillKit implements QuillKit {
 
   @override
   double debugTilesLuma() => -1;
+
+  /// O que [debugTiles] devolve: os testes põem as vagas "pintadas".
+  List<DebugTile> debugTilesResult = const [];
+
+  @override
+  List<DebugTile> debugTiles(int paper, {int tolerance = 48}) =>
+      debugTilesResult;
 }
 
 class _FakeDoc {

@@ -1,0 +1,11 @@
+# C1, "Várias páginas" (D-047): o documento novo com 2 colunas, como a
+# EditorPage faz numa janela larga. A área visível pega a largura toda.
+open -
+uno .uno:ViewLayout {"ViewLayout.Columns":{"type":"short","value":2},"ViewLayout.BookMode":{"type":"boolean","value":false}}
+wait 500
+view 1000 0 0 30000 12000
+wait 500
+ink ffffff
+type Era uma vez um texto digitado no documento novo, para contar a tinta.
+wait 800
+ink ffffff

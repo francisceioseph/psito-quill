@@ -298,6 +298,9 @@ class LokQuillKit implements QuillKit {
   @override
   void pasteText(String text) => _native.paste(plainText, text);
 
+  @override
+  void pasteFrom(int sourceId) => _native.pasteFrom(sourceId);
+
   // Acima de 1000, o LibreOffice limpa os caches da VCL e chama o
   // malloc_trim. Acima de 2000 ele também despeja o estado (depuração): não.
   @override
@@ -332,6 +335,10 @@ class LokQuillKit implements QuillKit {
 
   @override
   double debugTilesLuma() => _native.debugTilesLuma();
+
+  @override
+  List<DebugTile> debugTiles(int paper, {int tolerance = 48}) =>
+      parseDebugTiles(_native.debugTiles(paper, tolerance));
 
   /// Evento cru → evento tipado. Público para os testes.
   static KitEvent? translate(int type, String payload) {

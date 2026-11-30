@@ -98,6 +98,19 @@ class QuillKitBindings {
         )
       >();
 
+  ffi.Pointer<ffi.Char> pqk_debug_tiles(int paper, int tolerance) {
+    return _pqk_debug_tiles(paper, tolerance);
+  }
+
+  late final _pqk_debug_tilesPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<ffi.Char> Function(ffi.Uint32, ffi.Int32)
+        >
+      >('pqk_debug_tiles');
+  late final _pqk_debug_tiles = _pqk_debug_tilesPtr
+      .asFunction<ffi.Pointer<ffi.Char> Function(int, int)>();
+
   double pqk_debug_tiles_luma() {
     return _pqk_debug_tiles_luma();
   }
@@ -253,6 +266,17 @@ class QuillKitBindings {
       .asFunction<
         void Function(ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Char>)
       >();
+
+  void pqk_paste_from(int source_id) {
+    return _pqk_paste_from(source_id);
+  }
+
+  late final _pqk_paste_fromPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int32)>>(
+        'pqk_paste_from',
+      );
+  late final _pqk_paste_from = _pqk_paste_fromPtr
+      .asFunction<void Function(int)>();
 
   void pqk_pick_save(
     ffi.Pointer<ffi.Char> title,
