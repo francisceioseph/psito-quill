@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
-import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
@@ -214,12 +213,10 @@ void main() {
   });
 
   group('colar entre abas (C1)', () {
-    late MemoryTextClipboard clip;
     late DocumentController d;
 
     setUp(() {
-      clip = MemoryTextClipboard();
-      d = DocumentController(kit, clipboard: clip)..start();
+      d = DocumentController(kit)..start();
     });
     tearDown(() => d.dispose());
 
@@ -258,14 +255,28 @@ void main() {
       },
     );
 
-    test('o que veio de fora do Quill cola como texto simples', () async {
+    test('o que veio de fora do Quill só como texto cola como texto '
+        'simples', () async {
       d.open('/capitulo.odt');
       copyIn('um trecho');
-      clip.text = 'de outro programa';
+      kit.setForeignClipboard(text: 'de outro programa');
       await d.paste();
       expect(kit.pasted, ['de outro programa']);
       expect(kit.unoCommands.last, quillMacro('Copiar'));
     });
+
+    test(
+      'Dado que copiei no Quill, quando colo em outra aba, então a macro '
+      'Colar roda lá, com a formatação, e a área continua do Quill',
+      () async {
+        d.open('/capitulo.odt');
+        copyIn('um trecho');
+        d.open('/outro.odt');
+        await d.paste();
+        expect(kit.unoCommands.last, quillMacro('Colar'));
+        expect(kit.clipboardOwner, ClipboardOrigin.quill);
+      },
+    );
   });
 }
 

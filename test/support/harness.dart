@@ -3,7 +3,6 @@
 import 'dart:io';
 
 import 'package:psito_quill/src/document/document_controller.dart';
-import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/document/workspace.dart';
 import 'package:psito_quill/src/files/app_window.dart';
 import 'package:psito_quill/src/files/file_dialogs.dart';
@@ -104,7 +103,7 @@ const testHost = 'esta-maquina';
 class Harness {
   Harness({FakeQuillKit? kit}) : kit = kit ?? FakeQuillKit() {
     dir = Directory.systemTemp.createTempSync('quill-teste-');
-    doc = DocumentController(this.kit, clipboard: clipboard)..start();
+    doc = DocumentController(this.kit)..start();
     recents = RecentFiles(File('${dir.path}/recentes.json'));
     workspace = Workspace(
       doc: doc,
@@ -115,7 +114,6 @@ class Harness {
   }
 
   final FakeQuillKit kit;
-  final clipboard = MemoryTextClipboard();
   final dialogs = FakeFileDialogs();
   final window = FakeAppWindow();
   final settings = Settings(null);

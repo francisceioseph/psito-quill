@@ -86,6 +86,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commandPaste => 'Paste';
 
   @override
+  String get commandPastePlain => 'Paste as plain text';
+
+  @override
   String get commandSelectAll => 'Select all';
 
   @override

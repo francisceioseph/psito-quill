@@ -66,7 +66,7 @@ Enquanto o ladrilho novo não chega, o velho continua na tela, sem quadro em bra
 
 | Padrão | Onde | Por quê |
 |---|---|---|
-| Ports & Adapters | `QuillKit` com o `LokQuillKit` e o `FakeQuillKit`; `FileDialogs` (também `pickImage`), `TextClipboard`, `AppWindow` | A UI e quase todos os testes rodam sem o LibreOffice nem o GTK, e o motor pode ir para outro processo sem mudar a UI |
+| Ports & Adapters | `QuillKit` com o `LokQuillKit` e o `FakeQuillKit`; `FileDialogs` (também `pickImage`), `SystemClipboard` (o `KitSystemClipboard`, com o plugin dono da área, D-099), `AppWindow` | A UI e quase todos os testes rodam sem o LibreOffice nem o GTK, e o motor pode ir para outro processo sem mudar a UI |
 | Facade | `Workspace` | Os fluxos de arquivo (trava, recentes, "salvar?", salvar como) num lugar só; os comandos e a UI só chamam ele |
 | Active Object | `TaskQueue` + `LokEngine` | O LOK não é thread-safe, e a UI nunca espera o motor |
 | Command | `CommandRegistry` (`Command`: id, rótulo, ícone, atalhos por jogo, `isActive`, `canRun`; os atalhos escolhidos vão por cima do jogo, no `overrides`, D-093) | Uma fonte só para a faixa, os atalhos, os menus 97 (`editorMenus`), a paleta (Ctrl+K), o painel Formatar e, depois, os plugins |
@@ -75,6 +75,7 @@ Enquanto o ladrilho novo não chega, o velho continua na tela, sem quadro em bra
 | Flyweight + LRU | `TileCache`: vagas fixas, cada uma uma textura | A memória dos ladrilhos é fixa, seja qual for o documento |
 | Strategy | `ComponentStyle` (moderno ou bisel) nos átomos | O mesmo átomo vira moderno ou Clássico 97 |
 | Strategy por função | `RecentFiles.normalize(entryFor)`, com o `recentEntryFor` do livro (D-071, A3) | Os recentes não sabem de livros; a regra de trocar o capítulo pelo livro vem de fora |
+| Strategy por função | `pasteActionFor` (D-099): o conteúdo da área e o pedido (com ou sem formatação) dão a ação | A regra do colar é pura e testada célula por célula; o controlador só despacha |
 | Decorator | `KitFileDialogs` por cima do `SystemFileDialogs` (D-096) | O "Salvar como" vai pela janela do plugin, que devolve o filtro; as outras janelas seguem no `file_selector` |
 | Memoização | A `EditorPage` guarda a faixa, os painéis e a barra de status pela `stateRevision` e pela `statusRevision` (D-037) | A cada tecla, só a vista e o rodapé se refazem |
 | Flyweight de arquivo | As cópias temporárias (D-044): a Estrutura, os estilos e a busca leem uma cópia FODT num isolate | O texto do livro não fica na memória do app |

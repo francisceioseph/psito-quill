@@ -29,6 +29,7 @@ list(APPEND PLUGIN_SOURCES
   "core/typewriter_sound.cc"
   "core/file_names.cc"
   "core/tile_ink.cc"
+  "core/clipboard_bytes.cc"
 )
 
 add_library(${PLUGIN_NAME} SHARED ${PLUGIN_SOURCES})

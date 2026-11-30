@@ -1,0 +1,17 @@
+# C3: o paste de text/html do LOK mantém os parágrafos, o negrito, o título
+# e a lista? Dois HTML: o que o LibreOffice põe na área e o de um navegador.
+# Conferido pelo FODT salvo (os text:p/text:h, os estilos e o negrito).
+# Uso: troque DADOS pela pasta roteiros/dados e SAIDA por uma pasta de
+# trabalho;   lok_script <pasta> 10005 < c3-html.txt
+open -
+wait 800
+pastefile text/html DADOS/libreoffice.html
+wait 800
+save SAIDA/c3-html-lo.fodt fodt
+wait 800
+open -
+wait 800
+pastefile text/html DADOS/navegador.html
+wait 800
+save SAIDA/c3-html-nav.fodt fodt
+wait 800

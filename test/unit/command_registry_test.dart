@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/l10n/gen/app_localizations.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/commands/commands_document.dart';
+import 'package:psito_quill/src/ui/organisms/engine_context_menu.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
@@ -112,6 +113,34 @@ void main() {
         }
       });
     }
+
+    test('o colar sem formatação (M2) é o Ctrl+Shift+V nos dois jogos, '
+        'e só com o documento editável', () {
+      for (final scheme in ShortcutScheme.values) {
+        final a = r[CommandIds.pastePlain]!.shortcuts[scheme]!;
+        expect(
+          (a.trigger, a.control, a.shift, a.alt),
+          (LogicalKeyboardKey.keyV, true, true, false),
+          reason: scheme.name,
+        );
+      }
+      expect(r[CommandIds.pastePlain]!.enabled, isFalse);
+      h.doc.open('/a.odt');
+      expect(r[CommandIds.pastePlain]!.enabled, isTrue);
+    });
+
+    test('o menu de contexto tem o colar sem formatação depois do colar', () {
+      final ids = contextEntries(
+        const [],
+        lookupAppLocalizations(const Locale('pt')),
+        inTable: false,
+        onImage: false,
+      ).whereType<CommandEntry>().map((e) => e.id).toList();
+      expect(
+        ids.indexOf(CommandIds.pastePlain),
+        ids.indexOf(CommandIds.paste) + 1,
+      );
+    });
 
     test('os atalhos do Word em português', () {
       String? s(String id) {

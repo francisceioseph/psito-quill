@@ -1,0 +1,21 @@
+# C3 e o defeito 7: o text/plain com \n vira parágrafos? E com \r\n e \r
+# (Windows, alguns e-mails)? Parágrafos vazios a mais seriam o defeito.
+# Uso: como o c3-html;   lok_script <pasta> 10005 < c3-texto.txt
+open -
+wait 800
+pastefile text/plain;charset=utf-8 DADOS/texto-lf.txt
+wait 500
+save SAIDA/c3-texto-lf.fodt fodt
+wait 500
+open -
+wait 800
+pastefile text/plain;charset=utf-8 DADOS/texto-crlf.txt
+wait 500
+save SAIDA/c3-texto-crlf.fodt fodt
+wait 500
+open -
+wait 800
+pastefile text/plain;charset=utf-8 DADOS/texto-cr.txt
+wait 500
+save SAIDA/c3-texto-cr.fodt fodt
+wait 500

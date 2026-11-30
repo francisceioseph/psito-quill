@@ -27,6 +27,11 @@
 //   pastesel                  cola o que o selas guardou (o paste do LOK,
 //                             com o formato que o motor devolveu)
 //   pastetext <texto>         cola texto simples (o pasteText do Quill)
+//   pastefile <mime> <arquivo>  cola os bytes do arquivo no mime pedido (o
+//                             paste do LOK; as sondas do colar de fora, C3)
+//   selstat <mime>            os bytes e o tempo (ms) da seleção no mime,
+//                             sem imprimir o conteúdo (o copiar de um
+//                             capítulo inteiro, C3)
 //   save <arquivo> <formato>  salvar como
 //   wait <ms>                 espera os callbacks
 //   preload <arquivo>         carrega o dicionário por um documento oculto
@@ -48,10 +53,13 @@
 #include <LibreOfficeKit/LibreOfficeKitEnums.h>
 
 #include <chrono>
+#include <fstream>
+#include <iterator>
 #include <clocale>
 #include <cstdlib>
 #include <cstdio>
 #include <iostream>
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -75,6 +83,7 @@ class Printer : public EngineSink {
       lastMime_ = payload.substr(0, nl);
       lastData_ = nl == std::string::npos ? "" : payload.substr(nl + 1);
     }
+    if (quiet_ && type == kEvTextSelection) return;
     if (!only_.empty() && !only_.count(type)) return;
     if (only_.empty() && (type == LOK_CALLBACK_INVALIDATE_TILES || type == kEvTile)) return;
     std::string p = payload.size() > 40000 ? payload.substr(0, 40000) + "…" : payload;
@@ -82,6 +91,9 @@ class Printer : public EngineSink {
     fflush(stdout);
   }
   void onTileUpdated(int) override {}
+
+  // O selstat só quer o tamanho: o conteúdo de um capítulo não vai à tela.
+  void setQuiet(bool q) { quiet_ = q; }
 
   std::pair<std::string, std::string> lastSelection() {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -92,6 +104,7 @@ class Printer : public EngineSink {
   std::mutex mutex_;
   std::string lastMime_, lastData_;
   std::set<int> only_;
+  std::atomic<bool> quiet_{false};
 };
 
 }  // namespace
@@ -240,6 +253,25 @@ int main(int argc, char** argv) {
       printf("  colando %zu bytes como %s\n", data.size(), mime.c_str());
       fflush(stdout);
       e.paste(mime, data);
+    } else if (op == "pastefile") {
+      std::istringstream a(rest);
+      std::string mime, file;
+      a >> mime >> file;
+      std::ifstream f(file, std::ios::binary);
+      std::string data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+      printf("  colando %zu bytes de %s como %s\n", data.size(), file.c_str(), mime.c_str());
+      fflush(stdout);
+      e.paste(mime, data);
+    } else if (op == "selstat") {
+      sink.setQuiet(true);
+      const auto t0 = std::chrono::steady_clock::now();
+      e.textSelection(rest);
+      e.drain();
+      const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+      sink.setQuiet(false);
+      auto [mime, data] = sink.lastSelection();
+      printf("  selecao %s: %zu bytes em %.0f ms\n", mime.c_str(), data.size(), ms);
+      fflush(stdout);
     } else if (op == "pastetext") {
       e.paste("text/plain;charset=utf-8", rest);
     } else if (op == "save") {

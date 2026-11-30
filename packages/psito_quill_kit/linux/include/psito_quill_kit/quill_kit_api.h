@@ -44,6 +44,12 @@ enum PqkEvent {
   PQK_EVENT_CONVERTED = 10011,     // payload: {"id":n,"ok":bool,"error":"..."}
   PQK_EVENT_PRINTED = 10012,       // payload: "ok", "cancelado" ou "erro\n<mensagem>"
   PQK_EVENT_SAVE_PICKED = 10013,   // payload: "" (cancelou) ou "<índice do filtro>\n<caminho>"
+  // A resposta de um pqk_clipboard_read: "<origem>\n<mime>\n<dados>". A
+  // origem é "quill" (o Quill é o dono: os dados são o texto da cópia),
+  // "fora" (outro programa: o mime é text/html, text/rtf ou
+  // text/plain;charset=utf-8, e os dados vêm em UTF-8) ou "vazio" (o mime
+  // e os dados vazios). Os dados podem ter quebras de linha.
+  PQK_EVENT_CLIPBOARD_READ = 10014,
   PQK_EVENT_LUA_LOG = 10100,
   PQK_EVENT_LUA_DONE = 10101,      // payload: {"ok":true} ou {"ok":false,"error":"..."}
 };
@@ -141,6 +147,21 @@ PQK_EXPORT void pqk_ext_text_input(int32_t type, const char* text);
 PQK_EXPORT void pqk_text_selection(const char* mime);
 // Cola dados (UTF-8) no cursor.
 PQK_EXPORT void pqk_paste(const char* mime, const char* data);
+// A área de transferência do sistema (D-099). Copiar: a seleção do ativo
+// vai à área em text/html e em texto, e o plugin passa a ser o dono dela
+// (o GtkClipboard) até outro programa copiar. Sem seleção, a área não muda.
+PQK_EXPORT void pqk_clipboard_copy(void);
+// Ler a área, depois de tudo o que já está na fila do kit (um colar logo
+// depois de um copiar lê a cópia nova). Com [rich], o formato rico que o
+// motor cola melhor (text/html, depois text/rtf); sem, só o texto. Cada
+// chamada que devolve true recebe exatamente um PQK_EVENT_CLIPBOARD_READ
+// ("vazio" sem a janela), a não ser que o kit desligue antes; false: o kit
+// não está ligado, e não haverá resposta.
+PQK_EXPORT bool pqk_clipboard_read(bool rich);
+// Só os testes: põe na área [data] no [mime] (text/html, text/rtf ou
+// text/plain...) com outro dono, como se outro programa tivesse copiado.
+// Passa pela fila do kit, como o copiar.
+PQK_EXPORT void pqk_debug_clipboard_offer(const char* mime, const char* data);
 // Devolve ao sistema a memória dos caches do LibreOffice (ao ficar ocioso).
 PQK_EXPORT void pqk_trim_memory(int32_t target);
 

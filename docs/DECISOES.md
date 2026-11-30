@@ -1595,6 +1595,8 @@ A Etapa 2 dos ajustes do uso (C1, 30/11/2026). O relato era "o texto digitado n�
 
 ## D-098 · As pendências do C1: o colar pela macro, o papel de cada aba e a leitura das vagas
 
+> **Emenda (D-099):** o `_lastCopied` saiu. O Quill não compara mais o texto da área com o que copiou: o plugin é o dono da área do sistema, e o dono decide. As macros `Copiar` e `Colar` continuam.
+
 A revisão cética do D-097 deixou sete pendências (`docs/AJUSTES-ETAPA2.md`). Atacadas em sequência, com teste vermelho antes de cada conserto (30/11/2026).
 
 - **O colar entre abas (as pendências 2 e 4, e um defeito novo):**
@@ -1609,4 +1611,75 @@ A revisão cética do D-097 deixou sete pendências (`docs/AJUSTES-ETAPA2.md`). 
 - **O segundo app que não lançava (a pendência 6):** repetiu nas três rodadas da suíte inteira. O primeiro app sai normalmente, e o segundo nem chega a existir: o erro ("Error waiting for a debug connection") vem 11 ms depois do build, sem lançar nada. É a ferramenta do Flutter, que reaproveita no desktop o leitor de log do primeiro app, já parado. O `test.sh --integracao` agora roda um `flutter test` por arquivo de integração (o LOK também só liga uma vez por processo).
 - **O livro de verdade (a pendência 7):** um cenário da integração abre um `.psitobook`, abre o capítulo no lugar do documento novo, copia, cola numa aba nova, salva, fecha e abre de novo.
 - **Os testes:** nativo, `task_queue_test` (o `runSync`); unidade, `tabs_test` (o papel das abas de fundo, colar pela macro em outra aba e com a origem fechada, fechar uma aba reabrindo) e `document_controller_test` (copiar e recortar pela macro); integração, o `blank_document_test`, com o Sépia na aba de fundo, o capítulo no lugar do documento novo, a origem fechada e o livro.
+
+## D-099 · A área do sistema é do plugin: o colar com formatação e o Ctrl+Shift+V
+
+A Etapa 3 dos ajustes do uso (C3, M1 e M2, 30/11/2026, `docs/AJUSTES-ETAPA3.md`). Depois do D-098, colar de uma aba do Quill em outra já levava a formatação. Faltava a área do sistema: o que vinha de fora entrava como texto simples, o que saía do Quill chegava aos outros programas sem formatação, e não havia como colar só o texto. A investigação achou sete defeitos da mesma classe, e todos vinham de uma causa: o Quill não sabia quem era o dono da área e comparava o texto.
+
+- **As sondas** (`lok_script`, D-029, os roteiros `c3-*.txt` e os `roteiros/dados/`; o passo novo `pastefile <mime> <arquivo>`, e o `selstat`, com os bytes e os ms da seleção):
+  - **O `text/html` é o primeiro formato rico.** O HTML do LibreOffice entra com o título, os parágrafos em "Corpo de texto", o negrito, o itálico e a lista. O de um navegador (`<span style="font-weight:bold">`) entra com o negrito.
+  - **O `text/rtf` fica em segundo:** os parágrafos e o negrito entram, mas o corpo vira "Padrão", e a lista some.
+  - **A rede:** colar uma `<img src="http://127.0.0.1:8765/…">` fez 5 pedidos ao servidor de teste (`OPTIONS`, `HEAD` e 3 `GET`). O mesmo HTML sem o `src` fez 0. Um RTF com um campo `INCLUDEPICTURE` remoto fez 0 (o campo vira um parágrafo vazio).
+  - **O texto:** com `\n`, cada linha vira um parágrafo. Com `\r\n`, cada linha também vira um parágrafo, mas o `\r` fica no fim dele. Com `\r` sozinho, as linhas viram **um parágrafo só**.
+  - **A seleção de um capítulo:** o `capitulo-30p` tem 134 KB em HTML (25 ms) e 120 KB em texto (10 ms). Um capítulo do Dustland tem 24 KB em HTML (11 ms).
+  - **Uma imagem sozinha:** o texto vem com 0 bytes, e o HTML traz a imagem embutida (`data:`).
+  - **Desfazer:** um Ctrl+Z desfaz o colar inteiro, tanto o da macro `Colar` quanto o do HTML.
+- **O plugin é o dono da área** (`pqk_clipboard_copy`, `pqk_clipboard_read`, `PQK_EVENT_CLIPBOARD_READ`):
+  - **Copiar:** o `LokEngine::copySelection`, na fila do kit, lê a seleção em `text/html` e em texto. O par vai à thread principal (`g_idle_add`), e o plugin faz o `gtk_clipboard_set_with_owner` com um objeto dono próprio. Os alvos são o `text/html` e os de texto, com o `set_can_store` (ao sair, o `GtkApplication` entrega a cópia ao gerenciador da área, se houver um). Sem seleção, a área não muda.
+  - **Por que o HTML na hora de copiar,** e não quando outro programa pede: o pedido do GTK é síncrono, na thread principal, e esperar a fila do kit congelaria a janela. Além disso, a seleção pode mudar entre o copiar e o colar.
+  - **Ler:** o pedido passa pela fila do kit e depois pela fila do `g_idle`, e as duas são FIFO. Um colar logo depois de um copiar lê a cópia nova (o defeito 2). Com o Quill dono, a resposta é `quill` e o texto da cópia. Com outro dono, vem o `request_targets` e, depois, o primeiro rico da ordem (`pickRichTarget`) ou o texto. Se o dono anuncia o formato e não o entrega, vale o texto.
+  - **Os bytes de fora** passam pelo `clipboardToUtf8` (`core/clipboard_bytes.cc`, puro): o UTF-16 com BOM vira UTF-8, e saem o BOM do UTF-8 e os zeros do fim.
+  - **Cada pedido aceito recebe exatamente uma resposta.** Sem a janela, a resposta é "vazio". O `pqk_clipboard_read` devolve `false` sem o kit ligado: aí não haverá resposta, e o Dart responde "vazio" na hora. Isto é uma mudança do plano, que previa `void`. Uma geração (`g_kitGeneration`) impede que a resposta pedida a um kit desligado chegue ao seguinte.
+  - **O desligar** (`pqk_shutdown`) solta a cópia e limpa a área, se o Quill ainda for o dono, na thread principal.
+  - **Só os testes:** o `pqk_debug_clipboard_offer(mime, data)` põe um conteúdo com outro dono, como outro programa. Ele passa pela fila do kit, como o copiar.
+- **O Dart** (`system_clipboard.dart`, `paste_plan.dart` e `paste_text.dart`):
+  - **A porta `SystemClipboard`** (Ports & Adapters) substitui o `TextClipboard`, que saiu.
+    - O adaptador do app é o `KitSystemClipboard`, no molde do `KitFileDialogs`. Os pedidos esperam numa fila de `Completer`s, e cada resposta vai ao mais antigo (um `firstWhere` daria a mesma resposta a dois colares seguidos).
+    - Depois de 2 s, o pedido responde "vazio", mas fica na fila: a resposta atrasada é dele, e não do pedido seguinte. Ao descartar o adaptador, ou se o motor fecha os eventos, os pedidos que esperam respondem "vazio".
+    - O `MemoryClipboard` serve aos testes. A integração que não testa a área usa o `EngineMemoryClipboard` (`integration_test/support/`), que pede o texto ao motor e não toca a área de quem roda os testes.
+  - **A decisão é o `pasteActionFor`,** uma Strategy por função, pura:
+
+    | O que a área tem | Ctrl+V | Ctrl+Shift+V |
+    |---|---|---|
+    | Uma cópia do Quill | a macro `Colar` | o texto da cópia |
+    | Um HTML de fora | o HTML limpo | nada (esse colar pede só o texto) |
+    | Um texto de fora | o texto com `\n` | o texto com `\n` |
+    | Nada | nada | nada |
+
+  - **O `sanitizePastedHtml`** é obrigatório: a sonda mostrou o acesso à rede.
+    - Saem o `<script>`, o `<style>`, o `<iframe>`, o `<object>`, o `<svg>` e os parecidos, com o que têm dentro. Sai também um desses sem o fim, até o fim do texto.
+    - Saem o `<link>`, o `<base>` (que faria um endereço relativo virar remoto), o `<embed>`, o `<frame>` e o `<source>`.
+    - Saem os atributos que buscam (`src`, `srcset`, `background`, `poster`, `lowsrc`, `dynsrc`, `data`), a não ser os de `data:`, e o `url()` do CSS que não é `data:`.
+    - Na dúvida, sai: um endereço relativo e o `file:` também saem. O link (`href`) fica, porque não busca nada.
+    - O RTF não é limpo, porque a sonda não mostrou acesso à rede. Pode ser preciso rever isso numa versão nova do LibreOffice.
+  - **O `normalizeNewlines`** troca o `\r\n` e o `\r` por `\n`. O plano supunha parágrafos vazios a mais; a sonda mostrou o `\r` sobrando e as linhas juntas, e o conserto é o mesmo.
+  - **O `DocumentController`:**
+    - **Copiar** é a macro `Copiar` mais o `clipboard.copySelection()`.
+    - **Recortar** faz o mesmo e depois o `.uno:Delete`; a ordem na fila do kit lê a seleção antes do corte.
+    - **Colar e colar só o texto** leem a área, decidem pelo `pasteActionFor` e despacham. Depois da leitura, conferem de novo se a aba ainda é editável.
+    - Saíram o `_lastCopied`, o `_awaitingCopy` e o tratamento do `TextSelectionContent`: o `requestTextSelection` é de quem o pede (o defeito 3).
+    - **O `canCopy`** vale para um texto selecionado ou para só uma imagem. O `hasSelection` era falso com só a imagem, e o copiar nem rodava (o defeito 4, também no controlador).
+  - **O M2:** o comando `editar.colarSemFormatacao` ("Colar sem formatação") vai no Ctrl+Shift+V nos dois jogos de atalhos, só com o documento editável. Ele entra no menu Editar, depois do Colar, e no menu de contexto; a paleta o pega sozinha. O texto entra no estilo do parágrafo do cursor. **Na faixa, não entra:** o botão dividido do Colar vai com o M3 (Etapa 6). Com o foco num campo de texto, o próprio campo fica com a tecla.
+- **Os defeitos da mesma classe:**
+  - **1, o falso "veio do Quill":** o dono decide.
+  - **2, a corrida entre copiar e colar:** as duas filas FIFO.
+  - **3, o `_awaitingCopy`:** saiu.
+  - **4, a imagem sozinha:** o `canCopy` e o dono, mesmo com o texto vazio.
+  - **5, fechar leva a cópia:** o `set_can_store`, que depende de haver um gerenciador da área (fica na lista manual).
+  - **6, a rede:** o `sanitizePastedHtml`.
+  - **7, o `\r\n`:** o `normalizeNewlines`.
+- **A memória:**
+  - O plugin guarda uma cópia do HTML e do texto, só enquanto o Quill é o dono, e a solta no `clear_func` e ao desligar. Do lado do Dart, só a fila dos pedidos.
+  - Copiar o `capitulo-30p` inteiro guarda uns 250 KB. Na integração, o RSS foi de 724 MB antes para 713 MB com o Quill dono, e 716 MB depois de perder a área: a variação do processo, muito acima dos 250 KB.
+  - Pelo `tool/bench.sh` (mediana de 3; a base medida numa worktree do `d52f108`, no mesmo dia), o pico do RSS foi de 476,7 para 478,7 MB, e o `rss_30p`, de 453,4 para 456,1 MB. O bench não copia: é a variação entre rodadas.
+- **Os testes:**
+  - **nativo:** `clipboard_bytes_test`;
+  - **unidade:** `paste_text_test`, `paste_plan_test` (as oito células), `clipboard_paste_test` (os cenários do controlador e do adaptador: o dono, os defeitos 1 a 4, a fila, o tempo-limite, o motor desligado), `lok_payloads_test` (o `parseClipboardRead`), `command_registry_test` (o atalho, o conflito e o menu de contexto), `document_controller_test` e `tabs_test` (atualizados);
+  - **widget:** `editor_page_test` (o Ctrl+Shift+V nos dois jogos, o campo de texto) e `fase2_test` (o menu Editar);
+  - **integração:** o `clipboard_test`, com o motor e o GTK de verdade, numa área de verdade:
+    - o C3 entre capítulos, o HTML de fora, o `\r\n` e a volta (um processo à parte lê o `text/html`, o `support/ler_area.py`);
+    - os defeitos 1, 2 (pela ordem real das duas filas) e 4, e o recortar;
+    - a rede: um servidor no 127.0.0.1 recebe 0 pedidos, e o colar dura 934 ms;
+    - o M2 e a memória.
+- **Não verificado automaticamente:** colar do Firefox, do Chromium e do Writer, colar no Writer, e o `can_store` ao fechar. Ficam na lista manual do `AJUSTES-ETAPA3.md`.
 

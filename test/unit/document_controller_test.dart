@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
-import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
@@ -115,12 +114,10 @@ void main() {
   });
 
   group('Fase 1', () {
-    late MemoryTextClipboard clip;
     setUp(() {
-      clip = MemoryTextClipboard();
       doc.dispose();
       kit = FakeQuillKit();
-      doc = DocumentController(kit, clipboard: clip)..start();
+      doc = DocumentController(kit)..start();
       doc.open('/a.odt');
     });
 
@@ -141,28 +138,29 @@ void main() {
       expect(kit.text, 'olá');
     });
 
-    test('copiar põe o texto na área do sistema e guarda a seleção no motor; '
-        'colar o mesmo cola a guardada', () async {
+    test('copiar faz do Quill o dono da área do sistema e guarda a seleção '
+        'no motor; colar cola a guardada; depois de outro programa, o '
+        'dele', () async {
       kit
         ..selectedText = 'trecho'
         ..emit(const SelectionChanged([Rect.fromLTWH(0, 0, 10, 10)]));
       doc.copy();
-      expect(clip.text, 'trecho');
+      expect(kit.clipboardOwner, ClipboardOrigin.quill);
       expect(kit.unoCommands, [quillMacro('Copiar')]);
       await doc.paste();
       expect(kit.unoCommands.last, quillMacro('Colar'));
-      clip.text = 'de outro app';
+      kit.setForeignClipboard(text: 'de outro app');
       await doc.paste();
       expect(kit.pasted, ['de outro app']);
     });
 
-    test('recortar pede o texto antes de cortar', () {
+    test('recortar põe a seleção na área antes de cortar', () {
       kit.text = 'um trecho';
       kit
         ..selectedText = 'trecho'
         ..emit(const SelectionChanged([Rect.fromLTWH(0, 0, 10, 10)]));
       doc.cut();
-      expect(clip.text, 'trecho');
+      expect(kit.clipboardOwner, ClipboardOrigin.quill);
       expect(kit.text, 'um ');
       expect(kit.unoCommands, [quillMacro('Copiar'), '.uno:Delete']);
     });
@@ -178,7 +176,7 @@ void main() {
       kit.emit(const SelectionChanged([Rect.fromLTWH(0, 0, 10, 10)]));
       kit.selectedText = 'lido';
       doc.copy();
-      expect(clip.text, 'lido');
+      expect(kit.clipboardOwner, ClipboardOrigin.quill);
     });
 
     test('zoom em passos de 5 %, entre 50 % e 300 %', () {

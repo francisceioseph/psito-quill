@@ -11,6 +11,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -87,6 +88,15 @@ class LokEngine {
   // A seleção como texto, no mime pedido; responde com kEvTextSelection.
   void textSelection(const std::string& mime);
   void paste(const std::string& mime, const std::string& data);
+  // O copiar para a área do sistema (D-099): lê a seleção do ativo em
+  // text/html e em texto, na fila do kit, e entrega o par a [done] (ainda na
+  // thread do kit). Sem documento, done("", ""). Ler na hora de copiar, e
+  // não quando outro programa pede: o pedido do GTK é síncrono, na thread
+  // principal, e esperar a fila do kit congelaria a janela.
+  void copySelection(std::function<void(std::string html, std::string text)> done);
+  // Roda [task] na fila do kit, depois do que já está nela, sem tocar no
+  // LOK: o colar passa por aqui para ler a área depois de um copiar.
+  void enqueue(std::function<void()> task);
   // Devolve ao sistema a memória que o LibreOffice guarda em caches.
   void trimMemory(int target);
   // Redesenha todos os ladrilhos (troca de esquema de cor, por exemplo).

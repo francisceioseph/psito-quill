@@ -448,6 +448,29 @@ void main() {
       },
     );
 
+    testWidgets('o menu Editar tem o Colar sem formatação, com o atalho e '
+        'o nome para o leitor de tela', (tester) async {
+      final h = await pumpApp(tester, theme: 'classico97');
+      h.kit.setForeignClipboard(text: 'de fora', rich: '<p>x</p>');
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      final item = find.widgetWithText(MenuItemButton, 'Colar sem formatação');
+      expect(item, findsOneWidget);
+      final shortcut =
+          tester.widget<MenuItemButton>(item).shortcut! as SingleActivator;
+      expect(
+        (shortcut.trigger, shortcut.control, shortcut.shift),
+        (LogicalKeyboardKey.keyV, true, true),
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Colar sem formatação')),
+        findsWidgets,
+      );
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+      expect(h.kit.pasted, ['de fora']);
+    });
+
     testWidgets(
       'Clássico 97 exibe menus e barras clássicas, executa comando e volta ao Claro',
       (tester) async {

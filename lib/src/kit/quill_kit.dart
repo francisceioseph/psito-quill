@@ -91,6 +91,28 @@ class SavePathPicked extends KitEvent {
   final int filterIndex;
 }
 
+/// Quem é o dono da área do sistema na hora de ler (D-099).
+enum ClipboardOrigin {
+  /// O Quill: o plugin, desde o último copiar.
+  quill,
+
+  /// Outro programa.
+  foreign,
+
+  /// Ninguém, ou nada que se cole.
+  empty,
+}
+
+/// A resposta de [QuillKit.readSystemClipboard]: a origem, o formato
+/// (`text/html`, `text/rtf` ou `text/plain;charset=utf-8`) e os dados, em
+/// UTF-8. Com o Quill dono, [data] é o texto da cópia.
+class ClipboardRead extends KitEvent {
+  const ClipboardRead(this.origin, this.mime, this.data);
+  final ClipboardOrigin origin;
+  final String mime;
+  final String data;
+}
+
 class FileConverted extends KitEvent {
   const FileConverted(this.id, {required this.ok, this.error = ''});
   final int id;
@@ -593,6 +615,22 @@ abstract interface class QuillKit {
 
   /// Cola texto simples no cursor.
   void pasteText(String text);
+
+  /// Cola [data] no formato [mime] (`text/html`, `text/rtf`) no cursor.
+  void pasteData(String mime, String data);
+
+  /// Põe a seleção do ativo na área do sistema (o HTML e o texto), e o
+  /// plugin passa a ser o dono dela (D-099). Na fila do motor, como o resto.
+  void copySelectionToSystem();
+
+  /// Lê a área do sistema, depois do que já está na fila do motor; a
+  /// resposta é um [ClipboardRead], exatamente uma por chamada que devolve
+  /// true. false: o motor não está ligado, e não haverá resposta. Com
+  /// [rich], o formato rico que o motor cola melhor; sem, só o texto.
+  bool readSystemClipboard({required bool rich});
+
+  /// Só os testes: põe [data] no [mime] na área, como outro programa.
+  void debugOfferClipboard(String mime, String data);
 
   /// Devolve ao sistema a memória de caches do motor (ao ficar ocioso).
   void trimMemory();

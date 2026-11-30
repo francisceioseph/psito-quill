@@ -21,11 +21,12 @@ import 'doc_tab.dart';
 import 'fodt.dart';
 import 'outline.dart';
 import 'paragraph_format.dart';
+import 'paste_plan.dart';
 import 'recovery.dart';
 import 'references.dart';
 import 'search.dart';
 import 'style_patch.dart';
-import 'text_clipboard.dart';
+import 'system_clipboard.dart';
 
 export 'doc_tab.dart' show DocStatus, DocTab;
 export '../kit/quill_kit.dart' show DocLink, PrintOutcome, Printed;
@@ -133,14 +134,16 @@ typedef PageMargins = ({double left, double right, double top, double bottom});
 class DocumentController extends ChangeNotifier {
   DocumentController(
     this.kit, {
-    TextClipboard? clipboard,
+    SystemClipboard? clipboard,
     this.deferOpenWork = false,
-  }) : clipboard = clipboard ?? const SystemTextClipboard() {
+  }) : clipboard = clipboard ?? KitSystemClipboard(kit) {
     _sub = kit.events.listen(_onEvent);
   }
 
   final QuillKit kit;
-  final TextClipboard clipboard;
+
+  /// A área do sistema (D-099): o plugin é o dono quando o Quill copia.
+  final SystemClipboard clipboard;
   late final StreamSubscription<KitEvent> _sub;
 
   KitStatus kitStatus = KitStatus.starting;
@@ -1783,39 +1786,51 @@ class DocumentController extends ChangeNotifier {
 
   // ---------------------------------------------- copiar, recortar, colar --
   //
-  // Copiar guarda a seleção no motor por uma macro (`getTransferable`, com a
-  // formatação), e a área do sistema recebe o texto simples. Ao colar: se o
-  // sistema ainda tem o que o Quill copiou, a macro cola a guardada
-  // (`insertTransferable`), em qualquer aba; se não, o texto que veio de
-  // fora. A área de transferência do LOK fica de fora: é de cada documento,
-  // e o getClipboard falha depois de fechar um documento (C1, D-097).
+  // Copiar guarda a seleção no motor pela macro Copiar (`getTransferable`,
+  // com os estilos, D-098), e o plugin passa a ser o dono da área do
+  // sistema, com o HTML e o texto (D-099). Ao colar, o dono decide
+  // ([pasteActionFor]): o Quill cola a guardada pela macro Colar, em
+  // qualquer aba; outro programa, o HTML limpo, ou o texto. A ordem na fila
+  // do motor garante que um colar logo depois de um copiar lê a cópia nova,
+  // e que o recortar lê a seleção antes de apagá-la.
 
-  String? _lastCopied;
-  bool _awaitingCopy = false;
+  /// Há o que copiar: um texto selecionado, ou só uma imagem (que não tem
+  /// texto, mas a macro guarda e a área leva no HTML).
+  bool get canCopy => isOpen && (hasSelection || graphic != null);
 
   void copy() {
-    if (!isOpen || !hasSelection) return;
+    if (!canCopy) return;
     kit.uno(quillMacro('Copiar'));
-    _awaitingCopy = true;
-    kit.requestTextSelection();
+    clipboard.copySelection();
   }
 
   void cut() {
-    if (!canEdit || !hasSelection) return;
-    _awaitingCopy = true;
-    kit.requestTextSelection(); // antes do recorte, na fila do motor
+    if (!canEdit || !canCopy) return;
     kit.uno(quillMacro('Copiar'));
+    clipboard.copySelection();
     kit.uno('.uno:Delete');
   }
 
-  Future<void> paste() async {
+  /// Ctrl+V: com a formatação.
+  Future<void> paste() => _paste(plainOnly: false);
+
+  /// Ctrl+Shift+V (M2): só o texto, no estilo do parágrafo do cursor.
+  Future<void> pastePlain() => _paste(plainOnly: true);
+
+  Future<void> _paste({required bool plainOnly}) async {
     if (!canEdit) return;
-    final text = await clipboard.read();
-    if (text == null || text.isEmpty) return;
-    if (text == _lastCopied) {
-      kit.uno(quillMacro('Colar'));
-    } else {
-      kit.pasteText(text);
+    final content = await clipboard.read(rich: !plainOnly);
+    // A leitura espera o dono da área: a aba pode ter virado só leitura.
+    if (!canEdit) return;
+    switch (pasteActionFor(content, plainOnly: plainOnly)) {
+      case PasteQuillCopy():
+        kit.uno(quillMacro('Colar'));
+      case PasteRich(:final mime, :final data):
+        kit.pasteData(mime, data);
+      case PastePlain(:final text):
+        kit.pasteText(text);
+      case PasteNothing():
+        break;
     }
   }
 
@@ -2274,13 +2289,6 @@ class DocumentController extends ChangeNotifier {
       case TableSelected(inTable: final t):
         if (t == inTable) return;
         inTable = t;
-      case TextSelectionContent(:final text):
-        if (!_awaitingCopy) return;
-        _awaitingCopy = false;
-        if (text.isEmpty) return;
-        _lastCopied = text;
-        unawaited(clipboard.write(text));
-        return;
       case DocumentSaved(:final path):
         _endSaving();
         this.path = path;
@@ -2366,6 +2374,10 @@ class DocumentController extends ChangeNotifier {
       // A janela de salvar responde ao KitFileDialogs, que ouve o kit.
       case SavePathPicked():
         return;
+      // A área do sistema responde ao KitSystemClipboard (D-099), e a
+      // seleção como texto, a quem a pediu (não é mais o copiar).
+      case ClipboardRead() || TextSelectionContent():
+        return;
     }
     // Ladrilhos, cursor e seleção mudam só a vista (D-037).
     _viewOnly =
@@ -2405,6 +2417,7 @@ class DocumentController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    clipboard.dispose();
     _outlineTimer?.cancel();
     _savingGuard?.cancel();
     _openWork?.cancel();

@@ -1,0 +1,9 @@
+# C3: e o paste de text/rtf? O mesmo conteúdo do c3-html (o título, os três
+# parágrafos, o negrito e o itálico), para escolher a ordem dos formatos.
+# Uso: como o c3-html;   lok_script <pasta> 10005 < c3-rtf.txt
+open -
+wait 800
+pastefile text/rtf DADOS/libreoffice.rtf
+wait 800
+save SAIDA/c3-rtf.fodt fodt
+wait 800

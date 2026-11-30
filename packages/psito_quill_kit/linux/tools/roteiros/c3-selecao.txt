@@ -1,0 +1,11 @@
+# C3: o custo de copiar um capítulo inteiro. O getTextSelection de cada
+# formato, com os bytes e os ms (a memória e a latência do copiar).
+# Uso: troque CAPITULO pelo caminho de uma CÓPIA de um capítulo;
+#   lok_script <pasta> 10005 < c3-selecao.txt
+open CAPITULO
+wait 1500
+uno .uno:SelectAll
+wait 300
+selstat text/html
+selstat text/plain;charset=utf-8
+selstat text/rtf

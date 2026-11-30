@@ -29,7 +29,6 @@ import 'package:psito_quill/src/document/recovery.dart';
 import 'package:psito_quill/src/document/references.dart';
 import 'package:psito_quill/src/document/search.dart';
 import 'package:psito_quill/src/document/style_patch.dart';
-import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/document/workspace.dart';
 import 'package:psito_quill/src/files/lo_lock.dart';
 import 'package:psito_quill/src/files/recent_files.dart';
@@ -41,6 +40,7 @@ import 'package:psito_quill/src/settings/settings.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
 import '../test/support/harness.dart' show FakeFileDialogs, FakeAppWindow;
+import 'support/engine_memory_clipboard.dart';
 
 String unzip(String path, String member) =>
     Process.runSync('unzip', ['-p', path, member]).stdout as String;
@@ -60,7 +60,7 @@ void main() {
     final profile = LoProfile(Directory('${tmp.path}/perfil'))
       ..ensureSettings(paperSchemes(builtInThemes));
     final kit = LokQuillKit(profile: profile);
-    final clipboard = MemoryTextClipboard();
+    final clipboard = EngineMemoryClipboard(kit);
     final doc = DocumentController(
       kit,
       clipboard: clipboard,

@@ -606,6 +606,116 @@ class FakeQuillKit implements QuillKit {
     _edit(this.text + text);
   }
 
+  /// Os formatos ricos colados ([pasteData]): o mime e os dados.
+  final pastedData = <(String, String)>[];
+
+  @override
+  void pasteData(String mime, String data) {
+    pastedData.add((mime, data));
+    _edit('$text[$mime]');
+  }
+
+  // -------------------------------------- a área do sistema simulada --
+  // A mesma regra do plugin (D-099): copiar faz do Quill o dono, com o
+  // texto e o HTML da seleção; outro programa (setForeignClipboard) toma a
+  // área; ler responde pelo dono. Os pedidos seguem a ordem da fila do
+  // motor: com [holdClipboard], esperam o [releaseClipboard], na ordem.
+
+  /// O HTML da seleção ao copiar. Vazio: `<p>` + [selectedText], ou nada.
+  String selectionHtml = '';
+  ClipboardOrigin clipboardOwner = ClipboardOrigin.empty;
+  String _quillCopyText = '';
+  String _foreignText = '';
+  String? _foreignRich;
+  String _foreignRichMime = '';
+
+  /// O que o plugin guardaria enquanto o Quill é o dono (o HTML).
+  String? get clipboardQuillHtml => _quillCopyHtml;
+  String? _quillCopyHtml;
+  int clipboardCopies = 0;
+
+  /// false: o motor desligado (o [readSystemClipboard] devolve false).
+  bool clipboardAvailable = true;
+  bool holdClipboard = false;
+  final _heldClipboard = <void Function()>[];
+
+  void _clipboardStep(void Function() step) =>
+      holdClipboard ? _heldClipboard.add(step) : step();
+
+  /// Roda os pedidos que esperavam, na ordem.
+  void releaseClipboard() {
+    holdClipboard = false;
+    final steps = [..._heldClipboard];
+    _heldClipboard.clear();
+    for (final s in steps) {
+      s();
+    }
+  }
+
+  /// Outro programa copia [text] e, se houver, [rich] no [richMime].
+  void setForeignClipboard({
+    String text = '',
+    String? rich,
+    String richMime = 'text/html',
+  }) => _clipboardStep(() {
+    clipboardOwner = text.isEmpty && rich == null
+        ? ClipboardOrigin.empty
+        : ClipboardOrigin.foreign;
+    _foreignText = text;
+    _foreignRich = rich;
+    _foreignRichMime = richMime;
+    _quillCopyHtml = null; // o plugin solta a cópia (o clear_func)
+  });
+
+  @override
+  void copySelectionToSystem() {
+    final text = selectedText;
+    final html = selectionHtml.isNotEmpty
+        ? selectionHtml
+        : text.isEmpty
+        ? ''
+        : '<p>$text</p>';
+    _clipboardStep(() {
+      clipboardCopies++;
+      if (html.isEmpty && text.isEmpty) return; // sem seleção, nada muda
+      clipboardOwner = ClipboardOrigin.quill;
+      _quillCopyText = text;
+      _quillCopyHtml = html;
+    });
+  }
+
+  @override
+  bool readSystemClipboard({required bool rich}) {
+    if (!clipboardAvailable) return false;
+    _clipboardStep(() => _emit(_readClipboard(rich: rich)));
+    return true;
+  }
+
+  ClipboardRead _readClipboard({required bool rich}) {
+    const plain = 'text/plain;charset=utf-8';
+    return switch (clipboardOwner) {
+      ClipboardOrigin.quill => ClipboardRead(
+        ClipboardOrigin.quill,
+        plain,
+        _quillCopyText,
+      ),
+      ClipboardOrigin.foreign when rich && _foreignRich != null =>
+        ClipboardRead(ClipboardOrigin.foreign, _foreignRichMime, _foreignRich!),
+      ClipboardOrigin.foreign when _foreignText.isNotEmpty => ClipboardRead(
+        ClipboardOrigin.foreign,
+        plain,
+        _foreignText,
+      ),
+      _ => const ClipboardRead(ClipboardOrigin.empty, '', ''),
+    };
+  }
+
+  @override
+  void debugOfferClipboard(String mime, String data) =>
+      mime.startsWith('text/plain')
+      ? setForeignClipboard(text: data)
+      : setForeignClipboard(rich: data, richMime: mime);
+
   @override
   void trimMemory() => trims++;
 

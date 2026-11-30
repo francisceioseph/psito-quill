@@ -1,0 +1,35 @@
+# Quantos Ctrl+Z desfazem um colar? Depois da macro Colar (D-098) e depois
+# do paste de text/html. Conferido pelo FODT salvo a cada passo.
+# Uso: troque CAPITULO por uma cópia de capitulo-curto.odt, DADOS e SAIDA
+# como no c3-html, e copie a pasta user/basic de um perfil do Quill
+# (com a biblioteca PsitoQuill e o script.xlc, que o motor troca num
+# perfil novo, D-090) para <pasta>/perfil-lo/user/basic;
+#   lok_script <pasta> 10005 < c3-desfazer.txt
+open CAPITULO
+wait 1000
+uno .uno:SelectAll
+wait 300
+uno macro:///PsitoQuill.Referencias.Copiar()
+wait 300
+open -
+wait 800
+type Antes.
+uno macro:///PsitoQuill.Referencias.Colar()
+wait 1500
+save SAIDA/c3-desfazer-colar.fodt fodt
+wait 500
+uno .uno:Undo
+wait 500
+save SAIDA/c3-desfazer-colar-z1.fodt fodt
+wait 500
+open -
+wait 800
+type Antes.
+pastefile text/html DADOS/libreoffice.html
+wait 800
+save SAIDA/c3-desfazer-html.fodt fodt
+wait 500
+uno .uno:Undo
+wait 500
+save SAIDA/c3-desfazer-html-z1.fodt fodt
+wait 500

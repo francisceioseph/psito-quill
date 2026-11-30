@@ -298,6 +298,20 @@ class LokQuillKit implements QuillKit {
   @override
   void pasteText(String text) => _native.paste(plainText, text);
 
+  @override
+  void pasteData(String mime, String data) => _native.paste(mime, data);
+
+  @override
+  void copySelectionToSystem() => _native.clipboardCopy();
+
+  @override
+  bool readSystemClipboard({required bool rich}) =>
+      _native.clipboardRead(rich: rich);
+
+  @override
+  void debugOfferClipboard(String mime, String data) =>
+      _native.debugClipboardOffer(mime, data);
+
   // Acima de 1000, o LibreOffice limpa os caches da VCL e chama o
   // malloc_trim. Acima de 2000 ele também despeja o estado (depuração): não.
   @override
@@ -367,6 +381,8 @@ class LokQuillKit implements QuillKit {
         };
       case PqkEvent.PQK_EVENT_SAVE_PICKED:
         return parseSavePicked(payload);
+      case PqkEvent.PQK_EVENT_CLIPBOARD_READ:
+        return parseClipboardRead(payload);
       case PqkEvent.PQK_EVENT_OPEN_FAILED:
         return DocumentOpenFailed(payload);
       case PqkEvent.PQK_EVENT_TILE:

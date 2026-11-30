@@ -254,4 +254,51 @@ void main() {
       expect((e! as SavePathPicked).path, '/x/a.docx');
     });
   });
+
+  group('a área do sistema (C3, D-099)', () {
+    test('parseClipboardRead: as três origens', () {
+      expect(
+        parseClipboardRead('quill\ntext/plain;charset=utf-8\ntrecho'),
+        isA<ClipboardRead>()
+            .having((r) => r.origin, 'origem', ClipboardOrigin.quill)
+            .having((r) => r.data, 'dados', 'trecho'),
+      );
+      expect(
+        parseClipboardRead('fora\ntext/html\n<b>x</b>'),
+        isA<ClipboardRead>()
+            .having((r) => r.origin, 'origem', ClipboardOrigin.foreign)
+            .having((r) => r.mime, 'mime', 'text/html')
+            .having((r) => r.data, 'dados', '<b>x</b>'),
+      );
+      expect(parseClipboardRead('vazio\n\n').origin, ClipboardOrigin.empty);
+    });
+
+    test('parseClipboardRead: o dado com quebras chega inteiro, e o vazio '
+        'ou estragado é "vazio"', () {
+      final r = parseClipboardRead(
+        'fora\ntext/plain;charset=utf-8\num\ndois\n',
+      );
+      expect(r.data, 'um\ndois\n');
+      for (final estragado in [
+        '',
+        'quill',
+        'quill\ntext/plain',
+        'outra\nx\ny',
+      ]) {
+        expect(
+          parseClipboardRead(estragado).origin,
+          ClipboardOrigin.empty,
+          reason: estragado,
+        );
+      }
+    });
+
+    test('o LokQuillKit traduz o PQK_EVENT_CLIPBOARD_READ', () {
+      final e = LokQuillKit.translate(
+        PqkEvent.PQK_EVENT_CLIPBOARD_READ,
+        'quill\ntext/plain;charset=utf-8\nx',
+      );
+      expect(e, isA<ClipboardRead>());
+    });
+  });
 }

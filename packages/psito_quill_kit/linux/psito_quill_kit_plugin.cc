@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "core/clipboard_bytes.h"
 #include "core/file_names.h"
 #include "core/font_info.h"
 #include "core/lok_engine.h"
@@ -120,6 +121,12 @@ class Kit : public pqk::EngineSink {
 
 std::unique_ptr<Kit> g_kit;
 
+// Muda a cada pqk_init e pqk_shutdown: uma resposta da área de
+// transferência pedida a um kit que já foi desligado não chega ao seguinte.
+unsigned g_kitGeneration = 0;
+// A área do sistema ao desligar (D-099, mais abaixo).
+gboolean dropClipboardOnMain(gpointer);
+
 // Os sons da máquina de escrever (D-095): só existe depois do primeiro ligar.
 std::unique_ptr<pqk::sound::Player> g_sound;
 
@@ -147,13 +154,18 @@ extern "C" {
 int32_t pqk_init(const char* install_path, const char* profile_url, int32_t tile_slots,
                  pqk_event_fn on_event) {
   if (g_kit) return 1;
+  ++g_kitGeneration;
   g_kit = std::make_unique<Kit>(tile_slots, on_event);
   g_kit->engine().init(str(install_path), str(profile_url));
   return 0;
 }
 
 void pqk_shutdown(void) {
+  // As leituras da área que ainda não voltaram ficam sem resposta: o Dart
+  // responde "vazio" a elas ao desligar (KitSystemClipboard).
+  ++g_kitGeneration;
   g_kit.reset();
+  if (g_view) g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, dropClipboardOnMain, nullptr, nullptr);
   g_sound.reset();
 }
 
@@ -497,6 +509,237 @@ void pqk_pick_save(const char* title, const char* folder, const char* name, cons
   parseFilters(str(filters), job);
   // O GTK só na thread principal; a janela não bloqueia (a resposta é um sinal).
   g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, showSaveDialog, job, nullptr);
+}
+
+// ----------------------------- a área de transferência do sistema (D-099) --
+//
+// Quando o Quill copia, o plugin é o dono da área (GtkClipboard), com o HTML
+// e o texto da seleção, lidos do motor na hora de copiar. Ao colar, o dono
+// decide: o Quill (a macro Colar, no Dart) ou outro programa (o formato mais
+// rico que ele oferece). Tudo o que é GTK roda na thread principal; o
+// pedido passa antes pela fila do kit, para um colar logo depois de um
+// copiar ler a cópia nova (as duas filas são FIFO: o kit e o g_idle).
+
+namespace {
+
+// A cópia do Quill na área. Só a thread principal lê e escreve; existe só
+// enquanto o Quill é o dono (o clear_func a solta quando outro programa
+// copia).
+struct QuillClip {
+  std::string html, text;
+};
+std::unique_ptr<QuillClip> g_clip;
+
+// O dono das cópias do Quill: um objeto só, para perguntar ao GTK "a área
+// ainda é nossa?" sem comparar o texto.
+GObject* clipboardOwner() {
+  static GObject* owner = G_OBJECT(g_object_new(G_TYPE_OBJECT, nullptr));
+  return owner;
+}
+
+enum ClipboardInfo : guint { kInfoHtml = 1, kInfoText = 2 };
+constexpr const char* kPlainMime = "text/plain;charset=utf-8";
+
+GtkClipboard* systemClipboard() {
+  return g_view ? gtk_widget_get_clipboard(GTK_WIDGET(g_view), GDK_SELECTION_CLIPBOARD) : nullptr;
+}
+
+// Um pedido de leitura: vive da fila do kit até a resposta do GTK, e é
+// apagado em clipboardReply (um lugar só).
+struct ClipboardReadJob {
+  bool rich;
+  unsigned generation;
+  std::string mime;  // o alvo pedido ao dono
+};
+
+void clipboardReply(ClipboardReadJob* job, const char* origin, const std::string& mime,
+                    const std::string& data) {
+  if (g_kit && job->generation == g_kitGeneration)
+    g_kit->onEvent(PQK_EVENT_CLIPBOARD_READ, std::string(origin) + "\n" + mime + "\n" + data);
+  delete job;
+}
+
+void onClipboardText(GtkClipboard*, const gchar* text, gpointer data) {
+  auto* job = static_cast<ClipboardReadJob*>(data);
+  if (text && *text)
+    clipboardReply(job, "fora", kPlainMime, text);
+  else
+    clipboardReply(job, "vazio", "", "");
+}
+
+void onClipboardContents(GtkClipboard* clipboard, GtkSelectionData* selection, gpointer data) {
+  auto* job = static_cast<ClipboardReadJob*>(data);
+  const gint length = selection ? gtk_selection_data_get_length(selection) : -1;
+  if (length <= 0) {
+    // O dono anunciou o formato e não o entregou: o texto ainda serve.
+    gtk_clipboard_request_text(clipboard, onClipboardText, job);
+    return;
+  }
+  const auto* bytes = reinterpret_cast<const char*>(gtk_selection_data_get_data(selection));
+  clipboardReply(job, "fora", job->mime, pqk::clipboardToUtf8(std::string(bytes, length)));
+}
+
+void onClipboardTargets(GtkClipboard* clipboard, GdkAtom* atoms, gint count, gpointer data) {
+  auto* job = static_cast<ClipboardReadJob*>(data);
+  if (job->rich) {
+    std::vector<std::string> offered;
+    for (gint i = 0; i < count; ++i) {
+      gchar* name = gdk_atom_name(atoms[i]);
+      offered.emplace_back(name);
+      g_free(name);
+    }
+    job->mime = pqk::pickRichTarget(offered);
+    if (!job->mime.empty()) {
+      gtk_clipboard_request_contents(clipboard, gdk_atom_intern(job->mime.c_str(), FALSE),
+                                     onClipboardContents, job);
+      return;
+    }
+  }
+  if (count > 0 && gtk_targets_include_text(atoms, count))
+    gtk_clipboard_request_text(clipboard, onClipboardText, job);
+  else
+    clipboardReply(job, "vazio", "", "");
+}
+
+gboolean readClipboardOnMain(gpointer data) {
+  auto* job = static_cast<ClipboardReadJob*>(data);
+  GtkClipboard* clipboard = systemClipboard();
+  if (!clipboard) {
+    clipboardReply(job, "vazio", "", "");
+  } else if (g_clip && gtk_clipboard_get_owner(clipboard) == clipboardOwner()) {
+    clipboardReply(job, "quill", kPlainMime, g_clip->text);
+  } else {
+    gtk_clipboard_request_targets(clipboard, onClipboardTargets, job);
+  }
+  return G_SOURCE_REMOVE;
+}
+
+// O GTK pede um formato da cópia do Quill (outro programa colando, ou o
+// gerenciador da área guardando antes de o Quill fechar).
+void provideQuillClip(GtkClipboard*, GtkSelectionData* selection, guint info, gpointer) {
+  if (!g_clip) return;
+  if (info == kInfoHtml) {
+    gtk_selection_data_set(selection, gtk_selection_data_get_target(selection), 8,
+                           reinterpret_cast<const guchar*>(g_clip->html.data()),
+                           static_cast<gint>(g_clip->html.size()));
+  } else {
+    gtk_selection_data_set_text(selection, g_clip->text.c_str(), static_cast<gint>(g_clip->text.size()));
+  }
+}
+
+// Outro programa tomou a área: a cópia do Quill sai da memória.
+void releaseQuillClip(GtkClipboard*, gpointer) { g_clip.reset(); }
+
+struct ClipboardCopyJob {
+  QuillClip clip;
+  unsigned generation;
+};
+
+gboolean takeClipboardOnMain(gpointer data) {
+  std::unique_ptr<ClipboardCopyJob> job(static_cast<ClipboardCopyJob*>(data));
+  GtkClipboard* clipboard = systemClipboard();
+  // Sem documento ou sem seleção, a área fica como estava.
+  if (!clipboard || job->generation != g_kitGeneration ||
+      (job->clip.html.empty() && job->clip.text.empty()))
+    return G_SOURCE_REMOVE;
+  GtkTargetList* list = gtk_target_list_new(nullptr, 0);
+  gtk_target_list_add(list, gdk_atom_intern_static_string("text/html"), 0, kInfoHtml);
+  gtk_target_list_add_text_targets(list, kInfoText);
+  gint count = 0;
+  GtkTargetEntry* table = gtk_target_table_new_from_list(list, &count);
+  // Já sendo o dono, o GTK não chama o releaseQuillClip: a cópia nova entra
+  // depois, e a velha sai pelo unique_ptr.
+  if (gtk_clipboard_set_with_owner(clipboard, table, count, provideQuillClip, releaseQuillClip,
+                                   clipboardOwner())) {
+    g_clip = std::make_unique<QuillClip>(std::move(job->clip));
+    // O gerenciador da área (se houver) guarda a cópia quando o Quill fecha:
+    // o GtkApplication chama o gtk_clipboard_store ao sair.
+    gtk_clipboard_set_can_store(clipboard, nullptr, 0);
+  }
+  gtk_target_table_free(table, count);
+  gtk_target_list_unref(list);
+  return G_SOURCE_REMOVE;
+}
+
+// Só os testes: o conteúdo de "outro programa".
+struct ForeignClip {
+  std::string mime, data;
+  unsigned generation;
+};
+
+void provideForeignClip(GtkClipboard*, GtkSelectionData* selection, guint info, gpointer data) {
+  auto* clip = static_cast<ForeignClip*>(data);
+  if (info == kInfoHtml) {
+    gtk_selection_data_set(selection, gtk_selection_data_get_target(selection), 8,
+                           reinterpret_cast<const guchar*>(clip->data.data()), static_cast<gint>(clip->data.size()));
+  } else {
+    gtk_selection_data_set_text(selection, clip->data.c_str(), static_cast<gint>(clip->data.size()));
+  }
+}
+
+void releaseForeignClip(GtkClipboard*, gpointer data) { delete static_cast<ForeignClip*>(data); }
+
+gboolean offerForeignOnMain(gpointer data) {
+  auto* clip = static_cast<ForeignClip*>(data);
+  GtkClipboard* clipboard = systemClipboard();
+  if (!clipboard || clip->generation != g_kitGeneration) {
+    delete clip;
+    return G_SOURCE_REMOVE;
+  }
+  GtkTargetList* list = gtk_target_list_new(nullptr, 0);
+  if (clip->mime.rfind("text/plain", 0) == 0)
+    gtk_target_list_add_text_targets(list, kInfoText);
+  else
+    gtk_target_list_add(list, gdk_atom_intern(clip->mime.c_str(), FALSE), 0, kInfoHtml);
+  gint count = 0;
+  GtkTargetEntry* table = gtk_target_table_new_from_list(list, &count);
+  // Sem dono (set_with_data): para o Quill, é outro programa.
+  if (!gtk_clipboard_set_with_data(clipboard, table, count, provideForeignClip, releaseForeignClip, clip))
+    delete clip;
+  gtk_target_table_free(table, count);
+  gtk_target_list_unref(list);
+  return G_SOURCE_REMOVE;
+}
+
+// O desligar (pqk_shutdown): a cópia do Quill sai da memória e a área fica
+// vazia, em vez de ter um dono que não responde mais.
+gboolean dropClipboardOnMain(gpointer) {
+  GtkClipboard* clipboard = systemClipboard();
+  if (clipboard && gtk_clipboard_get_owner(clipboard) == clipboardOwner()) gtk_clipboard_clear(clipboard);
+  g_clip.reset();
+  return G_SOURCE_REMOVE;
+}
+
+}  // namespace
+
+void pqk_clipboard_copy(void) {
+  if (!g_kit) return;
+  const unsigned generation = g_kitGeneration;
+  g_kit->engine().copySelection([generation](std::string html, std::string text) {
+    g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, takeClipboardOnMain,
+                    new ClipboardCopyJob{{std::move(html), std::move(text)}, generation}, nullptr);
+  });
+}
+
+bool pqk_clipboard_read(bool rich) {
+  if (!g_kit) return false;
+  // O pedido só vira um ponteiro solto quando sai da fila do kit: se o kit
+  // desligar antes, a tarefa que não rodou o leva junto.
+  const unsigned generation = g_kitGeneration;
+  g_kit->engine().enqueue([rich, generation] {
+    g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, readClipboardOnMain,
+                    new ClipboardReadJob{rich, generation, ""}, nullptr);
+  });
+  return true;
+}
+
+void pqk_debug_clipboard_offer(const char* mime, const char* data) {
+  if (!g_kit) return;
+  const unsigned generation = g_kitGeneration;
+  g_kit->engine().enqueue([m = str(mime), d = str(data), generation] {
+    g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, offerForeignOnMain, new ForeignClip{m, d, generation},
+                    nullptr);
+  });
 }
 
 void pqk_set_fullscreen(int32_t on) {

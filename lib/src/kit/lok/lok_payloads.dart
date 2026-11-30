@@ -146,6 +146,27 @@ SavePathPicked parseSavePicked(String payload) {
   return SavePathPicked(path, index);
 }
 
+/// O PQK_EVENT_CLIPBOARD_READ (D-099): `<origem>\n<mime>\n<dados>`. Só as
+/// duas primeiras quebras separam: os dados podem ter as deles. Um payload
+/// estragado é a área vazia (o colar não faz nada).
+ClipboardRead parseClipboardRead(String payload) {
+  const empty = ClipboardRead(ClipboardOrigin.empty, '', '');
+  final first = payload.indexOf('\n');
+  final second = first < 0 ? -1 : payload.indexOf('\n', first + 1);
+  if (second < 0) return empty;
+  final origin = switch (payload.substring(0, first)) {
+    'quill' => ClipboardOrigin.quill,
+    'fora' => ClipboardOrigin.foreign,
+    _ => null,
+  };
+  if (origin == null) return empty;
+  return ClipboardRead(
+    origin,
+    payload.substring(first + 1, second),
+    payload.substring(second + 1),
+  );
+}
+
 /// O número do documento no PQK_EVENT_OPENED e no PQK_EVENT_ACTIVATED.
 int parseDocumentId(String payload) =>
     ((jsonDecode(payload) as Map<String, dynamic>)['id'] as num?)?.toInt() ?? 1;

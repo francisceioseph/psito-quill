@@ -172,24 +172,70 @@ void main() {
     final h = await pumpApp(tester);
     h.kit.selectedText = 'palavra';
 
-    // Sem seleção ativa, copiar não deve preencher o clipboard.
+    // Sem seleção ativa, copiar não toma a área do sistema.
     await ctrl(tester, LogicalKeyboardKey.keyC);
-    expect(h.clipboard.text, isNull);
+    expect(h.kit.clipboardOwner, ClipboardOrigin.empty);
 
     h.kit.emit(const SelectionChanged([Rect.fromLTWH(0, 0, 100, 100)]));
     await ctrl(tester, LogicalKeyboardKey.keyC);
-    expect(h.clipboard.text, 'palavra');
+    expect(h.kit.clipboardOwner, ClipboardOrigin.quill);
 
     // Conteúdo copiado pelo próprio editor cola a seleção guardada no motor.
     await ctrl(tester, LogicalKeyboardKey.keyV);
     await tester.pump();
     expect(h.kit.unoCommands.last, quillMacro('Colar'));
 
-    // Texto externo colado vai direto para o fluxo de colagem.
-    h.clipboard.text = 'de fora';
+    // Outro programa tomou a área: o texto dele.
+    h.kit.setForeignClipboard(text: 'de fora');
     await ctrl(tester, LogicalKeyboardKey.keyV);
     await tester.pump();
     expect(h.kit.pasted, ['de fora']);
+  });
+
+  Future<void> ctrlShift(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+  }
+
+  testWidgets('o Ctrl+Shift+V cola só o texto, nos dois jogos de atalhos', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
+    h.kit.setForeignClipboard(text: 'de fora', rich: '<p><b>de fora</b></p>');
+    await ctrlShift(tester, LogicalKeyboardKey.keyV);
+    await tester.pump();
+    expect(h.kit.pasted, ['de fora']);
+
+    h.settings.shortcuts = ShortcutScheme.wordEn;
+    await tester.pump();
+    await ctrlShift(tester, LogicalKeyboardKey.keyV);
+    await tester.pump();
+    expect(h.kit.pasted, ['de fora', 'de fora']);
+    expect(h.kit.pastedData, isEmpty, reason: 'nunca o HTML');
+  });
+
+  testWidgets('com o foco num campo de texto, o Ctrl+Shift+V fica com o '
+      'campo', (tester) async {
+    final h = await pumpApp(tester);
+    h.kit.setForeignClipboard(text: 'de fora');
+    await ctrl(tester, LogicalKeyboardKey.keyL); // o Localizar
+    await tester.pumpAndSettle();
+    final field = find.byType(EditableText).first;
+    await tester.tap(field);
+    await tester.pump();
+    expect(
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<EditableText>(),
+      isNotNull,
+      reason: 'o foco no campo',
+    );
+    await ctrlShift(tester, LogicalKeyboardKey.keyV);
+    await tester.pump();
+    expect(h.kit.pasted, isEmpty);
   });
 
   testWidgets('galeria de estilos aplica o estilo mapeado no motor', (

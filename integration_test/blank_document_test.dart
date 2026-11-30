@@ -18,7 +18,6 @@ import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
-import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/document/workspace.dart';
 import 'package:psito_quill/src/files/lo_lock.dart';
 import 'package:psito_quill/src/files/recent_files.dart';
@@ -29,6 +28,7 @@ import 'package:psito_quill/src/settings/settings.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
 import '../test/support/harness.dart' show FakeFileDialogs, FakeAppWindow;
+import 'support/engine_memory_clipboard.dart';
 import 'support/screen_invariant.dart';
 
 /// O papel na tela, em 0xRRGGBB: o do tema claro e o do escuro (D-074).
@@ -47,7 +47,7 @@ void main() {
       ..ensureSettings(paperSchemes(builtInThemes));
     final kit = LokQuillKit(profile: profile);
     // A área de transferência na memória: o teste não toca na do sistema.
-    final clipboard = MemoryTextClipboard();
+    final clipboard = EngineMemoryClipboard(kit);
     final doc = DocumentController(
       kit,
       clipboard: clipboard,

@@ -77,6 +77,7 @@ List<ContextEntry> contextEntries(
     CommandEntry(CommandIds.cut),
     CommandEntry(CommandIds.copy),
     CommandEntry(CommandIds.paste),
+    CommandEntry(CommandIds.pastePlain),
   ]);
   if (inTable) {
     out.addAll(const [

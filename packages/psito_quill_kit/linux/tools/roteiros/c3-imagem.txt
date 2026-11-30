@@ -1,0 +1,12 @@
+# O defeito 4: com uma imagem selecionada, o getTextSelection de texto e de
+# HTML devolvem o quê? A imagem entra com o InsertGraphic e fica selecionada.
+# Uso: troque IMAGEM pelo caminho de um PNG;
+#   lok_script <pasta> 10009 < c3-imagem.txt
+open -
+wait 800
+type Antes da imagem.
+uno .uno:InsertGraphic {"FileName":{"type":"string","value":"file://IMAGEM"}}
+wait 1000
+selstat text/plain;charset=utf-8
+selstat text/html
+selas text/html

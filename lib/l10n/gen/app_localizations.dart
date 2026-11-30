@@ -230,6 +230,12 @@ abstract class AppLocalizations {
   /// **'Colar'**
   String get commandPaste;
 
+  /// No description provided for @commandPastePlain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colar sem formatação'**
+  String get commandPastePlain;
+
   /// No description provided for @commandSelectAll.
   ///
   /// In pt, this message translates to:

@@ -223,6 +223,21 @@ class NativeQuillKit {
   /// Responde com [PqkEvent.PQK_EVENT_TEXT_SELECTION].
   void textSelection(String mime) => _withString(mime, _b.pqk_text_selection);
 
+  /// A área do sistema (D-099): a seleção vai a ela, e o plugin é o dono.
+  void clipboardCopy() => _b.pqk_clipboard_copy();
+
+  /// Lê a área; a resposta é um `PQK_EVENT_CLIPBOARD_READ`. false: o kit
+  /// não está ligado, e não haverá resposta.
+  bool clipboardRead({required bool rich}) => _b.pqk_clipboard_read(rich);
+
+  /// Só os testes: [data] na área com outro dono.
+  void debugClipboardOffer(String mime, String data) => using((arena) {
+    _b.pqk_debug_clipboard_offer(
+      mime.toNativeUtf8(allocator: arena).cast(),
+      data.toNativeUtf8(allocator: arena).cast(),
+    );
+  });
+
   void paste(String mime, String data) => using((arena) {
     _b.pqk_paste(
       mime.toNativeUtf8(allocator: arena).cast(),

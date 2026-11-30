@@ -86,6 +86,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commandPaste => 'Colar';
 
   @override
+  String get commandPastePlain => 'Colar sem formatação';
+
+  @override
   String get commandSelectAll => 'Selecionar tudo';
 
   @override

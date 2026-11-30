@@ -15,17 +15,17 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 
 | # | Impressão | Estado | Causa, em uma linha |
 |---|---|---|---|
-| C1 | Documento em branco não mostra o texto | A reproduzir | O motor desenha o texto (sondado); suspeita na troca de aba e nas vagas de ladrilho |
+| C1 | Documento em branco não mostra o texto | Resolvido (Etapa 2, D-097 e D-098) | Era um colar entre abas: a área de transferência do LOK é de cada documento |
 | C2 | Salvar como `.docx` não sai `.docx` | Resolvido (Etapa 1, o commit a fazer) | O `file_selector_linux` não devolve o filtro escolhido, e o nome sugerido já vem com `.odt` |
-| C3 | Copiar e colar vários parágrafos | Confirmado | A área de transferência do LOK é de cada documento; o `.uno:Paste` em outra aba cola nada |
+| C3 | Copiar e colar vários parágrafos | Resolvido (Etapa 3, D-099) | Entre abas, a macro do D-098; de fora, só vinha o texto simples, e o Quill comparava o texto em vez do dono |
 | C4 | A cena salta para o parágrafo anterior | A reproduzir | No motor a sequência funciona; suspeita do `ensureSceneStyle` e da fila de teclas |
 | C5 | O arquivo do capítulo não acompanha o nome | Confirmado | O `BookController.rename` só muda o `title` no `livro.json` |
 | A1 | Trocar de aba volta ao início | Confirmado | O primeiro cursor depois de ativar chama o `_revealCaret`; a aba reaberta perde o cursor |
 | A2 | Shift+clique não estende a seleção | Resolvido (Etapa 1, o commit a fazer) | O clique vai ao motor sem o modificador |
 | A3 | Capítulos `.odt` no histórico | Resolvido (Etapa 1, o commit a fazer) | `Workspace._open` põe nos recentes um capítulo que já estava numa aba |
 | A4 | A busca não percorre o livro | Confirmado (desenho) | A busca única só vê a tela; o "No livro" fica escondido e volta desligado |
-| M1 | Ctrl+V perde a formatação | Confirmado | Só o texto simples vem de fora; entre abas, o colar do motor está vazio |
-| M2 | Ctrl+Shift+V (sem formatação) | Falta | Nenhum comando nem atalho |
+| M1 | Ctrl+V perde a formatação | Resolvido (Etapa 3, D-099) | O `Clipboard` do Flutter só lê e escreve o texto; o plugin passou a ser o dono da área, com o HTML |
+| M2 | Ctrl+Shift+V (sem formatação) | Resolvido (Etapa 3, D-099), menos a faixa | Nenhum comando nem atalho; o botão dividido da faixa vai com o M3 |
 | M3 | As opções de colar | Falta | Nenhuma escolha depois de colar |
 | M4 | Ctrl+U não leva a seleção à busca | Confirmado | `openFind` não semeia o campo com a seleção |
 | M5 | A régua não reage ao Tab | Falta | A régua só mostra as tabulações; não cria uma pelo clique, e o Tab não mexe no recuo |
@@ -74,7 +74,9 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 4. **Testes:** o de widget com o `FileDialogs` falso já cobre o fluxo. O teste novo é o de unidade da escolha da extensão (o nome, o filtro e o resultado), e um passo na integração que salva `.docx` e confere o `word/document.xml`.
 5. Uma decisão no `DECISOES.md` (D-096): por que a janela de salvar sai do `file_selector`.
 
-### C3 · Copiar e colar vários parágrafos. Confirmado.
+### C3 · Copiar e colar vários parágrafos. Resolvido (Etapa 3, D-099).
+
+**Resolvido.** Entre as abas do Quill, a macro `Colar` do D-098 já levava a formatação. De fora, o plugin agora é o dono da área do sistema, e o colar decide pelo dono: o HTML limpo (`sanitizePastedHtml`, porque o filtro HTML buscava as imagens remotas) ou o texto com as quebras normalizadas. A integração (`clipboard_test`) confere os parágrafos e o negrito pela cópia FODT. O texto abaixo é o diagnóstico original; o `.uno:Paste` e o `_lastRich` previstos foram trocados pelas macros (D-098) e pelo dono (D-099).
 
 **A causa.** O `DocumentController.paste` (`document_controller.dart:1798`) escolhe entre dois caminhos: se o texto da área do sistema é o que o Quill copiou, manda o `.uno:Paste`; se não, manda o texto simples. Sondado no `lok_script`: copiar três parágrafos e colar **no mesmo documento** funciona, mas colar **em outro documento** pelo `.uno:Paste` não cola nada (a seleção depois vem vazia). A área de transferência do LOK é de cada documento ou vista. Copiar num capítulo e colar em outro, que é o uso normal num livro, perde tudo, e o texto que veio de fora chega sem os parágrafos formatados.
 
@@ -176,11 +178,15 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 
 ## Médias
 
-### M1 · Ctrl+V perde a formatação. Confirmado.
+### M1 · Ctrl+V perde a formatação. Resolvido (Etapa 3, D-099).
+
+**Resolvido** com o C3: o HTML de fora entra com a formatação, e o que o Quill copia vai à área em `text/html` e em texto.
 
 É a mesma causa do C3: o que vem de fora entra só como `text/plain` (o `Clipboard` do Flutter só lê texto), e o que vem de outra aba do Quill cola vazio. **O conserto é o do C3.** Colar com formatação passa a ser o normal, como no Word e no LibreOffice.
 
-### M2 · Ctrl+Shift+V não cola só o texto. Falta.
+### M2 · Ctrl+Shift+V não cola só o texto. Resolvido (Etapa 3, D-099), menos a faixa.
+
+**Resolvido:** o comando `editar.colarSemFormatacao`, no Ctrl+Shift+V, no menu Editar e no menu de contexto. **Na faixa ainda não:** o menu do botão Colar pede um botão dividido, que é o mesmo do M3 (Etapa 6).
 
 Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+Shift+V nos dois jogos de atalhos), que manda o texto simples pelo `paste("text/plain;charset=utf-8")`. O texto entra com o estilo do parágrafo do cursor. Ele entra na faixa, no menu do botão Colar e no menu de contexto, com os textos nos `.arb`.
 
@@ -286,7 +292,7 @@ Cada etapa é um commit (`fix:` ou `feat:`), com o `./test.sh`, o `flutter analy
 
 - **D-096:** a janela de salvar do plugin (C2).
 - **D-097:** o arquivo do capítulo segue o título (C5).
-- **D-098:** o colar pela área do sistema com o HTML, e o rico guardado pelo Quill (C3, M1 a M3).
+- **D-099:** o colar pela área do sistema com o HTML, e o Ctrl+Shift+V (C3, M1, M2). O D-098 foi usado na Etapa 2 (o colar pela macro); o M3 terá a sua.
 - Emendas: D-079 (a cena no cursor), D-080 (a busca única no livro), D-067 (o atalho do zoom da interface).
 
 ## As respostas (30/11/2026)

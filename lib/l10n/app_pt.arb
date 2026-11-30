@@ -57,6 +57,7 @@
   "commandCut": "Recortar",
   "commandCopy": "Copiar",
   "commandPaste": "Colar",
+  "commandPastePlain": "Colar sem formatação",
   "commandSelectAll": "Selecionar tudo",
   "commandItalic": "Itálico",
   "commandUnderline": "Sublinhado",

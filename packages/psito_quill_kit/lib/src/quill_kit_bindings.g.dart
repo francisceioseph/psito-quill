@@ -31,6 +31,26 @@ class QuillKitBindings {
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int32)>>('pqk_activate');
   late final _pqk_activate = _pqk_activatePtr.asFunction<void Function(int)>();
 
+  void pqk_clipboard_copy() {
+    return _pqk_clipboard_copy();
+  }
+
+  late final _pqk_clipboard_copyPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function()>>('pqk_clipboard_copy');
+  late final _pqk_clipboard_copy = _pqk_clipboard_copyPtr
+      .asFunction<void Function()>();
+
+  bool pqk_clipboard_read(bool rich) {
+    return _pqk_clipboard_read(rich);
+  }
+
+  late final _pqk_clipboard_readPtr =
+      _lookup<ffi.NativeFunction<ffi.Bool Function(ffi.Bool)>>(
+        'pqk_clipboard_read',
+      );
+  late final _pqk_clipboard_read = _pqk_clipboard_readPtr
+      .asFunction<bool Function(bool)>();
+
   void pqk_close() {
     return _pqk_close();
   }
@@ -96,6 +116,24 @@ class QuillKitBindings {
           ffi.Pointer<ffi.Char>,
           int,
         )
+      >();
+
+  void pqk_debug_clipboard_offer(
+    ffi.Pointer<ffi.Char> mime,
+    ffi.Pointer<ffi.Char> data,
+  ) {
+    return _pqk_debug_clipboard_offer(mime, data);
+  }
+
+  late final _pqk_debug_clipboard_offerPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Char>)
+        >
+      >('pqk_debug_clipboard_offer');
+  late final _pqk_debug_clipboard_offer = _pqk_debug_clipboard_offerPtr
+      .asFunction<
+        void Function(ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Char>)
       >();
 
   ffi.Pointer<ffi.Char> pqk_debug_tiles(int paper, int tolerance) {
@@ -1485,6 +1523,7 @@ sealed class PqkEvent {
   static const PQK_EVENT_CONVERTED = 10011;
   static const PQK_EVENT_PRINTED = 10012;
   static const PQK_EVENT_SAVE_PICKED = 10013;
+  static const PQK_EVENT_CLIPBOARD_READ = 10014;
   static const PQK_EVENT_LUA_LOG = 10100;
   static const PQK_EVENT_LUA_DONE = 10101;
 }

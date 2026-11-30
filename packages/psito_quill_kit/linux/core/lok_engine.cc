@@ -321,6 +321,28 @@ void LokEngine::textSelection(const std::string& mime) {
   });
 }
 
+void LokEngine::copySelection(std::function<void(std::string html, std::string text)> done) {
+  queue_.post([this, done = std::move(done)] {
+    if (!doc_) {
+      done("", "");
+      return;
+    }
+    auto read = [this](const char* mime) {
+      char* used = nullptr;
+      char* text = doc_->pClass->getTextSelection(doc_, mime, &used);
+      std::string out = text ? text : "";
+      free(used);
+      free(text);
+      return out;
+    };
+    std::string html = read("text/html");
+    std::string text = read("text/plain;charset=utf-8");
+    done(std::move(html), std::move(text));
+  });
+}
+
+void LokEngine::enqueue(std::function<void()> task) { queue_.post(std::move(task)); }
+
 void LokEngine::paste(const std::string& mime, const std::string& data) {
   queue_.post([this, mime, data] {
     if (doc_) doc_->pClass->paste(doc_, mime.c_str(), data.data(), data.size());

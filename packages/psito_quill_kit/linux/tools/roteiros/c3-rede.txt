@@ -1,0 +1,19 @@
+# O defeito 6 (privacidade): colar um HTML com <img src="http://..."> faz o
+# motor buscar a imagem? Antes, suba um servidor só no 127.0.0.1, numa pasta
+# vazia, e conte os pedidos no log dele:
+#   python3 -m http.server 8765 --bind 127.0.0.1 2> servidor.log
+# Uso: como o c3-html;   lok_script <pasta> 10005 < c3-rede.txt
+open -
+wait 800
+pastefile text/html DADOS/navegador.html
+wait 3000
+save SAIDA/c3-rede.fodt fodt
+wait 800
+# O RTF (segundo da ordem) com um campo INCLUDEPICTURE remoto: na 24.2,
+# zero pedidos (o campo vira um parágrafo vazio). Fica sem limpeza.
+open -
+wait 800
+pastefile text/rtf DADOS/remoto.rtf
+wait 3000
+save SAIDA/c3-rede-rtf.fodt fodt
+wait 800

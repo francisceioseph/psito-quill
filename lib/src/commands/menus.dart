@@ -41,6 +41,7 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     CommandIds.cut,
     CommandIds.copy,
     CommandIds.paste,
+    CommandIds.pastePlain,
     CommandIds.selectAll,
     null,
     ViewCommandIds.find,

@@ -30,6 +30,7 @@ abstract final class CommandIds {
   static const cut = 'editar.recortar';
   static const copy = 'editar.copiar';
   static const paste = 'editar.colar';
+  static const pastePlain = 'editar.colarSemFormatacao';
   static const selectAll = 'editar.selecionarTudo';
 
   static const bold = 'formatar.negrito';
@@ -278,7 +279,7 @@ void registerEditorCommands(
       label: l10n.commandCut,
       icon: Symbols.content_cut_rounded,
       run: doc.cut,
-      canRun: () => doc.canEdit && doc.hasSelection,
+      canRun: () => doc.canEdit && doc.canCopy,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.keyX)),
     ),
     Command(
@@ -286,7 +287,7 @@ void registerEditorCommands(
       label: l10n.commandCopy,
       icon: Symbols.content_copy_rounded,
       run: doc.copy,
-      canRun: () => doc.isOpen && doc.hasSelection,
+      canRun: () => doc.canCopy,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.keyC)),
     ),
     Command(
@@ -296,6 +297,15 @@ void registerEditorCommands(
       run: () => unawaited(doc.paste()),
       canRun: editable,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.keyV)),
+    ),
+    // M2: só o texto, no estilo do parágrafo do cursor (D-099).
+    Command(
+      id: CommandIds.pastePlain,
+      label: l10n.commandPastePlain,
+      icon: Symbols.content_paste_go_rounded,
+      run: () => unawaited(doc.pastePlain()),
+      canRun: editable,
+      shortcuts: _both(_ctrl(LogicalKeyboardKey.keyV, shift: true)),
     ),
     Command(
       id: CommandIds.selectAll,

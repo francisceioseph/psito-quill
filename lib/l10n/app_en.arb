@@ -22,6 +22,7 @@
   "commandCut": "Cut",
   "commandCopy": "Copy",
   "commandPaste": "Paste",
+  "commandPastePlain": "Paste as plain text",
   "commandSelectAll": "Select all",
   "commandItalic": "Italic",
   "commandUnderline": "Underline",
