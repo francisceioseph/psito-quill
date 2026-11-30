@@ -305,12 +305,35 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
   }
 
   DocStatus? _lastStatus;
-  Rect _lastCursor = Rect.zero;
+
+  /// O último cursor visto. A vista nasce com o do controlador: o cursor
+  /// que já estava lá não é um cursor novo, e não leva a página até ele (o
+  /// zen e a Leitura nasciam rolando até o cursor, D-100).
+  late Rect _lastCursor = widget.doc.cursor;
   late int _lastTab = widget.doc.tabRevision;
 
-  /// Trocou de aba (D-054): volta à rolagem dela, com o tamanho dela já na
-  /// tela, e pede os ladrilhos.
+  /// A rolagem ainda é a do controlador, não a desta vista (D-100). Uma vista
+  /// nasce de novo (o zen, a Leitura, a cortiça, o painel Arquivo, a aba que
+  /// reabriu) com o ScrollController em zero, e uma troca de aba traz a
+  /// rolagem de outra: até o primeiro quadro com a geometria pronta, a vista
+  /// não escreve a rolagem dela por cima da guardada.
+  bool _needsRestore = true;
+
+  /// No quadro com a geometria pronta: a rolagem do controlador, se ainda
+  /// falta; senão, só a área visível ao motor.
+  void _afterLayout() {
+    if (!mounted) return;
+    if (_needsRestore && _geometry != null && _scroll.hasClients) {
+      _restoreTabScroll(widget.doc.scrollPosition);
+    } else {
+      _pushViewport();
+    }
+  }
+
+  /// Volta à rolagem guardada no controlador (a da aba, D-054), com o
+  /// tamanho do documento já na tela, e pede os ladrilhos.
   void _restoreTabScroll(Offset want) {
+    _needsRestore = false;
     for (final (controller, value) in [
       (_hscroll, want.dx),
       (_scroll, want.dy),
@@ -324,28 +347,31 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
   void _onDoc() {
     if (widget.doc.tabRevision != _lastTab) {
+      // Outra aba: a rolagem dela volta no próximo quadro, pelo mesmo caminho
+      // da vista que nasce (uma regra só).
       _lastTab = widget.doc.tabRevision;
       _lastCursor = widget.doc.cursor;
-      // Agora: até o quadro seguinte, a rolagem pode mexer sozinha (o tamanho
-      // do outro documento) e escrever por cima.
-      final want = widget.doc.scrollPosition;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _restoreTabScroll(want);
-      });
+      _needsRestore = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
     }
     final status = widget.doc.docStatus;
     if (status != _lastStatus) {
       _lastStatus = status;
       // Documento novo: a tela inteira precisa de ladrilhos.
       if (status == DocStatus.open) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
+        WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
       }
       _syncInput();
     }
     if (widget.doc.contextMenu != null && !_menuShowing) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showContextMenu());
     }
-    if (widget.doc.cursor != _lastCursor) {
+    if (widget.doc.cursor != _lastCursor && widget.doc.cursorQuiet) {
+      // A aba reabriu: o cursor do motor ao abrir e o que o controlador põe
+      // de volta não são da pessoa, e a página fica onde ela lia (D-100).
+      _lastCursor = widget.doc.cursor;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sendCaretRect());
+    } else if (widget.doc.cursor != _lastCursor) {
       _lastCursor = widget.doc.cursor;
       _ringBell();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -560,7 +586,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
   void _pushViewport() {
     final g = _geometry;
-    if (g == null || !_scroll.hasClients) return;
+    // Antes de restaurar, a rolagem é a de uma vista recém-nascida (zero), e
+    // gravá-la apagaria a guardada; a área também seria a errada: o motor
+    // pintaria o começo à toa. O restaurar empurra logo depois.
+    if (g == null || !_scroll.hasClients || _needsRestore) return;
     final s = _scrollOffset;
     widget.doc.scrollPosition = s;
     widget.doc.setViewport(g.visibleTwips(s.dx, s.dy), _scaleMilli);
@@ -836,9 +865,12 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         );
         final scaleMilli = (dpr * zoom * 1000).round();
         final before = _geometry;
+        // Numa troca de aba, o zoom é o da aba, não um zoom da pessoa: a
+        // rolagem guardada ganha da âncora (D-100).
         if (before != null &&
             before.zoom != g.zoom &&
-            !before.documentTwips.isEmpty) {
+            !before.documentTwips.isEmpty &&
+            !_needsRestore) {
           _keepAnchor(before, g);
         }
         final changed =
@@ -850,7 +882,7 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         _geometry = g;
         _scaleMilli = scaleMilli;
         if (changed) {
-          WidgetsBinding.instance.addPostFrameCallback((_) => _pushViewport());
+          WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
         }
 
         final tileSize = doc.kit.tileSize;

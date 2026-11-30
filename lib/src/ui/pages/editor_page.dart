@@ -1147,6 +1147,7 @@ class _EditorPageState extends State<EditorPage>
         ),
       )
       ..onUnsaved = (() => showUnsavedDialog(context, _documentName(l10n)))
+      ..onRenameUnsaved = ((title) => showRenameUnsavedDialog(context, title))
       ..onForeignFormat = (path) => showForeignFormatDialog(
         context,
         name: _documentName(l10n),
@@ -1175,6 +1176,7 @@ class _EditorPageState extends State<EditorPage>
     books.removeListener(_onBook);
     if (widget.workspace.onUnsaved != null) widget.workspace.onUnsaved = null;
     widget.workspace.onForeignFormat = null;
+    widget.workspace.onRenameUnsaved = null;
     _commands?.dispose();
     _docFocus.dispose();
     HardwareKeyboard.instance.removeHandler(_zenEscape);
@@ -1498,6 +1500,10 @@ class _EditorPageState extends State<EditorPage>
                         },
                         onNewChapter: newChapter,
                         onNewPart: newPart,
+                        onRename: (id, title) => unawaited(
+                          widget.workspace.renameChapter(id, title),
+                        ),
+                        onRemove: widget.workspace.removeChapter,
                         onSnapshots: (chapter) =>
                             unawaited(_showSnapshots(chapter)),
                         onCorkboard: toggleCorkboard,
@@ -1965,6 +1971,7 @@ class _EditorPageState extends State<EditorPage>
         DocTabStrip(
           doc: doc,
           onClose: (tab) => unawaited(widget.workspace.closeTab(tab)),
+          chapterTitle: (path) => books.chapterAt(path)?.title,
         ),
         bars,
       ],

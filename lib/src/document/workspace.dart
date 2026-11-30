@@ -14,6 +14,7 @@ import '../book/book_controller.dart';
 import '../book/book_io.dart';
 import '../book/book_search.dart';
 import '../book/chapter_cut.dart';
+import '../book/chapter_files.dart';
 import '../book/compile.dart';
 import '../book/docx_import.dart' show KitConverter;
 import '../book/snapshots.dart';
@@ -40,6 +41,10 @@ enum ChapterEditError {
 
 /// A resposta a "salvar as alterações?".
 enum UnsavedChoice { save, discard, cancel }
+
+/// A resposta a "salvar e renomear o arquivo?" (C5, D-100): salvar agora, ou
+/// deixar o arquivo com o nome velho até a aba fechar.
+enum RenameUnsavedChoice { save, later }
 
 /// A resposta ao aviso de formato (C2): manter o formato do arquivo, salvar
 /// uma cópia em ODT, ou não salvar.
@@ -70,8 +75,10 @@ class Workspace extends ChangeNotifier {
     required this.recents,
     required this.dialogs,
     required this.locks,
-  }) : book = BookController(doc.kit) {
+  }) : book = BookController(doc.kit, locks: locks) {
     doc.addListener(_onDoc);
+    // A cópia de recuperação acompanha o arquivo que mudou de nome (D-100).
+    book.onFileRenamed = (from, to) => doc.recovery?.retarget(from, to);
     // A limpeza de uma vez dos capítulos que entraram antes da A3.
     recents.normalize(recentEntryFor);
     // A cópia de recuperação de um capítulo guarda "Livro — Capítulo".
@@ -130,6 +137,11 @@ class Workspace extends ChangeNotifier {
   /// A UI pergunta "salvar as alterações?". Sem ninguém para perguntar, não
   /// descarta nada: cancela.
   Future<UnsavedChoice> Function()? onUnsaved;
+
+  /// A UI pergunta "salvar e renomear o arquivo?" ao renomear o capítulo
+  /// [title], aberto e modificado (D-100). Sem ninguém para perguntar, deixa
+  /// para depois: o título muda, e nada se perde.
+  Future<RenameUnsavedChoice> Function(String title)? onRenameUnsaved;
 
   /// A UI avisa que salvar em [path] perde o que só o ODT guarda (C2). Sem
   /// ninguém para perguntar, salva no formato do nome: não perde trabalho.
@@ -254,7 +266,7 @@ class Workspace extends ChangeNotifier {
     if (book.dir == dir) return null;
     if (book.isOpen && !await closeBook()) return null;
     try {
-      await book.open(dir);
+      await book.open(dir, isBusy: _chapterBusy());
     } on BookException catch (e) {
       if (e.error == BookError.missing) recents.remove(path);
       return e.error;
@@ -276,6 +288,85 @@ class Workspace extends ChangeNotifier {
     if (doc.isOpen) return;
     final first = book.book?.chapters.firstOrNull;
     if (first != null) openChapter(first);
+  }
+
+  // ------------------------- o arquivo do capítulo segue o título (D-100) --
+
+  /// A aba com o arquivo [path], se há uma.
+  DocTab? _tabOf(String path) =>
+      doc.tabs.where((t) => doc.tabPath(t) == path).firstOrNull;
+
+  /// Quais arquivos não podem mudar de nome agora: os de uma aba, e os de
+  /// uma cópia de recuperação de uma queda (recuperar e salvar criaria um
+  /// arquivo fora do livro). As cópias são lidas uma vez por acerto, não uma
+  /// vez por capítulo.
+  bool Function(String path) _chapterBusy() {
+    final crashed = {
+      for (final e in doc.recovery?.pending() ?? const <RecoveryEntry>[])
+        e.original,
+    };
+    return (path) => _tabOf(path) != null || crashed.contains(path);
+  }
+
+  /// Os capítulos fechados cujo arquivo ficou com o nome velho (o "agora
+  /// não", ou uma aba que estava aberta) acertam agora. O arquivo diferente
+  /// do título é a própria marca: nada fica guardado no `livro.json`.
+  void _syncChapterFiles() {
+    if (book.isOpen) book.syncFileNames(isBusy: _chapterBusy());
+  }
+
+  /// Renomeia o capítulo [id] para [title], e o arquivo segue o título, com
+  /// o mesmo número. O fichário chama este, nunca o `book.rename` direto: o
+  /// capítulo pode estar aberto numa aba.
+  /// - fechado: o arquivo muda na hora;
+  /// - aberto e sem alterações: a aba fecha no motor, o arquivo muda e ela
+  ///   reabre no lugar, com a rolagem e o cursor;
+  /// - aberto e modificado: pergunta ([onRenameUnsaved]). Salvar faz o de
+  ///   cima; "agora não" deixa o arquivo para quando a aba fechar.
+  Future<void> renameChapter(String id, String title) async {
+    book.rename(id, title);
+    final node = book.book?.find(id)?.$1, dir = book.dir;
+    final file = node?.file;
+    if (node == null || file == null || dir == null || doc.busy != null) {
+      return;
+    }
+    final to = chapterFileFor(file, node.title, dir: dir);
+    if (to == file) return;
+    final tab = _tabOf('$dir/$file');
+    if (tab == null) {
+      book.renameFile(node, to);
+      return;
+    }
+    if (doc.tabModified(tab)) {
+      final ask = onRenameUnsaved;
+      final choice = ask == null
+          ? RenameUnsavedChoice.later
+          : await ask(node.title);
+      if (choice == RenameUnsavedChoice.later) return;
+      // Salvar é sempre o da tela.
+      doc.activateTab(tab);
+      if (!await save()) return;
+    }
+    await doc.reloadTab(
+      tab,
+      '$dir/$to',
+      between: () async => book.renameFile(node, to),
+    );
+  }
+
+  /// Tira o capítulo (ou a parte) [id] do livro. O fichário chama este,
+  /// nunca o `book.remove` direto: a aba do capítulo fecha antes, perguntando
+  /// se há alterações, para o arquivo não ir para a lixeira com o LibreOffice
+  /// ainda nele (salvar a aba criaria um órfão em `capitulos/`). false: a
+  /// pessoa cancelou, e nada saiu.
+  Future<bool> removeChapter(String id) async {
+    final node = book.book?.find(id)?.$1;
+    if (node == null) return true;
+    final path = book.pathOf(node);
+    final tab = path == null ? null : _tabOf(path);
+    if (tab != null && !await closeTab(tab)) return false;
+    book.remove(id);
+    return true;
   }
 
   /// Abre o capítulo [node] do livro numa aba (ou só lhe dá a tela). Com
@@ -494,26 +585,28 @@ class Workspace extends ChangeNotifier {
     final source = snapshotPath(dir, node.id, s);
     if (!File(source).existsSync()) return false;
     if (await takeSnapshot(node, name: beforeName) == null) return false;
-    var wasOpen = false;
-    for (final t in [...doc.tabs]) {
-      if (doc.tabPath(t) != path) continue;
-      wasOpen = true;
-      await doc.closeTab(t);
+    Future<bool> copyBack() async {
+      final tmp = '$path.restaurando';
+      try {
+        File(source).copySync(tmp);
+        File(tmp).renameSync(path);
+        return true;
+      } on FileSystemException {
+        _deleteQuietly(tmp);
+        return false;
+      }
     }
-    var ok = true;
-    final tmp = '$path.restaurando';
-    try {
-      File(source).copySync(tmp);
-      File(tmp).renameSync(path);
-    } on FileSystemException {
-      _deleteQuietly(tmp);
-      ok = false;
-    }
+
+    // Aberto: a aba reabre no lugar dela, com a rolagem (D-100), e na tela
+    // (quem restaura quer ver). O "antes" já guardou o que não foi salvo.
+    final tab = _tabOf(path);
+    final ok = tab == null
+        ? await copyBack()
+        : await doc.reloadTab(tab, path, between: copyBack);
+    if (tab != null && doc.tabs.contains(tab)) doc.activateTab(tab);
     if (ok) unawaited(book.refreshWords());
     snapshotRevision++;
     notifyListeners();
-    // Estava aberto: abre de novo, na tela (quem restaura quer ver).
-    if (wasOpen) openChapter(node);
     return ok;
   }
 
@@ -757,6 +850,8 @@ class Workspace extends ChangeNotifier {
     if (doc.tabModified(t) && t != doc.currentTab) doc.activateTab(t);
     if (t == doc.currentTab && !await _confirmDiscard()) return false;
     await doc.closeTab(t);
+    // Um capítulo renomeado com a aba aberta ("agora não"): o arquivo segue.
+    _syncChapterFiles();
     return true;
   }
 
@@ -776,6 +871,7 @@ class Workspace extends ChangeNotifier {
     }
     if (doc.tabs.isEmpty && !await _confirmDiscard()) return false;
     await doc.close();
+    _syncChapterFiles();
     // Saiu direito: as cópias desta sessão não servem (as de uma sessão que
     // caiu e não foram escolhidas ficam).
     doc.recovery?.deleteSession();

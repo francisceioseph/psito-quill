@@ -1,0 +1,21 @@
+# A1 (Etapa 4): um clique sem Ctrl em cima de um link abre o link (callback
+# 7, HYPERLINK_CLICKED) ou só põe o cursor? O link é o do parágrafo 3 de
+# dados/a1-link.fodt. Filtro: 1,7.
+# Numa cópia: sed "s|SONDA|<pasta>|" a1-link.txt | lok_script <pasta>/trabalho 1,7
+open SONDA/link.fodt
+view 1000 0 0 18000 12000
+wait 1500
+# --- acha a linha do link: o cursor depois de ir ao fim do parágrafo 3
+uno .uno:GoToStartOfDoc
+uno .uno:GoDown
+uno .uno:GoDown
+uno .uno:GoDown
+uno .uno:GoDown
+wait 500
+# --- o clique sem Ctrl no meio do texto do link (o "clique aqui", na
+# linha do parágrafo 3)
+click 4500 2660 1 1 0
+wait 1000
+# --- e o mesmo clique com o Ctrl (mod 8192), para comparar
+click 4500 2660 1 1 8192
+wait 1000

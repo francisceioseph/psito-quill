@@ -538,6 +538,7 @@ O `lok_two_docs` (D-051, passo 9 da Etapa 7) abriu dois capítulos de 30 página
 - **Colar entre abas** (D-097): a área de transferência do LOK é de cada documento; o colar de outra aba passa pelo `pasteFrom`.
 - **O motor, ao abrir,** entrega o `OPENED` antes de qualquer callback do documento novo: os que chegam antes ficam guardados e saem logo depois dele (`LokEngine::Doc::early`). Sem isso, o Dart, que descarta os eventos de documento até o `OPENED`, perdia o cursor.
 - **Os testes:** `test/unit/tabs_test.dart` (o controlador), `test/unit/workspace_test.dart` (os fluxos), `test/widget/fase2b_tabs_test.dart` (a fileira e os atalhos) e o passo 13b da integração (três documentos no motor, o desfazer de cada um, salvar o certo, fechar a do meio).
+- **Emenda (D-100): o `reloadTab`.** Uma aba pode fechar no motor e reabrir no mesmo lugar da fileira, com um caminho novo: o descarregar do limite mais o caminho (o arquivo do capítulo que mudou de nome, o instantâneo restaurado). A aba que reabre, pelo limite ou pelo `reloadTab`, volta com a rolagem, o zoom e o cursor (um clique quieto no cursor guardado).
 
 ## D-055 · A galeria de estilos do Início desce com o ▾, com as prévias
 
@@ -823,6 +824,7 @@ A Etapa 1 da Fase 3. O Francisco escolheu a pasta com um ODT por capítulo, e os
   - widget, `fase3_book_test`: o fichário, o teclado, os detalhes, a tela inicial, os recentes e o `binderDrop`;
   - integração, passo 22: importar o DOCX de teste pelo motor, a nota no capítulo, abrir pelo fichário, salvar e recontar.
 - **Emenda (30/11/2026, a Etapa 1 dos ajustes, A3): nada de dentro do livro entra nos recentes; entra o livro.** Antes, o filtro (`_pendingRecent`) valia só ao abrir e dependia do livro aberto: o capítulo já aberto numa aba, o capítulo pelo "Abrir" com o livro fechado e o "Salvar como" para dentro do livro entravam como `.odt`. Agora a regra é uma função pura (`recentEntryFor`, `bookDirContaining` em `book_io.dart`), que sobe pelas pastas até a `.psitobook` ou a que tem um `livro.json`, e o `Workspace._addRecent` é o único jeito de pôr um arquivo nos recentes. O `RecentFiles` não sabe de livros: recebe a regra pelo `normalize` (Strategy por função), que o `Workspace` chama ao montar para limpar de uma vez o que já estava lá (grava só se mudou). O `_pendingRecent` virou uma lista: o motor responde ao abrir depois, e um segundo "abrir" seguido apagava o primeiro (o kit falso respondia na hora e escondia isso; ele ganhou o `holdOpens`).
+- **Emenda (D-100): o arquivo segue o título.** Renomear um capítulo renomeia o arquivo, com o mesmo número (`chapter_files.dart`); ao abrir o livro, os fechados que não batem são acertados, e um arquivo que sumiu é achado pelo número. O número na frente passa a ser a identidade estável do arquivo, para quem olha a pasta. Renomear e apagar passam pelo `Workspace` (`renameChapter`, `removeChapter`), que fecha ou reabre a aba do capítulo antes. A aba mostra o título do capítulo.
 
 ## D-072 · A Estrutura leva ao título: a vista segue o cursor, e o salto conta as ocorrências
 
@@ -842,6 +844,7 @@ O Francisco viu que, num DOCX, clicar num título da Estrutura não levava até 
   - `fodt_test`: a chave, as ocorrências (com "Cena 10", um título repetido, a tabulação e a nota);
   - `fase2b_pages_test`: o salto manda o começo e a busca sem acender o Localizar, e a vista rola até o cursor longe, sem puxar de volta depois da roda;
   - integração, passo 2d: o título com mais ocorrências antes dele fica selecionado, exatamente ele.
+- **Emenda (D-100): a vista só segue o cursor que a pessoa moveu.** Numa aba que reabre no motor, o cursor do abrir e o clique que o repõe não levam a página até eles (`cursorQuiet`, desligado na primeira ação da pessoa). A busca, a Estrutura, as setas e o ir ao comentário são ações da pessoa e continuam levando a página até o cursor. A vista nova (o zen, a Leitura, a cortiça, o painel Arquivo) nasce na rolagem do controlador e com o cursor dele.
 
 ## D-073 · O salvamento automático numa cópia de recuperação
 
@@ -1140,6 +1143,7 @@ A Etapa 7 da Fase 3: guardar um capítulo como está, para ver ou voltar a ele d
   - unidade, `snapshots_test`: a ordem, dois no mesmo segundo, o limite dos automáticos, apagar para a lixeira, o automático do dia, e o índice estragado ou o arquivo que sumiu;
   - widget, `fase3_snapshots_test`: guardar com nome e restaurar um capítulo fechado (com o "Antes de restaurar"); abrir ao lado só para leitura, com a aba, a faixa e a volta ao capítulo; e o automático (um por dia, desligável);
   - integração, passo 27: o instantâneo do motor leva o que não foi salvo e não muda o arquivo; a aba ao lado é só leitura e tem o texto de antes; a trava sai ao fechar; e restaurar volta o texto, com o "antes" guardando o que não foi salvo.
+- **Emenda (D-100): restaurar no lugar.** Restaurar o instantâneo de um capítulo aberto não fecha a aba: o `reloadTab` a fecha no motor, troca o arquivo e a reabre no mesmo lugar da fileira, com a rolagem, na tela.
 
 ## D-082 · As notas do livro
 
@@ -1683,3 +1687,41 @@ A Etapa 3 dos ajustes do uso (C3, M1 e M2, 30/11/2026, `docs/AJUSTES-ETAPA3.md`)
     - o M2 e a memória.
 - **Não verificado automaticamente:** colar do Firefox, do Chromium e do Writer, colar no Writer, e o `can_store` ao fechar. Ficam na lista manual do `AJUSTES-ETAPA3.md`.
 
+
+## D-100 · A aba volta onde estava, e o arquivo do capítulo segue o título
+
+A Etapa 4 dos ajustes do uso (A1 e C5, 30/11/2026, `docs/AJUSTES-ETAPA4.md`). O A1: trocar de aba levava a página ao começo. O C5: o arquivo do capítulo nascia com o título (`007-o-poco.odt`) e ficava com esse nome para sempre. As duas vão juntas: renomear o arquivo de um capítulo aberto fecha o documento no motor e o reabre na mesma aba, com a rolagem e o cursor, que é o que o A1 conserta.
+
+- **As sondas** (`lok_script`, D-029, os roteiros `a1-*.txt` e o `roteiros/dados/a1-link.fodt`):
+  - **`a1-ativar`: o motor não manda cursor depois do `activate`,** nem depois do que o app pede em seguida (os comentários, a cópia da Estrutura, o `ChangeTheme` com o `repaint`, a acessibilidade). Só ao abrir: o cursor no começo (`1418, 1091`).
+  - **`a1-cursor`:** um clique põe o cursor no lugar, com um callback 1 por clique.
+  - **`a1-link`:** sem o Ctrl, o clique num link **não** o abre: só põe o cursor, com o link no JSON. Com o Ctrl, vem o callback 7. Por isso o cursor da aba reaberta volta por um clique, como o `goToComment`, e o `setTextSelection` não foi preciso (o `a1-selecao` não rodou).
+- **As causas do A1, pelos testes** (`test/widget/aba_volta_test.dart`):
+  - **1, o cursor depois de ativar: a suspeita caiu.** O teste só ficava vermelho com um cursor injetado que a 24.2 não manda; trocar e voltar sem ele guarda a rolagem. O Francisco decidiu: o cursor quieto vale só na reabertura. Os dois testes (a troca e o zen com a máquina de escrever) ficam, sem o cursor injetado, como guarda.
+  - **2, a vista que nasce de novo** (o zen, a Leitura, a cortiça, o painel Arquivo e a aba que reabre): o `ScrollController` novo começa em zero, e o primeiro `_pushViewport` gravava zero por cima da rolagem guardada. No zen e na Leitura havia ainda um segundo caminho: a vista nascia com o `_lastCursor` em `Rect.zero`, então o cursor que já estava lá parecia novo, e ela rolava até ele (o zen centralizava). **Agora** a vista nasce com o `_needsRestore`, restaura a rolagem do controlador no primeiro quadro com a geometria pronta, e até lá não grava nem pede a área ao motor; nasce também com o cursor do controlador. A troca de aba usa o mesmo caminho (uma regra só).
+  - **3, os zooms diferentes:** a mudança de zoom da troca chamava o `_keepAnchor`, que rolava pela rolagem da aba anterior por cima da restaurada. **Agora**, com uma restauração pendente, o zoom é o da aba, e o `_keepAnchor` não roda.
+  - **4, a aba reaberta:** o motor manda o cursor no começo ao abrir, e a vista rolava até ele.
+- **O cursor quieto** (`DocumentController.cursorQuiet`): liga quando uma aba reabre no motor (a que o limite descarregou, e o `reloadTab`), e desliga na primeira ação da pessoa, nunca por tempo. Quieta, a vista só anota o cursor, sem o `_revealCaret` nem o `_centerCaret`. Sem aviso próprio: a vista o lê quando o cursor muda.
+  - **Um ponto só para as entradas da pessoa:** o `userKit`, um getter que desliga o cursor quieto e devolve o kit. As teclas, o texto, a pré-edição, os cliques, o clique direito, os comandos (`uno`), a busca, as ocorrências, o salto da Estrutura, os marcadores, o menu do motor, as alterações, copiar, recortar e colar passam por ele, também nas extensões (`scene_ops`, `page_format`) e no `.uno:ControlCodes`. O que o Quill pede sozinho (as listas, o papel, as colunas pelo zoom, as cópias, o clique que repõe o cursor) vai pelo `kit`. O `tabs_test` passa por cada entrada.
+  - **O cursor da aba reaberta:** depois do `DocumentOpened`, um clique no cursor guardado (`DocTab.cursor`), pelo `kit`: não desliga o cursor quieto e não toca o som da máquina de escrever. A seleção não volta, só o cursor.
+- **O C5: o arquivo segue o título, pelo número** (`lib/src/book/chapter_files.dart`, as regras puras):
+  - `chapterFileFor`: o mesmo número (`007-`) e o título pela regra do capítulo novo (`chapterFileName`, `slugOf`). Um título só de pontuação dá `007.odt`; dois capítulos com o mesmo título não colidem, porque os números diferem. Sem número (um livro antigo), o próximo da pasta.
+  - O `numberedFile` (o antigo `_numbered` do `book_io.dart`, agora público) passou a reconhecer também o `007.odt`: sem isso, o capítulo novo não contava esse número e podia repeti-lo.
+  - `pendingFileRenames`: os capítulos que não batem com o título, menos os ocupados. `findByNumber`: o arquivo que sumiu, pelo número, se só um tiver esse número.
+- **A unidade de trabalho do arquivo** (`BookController.renameFile` e `syncFileNames`): renomeia cada arquivo, troca o `node.file` e grava o `livro.json` uma vez. Se ele não gravar, tudo volta ao nome velho. Não renomeia se o destino existe, nem se o `LockInspector` vê a trava de outro perfil (a nossa é velha e sai). O `onFileRenamed` avisa a recuperação (`RecoveryStore.retarget`).
+- **Ao abrir o livro** (a resposta do Francisco): primeiro, os capítulos cujo arquivo sumiu apontam para o que tem o mesmo número (uma queda entre o rename e o `livro.json`); depois, todo capítulo fechado que não bate com o título é renomeado. Ficam como estão os ocupados: uma aba aberta, ou uma cópia de recuperação de uma queda (recuperar e salvar criaria um órfão). O livro de 60 capítulos acerta em 8 a 23 ms.
+- **Com a aba aberta, o `Workspace` coordena** (Facade, como o `joinWithNext`):
+  - **`renameChapter`:** fechado, o arquivo muda na hora; aberto e sem alterações, o `doc.reloadTab`; modificado, pergunta "Salvar e renomear o arquivo?" (`onRenameUnsaved`). Salvar salva e faz o `reloadTab`; "Agora não" (e o Esc) deixa o arquivo com o nome velho até a aba fechar.
+  - **Ao fechar a aba e ao sair**, o `syncFileNames`. O arquivo diferente do título é a própria marca: nada fica guardado no `livro.json`.
+  - **`removeChapter`:** a aba do capítulo fecha antes, perguntando se há alterações; cancelar cancela o apagar.
+  - O fichário chama estes dois, nunca o `books.rename` nem o `books.remove`.
+- **O `DocumentController.reloadTab`** é o descarregar do limite (D-054) com um caminho novo: fecha no motor, espera o `DocumentClosed` (o LibreOffice só solta a trava aí: nenhum arquivo é renomeado aberto), roda o `between`, troca o caminho e, se é a aba da tela, reabre (com o cursor quieto e o clique). Uma de fundo fica descarregada e reabre quando voltar. Se o `between` falhar, a aba reabre o caminho velho. A cópia de recuperação da aba sai: o que ela tinha sem salvar saiu com o documento.
+- **Os defeitos da mesma classe:**
+  - **1, apagar um capítulo aberto:** movia o arquivo para a `lixeira/` com o LibreOffice nele, e salvar a aba recriava um órfão em `capitulos/`. Agora passa pelo `removeChapter`.
+  - **2, restaurar um instantâneo de um capítulo aberto:** a aba fechava e voltava no fim da fila, no começo do documento. Agora passa pelo `reloadTab`: fica no lugar, com a rolagem.
+  - **3, uma queda no meio do renomear:** o reparo pelo número, ao abrir.
+  - **4, a recuperação:** o `retarget` e o acerto que pula os capítulos com uma cópia.
+- **O título na aba:** a aba de um capítulo mostra o título dele (o `DocTabStrip.titleOf` recebe o `chapterTitle`, da `EditorPage`); fora do livro, o nome do arquivo. A dica continua com o caminho, e o leitor de tela lê o mesmo nome. A janela já dizia "Livro — Capítulo".
+- **Fica como está:** o nome do arquivo das notas não segue o nome da nota (D-082: o nome de verdade é o do cabeçalho), e a pasta `.psitobook` não segue o título do livro.
+- **A memória:** um `bool` e um `Rect?` no controlador, um `bool` na vista; nada fica guardado. Pelo `tool/bench.sh` (mediana de 3, no mesmo dia), o `rss_30p` foi de 457,8 para 452,2 MB: a variação entre rodadas.
+- **Os testes:** `test/widget/aba_volta_test.dart` (o A1), `test/unit/tabs_test.dart` (o cursor quieto e cada entrada da pessoa), `test/unit/chapter_files_test.dart`, `test/unit/book_controller_test.dart`, o `retarget` no `recovery_test`, `test/unit/chapter_rename_flow_test.dart` (o `Workspace`), `test/widget/capitulo_telas_test.dart` (a aba e a pergunta) e a integração `integration_test/tabs_and_files_test.dart`.

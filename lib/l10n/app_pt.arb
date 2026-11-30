@@ -127,6 +127,17 @@
   "unsavedSave": "Salvar",
   "unsavedDiscard": "Não salvar",
   "unsavedCancel": "Cancelar",
+  "renameUnsavedTitle": "Salvar e renomear o arquivo?",
+  "renameUnsavedBody": "“{name}” tem alterações que ainda não foram salvas. Para o arquivo seguir o novo título, o capítulo é salvo antes. Sem salvar, o arquivo fica com o nome antigo até a aba fechar.",
+  "@renameUnsavedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "renameUnsavedSave": "Salvar e renomear",
+  "renameUnsavedLater": "Agora não",
   "foreignFormatTitle": "Salvar em {format}?",
   "@foreignFormatTitle": {
     "placeholders": {

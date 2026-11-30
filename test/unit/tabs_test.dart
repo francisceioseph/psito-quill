@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
+import 'package:psito_quill/src/document/fodt.dart' show TextHit;
+import 'package:psito_quill/src/document/search.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
@@ -278,6 +280,83 @@ void main() {
       },
     );
   });
+
+  group('O cursor quieto (A1, D-100)', () {
+    test('Dada uma aba descarregada pelo limite, quando volto a ela, então o '
+        'cursor fica quieto e volta por um clique no lugar guardado', () {
+      _reopenFirst(doc, kit);
+      expect(doc.cursorQuiet, isTrue);
+      final click = kit.mice.where((m) => m.$1 == MouseEventType.down).last;
+      expect((click.$2, click.$3), (3001, 20138));
+    });
+
+    test(
+      'Dada uma aba carregada, quando troco para ela, então não fica quieta',
+      () {
+        doc.open('/a.odt');
+        doc.open('/b.odt');
+        doc.activateTab(doc.tabs.first);
+        expect(doc.cursorQuiet, isFalse);
+      },
+    );
+
+    test('Dado o cursor quieto, o que o Quill pede sozinho não o desliga', () {
+      _reopenFirst(doc, kit);
+      doc.setViewLayout(columns: 2);
+      doc.setZoom(1.5);
+      expect(doc.cursorQuiet, isTrue);
+    });
+
+    // Cada entrada da pessoa: uma que escape deixa a página parada enquanto
+    // ela digita, o que é pior que o defeito.
+    final entries = <String, Future<void> Function(DocumentController)>{
+      'a tecla': (d) async => d.postKey(0, 1024),
+      'o texto': (d) async => d.insertText('a'),
+      'a pré-edição': (d) async => d.composeText('´'),
+      'cancelar a pré-edição': (d) async => d.cancelComposition(),
+      'o clique': (d) async =>
+          d.postMouse(MouseEventType.down, const Offset(10, 10)),
+      'o clique direito': (d) async =>
+          d.requestContextMenu(const Offset(10, 10)),
+      'um comando': (d) async => d.undo(),
+      'selecionar tudo': (d) async => d.selectAll(),
+      'o começo do documento': (d) async => d.goToStart(),
+      'a busca': (d) async => d.find(const SearchQuery('poço')),
+      'uma ocorrência': (d) async => d.goToHit(
+        const TextHit(page: 1, before: 'o ', match: 'poço', after: ' fundo'),
+      ),
+      'o marcador': (d) async => d.goToBookmark('m'),
+      'o menu do motor': (d) async => d.runEngineCommand('.uno:Copy'),
+      'a ortografia': (d) async => d.toggleSpellOnline(),
+      'as alterações': (d) async => d.nextChange(),
+      'mostrar as alterações': (d) async => d.toggleShowChanges(),
+      'colar': (d) async => d.paste(),
+      'colar sem formatação': (d) async => d.pastePlain(),
+    };
+    for (final MapEntry(key: name, value: act) in entries.entries) {
+      test(
+        'Dado o cursor quieto, quando a pessoa usa $name, então ele desliga',
+        () async {
+          _reopenFirst(doc, kit);
+          kit.setForeignClipboard(text: 'de fora');
+          await act(doc);
+          expect(doc.cursorQuiet, isFalse);
+        },
+      );
+    }
+  });
+}
+
+/// A primeira de nove abas, descarregada pelo limite e reaberta agora, com o
+/// cursor quieto (A1, D-100).
+void _reopenFirst(DocumentController d, FakeQuillKit kit) {
+  d.open('/0.odt');
+  kit.emit(const CursorMoved(Rect.fromLTWH(3000, 20000, 0, 276)));
+  for (var i = 1; i <= DocumentController.maxLoadedTabs; i++) {
+    d.open('/$i.odt');
+  }
+  expect(d.tabs.first.engineId, isNull);
+  d.activateTab(d.tabs.first);
 }
 
 /// Um kit que só confirma a troca de documento quando o teste manda.

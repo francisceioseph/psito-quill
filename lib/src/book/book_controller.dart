@@ -9,10 +9,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../kit/quill_kit.dart';
 import '../document/templates.dart';
+import '../files/lo_lock.dart';
+import '../kit/quill_kit.dart';
 import 'book.dart';
 import 'book_io.dart';
+import 'chapter_files.dart';
 import 'docx_import.dart';
 import 'goals.dart';
 
@@ -27,9 +29,17 @@ class BookException implements Exception {
 }
 
 class BookController extends ChangeNotifier {
-  BookController(this.kit) : _convert = KitConverter(kit);
+  BookController(this.kit, {this.locks}) : _convert = KitConverter(kit);
 
   final QuillKit kit;
+
+  /// As travas do LibreOffice: um arquivo com a de outro perfil não é
+  /// renomeado (alguém está com ele). null: sem olhar (os testes antigos).
+  final LockInspector? locks;
+
+  /// Um arquivo de capítulo mudou de nome (caminhos absolutos): quem guarda
+  /// o caminho acompanha (a cópia de recuperação, D-073).
+  void Function(String from, String to)? onFileRenamed;
   final KitConverter _convert;
   StreamSubscription<KitEvent>? _sub;
 
@@ -72,7 +82,11 @@ class BookController extends ChangeNotifier {
   }
 
   /// Abre o livro em [path] (a pasta ou o `livro.json`). Lança [BookException].
-  Future<Book> open(String path) async {
+  /// Os arquivos se acertam com os títulos (D-100): primeiro os que sumiram
+  /// voltam pelo número, depois os fechados que não batem são renomeados.
+  /// [isBusy] diz os ocupados (uma aba aberta, uma cópia de recuperação),
+  /// que ficam como estão.
+  Future<Book> open(String path, {bool Function(String path)? isBusy}) async {
     final dir = bookDirOf(path);
     final Book book;
     try {
@@ -86,9 +100,93 @@ class BookController extends ChangeNotifier {
     } on TypeError {
       throw const BookException(BookError.invalid);
     }
+    _repairMissing(dir, book);
     _attach(dir, book);
+    syncFileNames(isBusy: isBusy ?? (_) => false);
     unawaited(refreshWords());
     return book;
+  }
+
+  /// Os capítulos cujo arquivo sumiu apontam para o que tem o mesmo número
+  /// (uma queda entre renomear o arquivo e gravar o `livro.json`).
+  static void _repairMissing(String dir, Book book) {
+    var repaired = false;
+    for (final c in book.chapters) {
+      final file = c.file;
+      if (file == null || File('$dir/$file').existsSync()) continue;
+      final found = findByNumber(dir, file);
+      if (found == null) continue;
+      c.file = found;
+      repaired = true;
+    }
+    if (!repaired) return;
+    try {
+      writeBook(dir, book);
+    } on FileSystemException {
+      // O livro na memória já aponta certo; a próxima mudança grava.
+    }
+  }
+
+  // ------------------------------- o arquivo segue o título (D-100) --
+
+  /// Renomeia o arquivo do capítulo [node] para [to] (relativo à pasta do
+  /// livro), junto com o `livro.json`. false: nada mudou (o destino existe,
+  /// outro perfil está com o arquivo, ou o disco recusou).
+  bool renameFile(BookNode node, String to) {
+    final from = node.file;
+    if (from == null) return false;
+    if (from == to) return true;
+    return _renameFiles([(node: node, from: from, to: to)]).isNotEmpty;
+  }
+
+  /// Renomeia os arquivos dos capítulos fechados que não batem com o título.
+  /// [isBusy] recebe o caminho absoluto. Devolve os renomeados.
+  List<FileRename> syncFileNames({required bool Function(String path) isBusy}) {
+    final book = _book, dir = _dir;
+    if (book == null || dir == null) return const [];
+    return _renameFiles(pendingFileRenames(book, dir: dir, isBusy: isBusy));
+  }
+
+  /// A unidade de trabalho do arquivo: renomeia cada um (pulando o que não
+  /// dá), troca o `node.file` e grava o `livro.json` uma vez. Se ele não
+  /// gravar, tudo volta ao nome velho: o livro nunca aponta para um arquivo
+  /// que não existe. Devolve os renomeados.
+  List<FileRename> _renameFiles(List<FileRename> renames) {
+    final book = _book, dir = _dir;
+    if (book == null || dir == null || renames.isEmpty) return const [];
+    final done = <FileRename>[];
+    for (final r in renames) {
+      final from = '$dir/${r.from}', to = '$dir/${r.to}';
+      if (File(to).existsSync()) continue;
+      // Uma trava nossa é velha e sai; a de outro perfil segura o arquivo.
+      if (locks?.inspect(from) is LockedBy) continue;
+      try {
+        File(from).renameSync(to);
+      } on FileSystemException {
+        continue;
+      }
+      r.node.file = r.to;
+      done.add(r);
+    }
+    if (done.isEmpty) return const [];
+    try {
+      writeBook(dir, book);
+    } on FileSystemException {
+      for (final r in done.reversed) {
+        try {
+          File('$dir/${r.to}').renameSync('$dir/${r.from}');
+        } on FileSystemException {
+          // Ficou com o nome novo: o reparo pelo número o acha ao abrir.
+        }
+        r.node.file = r.from;
+      }
+      return const [];
+    }
+    for (final r in done) {
+      onFileRenamed?.call('$dir/${r.from}', '$dir/${r.to}');
+    }
+    _changed(save: false);
+    return done;
   }
 
   /// Usa [book], já gravado em [dir] (o importador).

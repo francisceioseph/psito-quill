@@ -54,6 +54,23 @@ void main() {
       Future<void>.delayed(Duration(milliseconds: ms));
 
   group('a pasta', () {
+    test('retarget: a entrada que vinha do arquivo velho passa a ter o caminho '
+        'novo (o arquivo do capítulo seguiu o título, D-100)', () {
+      crashed('velha-1', original: '/livro/capitulos/007-o-poco.odt');
+      crashed('velha-2', original: '/livro/capitulos/008-outro.odt');
+      final at = store.pending().firstWhere((e) => e.id == 'velha-1').savedAt;
+
+      store.retarget(
+        '/livro/capitulos/007-o-poco.odt',
+        '/livro/capitulos/007-a-poeira.odt',
+      );
+
+      final p = {for (final e in store.pending()) e.id: e};
+      expect(p['velha-1']!.original, '/livro/capitulos/007-a-poeira.odt');
+      expect(p['velha-1']!.savedAt, at, reason: 'a hora não muda');
+      expect(p['velha-2']!.original, '/livro/capitulos/008-outro.odt');
+    });
+
     test(
       'as cópias de outra sessão são as que caíram, a mais nova primeiro',
       () {

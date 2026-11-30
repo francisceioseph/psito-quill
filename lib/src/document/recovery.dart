@@ -126,6 +126,27 @@ class RecoveryStore {
     }
   }
 
+  /// O arquivo [from] agora se chama [to] (o capítulo seguiu o título,
+  /// D-100): as cópias que vinham dele passam a apontar para o novo, para o
+  /// recuperar não salvar num arquivo fora do livro. Grava ao lado e
+  /// renomeia, como o [commit].
+  void retarget(String from, String to) {
+    for (final id in _ids()) {
+      final meta = File(_meta(id));
+      try {
+        final data =
+            jsonDecode(meta.readAsStringSync()) as Map<String, Object?>;
+        if (data['arquivo'] != from) continue;
+        data['arquivo'] = to;
+        File('${meta.path}.tmp')
+          ..writeAsStringSync(jsonEncode(data))
+          ..renameSync(meta.path);
+      } on Object {
+        // Sem o registro, ou estragado: a cópia aparece sem o arquivo.
+      }
+    }
+  }
+
   /// As cópias desta sessão (sair normalmente apaga).
   void deleteSession() {
     for (final id in _ids()) {

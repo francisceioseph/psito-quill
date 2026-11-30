@@ -63,7 +63,7 @@ extension PageFormat on DocumentController {
       }
       if (!await KitConverter(kit).convert(changed, odt, 'odt')) return false;
       if (_disposed || tab != _current || !isOpen) return false;
-      kit.uno(
+      userKit.uno(
         '.uno:LoadStyles',
         jsonEncode({
           'FileName': {'type': 'string', 'value': Uri.file(odt).toString()},
@@ -177,7 +177,7 @@ extension PageFormat on DocumentController {
 
   /// Do número da nota ao texto dela, e de volta.
   void jumpFootnote() {
-    if (isOpen) kit.uno('.uno:JumpToFootnoteOrAnchor');
+    if (isOpen) userKit.uno('.uno:JumpToFootnoteOrAnchor');
   }
 
   // ------------------------------------------------- os links (D-076) --

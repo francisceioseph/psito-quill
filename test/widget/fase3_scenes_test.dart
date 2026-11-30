@@ -117,7 +117,13 @@ void main() {
 
         // ← numa cena volta ao capítulo e esconde as cenas (o capítulo da tela
         // começa com elas à mostra; as dele vêm da cópia, que o falso não tem).
-        await tester.tap(find.text('Abertura'));
+        // No fichário: a aba do capítulo também mostra o título (D-100).
+        await tester.tap(
+          find.descendant(
+            of: find.byType(BinderPanel),
+            matching: find.text('Abertura'),
+          ),
+        );
         await tester.pump();
         await tester.pump();
         expect(find.text('A estrada vazia'), findsOneWidget);

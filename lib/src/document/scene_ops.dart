@@ -37,18 +37,18 @@ extension SceneOps on DocumentController {
   Future<bool> insertScene() async {
     if (!canEdit || busy != null) return false;
     if (!await ensureSceneStyle() || !canEdit) return false;
-    kit.uno('.uno:GoToEndOfPara');
-    kit.uno('.uno:InsertPara');
-    kit.uno('.uno:InsertPara');
-    kit.uno('.uno:GoUp');
-    kit.uno(
+    userKit.uno('.uno:GoToEndOfPara');
+    userKit.uno('.uno:InsertPara');
+    userKit.uno('.uno:InsertPara');
+    userKit.uno('.uno:GoUp');
+    userKit.uno(
       '.uno:InsertText',
       jsonEncode({
         'Text': {'type': 'string', 'value': sceneSeparatorText},
       }),
     );
     applyParagraphStyle(sceneStyleName);
-    kit.uno('.uno:GoDown');
+    userKit.uno('.uno:GoDown');
     _edited();
     refreshSnapshot();
     return true;
@@ -74,7 +74,7 @@ extension SceneOps on DocumentController {
     if (!await ensureSceneStyle() || !canEdit) return -1;
     // A resposta da busca não é do Localizar.
     _headingSearches++;
-    kit.uno(
+    userKit.uno(
       '.uno:ExecuteSearch',
       searchArgs(
         const SearchQuery(_separatorRegex, regex: true),
@@ -93,7 +93,7 @@ extension SceneOps on DocumentController {
     if (!isOpen) return;
     final key = e.searchKey;
     if (key == null) {
-      kit.uno('.uno:GoToStartOfDoc');
+      userKit.uno('.uno:GoToStartOfDoc');
       return;
     }
     _jumpToText(key, e.occurrence);
@@ -131,7 +131,7 @@ extension SceneOps on DocumentController {
   /// antes ([whileWorking]).
   Future<bool> markAndCopy(String name, String copy) async {
     if (!canEdit) return false;
-    kit.uno(
+    userKit.uno(
       '.uno:InsertBookmark',
       jsonEncode({
         'Bookmark': {'type': 'string', 'value': name},
@@ -144,7 +144,7 @@ extension SceneOps on DocumentController {
 
   void removeBookmark(String name) {
     if (isOpen) {
-      kit.uno(
+      userKit.uno(
         '.uno:DeleteBookmark',
         jsonEncode({
           'Bookmark': {'type': 'string', 'value': name},
@@ -157,9 +157,9 @@ extension SceneOps on DocumentController {
   /// marcador. Com [joinEmpty], o parágrafo que fica vazio sai também.
   void deleteToEnd(String name, {required bool joinEmpty}) {
     if (!canEdit) return;
-    kit.uno('.uno:EndOfDocumentSel');
-    kit.uno('.uno:Delete');
-    if (joinEmpty) kit.uno('.uno:SwBackspace');
+    userKit.uno('.uno:EndOfDocumentSel');
+    userKit.uno('.uno:Delete');
+    if (joinEmpty) userKit.uno('.uno:SwBackspace');
     removeBookmark(name);
     _edited();
     refreshSnapshot();
@@ -168,9 +168,9 @@ extension SceneOps on DocumentController {
   /// Insere o documento [file] no fim deste, num parágrafo novo.
   void appendDocument(String file) {
     if (!canEdit) return;
-    kit.uno('.uno:GoToEndOfDoc');
-    kit.uno('.uno:InsertPara');
-    kit.uno(
+    userKit.uno('.uno:GoToEndOfDoc');
+    userKit.uno('.uno:InsertPara');
+    userKit.uno(
       '.uno:InsertDoc',
       jsonEncode({
         'Name': {'type': 'string', 'value': Uri.file(file).toString()},

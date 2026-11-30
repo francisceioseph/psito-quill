@@ -1,5 +1,5 @@
-// As perguntas do salvar: "Salvar as alterações?" e o aviso de formato (C2).
-// As duas são a mesma moldura (_showChoices): o título, o corpo e os botões,
+// As perguntas do salvar: "Salvar as alterações?", o aviso de formato (C2) e
+// "Salvar e renomear o arquivo?" (C5, D-100). Todas são a mesma moldura (_showChoices): o título, o corpo e os botões,
 // com o último como o principal, que recebe o foco. Esc cancela.
 import 'package:flutter/material.dart';
 
@@ -42,6 +42,27 @@ Future<ForeignFormatChoice> showForeignFormatDialog(
       (l10n.dialogCancel, ForeignFormatChoice.cancel),
       (l10n.foreignFormatUseOdt, ForeignFormatChoice.useOdt),
       (l10n.foreignFormatKeep(format), ForeignFormatChoice.keep),
+    ],
+  );
+}
+
+/// "Salvar e renomear o arquivo?" (C5, D-100): o capítulo [title] foi
+/// renomeado com alterações na aba. Salvar e renomear, ou Agora não (o
+/// arquivo segue o título quando a aba fechar). Esc é "agora não": o título
+/// já mudou, e nada se perde.
+Future<RenameUnsavedChoice> showRenameUnsavedDialog(
+  BuildContext context,
+  String title,
+) {
+  final l10n = AppLocalizations.of(context);
+  return _showChoices(
+    context,
+    title: l10n.renameUnsavedTitle,
+    body: l10n.renameUnsavedBody(title),
+    cancel: RenameUnsavedChoice.later,
+    choices: [
+      (l10n.renameUnsavedLater, RenameUnsavedChoice.later),
+      (l10n.renameUnsavedSave, RenameUnsavedChoice.save),
     ],
   );
 }

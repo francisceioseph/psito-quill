@@ -524,6 +524,30 @@ abstract class AppLocalizations {
   /// **'Cancelar'**
   String get unsavedCancel;
 
+  /// No description provided for @renameUnsavedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar e renomear o arquivo?'**
+  String get renameUnsavedTitle;
+
+  /// No description provided for @renameUnsavedBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” tem alterações que ainda não foram salvas. Para o arquivo seguir o novo título, o capítulo é salvo antes. Sem salvar, o arquivo fica com o nome antigo até a aba fechar.'**
+  String renameUnsavedBody(String name);
+
+  /// No description provided for @renameUnsavedSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar e renomear'**
+  String get renameUnsavedSave;
+
+  /// No description provided for @renameUnsavedLater.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora não'**
+  String get renameUnsavedLater;
+
   /// No description provided for @foreignFormatTitle.
   ///
   /// In pt, this message translates to:

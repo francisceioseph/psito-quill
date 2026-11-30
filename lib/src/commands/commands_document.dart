@@ -661,7 +661,7 @@ void registerEditorCommands(
       id: CommandIds.formattingMarks,
       label: l10n.commandFormattingMarks,
       icon: Symbols.format_textdirection_l_to_r_rounded,
-      run: () => doc.kit.uno('.uno:ControlCodes'),
+      run: () => doc.userKit.uno('.uno:ControlCodes'),
       isActive: () => doc.isOn('.uno:ControlCodes'),
       canRun: open,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.digit8, shift: true)),

@@ -1,0 +1,12 @@
+# A1 (Etapa 4): depois de abrir, um clique no meio do texto põe o cursor lá?
+# Quantos callbacks de cursor (1) chegam até ele assentar? Filtro: 1,5,7.
+# Numa cópia: sed "s|SONDA|<pasta>|" a1-cursor.txt | lok_script <pasta>/trabalho 1,5,7
+open SONDA/cap.docx
+view 1000 0 0 18000 12000
+wait 1500
+# --- o clique
+click 4000 20000 1 1 0
+wait 800
+# --- outro, mais longe (página 3)
+click 4000 40000 1 1 0
+wait 800

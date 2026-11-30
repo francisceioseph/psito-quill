@@ -345,6 +345,29 @@ class DocumentController extends ChangeNotifier {
   /// A rolagem da página, que a vista escreve (sem avisar ninguém).
   Offset scrollPosition = Offset.zero;
 
+  // ------------------------------------- o cursor quieto (A1, D-100) --
+
+  /// Uma aba reabriu no motor (o limite a descarregou): o motor manda o
+  /// cursor no começo ao abrir, e o controlador o põe de volta onde estava.
+  /// Nenhum dos dois é da pessoa, e a vista não rola até eles. Desliga na
+  /// primeira ação da pessoa ([userKit]), nunca por tempo. Numa troca de aba
+  /// carregada não liga: a 24.2 não manda cursor depois do activate (a sonda
+  /// a1-ativar). Sem aviso próprio: a vista o lê quando o cursor muda.
+  bool get cursorQuiet => _cursorQuiet;
+  bool _cursorQuiet = false;
+
+  /// O cursor a pôr de volta quando a aba que reabre chegar (em twips).
+  Rect? _cursorToRestore;
+
+  /// O kit, numa ação da pessoa (uma tecla, um clique, um comando, colar):
+  /// desliga o [cursorQuiet]. Toda entrada da pessoa passa por aqui; o que o
+  /// Quill pede sozinho (as listas, o papel, as cópias, o clique que repõe o
+  /// cursor) vai direto pelo [kit].
+  QuillKit get userKit {
+    _cursorQuiet = false;
+    return kit;
+  }
+
   String? tabPath(DocTab t) => t.asNew
       ? (t == _current ? path : t.path)
       : t == _current
@@ -441,6 +464,8 @@ class DocumentController extends ChangeNotifier {
     if (_current case final c?) _stash(c);
     _current = t;
     tabRevision++;
+    _cursorQuiet = false;
+    _cursorToRestore = null;
     t.lastUsed = ++_useClock;
     _clearTransient();
     _restore(t);
@@ -450,14 +475,37 @@ class DocumentController extends ChangeNotifier {
       kit.activate(id);
       if (_liveOutline && _editedSinceCopy) refreshSnapshot();
     } else {
-      // O limite fechou este no motor: reabre, com o zoom e a rolagem.
-      commandStates.clear();
-      docStatus = DocStatus.opening;
-      _switching = true;
-      _pendingOpens.add(t);
-      kit.open(_openingPath ?? path ?? '');
+      // O limite fechou este no motor: reabre, com o zoom, a rolagem e o
+      // cursor (a vista não segue os cursores da reabertura).
+      _reopen(t);
     }
     notifyListeners();
+  }
+
+  /// Reabre no motor a aba da tela [t], que não está nele (o limite a
+  /// descarregou), no lugar dela: o cursor quieto, e o cursor de volta onde
+  /// estava quando ela chegar.
+  void _reopen(DocTab t) {
+    commandStates.clear();
+    docStatus = DocStatus.opening;
+    _switching = true;
+    _pendingOpens.add(t);
+    _cursorQuiet = true;
+    _cursorToRestore = cursor == Rect.zero ? null : cursor;
+    kit.open(_openingPath ?? path ?? '');
+  }
+
+  /// A aba reaberta chegou: o cursor volta por um clique no lugar guardado
+  /// (sondado no a1-link: sem o Ctrl, o clique num link não o abre). O
+  /// clique é do Quill, não da pessoa: vai pelo [kit], sem desligar o
+  /// cursor quieto, e a vista não toca o som da máquina de escrever.
+  void _putCursorBack() {
+    final r = _cursorToRestore;
+    _cursorToRestore = null;
+    if (r == null) return;
+    final (x, y) = ((r.left + 1).round(), r.center.dy.round());
+    kit.postMouse(MouseEventType.down, x, y);
+    kit.postMouse(MouseEventType.up, x, y);
   }
 
   /// A próxima aba (ou a anterior, com [back]), dando a volta.
@@ -500,6 +548,72 @@ class DocumentController extends ChangeNotifier {
         return DocumentClosed(id);
       },
     );
+  }
+
+  /// Fecha [t] no motor e a abre de novo de [newPath], no mesmo lugar da
+  /// fileira (D-100): o arquivo mudou de nome (C5) ou de conteúdo (restaurar
+  /// um instantâneo). É o descarregar do limite (D-054) com um caminho novo:
+  /// 1. fecha no motor e espera o DocumentClosed (o LibreOffice só solta a
+  ///    trava `.~lock` aí: nada mexe no arquivo com ele aberto);
+  /// 2. roda o [between] (o renomear);
+  /// 3. a aba passa a ser de [newPath];
+  /// 4. se é a da tela, reabre, com a rolagem e o cursor (o A1). Uma de
+  ///    fundo fica descarregada e reabre quando voltar à tela.
+  /// O que a aba tinha sem salvar se perde: quem chama salva ou guarda antes.
+  /// Se o [between] falhar, a aba fica no caminho velho, e devolve false.
+  Future<bool> reloadTab(
+    DocTab t,
+    String newPath, {
+    Future<bool> Function()? between,
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
+    if (!tabs.contains(t) || _pendingOpens.contains(t)) return false;
+    final screen = t == _current;
+    if (t.engineId case final id?) {
+      final closed = kit.events
+          .firstWhere((e) => e is DocumentClosed && e.id == id)
+          .then((_) => true)
+          .timeout(timeout, onTimeout: () => false);
+      _unloading.add(id);
+      t
+        ..engineId = null
+        ..paperScheme = null;
+      if (screen) {
+        // Até reabrir, nada vai ao motor: a tela mostra "abrindo".
+        _clearTransient();
+        docStatus = DocStatus.opening;
+        notifyListeners();
+      }
+      kit.closeDocument(id);
+      if (!await closed) {
+        // O motor não confirmou: o arquivo pode estar aberto, e fica.
+        _unloading.remove(id);
+        if (screen && t == _current) _reopen(t);
+        return false;
+      }
+    }
+    // O que a aba tinha sem salvar saiu com o documento: a cópia de
+    // recuperação dela não é mais do arquivo que volta.
+    _forgetRecovery(t, null);
+    final ok = await (between?.call() ?? Future.value(true));
+    if (ok) {
+      if (t == _current) {
+        path = _openingPath = newPath;
+      } else {
+        t.path = t.openingPath = newPath;
+      }
+    }
+    if (t == _current) {
+      _editedSinceCopy = _recoveryDirty = false;
+      _reopen(t);
+      notifyListeners();
+    } else {
+      t
+        ..commandStates = const {}
+        ..editedSinceCopy = false
+        ..recoveryDirty = false;
+    }
+    return ok;
   }
 
   void _removeTab(DocTab t) {
@@ -571,6 +685,8 @@ class DocumentController extends ChangeNotifier {
     tabs.insert(previous == null ? tabs.length : tabs.indexOf(previous) + 1, t);
     _current = t;
     tabRevision++;
+    _cursorQuiet = false;
+    _cursorToRestore = null;
     _pendingOpens.add(t);
     _switching = true;
     _clearTransient();
@@ -648,8 +764,8 @@ class DocumentController extends ChangeNotifier {
 
   void postKey(int charCode, int keyCode) {
     if (!isOpen || busy != null) return;
-    kit.postKey(KeyEventType.input, charCode: charCode, keyCode: keyCode);
-    kit.postKey(KeyEventType.up, charCode: charCode, keyCode: keyCode);
+    userKit.postKey(KeyEventType.input, charCode: charCode, keyCode: keyCode);
+    userKit.postKey(KeyEventType.up, charCode: charCode, keyCode: keyCode);
     _edited();
   }
 
@@ -666,10 +782,10 @@ class DocumentController extends ChangeNotifier {
         // aspas curvas, o travessão) só age nas teclas, não no texto do IME
         // (sondado, D-076). Com uma imagem selecionada, não: o Writer
         // ignora a tecla, e o texto do IME tira a seleção e digita.
-        kit.postKey(KeyEventType.input, charCode: rune);
-        kit.postKey(KeyEventType.up, charCode: rune);
+        userKit.postKey(KeyEventType.input, charCode: rune);
+        userKit.postKey(KeyEventType.up, charCode: rune);
       } else {
-        kit.extTextInput(text, commit: true);
+        userKit.extTextInput(text, commit: true);
       }
       _composing = false;
       _edited();
@@ -719,7 +835,7 @@ class DocumentController extends ChangeNotifier {
   /// O começo do documento ("Início do documento" na Estrutura). Não muda
   /// o documento: vale também só para leitura.
   void goToStart() {
-    if (isOpen) kit.uno('.uno:GoToStartOfDoc');
+    if (isOpen) userKit.uno('.uno:GoToStartOfDoc');
   }
 
   void goToHeading(OutlineEntry e) {
@@ -729,14 +845,14 @@ class DocumentController extends ChangeNotifier {
 
   /// Vai ao começo e procura [key] uma vez a mais que [occurrence].
   void _jumpToText(String key, int occurrence) {
-    kit.uno('.uno:GoToStartOfDoc');
+    userKit.uno('.uno:GoToStartOfDoc');
     final args = searchArgs(
       SearchQuery(key, matchCase: true),
       SearchCommand.next,
     );
     for (var i = 0; i <= occurrence; i++) {
       _headingSearches++;
-      kit.uno('.uno:ExecuteSearch', args);
+      userKit.uno('.uno:ExecuteSearch', args);
     }
   }
 
@@ -839,7 +955,7 @@ class DocumentController extends ChangeNotifier {
     if (!isOpen) return;
     // O painel Localizar, se abrir depois, mostra a palavra, não a expressão.
     search = SearchStatus(query: SearchQuery(hit.match));
-    kit.uno(
+    userKit.uno(
       '.uno:ExecuteSearch',
       searchArgs(SearchQuery(hit.regex, regex: true), SearchCommand.next),
     );
@@ -897,8 +1013,8 @@ class DocumentController extends ChangeNotifier {
     final r = c.range.firstOrNull ?? c.anchor;
     if (!isOpen || r == null) return;
     final at = Offset(r.left + 1, r.center.dy);
-    kit.postMouse(MouseEventType.down, at.dx.round(), at.dy.round());
-    kit.postMouse(MouseEventType.up, at.dx.round(), at.dy.round());
+    userKit.postMouse(MouseEventType.down, at.dx.round(), at.dy.round());
+    userKit.postMouse(MouseEventType.up, at.dx.round(), at.dy.round());
   }
 
   // ------------------------------- o controle de alterações (D-089) --
@@ -952,7 +1068,7 @@ class DocumentController extends ChangeNotifier {
 
   /// Mostra ou esconde as alterações na página (não muda o documento).
   void toggleShowChanges() {
-    if (isOpen) kit.uno('.uno:ShowTrackedChanges');
+    if (isOpen) userKit.uno('.uno:ShowTrackedChanges');
   }
 
   static String _changeArgs(String command, int index) => jsonEncode({
@@ -978,7 +1094,9 @@ class DocumentController extends ChangeNotifier {
   /// Seleciona a alteração seguinte (ou a anterior) a partir do cursor.
   void nextChange({bool back = false}) {
     if (isOpen) {
-      kit.uno(back ? '.uno:PreviousTrackedChange' : '.uno:NextTrackedChange');
+      userKit.uno(
+        back ? '.uno:PreviousTrackedChange' : '.uno:NextTrackedChange',
+      );
     }
   }
 
@@ -986,12 +1104,16 @@ class DocumentController extends ChangeNotifier {
   void goToChange(TrackedChange c) {
     final r = c.range.firstOrNull;
     if (!isOpen || r == null) return;
-    kit.postMouse(
+    userKit.postMouse(
       MouseEventType.down,
       (r.left + 1).round(),
       r.center.dy.round(),
     );
-    kit.postMouse(MouseEventType.up, (r.left + 1).round(), r.center.dy.round());
+    userKit.postMouse(
+      MouseEventType.up,
+      (r.left + 1).round(),
+      r.center.dy.round(),
+    );
   }
 
   // ------------------------------------------ várias páginas (D-047) --
@@ -1006,6 +1128,7 @@ class DocumentController extends ChangeNotifier {
     if (!isOpen || (columns == viewColumns && book == bookMode)) return;
     viewColumns = columns;
     bookMode = book;
+    // As colunas seguem o zoom sozinhas (D-047): não é uma ação da pessoa.
     kit.uno(
       '.uno:ViewLayout',
       '{"ViewLayout.Columns":{"type":"short","value":$columns},"ViewLayout.BookMode":{"type":"boolean","value":$book}}',
@@ -1017,7 +1140,7 @@ class DocumentController extends ChangeNotifier {
   /// sai do modo de entrada composta. Sem isso, o `´` ficava no texto.
   void cancelComposition() {
     _composing = false;
-    if (canEdit) kit.extTextInput('', commit: true);
+    if (canEdit) userKit.extTextInput('', commit: true);
   }
 
   /// Pré-edição do IME (o `´` antes do `a`): aparece no documento, mas a
@@ -1025,7 +1148,7 @@ class DocumentController extends ChangeNotifier {
   void composeText(String text) {
     if (!canEdit) return;
     _composing = text.isNotEmpty;
-    kit.extTextInput(text, commit: false);
+    userKit.extTextInput(text, commit: false);
   }
 
   void postMouse(
@@ -1036,7 +1159,7 @@ class DocumentController extends ChangeNotifier {
     int modifier = 0,
   }) {
     if (isOpen) {
-      kit.postMouse(
+      userKit.postMouse(
         type,
         twips.dx.round(),
         twips.dy.round(),
@@ -1050,7 +1173,7 @@ class DocumentController extends ChangeNotifier {
   /// Um comando do motor que muda o documento. No modo só leitura, nada.
   void uno(String command, [String args = '']) {
     if (!canEdit) return;
-    kit.uno(command, args);
+    userKit.uno(command, args);
     _markRecovery();
   }
 
@@ -1072,7 +1195,7 @@ class DocumentController extends ChangeNotifier {
   );
   void redo() => uno('.uno:Redo');
   void selectAll() {
-    if (isOpen) kit.uno('.uno:SelectAll');
+    if (isOpen) userKit.uno('.uno:SelectAll');
   }
 
   void applyParagraphStyle(String style) => uno(
@@ -1589,7 +1712,7 @@ class DocumentController extends ChangeNotifier {
   /// Ir não muda o documento: vale também só para leitura.
   void goToBookmark(String name) {
     if (!isOpen) return;
-    kit.uno(quillMacro('IrMarcador', [MacroText(name)]));
+    userKit.uno(quillMacro('IrMarcador', [MacroText(name)]));
   }
 
   void deleteBookmark(String name) {
@@ -1633,12 +1756,12 @@ class DocumentController extends ChangeNotifier {
   /// redimensiona; pelo meio, move.
   void dragGraphic(Offset from, Offset to) {
     if (!canEdit || graphic == null) return;
-    kit.setGraphicSelection(
+    userKit.setGraphicSelection(
       GraphicDrag.start,
       from.dx.round(),
       from.dy.round(),
     );
-    kit.setGraphicSelection(GraphicDrag.end, to.dx.round(), to.dy.round());
+    userKit.setGraphicSelection(GraphicDrag.end, to.dx.round(), to.dy.round());
   }
 
   /// Muda o tamanho da imagem selecionada, em cm (a aba Imagem, D-043).
@@ -1701,8 +1824,8 @@ class DocumentController extends ChangeNotifier {
     if (!canEdit || q.isEmpty) return;
     _countingForReplace = true;
     search = SearchStatus(query: q);
-    kit.uno('.uno:ExecuteSearch', searchArgs(q, SearchCommand.all));
-    kit.uno(
+    userKit.uno('.uno:ExecuteSearch', searchArgs(q, SearchCommand.all));
+    userKit.uno(
       '.uno:ExecuteSearch',
       searchArgs(q, SearchCommand.replaceAll, replacement: replacement),
     );
@@ -1720,7 +1843,7 @@ class DocumentController extends ChangeNotifier {
     // Uma resposta perdida do salto a um título não engole a do Localizar.
     _headingSearches = 0;
     search = SearchStatus(query: q);
-    kit.uno(
+    userKit.uno(
       '.uno:ExecuteSearch',
       searchArgs(q, c, replacement: replacement, backward: backward),
     );
@@ -1740,8 +1863,8 @@ class DocumentController extends ChangeNotifier {
     if (!isOpen) return;
     _contextAt = twips;
     final (x, y) = (twips.dx.round(), twips.dy.round());
-    kit.postMouse(MouseEventType.down, x, y, buttons: 4);
-    kit.postMouse(MouseEventType.up, x, y, buttons: 4);
+    userKit.postMouse(MouseEventType.down, x, y, buttons: 4);
+    userKit.postMouse(MouseEventType.up, x, y, buttons: 4);
   }
 
   void clearContextMenu() {
@@ -1753,7 +1876,7 @@ class DocumentController extends ChangeNotifier {
   /// Um item do menu do motor (".uno:SpellCheckApplySuggestion?...").
   void runEngineCommand(String command) {
     if (command.isEmpty) return;
-    if (canEdit || command == '.uno:Copy') kit.uno(command);
+    if (canEdit || command == '.uno:Copy') userKit.uno(command);
   }
 
   /// Os idiomas com ortografia instalada (pedidos uma vez, ao abrir).
@@ -1770,7 +1893,7 @@ class DocumentController extends ChangeNotifier {
     if (!canEdit) return;
     final where = hasSelection ? 'Current_' : 'Paragraph_';
     final what = reset ? 'RESET_LANGUAGES' : name ?? 'LANGUAGE_NONE';
-    kit.uno(
+    userKit.uno(
       '.uno:LanguageStatus',
       jsonEncode({
         'Language': {'type': 'string', 'value': '$where$what'},
@@ -1781,7 +1904,7 @@ class DocumentController extends ChangeNotifier {
 
   /// Liga e desliga a ortografia automática (os sublinhados vermelhos).
   void toggleSpellOnline() {
-    if (isOpen) kit.uno('.uno:SpellOnline');
+    if (isOpen) userKit.uno('.uno:SpellOnline');
   }
 
   // ---------------------------------------------- copiar, recortar, colar --
@@ -1800,15 +1923,15 @@ class DocumentController extends ChangeNotifier {
 
   void copy() {
     if (!canCopy) return;
-    kit.uno(quillMacro('Copiar'));
+    userKit.uno(quillMacro('Copiar'));
     clipboard.copySelection();
   }
 
   void cut() {
     if (!canEdit || !canCopy) return;
-    kit.uno(quillMacro('Copiar'));
+    userKit.uno(quillMacro('Copiar'));
     clipboard.copySelection();
-    kit.uno('.uno:Delete');
+    userKit.uno('.uno:Delete');
   }
 
   /// Ctrl+V: com a formatação.
@@ -1824,11 +1947,11 @@ class DocumentController extends ChangeNotifier {
     if (!canEdit) return;
     switch (pasteActionFor(content, plainOnly: plainOnly)) {
       case PasteQuillCopy():
-        kit.uno(quillMacro('Colar'));
+        userKit.uno(quillMacro('Colar'));
       case PasteRich(:final mime, :final data):
-        kit.pasteData(mime, data);
+        userKit.pasteData(mime, data);
       case PastePlain(:final text):
-        kit.pasteText(text);
+        userKit.pasteText(text);
       case PasteNothing():
         break;
     }
@@ -2113,9 +2236,11 @@ class DocumentController extends ChangeNotifier {
         changesRevision++;
         if (_liveChanges) _requestChanges();
         _applyPaperScheme();
+        _putCursorBack();
         _deferOpenWork();
       case DocumentOpenFailed(:final message):
         progress = null;
+        _cursorToRestore = null;
         final tab = _pendingOpens.isEmpty
             ? _current
             : _pendingOpens.removeAt(0);

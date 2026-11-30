@@ -132,6 +132,8 @@ class BinderPanel extends StatefulWidget {
     this.currentComments = 0,
     required this.onNewChapter,
     required this.onNewPart,
+    required this.onRename,
+    required this.onRemove,
     this.onSnapshots,
     this.onCorkboard,
     required this.onClose,
@@ -139,6 +141,12 @@ class BinderPanel extends StatefulWidget {
   });
 
   final BookController books;
+
+  /// Renomear e apagar passam pelo Workspace (D-100), nunca pelo [books]
+  /// direto: o capítulo pode estar aberto numa aba, e o arquivo dele muda.
+  /// O [onRemove] devolve false se a pessoa cancelou a pergunta da aba.
+  final void Function(String id, String title) onRename;
+  final Future<bool> Function(String id) onRemove;
 
   /// O arquivo do documento da tela (o capítulo marcado).
   final String? currentPath;
@@ -237,7 +245,7 @@ class _BinderPanelState extends State<BinderPanel> {
   void _endRename({required bool keep}) {
     final id = _renaming;
     if (id == null) return;
-    if (keep) books.rename(id, _renameText.text);
+    if (keep) widget.onRename(id, _renameText.text);
     setState(() => _renaming = null);
   }
 
@@ -264,9 +272,8 @@ class _BinderPanelState extends State<BinderPanel> {
         ],
       ),
     );
-    if (ok == true) {
-      if (_selected == n.id) _selected = null;
-      books.remove(n.id);
+    if (ok == true && await widget.onRemove(n.id) && _selected == n.id) {
+      _selected = null;
     }
   }
 

@@ -132,7 +132,17 @@ String slugOf(String title) {
       : slug;
 }
 
-final _numbered = RegExp(r'^(\d+)-');
+/// O número na frente do nome de um capítulo (`007-o-poco.odt`, ou só
+/// `007.odt` quando o título não deixa letras). É a identidade estável do
+/// arquivo: o resto do nome segue o título (D-100).
+final numberedFile = RegExp(r'^(\d+)(?:-|\.odt$)');
+
+/// O nome do capítulo com o número [number] (já com os zeros, "007") e o
+/// título [title]: `capitulos/007-o-poco.odt`.
+String chapterFileName(String number, String title) {
+  final slug = slugOf(title);
+  return '$chaptersDir/$number${slug.isEmpty ? '' : '-$slug'}.odt';
+}
 
 /// Um arquivo novo para o capítulo [title]: o próximo número depois do
 /// maior que já existe na pasta (`capitulos/007-o-poco.odt`).
@@ -149,11 +159,10 @@ String newChapterFile(
     for (final t in taken) t.split('/').last,
   ];
   for (final n in names) {
-    final m = _numbered.firstMatch(n);
+    final m = numberedFile.firstMatch(n);
     if (m != null) next = max(next, int.parse(m[1]!) + 1);
   }
-  final slug = slugOf(title);
-  return '$chaptersDir/${next.toString().padLeft(3, '0')}${slug.isEmpty ? '' : '-$slug'}.odt';
+  return chapterFileName(next.toString().padLeft(3, '0'), title);
 }
 
 /// Um id novo, único no livro.

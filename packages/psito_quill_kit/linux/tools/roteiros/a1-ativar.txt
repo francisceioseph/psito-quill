@@ -1,0 +1,33 @@
+# A1 (Etapa 4): depois do activate, quantos cursores o motor manda, e qual?
+# Numa cópia: sed "s|SONDA|<pasta>|" a1-ativar.txt | lok_script <pasta>/trabalho 1,5,7
+# O A tem o cursor longe do começo (um clique); troca para o B e volta.
+open SONDA/cap.docx
+view 1000 0 0 18000 12000
+wait 1500
+click 4000 20000 1 1 0
+wait 800
+open SONDA/cap2.docx
+view 1000 0 0 18000 12000
+wait 1500
+# --- volta ao A
+activate 1
+view 1000 0 15000 18000 12000
+wait 1000
+# --- e ao B
+activate 2
+view 1000 0 0 18000 12000
+wait 1000
+# --- o que o app faz depois do DocumentActivated: pede os comentários, e
+# a cópia da Estrutura (com o painel aberto e edições), e às vezes o papel.
+activate 1
+view 1000 0 15000 18000 12000
+wait 800
+values .uno:ViewAnnotations
+wait 800
+save SONDA/copia.fodt fodt
+wait 1000
+uno .uno:ChangeTheme {"NewTheme":{"type":"string","value":"PsitoQuillClaro"}}
+repaint
+wait 1000
+a11y on
+wait 800

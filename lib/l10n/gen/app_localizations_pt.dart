@@ -241,6 +241,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String get unsavedCancel => 'Cancelar';
 
   @override
+  String get renameUnsavedTitle => 'Salvar e renomear o arquivo?';
+
+  @override
+  String renameUnsavedBody(String name) {
+    return '“$name” tem alterações que ainda não foram salvas. Para o arquivo seguir o novo título, o capítulo é salvo antes. Sem salvar, o arquivo fica com o nome antigo até a aba fechar.';
+  }
+
+  @override
+  String get renameUnsavedSave => 'Salvar e renomear';
+
+  @override
+  String get renameUnsavedLater => 'Agora não';
+
+  @override
   String foreignFormatTitle(String format) {
     return 'Salvar em $format?';
   }

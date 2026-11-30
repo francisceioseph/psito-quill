@@ -1,7 +1,8 @@
 // A fileira das abas de documentos (D-054), acima da faixa. Aparece só com
 // duas abas ou mais (quem chama decide).
 //
-// Cada aba: o nome do arquivo, um ponto se há alterações e o X para fechar.
+// Cada aba: o título do capítulo (num livro, D-100) ou o nome do arquivo, um
+// ponto se há alterações e o X para fechar.
 // O clique troca, o clique do meio fecha, e a dica mostra o caminho inteiro.
 // Pelo teclado: Tab chega a cada aba e Enter troca (e Ctrl+Tab de qualquer
 // lugar). A aba da tela fica com a cor da faixa, que parece continuar dela.
@@ -15,24 +16,37 @@ import '../atoms/w_button.dart';
 import '../tokens/tokens.dart';
 
 class DocTabStrip extends StatelessWidget {
-  const DocTabStrip({super.key, required this.doc, required this.onClose});
+  const DocTabStrip({
+    super.key,
+    required this.doc,
+    required this.onClose,
+    this.chapterTitle,
+  });
 
   final DocumentController doc;
+
+  /// O título do capítulo do livro cujo arquivo é o caminho dado; null fora
+  /// do livro.
+  final String? Function(String path)? chapterTitle;
 
   /// Fechar uma aba passa pelo Workspace (que pergunta se há alterações).
   final void Function(DocTab tab) onClose;
 
-  /// O nome que a aba mostra: o do arquivo, sem a pasta.
+  /// O nome que a aba mostra: o título do capítulo, num livro ([chapter]);
+  /// fora dele, o do arquivo, sem a pasta. O arquivo segue o título (D-100),
+  /// mas quem lê a aba lê o livro. O caminho fica na dica.
   static String titleOf(
     DocumentController doc,
     DocTab t,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    String? Function(String path)? chapter,
+  }) {
     if (t.viewing case final name?) return l10n.snapshotTab(name);
     final rec = t == doc.currentTab ? doc.recovered : t.recovered;
     if (rec != null) return l10n.recoveredName(rec.name ?? l10n.untitled);
     final p = doc.tabPath(t);
     if (p == null || p.isEmpty) return l10n.untitled;
+    if (chapter?.call(p) case final title?) return title;
     final slash = p.lastIndexOf('/');
     return slash < 0 ? p : p.substring(slash + 1);
   }
@@ -60,7 +74,7 @@ class DocTabStrip extends StatelessWidget {
                 padding: EdgeInsets.only(right: t.space.xs),
                 child: _Tab(
                   key: ValueKey(tab.serial),
-                  title: titleOf(doc, tab, l10n),
+                  title: titleOf(doc, tab, l10n, chapter: chapterTitle),
                   path: doc.tabPath(tab),
                   modified: doc.tabModified(tab),
                   current: tab == doc.currentTab,

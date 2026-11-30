@@ -19,8 +19,8 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 | C2 | Salvar como `.docx` não sai `.docx` | Resolvido (Etapa 1, o commit a fazer) | O `file_selector_linux` não devolve o filtro escolhido, e o nome sugerido já vem com `.odt` |
 | C3 | Copiar e colar vários parágrafos | Resolvido (Etapa 3, D-099) | Entre abas, a macro do D-098; de fora, só vinha o texto simples, e o Quill comparava o texto em vez do dono |
 | C4 | A cena salta para o parágrafo anterior | A reproduzir | No motor a sequência funciona; suspeita do `ensureSceneStyle` e da fila de teclas |
-| C5 | O arquivo do capítulo não acompanha o nome | Confirmado | O `BookController.rename` só muda o `title` no `livro.json` |
-| A1 | Trocar de aba volta ao início | Confirmado | O primeiro cursor depois de ativar chama o `_revealCaret`; a aba reaberta perde o cursor |
+| C5 | O arquivo do capítulo não acompanha o nome | Resolvido (Etapa 4, D-100) | O `BookController.rename` só mudava o `title`; agora o arquivo segue o título pelo número, e a aba aberta reabre no lugar |
+| A1 | Trocar de aba volta ao início | Resolvido (Etapa 4, D-100) | A vista que nasce de novo (zen, Leitura, cortiça, Arquivo, a aba reaberta) começava em zero e gravava por cima; o zoom de outra aba rolava pela âncora; a aba reaberta seguia o cursor do abrir |
 | A2 | Shift+clique não estende a seleção | Resolvido (Etapa 1, o commit a fazer) | O clique vai ao motor sem o modificador |
 | A3 | Capítulos `.odt` no histórico | Resolvido (Etapa 1, o commit a fazer) | `Workspace._open` põe nos recentes um capítulo que já estava numa aba |
 | A4 | A busca não percorre o livro | Confirmado (desenho) | A busca única só vê a tela; o "No livro" fica escondido e volta desligado |
@@ -115,7 +115,9 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 5. Antes dos comandos, esperar a fila de teclas do motor esvaziar (um `uno` sem efeito com resposta, ou o `UNO_COMMAND_RESULT`), para nenhum Enter chegar depois.
 6. Registrar no D-079 (uma emenda): a linha vazia vira a cena.
 
-### C5 · O arquivo do capítulo não acompanha o nome. Confirmado.
+### C5 · O arquivo do capítulo não acompanha o nome. Resolvido (Etapa 4, D-100).
+
+**Resolvido (Etapa 4, D-100).** O arquivo segue o título pelo número (`chapter_files.dart`): `007-capitulo-novo.odt` vira `007-o-poco.odt`. Fechado, muda na hora; aberto e sem alterações, a aba fecha no motor e reabre no lugar (`reloadTab`); modificado, o Quill pergunta "Salvar e renomear o arquivo?", e "Agora não" deixa o arquivo para quando a aba fechar (o arquivo diferente do título é a marca; nada vai no `livro.json`). Ao abrir um livro, os fechados são acertados, e um arquivo que sumiu é achado pelo número. A aba mostra o título do capítulo. Da mesma classe, consertados: apagar um capítulo aberto (o arquivo ia para a lixeira com o LibreOffice nele), restaurar um instantâneo (a aba ia para o fim), a queda no meio do renomear e a cópia de recuperação. O texto abaixo é o da investigação.
 
 **A causa.** O `BookController.rename` (`lib/src/book/book_controller.dart:328`) só troca o `title` e grava o `livro.json`. O arquivo nasce com o nome do título (`newChapterFile`: `capitulos/007-o-poco.odt`) e fica com ele para sempre. Quem abre a pasta encontra nomes que não batem com o livro.
 
@@ -130,7 +132,9 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 
 ## Altas
 
-### A1 · Trocar de aba volta ao início. Confirmado.
+### A1 · Trocar de aba volta ao início. Resolvido (Etapa 4, D-100).
+
+**Resolvido (Etapa 4, D-100), com outras causas.** A sonda `a1-ativar` mostrou que a 24.2 não manda cursor depois do `activate`: a causa 1 abaixo não acontece numa aba carregada. As de verdade, cada uma com um teste vermelho antes: (a) a vista que nasce de novo (o zen, a Leitura, a cortiça, o painel Arquivo e a aba que o limite reabriu) começava em zero e gravava zero por cima da rolagem guardada, e no zen e na Leitura ainda rolava até o cursor que já estava lá; (b) com zooms diferentes, a âncora do zoom rolava por cima da rolagem restaurada; (c) a aba reaberta seguia o cursor que o motor manda ao abrir. Agora a vista nasce na rolagem e no cursor do controlador, a troca de aba ganha da âncora, e a aba reaberta fica com o cursor quieto até a primeira ação da pessoa, com o cursor de volta por um clique. O texto abaixo é o da investigação.
 
 **A causa.** A rolagem é guardada (`DocTab.scroll`, `_stash`) e restaurada (`DocumentView._restoreTabScroll`). Duas coisas desfazem isso:
 
@@ -291,7 +295,7 @@ Cada etapa é um commit (`fix:` ou `feat:`), com o `./test.sh`, o `flutter analy
 ## As decisões a registrar
 
 - **D-096:** a janela de salvar do plugin (C2).
-- **D-097:** o arquivo do capítulo segue o título (C5).
+- **D-100:** o arquivo do capítulo segue o título (C5) e a aba volta onde estava (A1). O D-097 foi usado na Etapa 2.
 - **D-099:** o colar pela área do sistema com o HTML, e o Ctrl+Shift+V (C3, M1, M2). O D-098 foi usado na Etapa 2 (o colar pela macro); o M3 terá a sua.
 - Emendas: D-079 (a cena no cursor), D-080 (a busca única no livro), D-067 (o atalho do zoom da interface).
 
