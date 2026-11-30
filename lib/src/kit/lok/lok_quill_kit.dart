@@ -298,9 +298,6 @@ class LokQuillKit implements QuillKit {
   @override
   void pasteText(String text) => _native.paste(plainText, text);
 
-  @override
-  void pasteFrom(int sourceId) => _native.pasteFrom(sourceId);
-
   // Acima de 1000, o LibreOffice limpa os caches da VCL e chama o
   // malloc_trim. Acima de 2000 ele também despeja o estado (depuração): não.
   @override

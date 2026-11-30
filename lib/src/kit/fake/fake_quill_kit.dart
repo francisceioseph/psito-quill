@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Offset, Rect, Size;
 
+import '../lok/quill_macros.dart';
 import '../quill_kit.dart';
 
 class FakeQuillKit implements QuillKit {
@@ -39,8 +40,6 @@ class FakeQuillKit implements QuillKit {
   final opened = <String>[];
   final pasted = <String>[];
 
-  /// Os documentos de onde se colou pela área do motor ([pasteFrom]).
-  final pastedFrom = <int>[];
   int trims = 0;
   String? openedPath;
 
@@ -230,6 +229,12 @@ class FakeQuillKit implements QuillKit {
 
   @override
   void repaintAll() {}
+
+  /// O que as macros do Quill guardaram ao copiar (D-097).
+  String _transfer = '';
+
+  /// O esquema de papel de cada documento, pelo id (o `.uno:ChangeTheme`).
+  final paperSchemes = <int, String>{};
 
   /// Os pedidos de papel invertido (D-074), em ordem.
   final paperInverts = <PaperInvert?>[];
@@ -602,9 +607,6 @@ class FakeQuillKit implements QuillKit {
   }
 
   @override
-  void pasteFrom(int sourceId) => pastedFrom.add(sourceId);
-
-  @override
   void trimMemory() => trims++;
 
   void _edit(String next) {
@@ -848,6 +850,22 @@ class FakeQuillKit implements QuillKit {
   void uno(String command, [String argsJson = '']) {
     unoCommands.add(command);
     unoArgs.add(argsJson);
+    // A seleção guardada pelas macros do Quill (D-097): como o Global do
+    // Basic, vale para todos os documentos.
+    if (command == quillMacro('Copiar')) {
+      _transfer = selectedText;
+      return;
+    }
+    if (command == quillMacro('Colar')) {
+      _edit(text + _transfer);
+      return;
+    }
+    if (command == '.uno:ChangeTheme') {
+      // Como na 24.2: o esquema vale só para o documento da tela (D-054).
+      final m = RegExp(r'"value":"([^"]*)"').firstMatch(argsJson);
+      if (m != null) paperSchemes[activeId] = m.group(1)!;
+      return;
+    }
     if (changeCommands.contains(command)) {
       _changeCommand(command, argsJson);
       return;
@@ -873,6 +891,10 @@ class FakeQuillKit implements QuillKit {
         _undo.add(text);
         text = _redo.removeLast();
         _afterEdit();
+      case '.uno:Delete':
+        if (selectedText.isNotEmpty && text.endsWith(selectedText)) {
+          _edit(text.substring(0, text.length - selectedText.length));
+        }
       case '.uno:Cut':
         if (selectedText.isNotEmpty && text.endsWith(selectedText)) {
           _edit(text.substring(0, text.length - selectedText.length));

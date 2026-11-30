@@ -21,7 +21,6 @@ import 'doc_tab.dart';
 import 'fodt.dart';
 import 'outline.dart';
 import 'paragraph_format.dart';
-import 'paste_route.dart';
 import 'recovery.dart';
 import 'references.dart';
 import 'search.dart';
@@ -471,7 +470,15 @@ class DocumentController extends ChangeNotifier {
     DocTab t, {
     Duration timeout = const Duration(seconds: 3),
   }) async {
-    if (!tabs.contains(t) || _pendingOpens.contains(t)) return;
+    if (!tabs.contains(t)) return;
+    if (_pendingOpens.contains(t)) {
+      // Abrindo (o limite a reabre, ou um pedido seguido): espera o motor
+      // responder e fecha depois. Se falhar, a aba já sai sozinha.
+      await kit.events
+          .firstWhere((_) => !_pendingOpens.contains(t))
+          .timeout(timeout, onTimeout: () => const DocumentClosed());
+      if (!tabs.contains(t) || _pendingOpens.contains(t)) return;
+    }
     final id = t.engineId;
     if (id == null) {
       // Não está no motor (o limite, ou ainda abrindo e falhou).
@@ -530,7 +537,9 @@ class DocumentController extends ChangeNotifier {
     for (final t in candidates.take(loaded.length - maxLoadedTabs)) {
       final id = t.engineId!;
       _unloading.add(id);
-      t.engineId = null;
+      t
+        ..engineId = null
+        ..paperScheme = null;
       kit.closeDocument(id);
     }
   }
@@ -1774,50 +1783,39 @@ class DocumentController extends ChangeNotifier {
 
   // ---------------------------------------------- copiar, recortar, colar --
   //
-  // O motor tem a própria área de transferência (com a formatação). A do
-  // sistema recebe o texto simples. Ao colar: se o sistema ainda tem o que
-  // o Quill copiou, cola o do motor (com a formatação); se não, o texto que
-  // veio de fora.
+  // Copiar guarda a seleção no motor por uma macro (`getTransferable`, com a
+  // formatação), e a área do sistema recebe o texto simples. Ao colar: se o
+  // sistema ainda tem o que o Quill copiou, a macro cola a guardada
+  // (`insertTransferable`), em qualquer aba; se não, o texto que veio de
+  // fora. A área de transferência do LOK fica de fora: é de cada documento,
+  // e o getClipboard falha depois de fechar um documento (C1, D-097).
 
   String? _lastCopied;
   bool _awaitingCopy = false;
 
-  /// O documento (no motor) onde se copiou: a área do motor é dele (C1).
-  int? _copiedFrom;
-
   void copy() {
     if (!isOpen || !hasSelection) return;
-    kit.uno('.uno:Copy');
-    _copiedFrom = _current?.engineId;
+    kit.uno(quillMacro('Copiar'));
     _awaitingCopy = true;
     kit.requestTextSelection();
   }
 
   void cut() {
     if (!canEdit || !hasSelection) return;
-    _copiedFrom = _current?.engineId;
     _awaitingCopy = true;
     kit.requestTextSelection(); // antes do recorte, na fila do motor
-    kit.uno('.uno:Cut');
+    kit.uno(quillMacro('Copiar'));
+    kit.uno('.uno:Delete');
   }
 
   Future<void> paste() async {
     if (!canEdit) return;
     final text = await clipboard.read();
     if (text == null || text.isEmpty) return;
-    final route = pasteRoute(
-      fromQuill: text == _lastCopied,
-      copiedFrom: _copiedFrom,
-      current: _current?.engineId,
-      loaded: [for (final t in tabs) ?t.engineId],
-    );
-    switch (route) {
-      case PasteRoute.engine:
-        kit.uno('.uno:Paste');
-      case PasteRoute.fromDocument:
-        kit.pasteFrom(_copiedFrom!);
-      case PasteRoute.plainText:
-        kit.pasteText(text);
+    if (text == _lastCopied) {
+      kit.uno(quillMacro('Colar'));
+    } else {
+      kit.pasteText(text);
     }
   }
 
@@ -1998,8 +1996,27 @@ class DocumentController extends ChangeNotifier {
   /// Troca o esquema de cor do papel ("PsitoQuillClaro", por exemplo). Com
   /// [invert], o Quill inverte a luminosidade dos ladrilhos (o papel escuro,
   /// D-074).
+  ///
+  /// O esquema vale só para o documento da tela (D-054, emenda): o
+  /// controlador lembra o escolhido, e cada aba ganha o dela ao abrir ou ao
+  /// voltar para a tela. A inversão é do motor todo.
   void setPaperScheme(String name, {PaperInvert? invert}) {
+    _paperScheme = name;
     kit.setPaperInvert(invert);
+    if (docStatus == DocStatus.open && !_switching) {
+      _applyPaperScheme(force: true);
+    }
+  }
+
+  String? _paperScheme;
+
+  /// Manda o esquema escolhido ao documento da tela, se ele ainda não tem.
+  /// [force]: manda mesmo assim (a inversão mudou e os ladrilhos refazem).
+  void _applyPaperScheme({bool force = false}) {
+    final name = _paperScheme, t = _current;
+    if (name == null || t == null) return;
+    if (!force && t.paperScheme == name) return;
+    t.paperScheme = name;
     kit.uno(
       '.uno:ChangeTheme',
       '{"NewTheme":{"type":"string","value":"$name"}}',
@@ -2080,6 +2097,7 @@ class DocumentController extends ChangeNotifier {
         changes = const [];
         changesRevision++;
         if (_liveChanges) _requestChanges();
+        _applyPaperScheme();
         _deferOpenWork();
       case DocumentOpenFailed(:final message):
         progress = null;
@@ -2120,6 +2138,7 @@ class DocumentController extends ChangeNotifier {
         a11yParagraph = null;
         if (_accessibility) kit.setAccessibility(true);
         documentSize = size;
+        _applyPaperScheme();
         // O motor descarta os callbacks das abas de fundo: a lista vem de novo.
         _setComments(const []);
         kit.requestCommandValues('.uno:ViewAnnotations');

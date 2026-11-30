@@ -92,6 +92,21 @@ const _basic = r'''
 REM Psito Quill: as referências (D-090). O Quill regrava este módulo ao ligar.
 Option Explicit
 
+REM O copiar e colar do Quill (D-097): a seleção copiada, guardada para colar
+REM em qualquer aba. A área de transferência do LOK é de cada vista, e o
+REM getClipboard das vistas que existiam num fechamento de documento volta
+REM vazio (24.2).
+Global QuillArea As Object
+
+Sub Copiar()
+  QuillArea = ThisComponent.getCurrentController().getTransferable()
+End Sub
+
+Sub Colar()
+  If IsNull(QuillArea) Then Exit Sub
+  ThisComponent.getCurrentController().insertTransferable(QuillArea)
+End Sub
+
 Function De(h As String) As String
   Dim s As String, i As Long
   s = ""

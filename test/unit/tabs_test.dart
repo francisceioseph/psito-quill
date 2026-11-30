@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
+import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
 
 void main() {
@@ -134,6 +135,31 @@ void main() {
     expect(kit.openIds, hasLength(DocumentController.maxLoadedTabs));
   });
 
+  test(
+    'fechar (Ctrl+W) uma aba que o limite está reabrindo: espera abrir e fecha',
+    () async {
+      for (var i = 0; i < DocumentController.maxLoadedTabs + 1; i++) {
+        doc.open('/cap$i.odt');
+      }
+      final first = doc.tabs.first;
+      expect(first.engineId, isNull);
+      kit.holdOpens = true;
+      doc.activateTab(first);
+      final closing = doc.closeTab(first);
+      await Future<void>.delayed(Duration.zero);
+      kit.finishOpens();
+      await closing;
+      // A vizinha que vem para a tela também estava descarregada: reabre.
+      kit
+        ..holdOpens = false
+        ..finishOpens();
+      expect(doc.tabs, isNot(contains(first)));
+      expect(doc.tabs, hasLength(DocumentController.maxLoadedTabs));
+      expect(doc.currentTab, isNotNull);
+      expect(kit.activeId, doc.currentTab!.engineId);
+    },
+  );
+
   test('o limite não fecha uma aba com alterações', () {
     doc.open('/cap0.odt');
     kit.emitState('.uno:ModifiedStatus', 'true');
@@ -142,6 +168,49 @@ void main() {
     }
     expect(doc.tabs.first.engineId, isNotNull);
     expect(doc.tabs[1].engineId, isNull);
+  });
+
+  group('o papel das abas de fundo', () {
+    test(
+      'mudar o tema com outra aba na tela: a de fundo ganha o papel ao voltar',
+      () {
+        doc.setPaperScheme('PsitoQuillClaro');
+        doc.open('/a.odt');
+        doc.open('/b.odt');
+        final a = doc.tabs.first;
+        doc.setPaperScheme('PsitoQuillSepia');
+        doc.activateTab(a);
+        expect(kit.paperSchemes[a.engineId], 'PsitoQuillSepia');
+      },
+    );
+
+    test('trocar de aba sem mudar o tema não manda o ChangeTheme', () {
+      doc.setPaperScheme('PsitoQuillClaro');
+      doc.open('/a.odt');
+      doc.open('/b.odt');
+      kit.unoCommands.clear();
+      doc.activateTab(doc.tabs.first);
+      doc.activateTab(doc.tabs.last);
+      expect(kit.unoCommands, isNot(contains('.uno:ChangeTheme')));
+    });
+
+    test('o documento que abre ganha o papel escolhido antes', () {
+      doc.setPaperScheme('PsitoQuillSepia');
+      doc.open('/a.odt');
+      expect(kit.paperSchemes[doc.currentTab!.engineId], 'PsitoQuillSepia');
+    });
+
+    test('uma aba que o limite descarregou ganha o papel ao reabrir', () {
+      doc.setPaperScheme('PsitoQuillClaro');
+      for (var i = 0; i < DocumentController.maxLoadedTabs + 1; i++) {
+        doc.open('/cap$i.odt');
+      }
+      final descarregada = doc.tabs[0];
+      expect(descarregada.engineId, isNull);
+      doc.setPaperScheme('PsitoQuillSepia');
+      doc.activateTab(descarregada);
+      expect(kit.paperSchemes[descarregada.engineId], 'PsitoQuillSepia');
+    });
   });
 
   group('colar entre abas (C1)', () {
@@ -162,36 +231,40 @@ void main() {
     }
 
     test(
-      'colar numa aba nova o que se copiou em outra passa a área do motor',
+      'colar numa aba nova o que se copiou em outra cola a seleção guardada, '
+      'não a área do LOK (que é de cada documento)',
       () async {
         d.open('/capitulo.odt');
-        final origem = d.currentTab!.engineId;
         copyIn('parágrafos do capítulo');
         d.open('');
-        final antes = kit.unoCommands.length;
         await d.paste();
-        expect(kit.pastedFrom, [origem]);
-        expect(kit.unoCommands.skip(antes), isNot(contains('.uno:Paste')));
+        expect(kit.text, 'parágrafos do capítulo');
+        expect(kit.unoCommands, isNot(contains('.uno:Paste')));
+        expect(kit.pasted, isEmpty, reason: 'com a formatação, não o texto');
       },
     );
 
-    test('colar na mesma aba continua pelo .uno:Paste', () async {
-      d.open('/capitulo.odt');
-      copyIn('um trecho');
-      await d.paste();
-      expect(kit.unoCommands.last, '.uno:Paste');
-      expect(kit.pastedFrom, isEmpty);
-    });
+    test(
+      'a aba de origem fechada: cola a guardada, com a formatação',
+      () async {
+        d.open('/capitulo.odt');
+        final capitulo = d.currentTab!;
+        copyIn('um trecho');
+        d.open('/outro.odt');
+        await d.closeTab(capitulo);
+        await d.paste();
+        expect(kit.text, 'um trecho');
+        expect(kit.pasted, isEmpty);
+      },
+    );
 
-    test('a aba de origem fechada: cola o texto', () async {
+    test('o que veio de fora do Quill cola como texto simples', () async {
       d.open('/capitulo.odt');
-      final capitulo = d.currentTab!;
       copyIn('um trecho');
-      d.open('/outro.odt');
-      await d.closeTab(capitulo);
+      clip.text = 'de outro programa';
       await d.paste();
-      expect(kit.pasted, ['um trecho']);
-      expect(kit.pastedFrom, isEmpty);
+      expect(kit.pasted, ['de outro programa']);
+      expect(kit.unoCommands.last, quillMacro('Copiar'));
     });
   });
 }

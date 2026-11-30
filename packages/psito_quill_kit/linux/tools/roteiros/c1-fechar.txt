@@ -1,0 +1,35 @@
+# Por que o Quill não usa a área de transferência do LOK entre abas (D-097):
+# na 24.2, depois que qualquer documento fecha, o getClipboard das vistas que
+# já existiam volta vazio (um text/plain de 0 bytes), mesmo para uma cópia
+# feita depois. O .uno:Paste na própria vista continua colando. No app, isso
+# acontece logo: o capítulo que abre fecha o documento novo intocado.
+# A macro (getTransferable/insertTransferable) não passa por essa área e cola
+# mesmo com a origem fechada.
+# Uso: como o c1-colar (CAPITULO e a pasta user/basic do perfil do Quill).
+#   lok_script <pasta> 8 < c1-fechar.txt
+open -
+wait 800
+open CAPITULO
+wait 800
+# O fechamento: o capítulo existia quando o documento 1 fechou.
+closedoc 1
+wait 800
+activate 2
+wait 500
+uno .uno:SelectAll
+wait 300
+uno macro:///PsitoQuill.Referencias.Copiar()
+wait 300
+open -
+view 1000 0 0 18000 12000
+wait 800
+ink ffffff
+# A origem fecha antes de colar: a guardada continua valendo.
+closedoc 2
+wait 800
+activate 3
+view 1000 0 0 18000 12000
+wait 800
+uno macro:///PsitoQuill.Referencias.Colar()
+wait 1500
+ink ffffff

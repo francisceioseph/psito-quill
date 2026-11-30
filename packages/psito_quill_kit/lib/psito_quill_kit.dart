@@ -230,9 +230,6 @@ class NativeQuillKit {
     );
   });
 
-  /// Cola o que se copiou no documento [sourceId] (C1).
-  void pasteFrom(int sourceId) => _b.pqk_paste_from(sourceId);
-
   void setGraphicSelection(int type, int x, int y) =>
       _b.pqk_set_graphic_selection(type, x, y);
 

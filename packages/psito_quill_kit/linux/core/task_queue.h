@@ -26,6 +26,12 @@ class TaskQueue {
   // Põe a tarefa no fim da fila. Não bloqueia. Depois do stop(), é ignorada.
   void post(Task task);
 
+  // Roda a tarefa na thread da fila e espera ela acabar (depois das que já
+  // estavam na fila). Só para ler o estado da fila de fora dela (a
+  // depuração dos ladrilhos); a UI posta e não espera. Dentro da fila, roda
+  // direto. false, sem rodar, depois do stop().
+  bool runSync(const Task& task);
+
   // Executa as tarefas que já estão na fila e encerra a thread. Idempotente.
   void stop();
 

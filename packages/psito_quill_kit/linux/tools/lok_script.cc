@@ -27,8 +27,6 @@
 //   pastesel                  cola o que o selas guardou (o paste do LOK,
 //                             com o formato que o motor devolveu)
 //   pastetext <texto>         cola texto simples (o pasteText do Quill)
-//   pastefrom <id>            cola no ativo o que se copiou no documento <id>
-//                             (LokEngine::pasteFrom, o colar entre abas)
 //   save <arquivo> <formato>  salvar como
 //   wait <ms>                 espera os callbacks
 //   preload <arquivo>         carrega o dicionário por um documento oculto
@@ -62,7 +60,6 @@
 #include <thread>
 
 #include "core/lok_engine.h"
-#include "core/tile_ink.h"
 
 using namespace pqk;
 
@@ -197,16 +194,13 @@ int main(int argc, char** argv) {
       in >> std::hex >> paper >> std::dec >> tol;
       std::this_thread::sleep_for(std::chrono::milliseconds(300));
       e.drain();
-      // Só as vagas pintadas (as limpas guardam os pixels do documento
-      // anterior), sob o mutex delas, como o pqk_debug_tiles.
+      // Pelo mesmo caminho do pqk_debug_tiles (na thread do kit).
       long long ink = 0;
       int slots = 0;
-      for (int i = 0; i < e.tiles().slotCount(); ++i) {
-        auto& slot = e.tiles().slot(i);
-        std::lock_guard<std::mutex> lock(slot.mutex);
-        if (!slot.assigned || slot.dirty) continue;
+      std::istringstream lines(e.debugTiles(paper, tol));
+      for (std::string line; std::getline(lines, line);) {
         ++slots;
-        ink += countInk(slot.pixels.get(), kTileSize * kTileSize, paper, tol);
+        ink += std::stoll(line.substr(line.rfind(',') + 1));
       }
       printf("  tinta contra %06x: %lld pixels em %d vagas\n", paper, ink, slots);
       fflush(stdout);
@@ -246,8 +240,6 @@ int main(int argc, char** argv) {
       printf("  colando %zu bytes como %s\n", data.size(), mime.c_str());
       fflush(stdout);
       e.paste(mime, data);
-    } else if (op == "pastefrom") {
-      e.pasteFrom(std::stoi(rest));
     } else if (op == "pastetext") {
       e.paste("text/plain;charset=utf-8", rest);
     } else if (op == "save") {

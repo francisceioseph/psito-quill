@@ -317,11 +317,12 @@ Desconfie de cada linha. Para cada item, diga "conferido" com a prova ou abra um
 - *Os roteiros estão no repositório e rodam de novo?* Sim, em `linux/tools/roteiros/c1-*.txt`. O `c1-colar` pede trocar `CAPITULO` pelo caminho de uma cópia (o cabeçalho diz como); os do papel pedem uma cópia do perfil em `<pasta>/perfil-lo`.
 - *Analyze, testes, integração e memória?* `flutter analyze` limpo; `./test.sh` verde; integração verde (o `engine_test`, sozinho); a memória dentro dos ~5 MB, salvo o "depois de rolar" (+5,4 de anônima), explicado acima.
 
-**Pendências da revisão cética:**
+**Pendências da revisão cética** (todas atacadas depois, no D-098):
 
-- **Se o `getClipboard` falhar** (a origem sem nada copiado na área do motor), o `pasteFrom` cai no `.uno:Paste`, que não cola nada, em silêncio, como antes. O Dart não sabe. Não se viu acontecer.
-- **Colar de uma aba que saiu do motor** (fechada, ou descarregada pelo limite) cola só o texto, sem a formatação.
-- **O papel de uma aba de fundo** entre temas de esquemas diferentes (o Sépia e o Claro) pode ficar o do tema anterior: o `ChangeTheme` vale por documento (D-054, emenda). Não conferido no app.
-- **O Ctrl+W numa aba que está reabrindo** (o limite) é ignorado: o `DocumentController.closeTab` sai cedo com a aba em `_pendingOpens`.
-- **A suíte de integração** não lançou o segundo app (o `engine_test`) depois do primeiro, uma vez; sozinho, ele passou. Vale ver se repete.
-- **O livro de verdade:** o cenário usa um capítulo aberto como arquivo, não pela pasta `.psitobook`. O caminho de abrir é o mesmo (`_open`), mas o relato veio de um livro.
+- ~~**Se o `getClipboard` falhar**, o `pasteFrom` cai no `.uno:Paste`, que não cola nada.~~ Pior que isso: o `getClipboard` volta vazio em toda vista que existia quando algum documento fechou (o `c1-fechar`), o que no app acontece logo. **Resolvido:** o colar passa pelas macros `Copiar` e `Colar` (`getTransferable`/`insertTransferable`), sem a área do LOK.
+- ~~**Colar de uma aba que saiu do motor** cola só o texto.~~ **Resolvido** pelo mesmo caminho: a seleção guardada vale com a origem fechada.
+- ~~**O papel de uma aba de fundo** entre temas de esquemas diferentes.~~ **Resolvido:** o controlador manda o papel a cada aba que abre ou volta para a tela (`DocTab.paperScheme`).
+- ~~**O Ctrl+W numa aba que está reabrindo** é ignorado.~~ **Resolvido:** o `closeTab` espera abrir e fecha.
+- ~~**A suíte de integração** não lançou o segundo app (o `engine_test`).~~ **Resolvido:** repetia sempre; é a ferramenta do Flutter com vários arquivos de desktop numa invocação só. O `test.sh` roda um por vez.
+- ~~**O livro de verdade.**~~ **Resolvido:** um cenário abre um `.psitobook`.
+- ~~**O `pqk_debug_tiles` lê a vaga sem trava.**~~ **Resolvido:** a leitura roda na thread do kit (`TaskQueue::runSync`).

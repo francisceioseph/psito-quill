@@ -35,7 +35,13 @@ run "dart (unidade + widget)" "${LIMIT[@]}" flutter test --no-pub -j "$JOBS" -r 
 run "nativo (GoogleTest)" env TEST_MEM="$MEM" TEST_JOBS="$JOBS" tool/native-test.sh
 if [ "$1" = "--integracao" ]; then
     # Uma janela abre e fecha: precisa de uma sessão gráfica.
-    run "integração (LibreOffice real)" "${LIMIT[@]}" flutter test --no-pub -d linux integration_test/
+    # Um flutter test por arquivo: com vários num só, o segundo app não lança
+    # ("Error waiting for a debug connection"; a ferramenta reaproveita o
+    # leitor de log do primeiro, já parado). O LOK também só liga uma vez por
+    # processo.
+    for f in integration_test/*_test.dart; do
+        run "integração: $(basename "$f" .dart) (LibreOffice real)" "${LIMIT[@]}" flutter test --no-pub -d linux "$f"
+    done
     run "ponta a ponta (fechar a janela)" "${LIMIT[@]}" tool/fechar-test.sh
 fi
 

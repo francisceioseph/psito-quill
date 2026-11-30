@@ -79,3 +79,35 @@ TEST(TaskQueue, TaskKnowsItIsOnTheQueueThread) {
   EXPECT_TRUE(inside);
   EXPECT_FALSE(q.isQueueThread());
 }
+
+// O runSync (pqk_debug_tiles): ler o que só a thread da fila escreve.
+TEST(TaskQueue, RunSyncRunsOnTheQueueThreadAndWaits) {
+  TaskQueue q("sync");
+  bool onQueue = false;
+  int value = 0;
+  q.post([] { std::this_thread::sleep_for(std::chrono::milliseconds(20)); });
+  EXPECT_TRUE(q.runSync([&] {
+    onQueue = q.isQueueThread();
+    value = 42;
+  }));
+  // Voltou só depois de a tarefa rodar (e depois da que estava antes).
+  EXPECT_TRUE(onQueue);
+  EXPECT_EQ(value, 42);
+  q.stop();
+}
+
+TEST(TaskQueue, RunSyncAfterStopReturnsFalseWithoutWaiting) {
+  TaskQueue q("sync-parada");
+  q.stop();
+  bool ran = false;
+  EXPECT_FALSE(q.runSync([&] { ran = true; }));
+  EXPECT_FALSE(ran);
+}
+
+TEST(TaskQueue, RunSyncInsideTheQueueRunsInline) {
+  TaskQueue q("sync-dentro");
+  std::atomic<bool> ran{false};
+  q.post([&] { q.runSync([&] { ran = true; }); });
+  q.stop();
+  EXPECT_TRUE(ran);
+}

@@ -1,8 +1,12 @@
 # C1 de verdade (o passo do Francisco): copiar parágrafos de um capítulo e
 # colar numa aba nova. A área de transferência do LOK é de cada vista: o
 # .uno:Paste no documento novo não cola nada, e mesmo assim o marca como
-# modificado. O pastefrom passa a área do capítulo para o novo e cola.
-# Uso: troque CAPITULO pelo caminho de uma cópia de capitulo-curto.odt;
+# modificado. O Quill guarda a seleção pela macro Copiar (getTransferable) e
+# cola pela Colar (insertTransferable), em qualquer aba (D-097).
+# Uso: troque CAPITULO pelo caminho de uma cópia de capitulo-curto.odt, e
+# copie a pasta user/basic de um perfil do Quill (~/.config/psito-quill/
+# lo-profile/user/basic, com a biblioteca PsitoQuill) para
+# <pasta>/perfil-lo/user/basic antes de rodar;
 #   lok_script <pasta> 8 < c1-colar.txt
 open CAPITULO
 wait 800
@@ -10,6 +14,8 @@ ink ffffff
 uno .uno:SelectAll
 wait 300
 uno .uno:Copy
+wait 300
+uno macro:///PsitoQuill.Referencias.Copiar()
 wait 300
 open -
 view 1000 0 0 18000 12000
@@ -20,6 +26,6 @@ uno .uno:Paste
 wait 1000
 ink ffffff
 # O conserto: a tinta chega à do capítulo.
-pastefrom 1
+uno macro:///PsitoQuill.Referencias.Colar()
 wait 1500
 ink ffffff

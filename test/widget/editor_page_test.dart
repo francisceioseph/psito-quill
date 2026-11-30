@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
@@ -179,10 +180,10 @@ void main() {
     await ctrl(tester, LogicalKeyboardKey.keyC);
     expect(h.clipboard.text, 'palavra');
 
-    // Conteúdo copiado pelo próprio editor cola via comando do motor.
+    // Conteúdo copiado pelo próprio editor cola a seleção guardada no motor.
     await ctrl(tester, LogicalKeyboardKey.keyV);
     await tester.pump();
-    expect(h.kit.unoCommands.last, '.uno:Paste');
+    expect(h.kit.unoCommands.last, quillMacro('Colar'));
 
     // Texto externo colado vai direto para o fluxo de colagem.
     h.clipboard.text = 'de fora';

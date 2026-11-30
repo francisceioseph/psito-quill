@@ -19,6 +19,32 @@ void TaskQueue::post(Task task) {
   cv_.notify_one();
 }
 
+bool TaskQueue::runSync(const Task& task) {
+  if (isQueueThread()) {
+    task();
+    return true;
+  }
+  std::mutex m;
+  std::condition_variable done;
+  bool finished = false;
+  {
+    // Sob a trava da fila: o stop() não entra entre olhar e pôr. Uma vez na
+    // fila, a tarefa roda mesmo com o stop() depois (ele esvazia a fila).
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (stopping_) return false;
+    tasks_.push_back([&] {
+      task();
+      std::lock_guard<std::mutex> l(m);
+      finished = true;
+      done.notify_one();
+    });
+  }
+  cv_.notify_one();
+  std::unique_lock<std::mutex> lock(m);
+  done.wait(lock, [&] { return finished; });
+  return true;
+}
+
 void TaskQueue::stop() {
   {
     std::lock_guard<std::mutex> lock(mutex_);

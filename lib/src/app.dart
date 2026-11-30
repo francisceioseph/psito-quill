@@ -57,7 +57,7 @@ class QuillAppState extends State<QuillApp> {
   @override
   void initState() {
     super.initState();
-    doc.addListener(_syncPaper);
+    _applyPaper();
     widget.settings.addListener(_onSettings);
     // Fechar a janela: pergunta se há alterações e fecha o documento no motor
     // (tira a trava .~lock).
@@ -72,22 +72,13 @@ class QuillAppState extends State<QuillApp> {
   void dispose() {
     _lifecycle.dispose();
     widget.settings.removeListener(_onSettings);
-    doc.removeListener(_syncPaper);
     super.dispose();
   }
 
-  DocStatus? _paperFor;
   Object? _paper;
 
-  /// O papel segue o tema: a cada documento aberto, o esquema certo (e, num
-  /// tema escuro, a inversão, D-074).
-  void _syncPaper() {
-    if (doc.docStatus == DocStatus.open && _paperFor != DocStatus.open) {
-      _applyPaper();
-    }
-    _paperFor = doc.docStatus;
-  }
-
+  /// O papel segue o tema: o esquema (e, num tema escuro, a inversão,
+  /// D-074). O controlador manda o esquema a cada aba que vem para a tela.
   void _applyPaper() {
     final p = enginePaper(theme);
     _paper = p;
@@ -96,7 +87,7 @@ class QuillAppState extends State<QuillApp> {
 
   void _onSettings() {
     setState(() {});
-    if (doc.isOpen && enginePaper(theme) != _paper) _applyPaper();
+    if (enginePaper(theme) != _paper) _applyPaper();
   }
 
   /// Troca o tema (e o papel). O bench usa.

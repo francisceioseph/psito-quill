@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:psito_quill/src/app.dart';
+import 'package:psito_quill/src/book/book.dart';
+import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/document/text_clipboard.dart';
 import 'package:psito_quill/src/document/workspace.dart';
@@ -32,6 +34,7 @@ import 'support/screen_invariant.dart';
 /// O papel na tela, em 0xRRGGBB: o do tema claro e o do escuro (D-074).
 const papelClaro = 0xFFFFFF;
 const papelEscuro = 0x1E2025;
+const papelSepia = 0xF4ECD8;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -336,20 +339,69 @@ void main() {
       },
     );
 
-    // O passo que faltava (o relato do Francisco): o C1 não era a tela. O
-    // colar do Quill usa o .uno:Paste quando o texto veio dele mesmo, e a
-    // área de transferência do LOK é de cada documento: na aba nova, nada
-    // entrava, e o documento ficava marcado como modificado.
+    // A pendência do C1: o .uno:ChangeTheme vale por documento, e o claro e
+    // o sépia são esquemas diferentes (o escuro usa o claro invertido).
     await scenario(
-      'Dado um capítulo aberto, quando copio os parágrafos, abro uma aba nova '
-      'e colo, então o texto aparece e fica no arquivo salvo',
+      'Dadas duas abas no tema claro, quando troco para o sépia e volto à de '
+      'fundo, então o papel dela é o sépia',
       () async {
         await closeAll();
         settings.theme = 'claro';
         await tester.pump();
+        await workspace.openPath(copia('papel-a'));
+        await waitScreen('a aba A');
+        await workspace.openPath(copia('papel-b'));
+        await waitScreen('a aba B');
+        settings.theme = 'sepia';
+        await tester.pump();
+        await settle();
+        doc.activateTab(doc.tabs.first);
+        await waitScreen('voltar à A');
+        // O sépia fica perto do branco: só uma tolerância pequena separa.
+        final contraSepia = inkOnScreen(
+          doc,
+          kit,
+          paper: papelSepia,
+          tolerance: 6,
+        );
+        final contraClaro = inkOnScreen(
+          doc,
+          kit,
+          paper: papelClaro,
+          tolerance: 6,
+        );
+        expect(
+          contraSepia,
+          lessThan(contraClaro),
+          reason:
+              'o papel da A não é o sépia: tinta contra o sépia '
+              '$contraSepia, contra o claro $contraClaro',
+        );
+        settings.theme = 'claro';
+        await tester.pump();
+      },
+    );
+
+    // O passo que faltava (o relato do Francisco): o C1 não era a tela. O
+    // colar do Quill usava o .uno:Paste quando o texto veio dele mesmo, e a
+    // área de transferência do LOK é de cada documento: na aba nova, nada
+    // entrava, e o documento ficava marcado como modificado. E o getClipboard
+    // das vistas que existiam num fechamento volta vazio: aqui o capítulo
+    // substitui o documento novo intocado (fecha um), como no app.
+    await scenario(
+      'Dado um capítulo aberto no lugar do documento novo, quando copio os '
+      'parágrafos, abro uma aba nova e colo, então o texto aparece e fica no '
+      'arquivo salvo',
+      () async {
+        await closeAll();
+        settings.theme = 'claro';
+        await tester.pump();
+        await workspace.newDocument();
+        await waitScreen('o documento novo intocado');
         final capitulo = copia('capitulo');
         await workspace.openPath(capitulo);
         await waitScreen('o capítulo');
+        await until(() => doc.tabs.length == 1, 'o intocado sair');
         final words = doc.wordCount?.words ?? 0;
         expect(words, greaterThan(100), reason: 'o capítulo de teste');
         trace('copiar');
@@ -400,6 +452,119 @@ void main() {
           greaterThanOrEqualTo(wordsIn(capitulo) * 0.95),
           reason: 'o arquivo salvo tem o texto do capítulo',
         );
+      },
+    );
+
+    await scenario(
+      'Dado um trecho copiado de um capítulo, quando fecho o capítulo e colo '
+      'na outra aba, então o texto aparece',
+      () async {
+        await closeAll();
+        final capitulo = copia('capitulo-fechado');
+        await workspace.openPath(capitulo);
+        await waitScreen('o capítulo');
+        final words = doc.wordCount?.words ?? 0;
+        trace('copiar');
+        doc.selectAll();
+        await until(() => doc.hasSelection, 'selecionar tudo');
+        doc.copy();
+        await until(() => clipboard.text?.isNotEmpty ?? false, 'copiar');
+        await workspace.newDocument();
+        await waitScreen('a aba nova');
+        final fonte = doc.tabs.firstWhere((t) => doc.tabPath(t) == capitulo);
+        trace('fechar o capítulo');
+        expect(await workspace.closeTab(fonte), isTrue);
+        await until(() => doc.tabs.length == 1, 'fechar o capítulo');
+        await settle();
+        final before = inkOnScreen(doc, kit, paper: papelClaro);
+        final scroll = doc.scrollPosition;
+        trace('colar');
+        await doc.paste();
+        await until(
+          () => (doc.wordCount?.words ?? 0) >= words,
+          'o texto colado na contagem',
+          seconds: 10,
+          detail: () => '(palavras ${doc.wordCount?.words} de $words)',
+        );
+        doc.postKey(0, VclKey.home | VclKey.mod1);
+        await until(() => doc.scrollPosition == scroll, 'a vista voltar');
+        await settle();
+        expectScreenShowsEngine(doc, kit, paper: papelClaro);
+        expect(inkOnScreen(doc, kit, paper: papelClaro), greaterThan(before));
+      },
+    );
+
+    // O relato inteiro, com um livro de verdade: abrir o .psitobook, o
+    // capítulo no lugar do documento novo, copiar, colar numa aba nova,
+    // salvar, fechar e abrir de novo.
+    await scenario(
+      'Dado um livro aberto, quando copio os parágrafos de um capítulo, colo '
+      'numa aba nova, salvo, fecho e abro de novo, então o texto está lá',
+      () async {
+        await closeAll();
+        final dir = '${tmp.path}/Livro.psitobook';
+        createBookDir(dir);
+        curto.copySync('$dir/capitulos/001-um.odt');
+        writeBook(
+          dir,
+          Book(
+            title: 'Livro',
+            nodes: [
+              BookNode(
+                id: 'um',
+                kind: BookNodeKind.chapter,
+                title: 'Um',
+                file: 'capitulos/001-um.odt',
+              ),
+            ],
+          ),
+        );
+        await workspace.newDocument();
+        await waitScreen('o documento novo intocado');
+        trace('abrir o livro');
+        expect(await workspace.openBook(dir), isNull);
+        workspace.openChapter(workspace.book.book!.chapters.first);
+        await until(
+          () => doc.path == '$dir/capitulos/001-um.odt' && doc.tabs.length == 1,
+          'o capítulo no lugar do novo',
+        );
+        await waitScreen('o capítulo');
+        final words = doc.wordCount?.words ?? 0;
+        trace('copiar');
+        doc.selectAll();
+        await until(() => doc.hasSelection, 'selecionar tudo');
+        doc.copy();
+        await until(() => clipboard.text?.isNotEmpty ?? false, 'copiar');
+        await workspace.newDocument();
+        await waitScreen('a aba nova');
+        trace('colar');
+        await doc.paste();
+        await until(
+          () => (doc.wordCount?.words ?? 0) >= words,
+          'o texto colado na contagem',
+          seconds: 10,
+          detail: () => '(palavras ${doc.wordCount?.words} de $words)',
+        );
+        trace('salvar');
+        final salvo = '${tmp.path}/do-livro.odt';
+        dialogs.saveAnswer = salvo;
+        expect(await workspace.saveAs(), isTrue);
+        trace('fechar e abrir de novo');
+        final n = doc.tabs.length;
+        await workspace.closeTab();
+        await until(() => doc.tabs.length < n, 'fechar a aba');
+        await workspace.openPath(salvo);
+        await until(() => doc.path == salvo, 'abrir de novo');
+        await waitScreen('o arquivo salvo');
+        await until(
+          () => (doc.wordCount?.words ?? 0) >= words,
+          'as palavras no arquivo reaberto',
+          seconds: 10,
+          detail: () => '(palavras ${doc.wordCount?.words} de $words)',
+        );
+        expectScreenShowsEngine(doc, kit, paper: papelClaro);
+        await closeAll();
+        await workspace.closeBook();
       },
     );
 

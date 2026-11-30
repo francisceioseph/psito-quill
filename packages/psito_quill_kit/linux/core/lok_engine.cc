@@ -1,4 +1,5 @@
 #include "lok_engine.h"
+#include "tile_ink.h"
 
 #define LOK_USE_UNSTABLE_API
 #include <LibreOfficeKit/LibreOfficeKit.h>
@@ -326,44 +327,6 @@ void LokEngine::paste(const std::string& mime, const std::string& data) {
   });
 }
 
-void LokEngine::pasteFrom(int sourceId) {
-  queue_.post([this, sourceId] {
-    if (!doc_) return;
-    const Doc* source = nullptr;
-    for (auto& d : docs_)
-      if (d->id == sourceId) source = d.get();
-    if (source && source->id != activeId_ && source->doc->pClass->getClipboard &&
-        doc_->pClass->setClipboard) {
-      // Todos os formatos da área da origem (o nativo do Writer, com os
-      // estilos, e os de texto), lidos na vista dela.
-      source->doc->pClass->setView(source->doc, source->view);
-      size_t count = 0;
-      char** mimes = nullptr;
-      size_t* sizes = nullptr;
-      char** streams = nullptr;
-      const bool got = source->doc->pClass->getClipboard(source->doc, nullptr, &count, &mimes,
-                                                         &sizes, &streams) &&
-                       count > 0;
-      // O getClipboard troca a vista corrente: volta à do ativo antes de
-      // pôr a área nele e colar.
-      focusView();
-      if (got)
-        doc_->pClass->setClipboard(doc_, count, const_cast<const char**>(mimes), sizes,
-                                   const_cast<const char**>(streams));
-      for (size_t i = 0; i < count; ++i) {
-        free(mimes[i]);
-        free(streams[i]);
-      }
-      free(mimes);
-      free(sizes);
-      free(streams);
-    } else {
-      focusView();
-    }
-    doc_->pClass->postUnoCommand(doc_, ".uno:Paste", nullptr, true);
-  });
-}
-
 void LokEngine::trimMemory(int target) {
   queue_.post([this, target] {
     if (kit_ && kit_->pClass->trimMemory) kit_->pClass->trimMemory(kit_, target);
@@ -527,6 +490,42 @@ void LokEngine::shutdown() {
     kit_ = nullptr;
   });
   queue_.stop();
+}
+
+double LokEngine::debugTilesLuma() {
+  double sum = 0;
+  long n = 0;
+  queue_.runSync([&] {
+    for (int i = 0; i < cache_.slotCount(); ++i) {
+      const TileSlot& s = cache_.slot(i);
+      if (!s.assigned || s.dirty) continue;
+      // Os pixels só mudam nesta thread (paintSlot): ler aqui dispensa a
+      // trava da vaga.
+      const uint8_t* p = s.pixels.get();
+      for (int j = 0; j < kTileBytes; j += 4) {
+        if (p[j + 3] == 0) continue;  // fora da página (transparente)
+        sum += 0.2126 * p[j] + 0.7152 * p[j + 1] + 0.0722 * p[j + 2];
+        ++n;
+      }
+    }
+  });
+  return n ? sum / n : -1;
+}
+
+std::string LokEngine::debugTiles(uint32_t paper, int tolerance) {
+  std::string out;
+  queue_.runSync([&] {
+    for (int i = 0; i < cache_.slotCount(); ++i) {
+      const TileSlot& s = cache_.slot(i);
+      if (!s.assigned || s.dirty) continue;
+      const int64_t ink = countInk(s.pixels.get(), kTileSize * kTileSize, paper, tolerance);
+      char line[96];
+      snprintf(line, sizeof line, "%d,%d,%d,%d,%lld\n", i, s.key.col, s.key.row,
+               s.key.scaleMilli, static_cast<long long>(ink));
+      out += line;
+    }
+  });
+  return out;
 }
 
 void LokEngine::drain() {

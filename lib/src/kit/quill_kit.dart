@@ -594,11 +594,6 @@ abstract interface class QuillKit {
   /// Cola texto simples no cursor.
   void pasteText(String text);
 
-  /// Cola no documento ativo o que se copiou no documento [sourceId], que
-  /// ainda está no motor (C1, D-097): a área de transferência do LOK é de
-  /// cada documento, e o kit passa a da origem para o ativo antes de colar.
-  void pasteFrom(int sourceId);
-
   /// Devolve ao sistema a memória de caches do motor (ao ficar ocioso).
   void trimMemory();
 

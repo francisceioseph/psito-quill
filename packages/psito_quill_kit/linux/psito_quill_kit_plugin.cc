@@ -25,7 +25,6 @@
 #include "core/lok_engine.h"
 #include "core/lua_sandbox.h"
 #include "core/task_queue.h"
-#include "core/tile_ink.h"
 #include "core/typewriter_sound.h"
 
 // ---------------------------------------------------------------- textura --
@@ -238,9 +237,6 @@ void pqk_set_graphic_selection(int32_t type, int32_t x, int32_t y) {
 void pqk_paste(const char* mime, const char* data) {
   if (g_kit) g_kit->engine().paste(str(mime), str(data));
 }
-void pqk_paste_from(int32_t source_id) {
-  if (g_kit) g_kit->engine().pasteFrom(source_id);
-}
 void pqk_trim_memory(int32_t target) {
   if (g_kit) g_kit->engine().trimMemory(target);
 }
@@ -289,44 +285,10 @@ void pqk_reset_key_latency(void) {
   if (g_kit) g_kit->engine().resetLatency();
 }
 
-double pqk_debug_tiles_luma(void) {
-  if (!g_kit) return -1;
-  pqk::TileCache& cache = g_kit->engine().tiles();
-  double sum = 0;
-  long n = 0;
-  for (int i = 0; i < cache.slotCount(); ++i) {
-    pqk::TileSlot& s = cache.slot(i);
-    std::lock_guard<std::mutex> lock(s.mutex);
-    if (!s.assigned || s.dirty) continue;
-    const uint8_t* p = s.pixels.get();
-    for (int j = 0; j < pqk::kTileBytes; j += 4) {
-      if (p[j + 3] == 0) continue;  // fora da página (transparente)
-      sum += 0.2126 * p[j] + 0.7152 * p[j + 1] + 0.0722 * p[j + 2];
-      ++n;
-    }
-  }
-  return n ? sum / n : -1;
-}
+double pqk_debug_tiles_luma(void) { return g_kit ? g_kit->engine().debugTilesLuma() : -1; }
 
 char* pqk_debug_tiles(uint32_t paper, int32_t tolerance) {
-  std::string out;
-  if (g_kit) {
-    pqk::TileCache& cache = g_kit->engine().tiles();
-    for (int i = 0; i < cache.slotCount(); ++i) {
-      pqk::TileSlot& s = cache.slot(i);
-      // Como o pqk_debug_tiles_luma: sob o mutex da vaga, só as pintadas
-      // (uma vaga limpa ou suja ainda tem os pixels do ladrilho anterior).
-      std::lock_guard<std::mutex> lock(s.mutex);
-      if (!s.assigned || s.dirty) continue;
-      const int64_t ink =
-          pqk::countInk(s.pixels.get(), pqk::kTileSize * pqk::kTileSize, paper, tolerance);
-      char line[96];
-      snprintf(line, sizeof line, "%d,%d,%d,%d,%lld\n", i, s.key.col, s.key.row,
-               s.key.scaleMilli, static_cast<long long>(ink));
-      out += line;
-    }
-  }
-  return strdup(out.c_str());
+  return strdup(g_kit ? g_kit->engine().debugTiles(paper, tolerance).c_str() : "");
 }
 
 namespace {

@@ -87,11 +87,6 @@ class LokEngine {
   // A seleção como texto, no mime pedido; responde com kEvTextSelection.
   void textSelection(const std::string& mime);
   void paste(const std::string& mime, const std::string& data);
-  // Cola no ativo o que foi copiado no documento [sourceId] (C1). A área de
-  // transferência do LOK é de cada vista: o .uno:Paste só cola o que se
-  // copiou no próprio documento. Esta passa a área da origem para o ativo
-  // antes de colar.
-  void pasteFrom(int sourceId);
   // Devolve ao sistema a memória que o LibreOffice guarda em caches.
   void trimMemory(int target);
   // Redesenha todos os ladrilhos (troca de esquema de cor, por exemplo).
@@ -136,6 +131,15 @@ class LokEngine {
   void shutdown();
 
   TileCache& tiles() { return cache_; }
+
+  // Para os testes, de fora da thread do kit: rodam nela (runSync), onde as
+  // vagas mudam, e esperam. Só as vagas pintadas (uma limpa ou suja ainda
+  // tem os pixels do ladrilho anterior).
+  // A luminância média (0–255) dos pixels dentro das páginas, ou -1.
+  double debugTilesLuma();
+  // Uma vaga por linha: "vaga,coluna,linha,escalaMilli,tinta", com a tinta
+  // contada contra [paper] (countInk).
+  std::string debugTiles(uint32_t paper, int tolerance);
   LatencyStats latency() const;
   void resetLatency();
 

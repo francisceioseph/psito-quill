@@ -58,6 +58,10 @@ class DocTab {
   /// documento fica sem arquivo (salvar pede o nome).
   bool asNew = false;
 
+  /// O esquema de papel que o documento tem no motor: o `.uno:ChangeTheme`
+  /// vale por documento (D-054, emenda). Null até o primeiro.
+  String? paperScheme;
+
   /// A rolagem da página (pixels lógicos), que a vista devolve ao voltar.
   Offset scroll = Offset.zero;
 

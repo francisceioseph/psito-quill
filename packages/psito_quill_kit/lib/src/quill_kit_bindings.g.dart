@@ -267,17 +267,6 @@ class QuillKitBindings {
         void Function(ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Char>)
       >();
 
-  void pqk_paste_from(int source_id) {
-    return _pqk_paste_from(source_id);
-  }
-
-  late final _pqk_paste_fromPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int32)>>(
-        'pqk_paste_from',
-      );
-  late final _pqk_paste_from = _pqk_paste_fromPtr
-      .asFunction<void Function(int)>();
-
   void pqk_pick_save(
     ffi.Pointer<ffi.Char> title,
     ffi.Pointer<ffi.Char> folder,
