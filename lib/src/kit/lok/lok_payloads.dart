@@ -120,6 +120,20 @@ FileConverted parseConverted(String payload) {
   );
 }
 
+/// A resposta da janela de salvar (D-096): "" é cancelar, e
+/// `<índice do filtro>\n<caminho>` é o escolhido. Só a primeira quebra
+/// separa: o resto é o caminho, mesmo com uma quebra no nome. Um payload
+/// estragado é cancelar.
+SavePathPicked parseSavePicked(String payload) {
+  const cancelled = SavePathPicked(null, -1);
+  final cut = payload.indexOf('\n');
+  if (cut < 0) return cancelled;
+  final index = int.tryParse(payload.substring(0, cut));
+  final path = payload.substring(cut + 1);
+  if (index == null || path.isEmpty) return cancelled;
+  return SavePathPicked(path, index);
+}
+
 /// O número do documento no PQK_EVENT_OPENED e no PQK_EVENT_ACTIVATED.
 int parseDocumentId(String payload) =>
     ((jsonDecode(payload) as Map<String, dynamic>)['id'] as num?)?.toInt() ?? 1;

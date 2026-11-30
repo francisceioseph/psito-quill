@@ -176,6 +176,27 @@ class LokQuillKit implements QuillKit {
       _native.printPdf(pdfPath, title);
 
   @override
+  void pickSavePath({
+    required String title,
+    String? folder,
+    required String name,
+    required List<(String label, String extension)> filters,
+    required String accept,
+    required String cancel,
+  }) => _native.pickSave(
+    title,
+    folder ?? '',
+    name,
+    // Um rótulo não tem quebra nem tab: os da l10n, sem os separadores.
+    [
+      for (final (label, ext) in filters)
+        '${label.replaceAll(RegExp(r'[\t\n]'), ' ')}\t$ext',
+    ].join('\n'),
+    accept,
+    cancel,
+  );
+
+  @override
   void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0}) =>
       _native.postKey(
         type == KeyEventType.input
@@ -340,6 +361,8 @@ class LokQuillKit implements QuillKit {
             error: payload.split('\n').skip(1).join('\n'),
           ),
         };
+      case PqkEvent.PQK_EVENT_SAVE_PICKED:
+        return parseSavePicked(payload);
       case PqkEvent.PQK_EVENT_OPEN_FAILED:
         return DocumentOpenFailed(payload);
       case PqkEvent.PQK_EVENT_TILE:

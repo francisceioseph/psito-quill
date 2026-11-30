@@ -64,7 +64,8 @@ void main(List<String> args) {
   final workspace = Workspace(
     doc: doc,
     recents: recents,
-    dialogs: const SystemFileDialogs(),
+    // A janela de salvar é a do plugin (D-096); as outras, a do file_selector.
+    dialogs: KitFileDialogs(kit, fallback: const SystemFileDialogs()),
     locks: LockInspector(profileUrl: profile.url),
   )..autoSnapshots = settings.autoSnapshots;
   settings.addListener(() => workspace.autoSnapshots = settings.autoSnapshots);

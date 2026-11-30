@@ -238,6 +238,30 @@ class AppLocalizationsPt extends AppLocalizations {
   String get unsavedCancel => 'Cancelar';
 
   @override
+  String foreignFormatTitle(String format) {
+    return 'Salvar em $format?';
+  }
+
+  @override
+  String foreignFormatBody(String name, String format) {
+    return '“$name” vai ser salvo em $format. Nesse formato, o que só o ODT guarda pode se perder: as marcas do Quill, os campos e as cenas.';
+  }
+
+  @override
+  String foreignFormatKeep(String format) {
+    return 'Manter $format';
+  }
+
+  @override
+  String get foreignFormatUseOdt => 'Salvar em ODT…';
+
+  @override
+  String get saveDialogTitle => 'Salvar como';
+
+  @override
+  String get saveDialogAccept => 'Salvar';
+
+  @override
   String get untitled => 'Documento sem título';
 
   @override

@@ -793,10 +793,18 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     }
     if (type == MouseEventType.move && e.buttons == 0) return;
     final at = g.toTwips(e.localPosition);
+    final keyboard = HardwareKeyboard.instance;
     widget.doc.postMouse(
       type,
       at,
       count: type == MouseEventType.move ? 1 : _clicks,
+      // O Shift estende a seleção no motor (A2). O Ctrl fica com o Quill: o
+      // Ctrl+clique é o link e a frase (D-076), e o motor seguiria o link.
+      modifier: vclModifiers(
+        shift: keyboard.isShiftPressed,
+        control: false,
+        alt: keyboard.isAltPressed,
+      ),
     );
     if (type == MouseEventType.up && _linkProbe) {
       _linkProbe = false;

@@ -22,6 +22,7 @@ add_library(pqk_core STATIC
   ${KIT}/core/lua_sandbox.cc
   ${KIT}/core/font_info.cc
   ${KIT}/core/typewriter_sound.cc
+  ${KIT}/core/file_names.cc
 )
 target_include_directories(pqk_core PUBLIC ${KIT})
 target_link_libraries(pqk_core PUBLIC PkgConfig::LUA PkgConfig::FONTCONFIG Threads::Threads ${CMAKE_DL_LIBS})
@@ -33,6 +34,7 @@ add_executable(pqk_tests
   ${KIT}/test/font_info_test.cc
   ${KIT}/test/paper_invert_test.cc
   ${KIT}/test/typewriter_sound_test.cc
+  ${KIT}/test/file_names_test.cc
 )
 target_link_libraries(pqk_tests PRIVATE pqk_core GTest::gtest_main)
 # Os sons gravados da máquina de escrever (D-095), na raiz do app.

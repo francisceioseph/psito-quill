@@ -197,4 +197,36 @@ void main() {
       );
     },
   );
+
+  group('a janela de salvar (C2)', () {
+    test('parseSavePicked: "" é cancelar; "1\\n/x/a.docx" dá o índice 1 e o '
+        'caminho; um payload estragado é cancelar', () {
+      final cancelou = parseSavePicked('');
+      expect(cancelou.path, isNull);
+      final escolheu = parseSavePicked('1\n/x/a.docx');
+      expect(escolheu.path, '/x/a.docx');
+      expect(escolheu.filterIndex, 1);
+      for (final estragado in ['1', 'x\n/x/a.docx', '\n/x/a', '1\n']) {
+        expect(parseSavePicked(estragado).path, isNull, reason: estragado);
+      }
+    });
+
+    test(
+      'parseSavePicked usa só a primeira quebra, e o acento chega inteiro',
+      () {
+        final p = parseSavePicked('0\n/x/Sem título\ncom quebra.odt');
+        expect(p.path, '/x/Sem título\ncom quebra.odt');
+        expect(p.filterIndex, 0);
+      },
+    );
+
+    test('o LokQuillKit traduz o PQK_EVENT_SAVE_PICKED', () {
+      final e = LokQuillKit.translate(
+        PqkEvent.PQK_EVENT_SAVE_PICKED,
+        '1\n/x/a.docx',
+      );
+      expect(e, isA<SavePathPicked>());
+      expect((e! as SavePathPicked).path, '/x/a.docx');
+    });
+  });
 }

@@ -254,6 +254,49 @@ class QuillKitBindings {
         void Function(ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Char>)
       >();
 
+  void pqk_pick_save(
+    ffi.Pointer<ffi.Char> title,
+    ffi.Pointer<ffi.Char> folder,
+    ffi.Pointer<ffi.Char> name,
+    ffi.Pointer<ffi.Char> filters,
+    ffi.Pointer<ffi.Char> accept_label,
+    ffi.Pointer<ffi.Char> cancel_label,
+  ) {
+    return _pqk_pick_save(
+      title,
+      folder,
+      name,
+      filters,
+      accept_label,
+      cancel_label,
+    );
+  }
+
+  late final _pqk_pick_savePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+          )
+        >
+      >('pqk_pick_save');
+  late final _pqk_pick_save = _pqk_pick_savePtr
+      .asFunction<
+        void Function(
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+        )
+      >();
+
   void pqk_post_key(int type, int char_code, int key_code) {
     return _pqk_post_key(type, char_code, key_code);
   }
@@ -1428,6 +1471,7 @@ sealed class PqkEvent {
   static const PQK_EVENT_ACTIVATED = 10010;
   static const PQK_EVENT_CONVERTED = 10011;
   static const PQK_EVENT_PRINTED = 10012;
+  static const PQK_EVENT_SAVE_PICKED = 10013;
   static const PQK_EVENT_LUA_LOG = 10100;
   static const PQK_EVENT_LUA_DONE = 10101;
 }

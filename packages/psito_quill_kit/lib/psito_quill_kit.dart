@@ -129,6 +129,25 @@ class NativeQuillKit {
     ),
   );
 
+  /// A janela de salvar (D-096). [filters] é "rótulo\textensão\n...".
+  void pickSave(
+    String title,
+    String folder,
+    String name,
+    String filters,
+    String accept,
+    String cancel,
+  ) => using(
+    (a) => _b.pqk_pick_save(
+      title.toNativeUtf8(allocator: a).cast(),
+      folder.toNativeUtf8(allocator: a).cast(),
+      name.toNativeUtf8(allocator: a).cast(),
+      filters.toNativeUtf8(allocator: a).cast(),
+      accept.toNativeUtf8(allocator: a).cast(),
+      cancel.toNativeUtf8(allocator: a).cast(),
+    ),
+  );
+
   void convert(
     int id,
     String source,

@@ -36,6 +36,30 @@ String bookDirOf(String path) => path.endsWith('/$bookFileName')
     ? path.substring(0, path.length - bookFileName.length - 1)
     : path;
 
+/// A pasta do livro que tem [path] dentro (A3, emenda ao D-071): sobe pelas
+/// pastas acima de [path] e devolve a primeira que é um livro, pelo nome
+/// `.psitobook` ou pelo `livro.json`. null se [path] não está dentro de um
+/// livro; a pasta do livro em si também dá null. [hasBookFile] é dos testes.
+String? bookDirContaining(
+  String path, {
+  bool Function(String dir)? hasBookFile,
+}) {
+  final hasFile =
+      hasBookFile ?? (String dir) => File('$dir/$bookFileName').existsSync();
+  var dir = path;
+  while (true) {
+    final cut = dir.lastIndexOf('/');
+    // Na raiz, ou num caminho relativo sem pasta acima: acabou.
+    if (cut <= 0) return null;
+    dir = dir.substring(0, cut);
+    if (dir.endsWith(bookExtension) || hasFile(dir)) return dir;
+  }
+}
+
+/// O que entra nos recentes por [path]: nada de dentro de um livro (os
+/// capítulos, os instantâneos, a lixeira) entra; entra o livro.
+String recentEntryFor(String path) => bookDirContaining(path) ?? path;
+
 /// Lê o `livro.json`. Lança [FileSystemException] ou [FormatException].
 Book readBook(String dir) => Book.fromJson(
   jsonDecode(File('$dir/$bookFileName').readAsStringSync())

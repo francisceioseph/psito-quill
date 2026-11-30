@@ -397,6 +397,89 @@ void main() {
       expect(s.kit.mice.first.$3, closeTo(750, 1));
     });
 
+    Future<void> comShift(
+      WidgetTester tester,
+      Future<void> Function() action,
+    ) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      addTearDown(() => tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft));
+      await action();
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    }
+
+    testWidgets(
+      'Dado o Shift preso, quando a página é clicada, o down e o up vão com '
+      '4096',
+      (tester) async {
+        final s = await pumpEditor(tester);
+        final center = tester.getCenter(find.byType(DocumentView));
+        await comShift(tester, () => tester.tapAt(center));
+        expect(s.kit.mice.map((m) => m.$1), [
+          MouseEventType.down,
+          MouseEventType.up,
+        ]);
+        expect(s.kit.mouseModifiers, [VclKey.shift, VclKey.shift]);
+      },
+    );
+
+    testWidgets('Sem modificador, os cliques vão com 0', (tester) async {
+      final s = await pumpEditor(tester);
+      await tester.tapAt(tester.getCenter(find.byType(DocumentView)));
+      expect(s.kit.mouseModifiers, [0, 0]);
+    });
+
+    testWidgets('Dado o Shift preso, quando se arrasta, os move vão com 4096', (
+      tester,
+    ) async {
+      final s = await pumpEditor(tester);
+      final center = tester.getCenter(find.byType(DocumentView));
+      await comShift(tester, () async {
+        final g = await tester.startGesture(center);
+        await g.moveBy(const Offset(40, 0));
+        await g.moveBy(const Offset(40, 10));
+        await g.up();
+      });
+      final moves = [
+        for (var i = 0; i < s.kit.mice.length; i++)
+          if (s.kit.mice[i].$1 == MouseEventType.move) s.kit.mouseModifiers[i],
+      ];
+      expect(moves, isNotEmpty);
+      expect(moves.toSet(), {VclKey.shift});
+      expect(s.kit.mouseModifiers.toSet(), {VclKey.shift});
+    });
+
+    testWidgets(
+      'Dado o Ctrl preso, o clique vai com 0 e contagem 1, e o caminho do '
+      'link continua',
+      (tester) async {
+        final s = await pumpEditor(tester);
+        DocLink? aberto;
+        s.doc.onLinkClicked = (l) => aberto = l;
+        final center = tester.getCenter(find.byType(DocumentView));
+        await _withControl(tester, () => tester.tapAt(center));
+        expect(s.kit.mice.map((m) => m.$4), [1, 1]);
+        expect(s.kit.mouseModifiers, [0, 0]);
+        const link = DocLink('site', 'https://exemplo.org');
+        s.kit.emit(
+          const CursorMoved(Rect.fromLTWH(1440, 1440, 0, 276), link: link),
+        );
+        expect(aberto, link);
+
+        // Fora de um link, seleciona a frase (o clique triplo do motor, 3).
+        s.kit.mice.clear();
+        s.kit.mouseModifiers.clear();
+        s.kit.emit(const CursorMoved(Rect.fromLTWH(1440, 1440, 0, 276)));
+        // Noutro lugar: o contador de cliques usa o relógio de verdade.
+        await _withControl(
+          tester,
+          () => tester.tapAt(center + const Offset(120, 80)),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(s.kit.mice.map((m) => m.$4), [1, 1, 3, 3]);
+        expect(s.kit.mouseModifiers, [0, 0, 0, 0]);
+      },
+    );
+
     testWidgets(
       'cursor aparece ao abrir, pisca e respeita visibilidade do LOK',
       (tester) async {

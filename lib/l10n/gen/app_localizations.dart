@@ -518,6 +518,42 @@ abstract class AppLocalizations {
   /// **'Cancelar'**
   String get unsavedCancel;
 
+  /// No description provided for @foreignFormatTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar em {format}?'**
+  String foreignFormatTitle(String format);
+
+  /// No description provided for @foreignFormatBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” vai ser salvo em {format}. Nesse formato, o que só o ODT guarda pode se perder: as marcas do Quill, os campos e as cenas.'**
+  String foreignFormatBody(String name, String format);
+
+  /// No description provided for @foreignFormatKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter {format}'**
+  String foreignFormatKeep(String format);
+
+  /// No description provided for @foreignFormatUseOdt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar em ODT…'**
+  String get foreignFormatUseOdt;
+
+  /// No description provided for @saveDialogTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar como'**
+  String get saveDialogTitle;
+
+  /// No description provided for @saveDialogAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get saveDialogAccept;
+
   /// No description provided for @untitled.
   ///
   /// In pt, this message translates to:

@@ -61,6 +61,23 @@ class RecentFiles extends ChangeNotifier {
     _save();
   }
 
+  /// Troca cada caminho pela entrada dele e tira os repetidos, ficando o
+  /// mais recente. [entryFor] é a regra de quem chama (Strategy por função):
+  /// os recentes não sabem de livros, e o Workspace troca o capítulo pelo
+  /// livro (A3). Grava e avisa só se mudou.
+  void normalize(String Function(String path) entryFor) {
+    final normalized = <String>[];
+    for (final path in _paths) {
+      final entry = entryFor(path);
+      if (!normalized.contains(entry)) normalized.add(entry);
+    }
+    if (listEquals(normalized, _paths)) return;
+    _paths
+      ..clear()
+      ..addAll(normalized);
+    _save();
+  }
+
   void remove(String path) {
     if (_paths.remove(path)) _save();
   }

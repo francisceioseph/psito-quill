@@ -14,6 +14,8 @@
 //   type <texto>              digita (como o IME confirmado)
 //   key <charCode> <keyCode>  uma tecla (entrada e soltura)
 //   click <x> <y> [n] [botão] [mod]  clique em twips (botão 1 esquerdo, 4 direito; mod 8192 = Ctrl)
+//   mouse <down|move|up> <x> <y> [n] [botão] [mod]  um só evento do mouse
+//                             (arrastar; mod 4096 = Shift)
 //   gsel <tipo> <x> <y>       setGraphicSelection (0 início, 1 fim), em twips
 //   sel                       a seleção como texto
 //   save <arquivo> <formato>  salvar como
@@ -171,6 +173,14 @@ int main(int argc, char** argv) {
       std::istringstream(rest) >> x >> y >> n >> b >> m;
       e.postMouse(LOK_MOUSEEVENT_MOUSEBUTTONDOWN, x, y, n, b, m);
       e.postMouse(LOK_MOUSEEVENT_MOUSEBUTTONUP, x, y, n, b, m);
+    } else if (op == "mouse") {
+      std::string kind;
+      int x = 0, y = 0, n = 1, b = 1, m = 0;
+      std::istringstream(rest) >> kind >> x >> y >> n >> b >> m;
+      const int type = kind == "down"   ? LOK_MOUSEEVENT_MOUSEBUTTONDOWN
+                       : kind == "move" ? LOK_MOUSEEVENT_MOUSEMOVE
+                                        : LOK_MOUSEEVENT_MOUSEBUTTONUP;
+      e.postMouse(type, x, y, n, b, m);
     } else if (op == "gsel") {
       int t = 0, x = 0, y = 0;
       std::istringstream(rest) >> t >> x >> y;

@@ -1,3 +1,6 @@
+// As perguntas do salvar: "Salvar as alterações?" e o aviso de formato (C2).
+// As duas são a mesma moldura (_showChoices): o título, o corpo e os botões,
+// com o último como o principal, que recebe o foco. Esc cancela.
 import 'package:flutter/material.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
@@ -7,15 +10,55 @@ import '../atoms/w_label.dart';
 import '../tokens/tokens.dart';
 
 /// "Salvar as alterações?" — Salvar, Não salvar, Cancelar. Esc cancela.
-Future<UnsavedChoice> showUnsavedDialog(
-  BuildContext context,
-  String name,
-) async {
-  final choice = await showDialog<UnsavedChoice>(
+Future<UnsavedChoice> showUnsavedDialog(BuildContext context, String name) {
+  final l10n = AppLocalizations.of(context);
+  return _showChoices(
+    context,
+    title: l10n.unsavedTitle,
+    body: l10n.unsavedBody(name),
+    cancel: UnsavedChoice.cancel,
+    choices: [
+      (l10n.unsavedCancel, UnsavedChoice.cancel),
+      (l10n.unsavedDiscard, UnsavedChoice.discard),
+      (l10n.unsavedSave, UnsavedChoice.save),
+    ],
+  );
+}
+
+/// O aviso de formato (C2): salvar "[name]" em [format] (DOCX, RTF...) perde
+/// o que só o ODT guarda. Manter, Salvar em ODT…, Cancelar. Esc cancela.
+Future<ForeignFormatChoice> showForeignFormatDialog(
+  BuildContext context, {
+  required String name,
+  required String format,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return _showChoices(
+    context,
+    title: l10n.foreignFormatTitle(format),
+    body: l10n.foreignFormatBody(name, format),
+    cancel: ForeignFormatChoice.cancel,
+    choices: [
+      (l10n.dialogCancel, ForeignFormatChoice.cancel),
+      (l10n.foreignFormatUseOdt, ForeignFormatChoice.useOdt),
+      (l10n.foreignFormatKeep(format), ForeignFormatChoice.keep),
+    ],
+  );
+}
+
+/// A moldura das perguntas: o último de [choices] é o principal. Fechar sem
+/// escolher (Esc, clicar fora) é [cancel].
+Future<T> _showChoices<T>(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required T cancel,
+  required List<(String label, T value)> choices,
+}) async {
+  final choice = await showDialog<T>(
     context: context,
     builder: (context) {
       final t = QuillTokens.of(context);
-      final l10n = AppLocalizations.of(context);
       return Dialog(
         backgroundColor: t.colors.surfaceContainerLow,
         surfaceTintColor: t.colors.surfaceContainerLow,
@@ -33,37 +76,25 @@ Future<UnsavedChoice> showUnsavedDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  header: true,
-                  child: WLabel(l10n.unsavedTitle, heading: true),
-                ),
+                Semantics(header: true, child: WLabel(title, heading: true)),
                 SizedBox(height: t.space.md),
-                WLabel(l10n.unsavedBody(name), maxLines: 3),
+                WLabel(body, maxLines: 4),
                 SizedBox(height: t.space.xl),
-                // Quebra a linha se os três não couberem (textos longos, letra grande).
+                // Quebra a linha se os botões não couberem (textos longos,
+                // letra grande).
                 OverflowBar(
                   alignment: MainAxisAlignment.end,
                   spacing: t.space.sm,
                   overflowSpacing: t.space.sm,
                   overflowAlignment: OverflowBarAlignment.end,
                   children: [
-                    WTextButton(
-                      label: l10n.unsavedCancel,
-                      onPressed: () =>
-                          Navigator.pop(context, UnsavedChoice.cancel),
-                    ),
-                    WTextButton(
-                      label: l10n.unsavedDiscard,
-                      onPressed: () =>
-                          Navigator.pop(context, UnsavedChoice.discard),
-                    ),
-                    WTextButton(
-                      label: l10n.unsavedSave,
-                      selected: true,
-                      autofocus: true,
-                      onPressed: () =>
-                          Navigator.pop(context, UnsavedChoice.save),
-                    ),
+                    for (final (i, (label, value)) in choices.indexed)
+                      WTextButton(
+                        label: label,
+                        selected: i == choices.length - 1,
+                        autofocus: i == choices.length - 1,
+                        onPressed: () => Navigator.pop(context, value),
+                      ),
                   ],
                 ),
               ],
@@ -73,5 +104,5 @@ Future<UnsavedChoice> showUnsavedDialog(
       );
     },
   );
-  return choice ?? UnsavedChoice.cancel;
+  return choice ?? cancel;
 }

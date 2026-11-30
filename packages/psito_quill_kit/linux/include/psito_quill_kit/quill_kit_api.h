@@ -43,6 +43,7 @@ enum PqkEvent {
   PQK_EVENT_ACTIVATED = 10010,     // payload: {"id":n,"width":tw,"height":tw,"parts":n}
   PQK_EVENT_CONVERTED = 10011,     // payload: {"id":n,"ok":bool,"error":"..."}
   PQK_EVENT_PRINTED = 10012,       // payload: "ok", "cancelado" ou "erro\n<mensagem>"
+  PQK_EVENT_SAVE_PICKED = 10013,   // payload: "" (cancelou) ou "<índice do filtro>\n<caminho>"
   PQK_EVENT_LUA_LOG = 10100,
   PQK_EVENT_LUA_DONE = 10101,      // payload: {"ok":true} ou {"ok":false,"error":"..."}
 };
@@ -80,6 +81,13 @@ PQK_EXPORT void pqk_repaint_all(void);
 // impressora escolhida. Volta logo; a resposta vem em PQK_EVENT_PRINTED, e o
 // arquivo é apagado no fim (ele tem o texto do livro).
 PQK_EXPORT void pqk_print_pdf(const char* pdf_path, const char* title);
+// "Salvar como" (D-096): a janela de salvar do GTK. [filters] é
+// "rótulo\textensão\n..." na ordem; o filtro da extensão de [name] começa
+// escolhido, e trocar o filtro troca a extensão do nome no campo. Volta logo;
+// a resposta vem em PQK_EVENT_SAVE_PICKED.
+PQK_EXPORT void pqk_pick_save(const char* title, const char* folder, const char* name,
+                              const char* filters, const char* accept_label,
+                              const char* cancel_label);
 PQK_EXPORT void pqk_set_paper_invert(bool on, uint32_t paper, uint32_t ink, uint32_t src_paper);
 // Os callbacks de acessibilidade do documento ativo (o parágrafo e o cursor).
 PQK_EXPORT void pqk_set_accessibility(bool on);

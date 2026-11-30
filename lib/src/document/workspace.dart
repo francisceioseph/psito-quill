@@ -20,6 +20,7 @@ import '../book/snapshots.dart';
 import '../files/file_dialogs.dart';
 import '../files/lo_lock.dart';
 import '../files/recent_files.dart';
+import '../files/save_target.dart';
 import '../kit/quill_kit.dart';
 import 'document_controller.dart';
 import 'fodt.dart' show TextHit;
@@ -40,15 +41,27 @@ enum ChapterEditError {
 /// A resposta a "salvar as alterações?".
 enum UnsavedChoice { save, discard, cancel }
 
+/// A resposta ao aviso de formato (C2): manter o formato do arquivo, salvar
+/// uma cópia em ODT, ou não salvar.
+enum ForeignFormatChoice { keep, useOdt, cancel }
+
 /// Os textos das janelas de arquivo (vêm da l10n de quem chama).
 class FileDialogLabels {
   const FileDialogLabels({
     required this.documents,
     required this.untitled,
     required this.formats,
+    this.save = const SaveDialogText(
+      title: 'Salvar como',
+      accept: 'Salvar',
+      cancel: 'Cancelar',
+    ),
   });
   final String documents, untitled;
   final Map<DocFormat, String> formats;
+
+  /// O título e os botões da janela de salvar do plugin (D-096).
+  final SaveDialogText save;
 }
 
 class Workspace extends ChangeNotifier {
@@ -59,6 +72,8 @@ class Workspace extends ChangeNotifier {
     required this.locks,
   }) : book = BookController(doc.kit) {
     doc.addListener(_onDoc);
+    // A limpeza de uma vez dos capítulos que entraram antes da A3.
+    recents.normalize(recentEntryFor);
     // A cópia de recuperação de um capítulo guarda "Livro — Capítulo".
     doc.recoveryTitle = (path) {
       final c = book.chapterAt(path);
@@ -116,6 +131,14 @@ class Workspace extends ChangeNotifier {
   /// descarta nada: cancela.
   Future<UnsavedChoice> Function()? onUnsaved;
 
+  /// A UI avisa que salvar em [path] perde o que só o ODT guarda (C2). Sem
+  /// ninguém para perguntar, salva no formato do nome: não perde trabalho.
+  Future<ForeignFormatChoice> Function(String path)? onForeignFormat;
+
+  /// Os arquivos que a pessoa mandou manter no formato deles, nesta sessão:
+  /// o aviso vem uma vez por arquivo. Nada vai para o disco.
+  final Set<String> _foreignFormatOk = {};
+
   /// Os textos das janelas (a UI põe aqui ao montar).
   FileDialogLabels labels = const FileDialogLabels(
     documents: 'Documentos',
@@ -123,22 +146,33 @@ class Workspace extends ChangeNotifier {
     formats: {},
   );
 
-  String? _pendingRecent;
+  /// Os caminhos pedidos ao motor, que entram nos recentes quando a aba
+  /// deles abrir. Uma lista, e não um só: o motor responde depois, e um
+  /// segundo "abrir" sem esperar não pode apagar o primeiro.
+  final _pendingRecents = <String>[];
   String? _reopenAfterSave;
-  DocStatus? _lastStatus;
+
+  /// O único jeito de pôr um arquivo nos recentes: de dentro de um livro,
+  /// entra o livro (A3).
+  void _addRecent(String path) => recents.add(recentEntryFor(path));
 
   void _onDoc() {
-    final status = doc.docStatus;
-    if (status == _lastStatus) return;
-    _lastStatus = status;
-    final pending = _pendingRecent;
-    if (pending == null) return;
-    if (status == DocStatus.open) {
-      recents.add(pending);
-      _pendingRecent = null;
-    } else if (status == DocStatus.failed) {
-      if (!File(pending).existsSync()) recents.remove(pending);
-      _pendingRecent = null;
+    if (_pendingRecents.isEmpty) return;
+    for (final path in [..._pendingRecents]) {
+      final tab = doc.tabs.where((t) => doc.tabPath(t) == path).firstOrNull;
+      // Sem a aba: o abrir falhou (o controlador a tira).
+      final status = tab == null
+          ? DocStatus.failed
+          : tab == doc.currentTab
+          ? doc.docStatus
+          : tab.status;
+      if (status == DocStatus.opening) continue;
+      _pendingRecents.remove(path);
+      if (status == DocStatus.open) {
+        _addRecent(path);
+      } else if (!File(path).existsSync()) {
+        recents.remove(path);
+      }
     }
   }
 
@@ -638,13 +672,12 @@ class Workspace extends ChangeNotifier {
     for (final t in doc.tabs) {
       if (doc.tabPath(t) == path) {
         doc.activateTab(t);
-        recents.add(path);
+        _addRecent(path);
         return;
       }
     }
     final verdict = locks.inspect(path);
-    // Os capítulos do livro não entram nos recentes: o livro já está lá.
-    _pendingRecent = book.chapterAt(path) == null ? path : null;
+    _pendingRecents.add(path);
     doc.open(path, lockOwner: verdict is LockedBy ? verdict.lock.owner : null);
   }
 
@@ -652,22 +685,51 @@ class Workspace extends ChangeNotifier {
   Future<bool> save() async {
     if (!doc.isOpen) return false;
     if (doc.path == null || doc.readOnly) return saveAs();
+    // Só espera quando pergunta: o ODT segue na hora, como antes.
+    if (_mustWarnFormat(doc.path!)) {
+      switch (await _askForeignFormat(doc.path!)) {
+        case ForeignFormatChoice.keep:
+          break;
+        case ForeignFormatChoice.useOdt:
+          return saveAs(prefer: DocFormat.odt);
+        case ForeignFormatChoice.cancel:
+          return false;
+      }
+    }
     _autoSnapshotBeforeSave(doc.path!);
     final done = _nextSaveResult();
     doc.save();
     return done;
   }
 
-  Future<bool> saveAs() async {
+  /// O aviso de formato (C2) vem uma vez por arquivo, e só com alguém para
+  /// perguntar. O "Salvar como" não avisa: quem escolheu o formato ali foi a
+  /// pessoa.
+  bool _mustWarnFormat(String path) =>
+      onForeignFormat != null &&
+      isForeignFormat(path) &&
+      !_foreignFormatOk.contains(path);
+
+  Future<ForeignFormatChoice> _askForeignFormat(String path) async {
+    final choice = await onForeignFormat!(path);
+    if (choice == ForeignFormatChoice.keep) _foreignFormatOk.add(path);
+    return choice;
+  }
+
+  /// Pergunta onde salvar. Com [prefer], o nome sugerido vem nesse formato
+  /// (o "Salvar em ODT…" do aviso de formato).
+  Future<bool> saveAs({DocFormat? prefer}) async {
     if (!doc.isOpen) return false;
     // Uma cópia recuperada sugere o arquivo de onde veio.
     final current = doc.path ?? doc.recovered?.original;
+    final name = current == null
+        ? '${labels.untitled}.odt'
+        : File(current).uri.pathSegments.last;
     final target = await dialogs.pickSave(
-      suggestedName: current == null
-          ? '${labels.untitled}.odt'
-          : File(current).uri.pathSegments.last,
+      suggestedName: prefer == null ? name : nameWithFormat(name, prefer),
       initialDirectory: current == null ? null : File(current).parent.path,
       labels: labels.formats,
+      text: labels.save,
     );
     if (target == null) return false;
     // Uma cópia de um arquivo só leitura: reabre a cópia, agora editável.
@@ -675,7 +737,7 @@ class Workspace extends ChangeNotifier {
     final done = _nextSaveResult();
     doc.saveAs(target);
     final ok = await done;
-    if (ok) recents.add(target);
+    if (ok) _addRecent(target);
     final reopen = _reopenAfterSave;
     _reopenAfterSave = null;
     if (ok && reopen != null) {

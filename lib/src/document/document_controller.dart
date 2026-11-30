@@ -2329,6 +2329,9 @@ class DocumentController extends ChangeNotifier {
         return;
       case Printed():
         return;
+      // A janela de salvar responde ao KitFileDialogs, que ouve o kit.
+      case SavePathPicked():
+        return;
     }
     // Ladrilhos, cursor e seleção mudam só a vista (D-037).
     _viewOnly =

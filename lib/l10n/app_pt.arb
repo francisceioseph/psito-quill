@@ -126,6 +126,36 @@
   "unsavedSave": "Salvar",
   "unsavedDiscard": "Não salvar",
   "unsavedCancel": "Cancelar",
+  "foreignFormatTitle": "Salvar em {format}?",
+  "@foreignFormatTitle": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "foreignFormatBody": "“{name}” vai ser salvo em {format}. Nesse formato, o que só o ODT guarda pode se perder: as marcas do Quill, os campos e as cenas.",
+  "@foreignFormatBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "foreignFormatKeep": "Manter {format}",
+  "@foreignFormatKeep": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "foreignFormatUseOdt": "Salvar em ODT…",
+  "saveDialogTitle": "Salvar como",
+  "saveDialogAccept": "Salvar",
   "untitled": "Documento sem título",
   "windowTitle": "{name} — Psito Quill",
   "@windowTitle": {

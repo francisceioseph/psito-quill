@@ -77,6 +77,7 @@ class FakeFileDialogs implements FileDialogs {
     required String suggestedName,
     String? initialDirectory,
     required Map<DocFormat, String> labels,
+    required SaveDialogText text,
   }) async {
     saves.add(suggestedName);
     return saveAnswer;

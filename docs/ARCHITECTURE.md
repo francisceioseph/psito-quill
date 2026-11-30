@@ -74,6 +74,8 @@ Enquanto o ladrilho novo não chega, o velho continua na tela, sem quadro em bra
 | Observer | Callbacks do LOK → `Stream<KitEvent>` tipado → `DocumentController` (`ChangeNotifier`) | O estado dos botões (negrito ligado) vem do motor, não é adivinhado |
 | Flyweight + LRU | `TileCache`: vagas fixas, cada uma uma textura | A memória dos ladrilhos é fixa, seja qual for o documento |
 | Strategy | `ComponentStyle` (moderno ou bisel) nos átomos | O mesmo átomo vira moderno ou Clássico 97 |
+| Strategy por função | `RecentFiles.normalize(entryFor)`, com o `recentEntryFor` do livro (D-071, A3) | Os recentes não sabem de livros; a regra de trocar o capítulo pelo livro vem de fora |
+| Decorator | `KitFileDialogs` por cima do `SystemFileDialogs` (D-096) | O "Salvar como" vai pela janela do plugin, que devolve o filtro; as outras janelas seguem no `file_selector` |
 | Memoização | A `EditorPage` guarda a faixa, os painéis e a barra de status pela `stateRevision` e pela `statusRevision` (D-037) | A cada tecla, só a vista e o rodapé se refazem |
 | Flyweight de arquivo | As cópias temporárias (D-044): a Estrutura, os estilos e a busca leem uma cópia FODT num isolate | O texto do livro não fica na memória do app |
 | Atomic design + tokens | `lib/src/ui/` (atoms → molecules → organisms → templates → pages) e `QuillTokens` | Nenhuma cor literal fora de `tokens/themes/` (o `tokens_test` confere) |

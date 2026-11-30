@@ -58,4 +58,52 @@ void main() {
     expect(n, 1);
     r.dispose();
   });
+  String livro(String path) =>
+      path.contains('/L.psitobook/') ? '/L.psitobook' : path;
+
+  test('Dados recentes com dois capítulos do mesmo livro e o livro, normalize '
+      'deixa um livro, na posição do mais recente, e grava', () {
+    RecentFiles(store)
+      ..add('/L.psitobook')
+      ..add('/carta.odt')
+      ..add('/L.psitobook/capitulos/002.odt')
+      ..add('/L.psitobook/capitulos/001.odt')
+      ..dispose();
+    final r = RecentFiles(store);
+    var avisos = 0;
+    r.addListener(() => avisos++);
+    r.normalize(livro);
+    expect(r.paths, ['/L.psitobook', '/carta.odt']);
+    expect(avisos, 1);
+    r.dispose();
+    final denovo = RecentFiles(store);
+    expect(denovo.paths, ['/L.psitobook', '/carta.odt'], reason: 'gravou');
+    denovo.dispose();
+  });
+
+  test('Dados recentes sem nada a mudar, normalize não grava (a data do '
+      'arquivo não muda)', () {
+    RecentFiles(store)
+      ..add('/L.psitobook')
+      ..add('/carta.odt')
+      ..dispose();
+    final antes = DateTime(2020);
+    store.setLastModifiedSync(antes);
+    final r = RecentFiles(store);
+    var avisos = 0;
+    r.addListener(() => avisos++);
+    r.normalize(livro);
+    expect(store.lastModifiedSync(), antes);
+    expect(avisos, 0);
+    r.dispose();
+  });
+
+  test('normalize com "Guardar recentes" desligado não cria o arquivo', () {
+    final r = RecentFiles(store, keep: false)
+      ..add('/L.psitobook/capitulos/001.odt')
+      ..normalize(livro);
+    expect(r.paths, ['/L.psitobook']);
+    expect(store.existsSync(), isFalse);
+    r.dispose();
+  });
 }

@@ -123,12 +123,13 @@ void main() {
   testWidgets('Salvar grava o arquivo e exibe confirmação na barra de status', (
     tester,
   ) async {
-    final h = await pumpApp(tester);
+    // Um ODT: o DOCX pergunta o formato antes (C2, o teste da janela).
+    final h = await pumpApp(tester, path: '/livro/cap.odt');
     await tester.tap(find.widgetWithIcon(WButton, Symbols.save_rounded));
     await tester.pump();
 
-    expect(h.kit.saved.single, ('/livro/cap.docx', 'docx'));
-    expect(find.text('Salvo em /livro/cap.docx'), findsOneWidget);
+    expect(h.kit.saved.single, ('/livro/cap.odt', 'odt'));
+    expect(find.text('Salvo em /livro/cap.odt'), findsOneWidget);
   });
 
   testWidgets('documento novo solicita destino ao salvar e atualiza recentes', (
@@ -318,6 +319,71 @@ void main() {
     },
   );
 
+  testWidgets(
+    'A janela de aviso: os três botões, o Esc cancela, e os nomes estão no '
+    'leitor de tela',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final h = await pumpApp(tester, path: '/livro/cap.docx');
+      // Ctrl+B é o Salvar no jogo do Word em português.
+      await ctrl(tester, LogicalKeyboardKey.keyB);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Salvar em DOCX?'), findsOneWidget);
+      expect(find.text('Manter DOCX'), findsOneWidget);
+      expect(find.text('Salvar em ODT…'), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
+      // O leitor de tela lê o título e o corpo como o nome da janela, e o
+      // foco começa no botão principal.
+      expect(
+        find.bySemanticsLabel(
+          RegExp(r'^Salvar em DOCX\?\n“cap\.docx” vai ser salvo em DOCX'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.text('Manter DOCX')),
+        isSemantics(label: 'Manter DOCX', isButton: true, isFocused: true),
+      );
+      expect(
+        tester.getSemantics(find.text('Salvar em ODT…')),
+        isSemantics(label: 'Salvar em ODT…', isButton: true),
+      );
+      expect(
+        tester.getSemantics(find.text('Cancelar')),
+        isSemantics(label: 'Cancelar', isButton: true),
+      );
+
+      // Esc cancela: não salva.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Salvar em DOCX?'), findsNothing);
+      expect(h.kit.saved, isEmpty);
+
+      // Manter: salva em DOCX, e o Ctrl+S seguinte não pergunta.
+      await ctrl(tester, LogicalKeyboardKey.keyB);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Manter DOCX'));
+      await tester.pumpAndSettle();
+      expect(h.kit.saved.single, ('/livro/cap.docx', 'docx'));
+      await ctrl(tester, LogicalKeyboardKey.keyB);
+      await tester.pumpAndSettle();
+      expect(find.text('Salvar em DOCX?'), findsNothing);
+      expect(h.kit.saved, hasLength(2));
+
+      // "Salvar em ODT…" abre o "Salvar como" com o nome em ODT.
+      h.doc.open('/livro/outro.docx');
+      await tester.pump();
+      final salvou = h.workspace.save();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salvar em ODT…'));
+      await tester.pumpAndSettle();
+      expect(await salvou, isFalse, reason: 'o "Salvar como" falso cancela');
+      expect(h.dialogs.saves, ['outro.odt']);
+      semantics.dispose();
+    },
+  );
+
   testWidgets('painel Arquivo abre item recente e fecha com Esc', (
     tester,
   ) async {
@@ -347,7 +413,7 @@ void main() {
   testWidgets('esquema de atalhos Word em inglês alterna Ctrl+B e Ctrl+S', (
     tester,
   ) async {
-    final h = await pumpApp(tester);
+    final h = await pumpApp(tester, path: '/livro/cap.odt');
 
     await tester.tap(find.text('Arquivo'));
     await tester.pumpAndSettle();

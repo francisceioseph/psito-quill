@@ -310,7 +310,10 @@ void main() {
 
     // 8. Salvar (DOCX) e conferir no XML: o texto, o acento, o negrito, a
     //    cópia colada, e o desfeito fora.
+    //    O DOCX pergunta o formato (C2, D-096): manter.
+    workspace.onForeignFormat = (_) async => ForeignFormatChoice.keep;
     final saving = workspace.save();
+    await Future<void>.delayed(Duration.zero); // a resposta do aviso
     expect(doc.busy, BusyKind.saving, reason: 'a tela trava enquanto salva');
     expect(await saving, isTrue);
     expect(doc.busy, isNull);
@@ -370,6 +373,11 @@ void main() {
       isTrue,
       reason: 'a trava dos outros fica',
     );
+    // C2: o "Salvar como" .docx grava DOCX de verdade (um zip com o
+    // word/document.xml, sem o content.xml do ODT).
+    final copiaZip = File(copia).readAsBytesSync();
+    expect(readZipEntry(copiaZip, 'word/document.xml'), isNotNull);
+    expect(readZipEntry(copiaZip, 'content.xml'), isNull);
 
     // 11. Trava velha do próprio Quill (morreu sem fechar): apaga e abre
     //     editável.

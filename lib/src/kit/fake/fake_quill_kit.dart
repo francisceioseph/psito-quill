@@ -28,6 +28,9 @@ class FakeQuillKit implements QuillKit {
   final _events = StreamController<KitEvent>.broadcast(sync: true);
   final keys = <(KeyEventType, int, int)>[];
   final mice = <(MouseEventType, int, int, int)>[];
+
+  /// O modificador do VCL de cada evento do [mice], na mesma ordem (A2).
+  final mouseModifiers = <int>[];
   final unoCommands = <String>[];
   final unoArgs = <String>[];
   final saved = <(String, String)>[];
@@ -144,9 +147,28 @@ class FakeQuillKit implements QuillKit {
     _emit(DocumentClosed(id));
   }
 
+  /// Segura as respostas do abrir até o [finishOpens], como o motor de
+  /// verdade, que responde depois (dois "abrir" seguidos sem esperar).
+  bool holdOpens = false;
+  final _heldOpens = <String>[];
+
+  void finishOpens() {
+    final held = [..._heldOpens];
+    _heldOpens.clear();
+    held.forEach(_finishOpen);
+  }
+
   @override
   void open(String path) {
     opened.add(path);
+    if (holdOpens) {
+      _heldOpens.add(path);
+      return;
+    }
+    _finishOpen(path);
+  }
+
+  void _finishOpen(String path) {
     if (openFails) {
       _emit(const DocumentOpenFailed('arquivo estragado'));
       return;
@@ -361,6 +383,55 @@ class FakeQuillKit implements QuillKit {
   void printPdf(String pdfPath, String title) {
     prints.add((pdfPath, title));
     _emit(Printed(printOutcome));
+  }
+
+  /// Os "Salvar como" pedidos à janela do plugin, e a resposta: o caminho
+  /// (null: cancelou) e o índice do filtro. [holdSavePicks] segura a resposta
+  /// até o [finishSavePick].
+  final savePicks =
+      <
+        ({
+          String title,
+          String? folder,
+          String name,
+          List<(String, String)> filters,
+          String accept,
+          String cancel,
+        })
+      >[];
+  String? savePickAnswer;
+  int saveFilterAnswer = 0;
+  bool holdSavePicks = false;
+  bool _heldSavePick = false;
+
+  @override
+  void pickSavePath({
+    required String title,
+    String? folder,
+    required String name,
+    required List<(String label, String extension)> filters,
+    required String accept,
+    required String cancel,
+  }) {
+    savePicks.add((
+      title: title,
+      folder: folder,
+      name: name,
+      filters: filters,
+      accept: accept,
+      cancel: cancel,
+    ));
+    if (holdSavePicks) {
+      _heldSavePick = true;
+      return;
+    }
+    _emit(SavePathPicked(savePickAnswer, saveFilterAnswer));
+  }
+
+  void finishSavePick() {
+    if (!_heldSavePick) return;
+    _heldSavePick = false;
+    _emit(SavePathPicked(savePickAnswer, saveFilterAnswer));
   }
 
   @override
@@ -642,6 +713,7 @@ class FakeQuillKit implements QuillKit {
     int modifier = 0,
   }) {
     mice.add((type, x, y, count));
+    mouseModifiers.add(modifier);
     if (type == MouseEventType.up && buttons == 4) _contextMenu();
   }
 

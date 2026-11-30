@@ -83,6 +83,14 @@ class Printed extends KitEvent {
   final String error;
 }
 
+/// A resposta da janela de salvar do plugin (D-096): o caminho, ou null se a
+/// pessoa cancelou, e o índice do filtro escolhido (-1: nenhum).
+class SavePathPicked extends KitEvent {
+  const SavePathPicked(this.path, this.filterIndex);
+  final String? path;
+  final int filterIndex;
+}
+
 class FileConverted extends KitEvent {
   const FileConverted(this.id, {required this.ok, this.error = ''});
   final int id;
@@ -529,6 +537,19 @@ abstract interface class QuillKit {
   /// A janela de impressão do sistema para o PDF [pdfPath], que é apagado
   /// no fim. Responde com [Printed] (D-076).
   void printPdf(String pdfPath, String title);
+
+  /// A janela de salvar do GTK (D-096), com [filters] (o rótulo e a
+  /// extensão, sem o ponto) na ordem. O filtro da extensão de [name] começa
+  /// escolhido, e trocar o filtro troca a extensão no campo. Responde com
+  /// [SavePathPicked].
+  void pickSavePath({
+    required String title,
+    String? folder,
+    required String name,
+    required List<(String label, String extension)> filters,
+    required String accept,
+    required String cancel,
+  });
 
   void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0});
   void postMouse(

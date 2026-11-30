@@ -227,6 +227,19 @@ void main() {
       d.dispose();
     });
   });
+
+  testWidgets('Dado o Shift preso, quando se escolhe um comentário ou uma '
+      'alteração, o clique sintético vai com 0', (tester) async {
+    doc.open('/a.odt');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    addTearDown(() => tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft));
+    expect(HardwareKeyboard.instance.isShiftPressed, isTrue);
+    const trecho = [Rect.fromLTWH(1440, 1440, 2000, 276)];
+    doc.goToComment(const DocComment(id: '1', range: trecho));
+    doc.goToChange(const TrackedChange(index: 0, range: trecho));
+    expect(kit.mice, hasLength(4));
+    expect(kit.mouseModifiers, [0, 0, 0, 0]);
+  });
 }
 
 class _Bundle extends Fake implements AssetBundle {

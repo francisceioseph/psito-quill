@@ -225,4 +225,24 @@ void main() {
       expect(isNavigationKey(LogicalKeyboardKey.backspace), isFalse);
     });
   });
+
+  test('A tabela do vclModifiers (as 8 combinações)', () {
+    const tabela = [
+      (false, false, false, 0),
+      (true, false, false, 4096),
+      (false, true, false, 8192),
+      (false, false, true, 16384),
+      (true, true, false, 4096 | 8192),
+      (true, false, true, 4096 | 16384),
+      (false, true, true, 8192 | 16384),
+      (true, true, true, 4096 | 8192 | 16384),
+    ];
+    for (final (shift, control, alt, esperado) in tabela) {
+      expect(
+        vclModifiers(shift: shift, control: control, alt: alt),
+        esperado,
+        reason: 'shift $shift, control $control, alt $alt',
+      );
+    }
+  });
 }

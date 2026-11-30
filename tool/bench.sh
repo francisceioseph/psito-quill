@@ -29,6 +29,9 @@ for n in ['ladrilho-1000','ladrilho-1250','ladrilho-2000']:
 " 2>/dev/null || true
 
 echo "== app inteiro (--bench)"
+# A sonda usa outro perfil e deixa a trava dela: o app abriria o documento só
+# para leitura (o LockInspector), e a digitação do bench não chegaria ao texto.
+rm -f "$OUT"/.~lock.*
 "${LIMIT[@]}" flutter build linux --release >/dev/null
 build/linux/x64/release/bundle/psito-quill --bench "$DOC" "$OUT/bench.json" >"$OUT/bench.log" 2>&1 &
 APP=$!

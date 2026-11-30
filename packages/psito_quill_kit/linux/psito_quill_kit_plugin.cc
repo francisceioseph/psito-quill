@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "core/file_names.h"
 #include "core/font_info.h"
 #include "core/lok_engine.h"
 #include "core/lua_sandbox.h"
@@ -378,6 +379,137 @@ void pqk_print_pdf(const char* pdf_path, const char* title) {
                     return G_SOURCE_REMOVE;
                   },
                   job, nullptr);
+}
+
+// ------------------------------------------- a janela de salvar (D-096) --
+
+namespace {
+
+// Um "Salvar como" aberto. É do GTK enquanto a janela existe, e o "destroy"
+// dela o apaga: um lugar só, seja pela resposta, seja pela janela destruída
+// sem resposta.
+struct SaveDialogJob {
+  std::string title, folder, name, accept, cancel;
+  std::vector<std::string> labels, extensions;  // os filtros, na ordem
+  std::vector<GtkFileFilter*> filters;          // do GTK (o seletor os guarda)
+  bool answered = false;
+};
+
+void savePicked(const std::string& payload) {
+  if (g_kit) g_kit->onEvent(PQK_EVENT_SAVE_PICKED, payload);
+}
+
+// "rótulo\textensão\n...": uma linha estragada (sem o tab) é ignorada.
+void parseFilters(const std::string& text, SaveDialogJob* job) {
+  size_t start = 0;
+  while (start < text.size()) {
+    size_t end = text.find('\n', start);
+    if (end == std::string::npos) end = text.size();
+    const std::string line = text.substr(start, end - start);
+    const size_t tab = line.find('\t');
+    if (tab != std::string::npos && tab + 1 < line.size()) {
+      job->labels.push_back(line.substr(0, tab));
+      job->extensions.push_back(line.substr(tab + 1));
+    }
+    start = end + 1;
+  }
+}
+
+int filterIndex(const SaveDialogJob* job, GtkFileFilter* filter) {
+  for (size_t i = 0; i < job->filters.size(); ++i) {
+    if (job->filters[i] == filter) return static_cast<int>(i);
+  }
+  return -1;
+}
+
+// O GTK não troca a extensão quando o filtro muda: o Quill troca.
+void onSaveFilterChanged(GObject* chooser, GParamSpec*, gpointer data) {
+  auto* job = static_cast<SaveDialogJob*>(data);
+  const int index = filterIndex(job, gtk_file_chooser_get_filter(GTK_FILE_CHOOSER(chooser)));
+  if (index < 0) return;
+  gchar* current = gtk_file_chooser_get_current_name(GTK_FILE_CHOOSER(chooser));
+  if (!current) return;
+  const std::string next = pqk::replaceExtension(current, job->extensions[index], job->extensions);
+  g_free(current);
+  gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(chooser), next.c_str());
+}
+
+void onSaveResponse(GtkDialog* dialog, gint response, gpointer data) {
+  auto* job = static_cast<SaveDialogJob*>(data);
+  std::string payload;
+  if (response == GTK_RESPONSE_ACCEPT) {
+    gchar* path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dialog));
+    // O GTK devolve o nome como está no disco; o Dart lê o evento em UTF-8
+    // (e o motor só recebe UTF-8). Um nome que não converte conta como
+    // cancelar, em vez de quebrar a leitura do evento.
+    gchar* utf8 = path ? g_filename_to_utf8(path, -1, nullptr, nullptr, nullptr) : nullptr;
+    const int index = filterIndex(job, gtk_file_chooser_get_filter(GTK_FILE_CHOOSER(dialog)));
+    if (utf8) payload = std::to_string(index) + "\n" + utf8;
+    g_free(utf8);
+    g_free(path);
+  }
+  job->answered = true;
+  savePicked(payload);
+  gtk_widget_destroy(GTK_WIDGET(dialog));  // o "destroy" apaga o job
+}
+
+void onSaveDestroyed(GtkWidget* dialog, gpointer data) {
+  auto* job = static_cast<SaveDialogJob*>(data);
+  g_signal_handlers_disconnect_by_data(dialog, job);
+  // Destruída sem resposta (a janela do app fechou): conta como cancelar.
+  if (!job->answered) savePicked("");
+  delete job;
+}
+
+gboolean showSaveDialog(gpointer data) {
+  auto* job = static_cast<SaveDialogJob*>(data);
+  if (!g_view) {
+    savePicked("");
+    delete job;
+    return G_SOURCE_REMOVE;
+  }
+  GtkWidget* top = gtk_widget_get_toplevel(GTK_WIDGET(g_view));
+  GtkWidget* dialog = gtk_file_chooser_dialog_new(
+      job->title.c_str(), GTK_IS_WINDOW(top) ? GTK_WINDOW(top) : nullptr, GTK_FILE_CHOOSER_ACTION_SAVE,
+      job->cancel.c_str(), GTK_RESPONSE_CANCEL, job->accept.c_str(), GTK_RESPONSE_ACCEPT, nullptr);
+  auto* chooser = GTK_FILE_CHOOSER(dialog);
+  gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+  gtk_file_chooser_set_do_overwrite_confirmation(chooser, TRUE);
+  if (!job->folder.empty()) gtk_file_chooser_set_current_folder(chooser, job->folder.c_str());
+  // O filtro da extensão do nome começa escolhido.
+  const size_t dot = job->name.rfind('.');
+  const std::string nameExt = dot == std::string::npos ? "" : job->name.substr(dot + 1);
+  GtkFileFilter* chosen = nullptr;
+  for (size_t i = 0; i < job->extensions.size(); ++i) {
+    const std::string& ext = job->extensions[i];
+    GtkFileFilter* f = gtk_file_filter_new();
+    gtk_file_filter_set_name(f, job->labels[i].c_str());
+    gtk_file_filter_add_pattern(f, ("*." + ext).c_str());
+    std::string upper = ext;
+    for (char& c : upper) c = static_cast<char>(g_ascii_toupper(c));
+    gtk_file_filter_add_pattern(f, ("*." + upper).c_str());
+    gtk_file_chooser_add_filter(chooser, f);
+    job->filters.push_back(f);
+    if (!chosen && g_ascii_strcasecmp(nameExt.c_str(), ext.c_str()) == 0) chosen = f;
+  }
+  if (chosen) gtk_file_chooser_set_filter(chooser, chosen);
+  gtk_file_chooser_set_current_name(chooser, job->name.c_str());
+  gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
+  g_signal_connect(dialog, "notify::filter", G_CALLBACK(onSaveFilterChanged), job);
+  g_signal_connect(dialog, "response", G_CALLBACK(onSaveResponse), job);
+  g_signal_connect(dialog, "destroy", G_CALLBACK(onSaveDestroyed), job);
+  gtk_widget_show(dialog);
+  return G_SOURCE_REMOVE;
+}
+
+}  // namespace
+
+void pqk_pick_save(const char* title, const char* folder, const char* name, const char* filters,
+                   const char* accept_label, const char* cancel_label) {
+  auto* job = new SaveDialogJob{str(title), str(folder), str(name), str(accept_label), str(cancel_label)};
+  parseFilters(str(filters), job);
+  // O GTK só na thread principal; a janela não bloqueia (a resposta é um sinal).
+  g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, showSaveDialog, job, nullptr);
 }
 
 void pqk_set_fullscreen(int32_t on) {

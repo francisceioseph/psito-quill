@@ -16,13 +16,13 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 | # | Impressão | Estado | Causa, em uma linha |
 |---|---|---|---|
 | C1 | Documento em branco não mostra o texto | A reproduzir | O motor desenha o texto (sondado); suspeita na troca de aba e nas vagas de ladrilho |
-| C2 | Salvar como `.docx` não sai `.docx` | Confirmado | O `file_selector_linux` não devolve o filtro escolhido, e o nome sugerido já vem com `.odt` |
+| C2 | Salvar como `.docx` não sai `.docx` | Resolvido (Etapa 1, o commit a fazer) | O `file_selector_linux` não devolve o filtro escolhido, e o nome sugerido já vem com `.odt` |
 | C3 | Copiar e colar vários parágrafos | Confirmado | A área de transferência do LOK é de cada documento; o `.uno:Paste` em outra aba cola nada |
 | C4 | A cena salta para o parágrafo anterior | A reproduzir | No motor a sequência funciona; suspeita do `ensureSceneStyle` e da fila de teclas |
 | C5 | O arquivo do capítulo não acompanha o nome | Confirmado | O `BookController.rename` só muda o `title` no `livro.json` |
 | A1 | Trocar de aba volta ao início | Confirmado | O primeiro cursor depois de ativar chama o `_revealCaret`; a aba reaberta perde o cursor |
-| A2 | Shift+clique não estende a seleção | Confirmado | O clique vai ao motor sem o modificador |
-| A3 | Capítulos `.odt` no histórico | Confirmado | `Workspace._open` põe nos recentes um capítulo que já estava numa aba |
+| A2 | Shift+clique não estende a seleção | Resolvido (Etapa 1, o commit a fazer) | O clique vai ao motor sem o modificador |
+| A3 | Capítulos `.odt` no histórico | Resolvido (Etapa 1, o commit a fazer) | `Workspace._open` põe nos recentes um capítulo que já estava numa aba |
 | A4 | A busca não percorre o livro | Confirmado (desenho) | A busca única só vê a tela; o "No livro" fica escondido e volta desligado |
 | M1 | Ctrl+V perde a formatação | Confirmado | Só o texto simples vem de fora; entre abas, o colar do motor está vazio |
 | M2 | Ctrl+Shift+V (sem formatação) | Falta | Nenhum comando nem atalho |
@@ -60,7 +60,7 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 
 **Memória:** nada novo em uso.
 
-### C2 · Salvar como `.docx` não grava `.docx`. Confirmado.
+### C2 · Salvar como `.docx` não grava `.docx`. Resolvido (Etapa 1, D-096).
 
 **A causa.** O `SystemFileDialogs.pickSave` (`lib/src/files/file_dialogs.dart:165`) sugere `Sem título.odt` e só olha o filtro escolhido quando o nome volta sem extensão. Mas o `file_selector_linux` 0.9.4 **nunca** devolve o `activeFilter` (o próprio pacote diz, com um TODO: flutter/flutter#107093), e o GTK não troca a extensão do nome quando se troca o filtro. Escolher "Word (.docx)" no seletor devolve `….odt`, e o arquivo sai em ODT, com o nome do ODT. O motor grava DOCX sem problema (sondado: `save novo.docx docx` gera um "Microsoft Word 2007+").
 
@@ -139,7 +139,7 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 2. A aba guarda o cursor em twips. Ao reabrir uma aba descarregada, depois do `DocumentOpened`, o cursor volta por um clique sem som no lugar guardado (como o `goToHit` faz) e só então se restaura a rolagem.
 3. **Testes:** de widget, com o kit falso mandando um cursor no topo logo depois do `DocumentActivated`, conferindo que a rolagem não mexe. Na integração, nove abas com a primeira rolada, conferindo que a rolagem volta.
 
-### A2 · Shift+clique não estende a seleção. Confirmado.
+### A2 · Shift+clique não estende a seleção. Resolvido (Etapa 1, emenda ao D-076).
 
 **A causa.** O `_onPointer` (`lib/src/ui/organisms/document_view.dart:796`) chama o `postMouse` sem o `modifier`. O LOK aceita os modificadores do VCL no clique (`KEY_SHIFT` = 4096, `KEY_MOD1` = 8192; o `lok_script` já documenta o 8192), e o Writer estende a seleção com o Shift.
 
@@ -150,7 +150,7 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 3. Sondar com o `lok_script` (`click x y 1 1 4096`) que o Shift estende e que o cursor e a seleção chegam pelos callbacks de sempre.
 4. **Teste:** de widget, com o kit falso guardando o modificador do `postMouse`.
 
-### A3 · Os capítulos do livro aparecem como `.odt` avulsos no histórico. Confirmado.
+### A3 · Os capítulos do livro aparecem como `.odt` avulsos no histórico. Resolvido (Etapa 1, emenda ao D-071).
 
 **A causa.** O `_open` já não põe um capítulo nos recentes quando ele abre (`_pendingRecent`, `workspace.dart:647`). Mas quando o capítulo **já está aberto numa aba**, ele só ganha a tela e entra nos recentes sem o filtro (`workspace.dart:641`). Abrir pelo fichário um capítulo que já estava aberto basta. Outros caminhos: o `saveAs` de um capítulo (`workspace.dart:678`) e um capítulo aberto pelo "Abrir" com o livro fechado.
 

@@ -16,6 +16,16 @@ abstract final class VclKey {
   static const shift = 0x1000, mod1 = 0x2000, mod2 = 0x4000;
 }
 
+/// Os modificadores no formato do VCL, para a tecla e para o mouse (A2).
+int vclModifiers({
+  required bool shift,
+  required bool control,
+  required bool alt,
+}) =>
+    (shift ? VclKey.shift : 0) |
+    (control ? VclKey.mod1 : 0) |
+    (alt ? VclKey.mod2 : 0);
+
 /// O que mandar ao LOK para uma tecla: o caractere e o código.
 class VclKeyStroke {
   const VclKeyStroke(this.charCode, this.keyCode);
@@ -60,10 +70,7 @@ VclKeyStroke? vclKeyFor(
   required bool control,
   required bool alt,
 }) {
-  final mods =
-      (shift ? VclKey.shift : 0) |
-      (control ? VclKey.mod1 : 0) |
-      (alt ? VclKey.mod2 : 0);
+  final mods = vclModifiers(shift: shift, control: control, alt: alt);
   final key = event.logicalKey;
 
   final special = _special[key];

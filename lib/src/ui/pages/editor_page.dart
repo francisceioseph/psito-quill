@@ -23,6 +23,7 @@ import '../../document/templates.dart';
 import '../../document/workspace.dart';
 import '../../files/app_window.dart';
 import '../../files/file_dialogs.dart';
+import '../../files/save_target.dart';
 import '../../settings/settings.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_label.dart';
@@ -1139,8 +1140,18 @@ class _EditorPageState extends State<EditorPage>
           DocFormat.odt: l10n.formatOdt,
           DocFormat.docx: l10n.formatDocx,
         },
+        save: SaveDialogText(
+          title: l10n.saveDialogTitle,
+          accept: l10n.saveDialogAccept,
+          cancel: l10n.dialogCancel,
+        ),
       )
-      ..onUnsaved = () => showUnsavedDialog(context, _documentName(l10n));
+      ..onUnsaved = (() => showUnsavedDialog(context, _documentName(l10n)))
+      ..onForeignFormat = (path) => showForeignFormatDialog(
+        context,
+        name: _documentName(l10n),
+        format: formatNameOf(path),
+      );
   }
 
   /// Memoização: a faixa e o painel Formatar só se refazem quando muda o
@@ -1163,6 +1174,7 @@ class _EditorPageState extends State<EditorPage>
     widget.settings.removeListener(_onSettings);
     books.removeListener(_onBook);
     if (widget.workspace.onUnsaved != null) widget.workspace.onUnsaved = null;
+    widget.workspace.onForeignFormat = null;
     _commands?.dispose();
     _docFocus.dispose();
     HardwareKeyboard.instance.removeHandler(_zenEscape);

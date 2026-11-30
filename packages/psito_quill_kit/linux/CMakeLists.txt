@@ -27,6 +27,7 @@ list(APPEND PLUGIN_SOURCES
   "core/lua_sandbox.cc"
   "core/font_info.cc"
   "core/typewriter_sound.cc"
+  "core/file_names.cc"
 )
 
 add_library(${PLUGIN_NAME} SHARED ${PLUGIN_SOURCES})
