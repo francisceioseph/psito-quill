@@ -66,12 +66,20 @@ jobs:
         env:
           LANG: pt_BR.UTF-8
           LC_ALL: pt_BR.UTF-8
+        # Um flutter test por arquivo, como no test.sh: com vários num só, o
+        # segundo app não lança ("Error waiting for a debug connection"), e o
+        # LOK só liga uma vez por processo.
         run: |
           xvfb-run -a -s "-screen 0 1920x1080x24" bash -c '
             openbox >/dev/null 2>&1 &
             sleep 1
-            dbus-run-session -- flutter test -d linux integration_test/ &&
-            dbus-run-session -- tool/fechar-test.sh'
+            status=0
+            for f in integration_test/*_test.dart; do
+              echo "== $f"
+              dbus-run-session -- flutter test --no-pub -d linux "$f" || status=1
+            done
+            dbus-run-session -- tool/fechar-test.sh || status=1
+            exit $status'
 
   # A versão sai dos commits desde a última tag (Conventional Commits): feat sobe
   # o minor, fix e perf o patch, BREAKING CHANGE o major. O commit da versão
