@@ -20,6 +20,7 @@ import '../book/docx_import.dart' show KitConverter;
 import '../book/snapshots.dart';
 import '../files/file_dialogs.dart';
 import '../files/lo_lock.dart';
+import '../files/open_folder.dart';
 import '../files/recent_files.dart';
 import '../files/save_target.dart';
 import '../kit/quill_kit.dart';
@@ -856,12 +857,113 @@ class Workspace extends ChangeNotifier {
   Future<bool> closeTab([DocTab? tab]) async {
     final t = tab ?? doc.currentTab;
     if (t == null) return true;
-    if (doc.tabModified(t) && t != doc.currentTab) doc.activateTab(t);
-    if (t == doc.currentTab && !await _confirmDiscard()) return false;
-    await doc.closeTab(t);
+    return closeTabs([t]);
+  }
+
+  /// Fecha várias abas, uma a uma, da esquerda para a direita: cada uma com
+  /// alterações vem à tela e pergunta, e para no primeiro "Cancelar". As que
+  /// já fecharam ficam fechadas (B4). Um [_syncChapterFiles] só, no fim.
+  Future<bool> closeTabs(List<DocTab> tabs) async {
+    final ok = await _confirmTabs(tabs, closeEach: true);
     // Um capítulo renomeado com a aba aberta ("agora não"): o arquivo segue.
     _syncChapterFiles();
+    return ok;
+  }
+
+  /// "Fechar as outras": todas menos [keep].
+  Future<bool> closeOthers(DocTab keep) => closeTabs([
+    for (final t in doc.tabs)
+      if (t != keep) t,
+  ]);
+
+  /// "Fechar as da direita": as que estão depois de [from].
+  Future<bool> closeToTheRight(DocTab from) {
+    final i = doc.tabs.indexOf(from);
+    return closeTabs(i < 0 ? const [] : doc.tabs.sublist(i + 1));
+  }
+
+  /// "Fechar todas".
+  Future<bool> closeAll() => closeTabs([...doc.tabs]);
+
+  /// O único laço que pergunta pelas alterações de várias abas: o fechar de
+  /// uma, de várias e o sair passam por ele. [closeEach]: cada aba fecha logo
+  /// depois da resposta (o fechar de abas); sem ele, só se pergunta, e quem
+  /// chama fecha tudo depois (o sair não fecha nada se a pessoa cancela na
+  /// segunda).
+  Future<bool> _confirmTabs(
+    List<DocTab> tabs, {
+    required bool closeEach,
+  }) async {
+    for (final t in [...tabs]) {
+      if (!doc.tabs.contains(t)) continue;
+      if (doc.tabModified(t)) {
+        if (t != doc.currentTab) doc.activateTab(t);
+        if (!await _confirmDiscard()) return false;
+      }
+      if (closeEach) {
+        _rememberClosed(t);
+        await doc.closeTab(t);
+      }
+    }
     return true;
+  }
+
+  // ------------------------------ as abas fechadas (B4, só na memória) --
+
+  /// Os últimos caminhos fechados, o mais recente primeiro (no máximo 10).
+  /// Nunca vai ao disco, nem com o "Guardar recentes" ligado.
+  final _closed = <String>[];
+  static const _maxClosed = 10;
+
+  /// O que reabre é um arquivo de verdade: não um instantâneo, uma cópia
+  /// recuperada, um modelo aberto como novo nem um documento sem arquivo.
+  void _rememberClosed(DocTab t) {
+    final path = doc.tabPath(t);
+    if (path == null || path.isEmpty) return;
+    if (t.viewing != null || t.recovered != null || t.asNew) return;
+    _closed
+      ..remove(path)
+      ..insert(0, path);
+    if (_closed.length > _maxClosed) _closed.removeLast();
+  }
+
+  bool get canReopenClosed => _closed.isNotEmpty;
+
+  /// Reabre o último fechado (Ctrl+Shift+T). Se ele já está numa aba, só
+  /// troca para ela; se sumiu do disco, passa ao seguinte; um capítulo do
+  /// livro aberto reabre como capítulo (e não vai aos recentes, A3).
+  /// false: não havia nada para reabrir.
+  Future<bool> reopenClosed() async {
+    while (_closed.isNotEmpty) {
+      final path = _closed.removeAt(0);
+      if (_tabOf(path) != null) {
+        _open(path);
+        return true;
+      }
+      if (!File(path).existsSync()) continue;
+      if (book.chapterAt(path) case final node?) {
+        openChapter(node);
+      } else {
+        _open(path);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /// "Copiar o caminho": o caminho do arquivo da aba, como texto, na área do
+  /// sistema.
+  Future<void> copyTabPath(DocTab tab) async {
+    final path = doc.tabPath(tab);
+    if (path == null || path.isEmpty) return;
+    doc.clipboard.copyText(path);
+  }
+
+  /// "Mostrar na pasta": o gerenciador de arquivos na pasta do arquivo.
+  Future<void> showTabInFolder(DocTab tab) async {
+    final path = doc.tabPath(tab);
+    if (path == null || path.isEmpty) return;
+    await openFolder(File(path).parent.path);
   }
 
   Future<bool> _nextSaveResult() => doc.kit.events
@@ -872,12 +974,9 @@ class Workspace extends ChangeNotifier {
   /// Fechar a janela: pergunta se há alterações, e fecha o documento no
   /// motor (tira a trava). false: o usuário cancelou.
   Future<bool> requestExit() async {
-    // Uma pergunta por aba com alterações, cada uma na tela.
-    for (final t in [...doc.tabs]) {
-      if (!doc.tabModified(t)) continue;
-      doc.activateTab(t);
-      if (!await _confirmDiscard()) return false;
-    }
+    // Uma pergunta por aba com alterações, cada uma na tela; nenhuma fecha
+    // antes do fim das respostas.
+    if (!await _confirmTabs(doc.tabs, closeEach: false)) return false;
     if (doc.tabs.isEmpty && !await _confirmDiscard()) return false;
     await doc.close();
     _syncChapterFiles();

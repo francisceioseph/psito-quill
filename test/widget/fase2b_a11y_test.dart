@@ -12,6 +12,8 @@ import 'package:psito_quill/src/ui/organisms/ribbon.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 import 'package:psito_quill/src/ui/tokens/tokens.dart';
 
+import 'package:psito_quill/src/ui/atoms/w_dropdown.dart';
+
 import '../support/harness.dart';
 
 void main() {
@@ -271,7 +273,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(h.settings.comfortable, isTrue);
 
-        await tester.tap(find.text('200 %'));
+        // O tamanho é um menu com os passos de 10 % (B3).
+        await tester.tap(find.byType(WDropdown<double>));
+        await tester.pumpAndSettle();
+        final item = find.widgetWithText(MenuItemButton, '200 %');
+        await tester.ensureVisible(item);
+        await tester.pumpAndSettle();
+        await tester.tap(item);
         await tester.pumpAndSettle();
         expect(h.settings.uiScale, 2);
         expect(tester.takeException(), isNull);

@@ -1720,7 +1720,7 @@ void main() {
     );
     expect(metaXml, contains('<meta:keyword>dois &amp; três</meta:keyword>'));
     // As tabulações voltam às do estilo, e a borda sai.
-    doc.setTabStops(const []);
+    doc.resetTabStops();
     doc.setParagraphBorders(const BorderSpec(sides: 0));
     await until(() => doc.paragraphBorderSides == 0, 'sem bordas');
     workspace.onUnsaved = () async => UnsavedChoice.discard;

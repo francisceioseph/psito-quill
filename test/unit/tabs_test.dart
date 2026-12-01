@@ -345,6 +345,81 @@ void main() {
       );
     }
   });
+
+  group('mover as abas (Etapa 7, B5)', () {
+    List<String?> order() => [for (final t in doc.tabs) doc.tabPath(t)];
+
+    test('Dadas três abas, quando movo a terceira para o começo, então a '
+        'ordem muda, e o tabRevision e a aba da tela não mudam', () {
+      doc
+        ..open('/a.odt')
+        ..open('/b.odt')
+        ..open('/c.odt');
+      doc.activateTab(doc.tabs[1]);
+      final rev = doc.tabRevision, current = doc.currentTab;
+      final used = doc.tabs.map((t) => t.lastUsed).toList();
+      var notified = 0;
+      doc.addListener(() => notified++);
+      doc.moveTab(doc.tabs[2], 0);
+      expect(order(), ['/c.odt', '/a.odt', '/b.odt']);
+      expect(doc.tabRevision, rev, reason: 'a aba da tela não mudou');
+      expect(doc.currentTab, current);
+      expect(notified, 1);
+      expect(
+        doc.tabs.map((t) => t.lastUsed).toSet(),
+        used.toSet(),
+        reason: 'o lastUsed não muda',
+      );
+      expect(kit.activeId, current!.engineId, reason: 'o motor não sabe');
+    });
+
+    test('moveTab para onde já está, ou fora da fileira, não faz nada', () {
+      doc
+        ..open('/a.odt')
+        ..open('/b.odt');
+      var notified = 0;
+      doc.addListener(() => notified++);
+      doc.moveTab(doc.tabs[1], 1);
+      doc.moveTab(doc.tabs[1], 5);
+      expect(order(), ['/a.odt', '/b.odt']);
+      expect(notified, 0);
+    });
+
+    test('Dado um instantâneo aberto do capítulo A, e a aba A arrastada para '
+        'o fim, quando fecho o instantâneo, então a tela volta para o A '
+        '(defeito 1)', () async {
+      doc
+        ..open('/a.odt')
+        ..open('/b.odt');
+      final a = doc.tabs.first;
+      doc.activateTab(a);
+      doc.open('/snap.odt', viewing: 'ontem');
+      expect(order(), ['/a.odt', '/snap.odt', '/b.odt']);
+      final snap = doc.currentTab!;
+      // A aba A vai para o fim: a da esquerda do instantâneo é outra agora.
+      doc.moveTab(a, doc.tabs.length - 1);
+      expect(order(), ['/snap.odt', '/b.odt', '/a.odt']);
+      await doc.closeTab(snap);
+      expect(doc.currentTab, a);
+    });
+
+    test(
+      'Dado um instantâneo cuja aba de origem já fechou, quando fecho o '
+      'instantâneo, então volta pela regra de antes (a da esquerda)',
+      () async {
+        doc
+          ..open('/a.odt')
+          ..open('/b.odt');
+        doc.activateTab(doc.tabs.first);
+        doc.open('/snap.odt', viewing: 'ontem');
+        final snap = doc.currentTab!;
+        await doc.closeTab(doc.tabs.first);
+        expect(order(), ['/snap.odt', '/b.odt']);
+        await doc.closeTab(snap);
+        expect(doc.path, '/b.odt');
+      },
+    );
+  });
 }
 
 /// A primeira de nove abas, descarregada pelo limite e reaberta agora, com o

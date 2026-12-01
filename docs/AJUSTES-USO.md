@@ -9,7 +9,7 @@ Uma lista de impressões de uso do Quill (v0.16.1, commit `cb0460f`) conferida c
 - **A reproduzir**: o motor sozinho funciona; o defeito está na camada do app e ainda não foi visto. O primeiro passo é um teste que o mostre.
 - **Falta**: o recurso não existe.
 
-Nenhum item foi dado como resolvido: todos ainda se aplicam.
+
 
 ## Resumo
 
@@ -28,15 +28,15 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 | M2 | Ctrl+Shift+V (sem formatação) | Resolvido (Etapa 3, D-099; a faixa na Etapa 6, D-101) | Nenhum comando nem atalho; na faixa, o Colar virou um botão dividido |
 | M3 | As opções de colar | Resolvido (Etapa 6, D-101) | O colar não lembrava o que fez; agora lembra a forma (nunca o conteúdo) e troca pelo Ctrl+Z conferido |
 | M4 | Ctrl+U não leva a seleção à busca | Resolvido (Etapa 5, emenda ao D-050) | Ninguém pedia a seleção; agora o `selectedText` e o `findSeedFrom` semeiam as duas buscas |
-| M5 | A régua não reage ao Tab | Falta | A régua só mostra as tabulações; não cria uma pelo clique, e o Tab não mexe no recuo |
+| M5 | A régua não reage ao Tab | Resolvido (Etapa 7, D-102) | A régua só mostrava as tabulações, e a janela do parágrafo as lia da margem como se fossem do recuo e regravava a lista inteira (perdia os pontinhos); agora o clique põe, as marcas arrastam, e o Tab no começo recua |
 | M6 | Capitular de 2 ou 3 linhas | Não reproduzido (Etapa 6, nota ao D-075) | Os ladrilhos, o desenho do motor e o cursor estão certos; ficam as esquisitices do LibreOffice com o cursor antes da letra |
 | M7 | Deleção com a mesma cor da adição | Resolvido (Etapa 6, emenda ao D-089) | O perfil não definia as cores da Revisão; agora são os tokens `changeInsert` e `changeDelete`, lidos ao ligar |
 | B1 | Campos de texto estreitos | Confirmado (desenho) | Larguras fixas (`find_panel` 320, painéis 280) |
 | B2 | Texto pequeno nos painéis | Confirmado (desenho) | Os painéis usam o `bodySmall` (13) e o `caption` (12) em 280 px |
-| B3 | Ctrl++ não amplia a interface | Confirmado | O atalho é `Ctrl+=` sem Shift, só para a página; no ABNT2, o `+` vem com Shift |
-| B4 | Menu de contexto da aba | Falta | `doc_tabs.dart` não tem clique direito |
-| B5 | Arrastar abas | Falta | Nenhum arrastar em `doc_tabs.dart` |
-| B6 | Recentes na busca | Falta | A busca única não guarda nada |
+| B3 | Ctrl++ não amplia a interface | Resolvido (Etapa 7, emenda ao D-067) | O `SingleActivator` exigia o Shift solto, e o GTK entrega o "+" como `add`; agora há variantes por tecla e o Ctrl+Alt++ é da interface |
+| B4 | Menu de contexto da aba | Resolvido (Etapa 7, emenda ao D-054) | Não havia menu; fechar várias passa por um laço só que pergunta (`_confirmTabs`) |
+| B5 | Arrastar abas | Resolvido (Etapa 7, emenda ao D-054) | A ordem só mudava ao abrir; `moveTab` não sobe o `tabRevision`, e o instantâneo volta pela aba de origem |
+| B6 | Recentes na busca | Resolvido (Etapa 7, emenda ao D-050) | A busca não guardava nada; agora só o escolhido, e o "Guardar recentes" vale também para as fontes |
 
 ## Críticas
 
@@ -221,6 +221,8 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 
 ### M5 · A régua não reage ao Tab. Confirmado em parte.
 
+**Resolvido (Etapa 7, D-102).** As causas de verdade: a janela do parágrafo lia as tabulações da régua (da margem) como se fossem do recuo e devolvia a lista inteira, perdendo os pontinhos; vários parágrafos recebiam a lista do primeiro; o Tab no começo do parágrafo inseria o caractere. Agora: o clique na régua, as marcas, o botão do tipo e as macros por diferença; o Tab, o Shift+Tab e o Backspace no começo do parágrafo vão pela macro do recuo.
+
 **O que existe.** A régua desenha as tabulações do parágrafo (`ruler.dart:586`), inclusive as padrão (o tracinho do tipo 4), e arrasta os recuos. **O que falta:**
 
 1. **Clicar na régua para pôr uma tabulação**, e arrastar uma para fora para tirar, como no Word e no LibreOffice. Pela macro `Tabulacoes` do D-091, que já existe.
@@ -273,6 +275,8 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 
 ### B3 · Ctrl++ não amplia a interface. Confirmado.
 
+**Resolvido (Etapa 7, emenda ao D-067).** A causa de verdade: o `SingleActivator` exige o Shift solto e o GTK entrega o "+" do ABNT2 como `add` com o Shift; o `Command.shortcuts` não tinha como dizer "a mesma tecla em outro teclado". Agora `variantsOf` (o `+`, o `-`, o `0` e o teclado numérico), e o Ctrl+Alt++ e o Ctrl+Alt+− mudam a interface de 10 em 10 %.
+
 **A causa.** O zoom é `Ctrl+=` sem Shift (`commands_document.dart:667`). No ABNT2 o `+` é Shift+=, e o `SingleActivator` exige o Shift solto, então o Ctrl++ não faz nada. O `+` do teclado numérico também não. E ele amplia a página, não a interface: a interface só muda pelas Preferências (`Settings.uiScale`, D-067).
 
 **O conserto:**
@@ -283,13 +287,19 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 
 ### B4 · O menu de contexto da aba. Falta.
 
+**Resolvido (Etapa 7, emenda ao D-054).** O menu, o `_confirmTabs` (um laço só), os fechados (10, só na memória) e o `copyText` na área do sistema.
+
 **O conserto:** o clique direito na aba (e o Shift+F10 ou a tecla Menu com o foco nela) abre: "Fechar", "Fechar as outras", "Fechar as da direita", "Fechar todas", "Reabrir a aba fechada" (Ctrl+Shift+T; uma lista dos últimos 10 caminhos, sem guardar mais nada), "Copiar o caminho" e "Mostrar na pasta" (o `open_folder.dart`). Fechar várias pergunta pelas alterações uma a uma, como o `requestExit`.
 
 ### B5 · Arrastar as abas. Falta.
 
+**Resolvido (Etapa 7, emenda ao D-054).** Arrastar e mover pelo teclado, **sem** o `tabRevision++` que esta sugestão dizia: ele diz à vista que a aba da tela mudou.
+
 **O conserto:** arrastar para reordenar (`ReorderableListView` horizontal ou `Draggable` com `DragTarget`), e Ctrl+Shift+PgUp e PgDown para mover pelo teclado. Só muda a ordem em `doc.tabs` (com `tabRevision++`). O motor não sabe da ordem.
 
 ### B6 · Os recentes na busca. Falta.
+
+**Resolvido (Etapa 7, emenda ao D-050).** Só o escolhido entra; com o "Guardar recentes" desligado, nada vai ao disco (as fontes também).
 
 **O conserto:** a busca única mostra, com o campo vazio, as últimas 8 buscas e os últimos 8 comandos, com as setas e o Enter. Ficam nas preferências (só no computador, pela regra da privacidade), e a preferência "Guardar recentes" que já existe (`guardarRecentes`) também vale para eles. Um item "Limpar".
 

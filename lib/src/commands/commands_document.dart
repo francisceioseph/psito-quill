@@ -24,6 +24,9 @@ abstract final class CommandIds {
   static const closeTab = 'arquivo.fecharAba';
   static const nextTab = 'abas.proxima';
   static const previousTab = 'abas.anterior';
+  static const reopenTab = 'abas.reabrir';
+  static const moveTabLeft = 'abas.moverEsquerda';
+  static const moveTabRight = 'abas.moverDireita';
 
   static const undo = 'editar.desfazer';
   static const redo = 'editar.refazer';
@@ -253,6 +256,37 @@ void registerEditorCommands(
       run: () => doc.cycleTab(back: true),
       canRun: () => doc.tabs.length > 1,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.tab, shift: true)),
+    ),
+
+    Command(
+      id: CommandIds.reopenTab,
+      label: l10n.commandReopenTab,
+      icon: Symbols.tab_recent_rounded,
+      run: () => unawaited(workspace.reopenClosed()),
+      canRun: () => workspace.canReopenClosed,
+      shortcuts: _both(_ctrl(LogicalKeyboardKey.keyT, shift: true)),
+    ),
+    // Mover a aba da tela uma casa, sem dar a volta (B5).
+    Command(
+      id: CommandIds.moveTabLeft,
+      label: l10n.commandMoveTabLeft,
+      icon: Symbols.keyboard_double_arrow_left_rounded,
+      run: () =>
+          doc.moveTab(doc.currentTab!, doc.tabs.indexOf(doc.currentTab!) - 1),
+      canRun: () =>
+          doc.currentTab != null && doc.tabs.indexOf(doc.currentTab!) > 0,
+      shortcuts: _both(_ctrl(LogicalKeyboardKey.pageUp, shift: true)),
+    ),
+    Command(
+      id: CommandIds.moveTabRight,
+      label: l10n.commandMoveTabRight,
+      icon: Symbols.keyboard_double_arrow_right_rounded,
+      run: () =>
+          doc.moveTab(doc.currentTab!, doc.tabs.indexOf(doc.currentTab!) + 1),
+      canRun: () =>
+          doc.currentTab != null &&
+          doc.tabs.indexOf(doc.currentTab!) < doc.tabs.length - 1,
+      shortcuts: _both(_ctrl(LogicalKeyboardKey.pageDown, shift: true)),
     ),
 
     // Editar

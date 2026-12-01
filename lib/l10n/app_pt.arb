@@ -63,6 +63,8 @@
   "pasteTextOnly": "Só o texto",
   "pasteOptionsAnnounce": "Opções de colar: Ctrl",
   "pasteMore": "Mais formas de colar",
+  "prefTabIndents": "Tab no começo do parágrafo recua",
+  "prefTabIndentsNote": "Como no Word: o Tab no começo de um parágrafo com texto recua a primeira linha, e o Backspace desfaz o recuo feito assim. No meio do texto, o Tab insere a tabulação. Desligado, o Tab sempre insere a tabulação.",
   "prefPasteKeepsFormat": "Colar com a formatação (Ctrl+V)",
   "prefPasteKeepsFormatNote": "Desligado, o Ctrl+V cola só o texto, e a escolha ao lado do cursor oferece manter a formatação. O Ctrl+Shift+V é sempre só o texto.",
   "commandSelectAll": "Selecionar tudo",
@@ -78,6 +80,9 @@
   "commandZoomIn": "Aumentar o zoom",
   "commandZoomOut": "Diminuir o zoom",
   "commandZoomReset": "Zoom em 100%",
+  "commandUiBigger": "Aumentar a interface",
+  "commandUiSmaller": "Diminuir a interface",
+  "commandUiNormal": "Interface no tamanho normal",
   "styleDefault": "Padrão",
   "styleBody": "Corpo de texto",
   "styleTitle": "Título do livro",
@@ -107,7 +112,7 @@
   "prefTheme": "Tema",
   "prefShortcuts": "Atalhos de teclado",
   "prefPrivacy": "Privacidade",
-  "prefKeepRecents": "Guardar a lista de arquivos recentes",
+  "prefKeepRecents": "Guardar os recentes (arquivos, buscas, comandos e fontes)",
   "prefPrivacyNote": "Nada sai deste computador: sem rede, sem telemetria, sem arquivo de log.",
   "schemeWordPt": "Word em português (Ctrl+N negrito, Ctrl+B salvar)",
   "schemeWordEn": "Word em inglês (Ctrl+B negrito, Ctrl+S salvar)",
@@ -564,6 +569,27 @@
   "revealDirect": "direto",
   "revealFromStyle": "estilo",
   "revealClearDirect": "Tirar o que é direto",
+  "rulerTabKindLeft": "à esquerda",
+  "rulerTabKindCenter": "ao centro",
+  "rulerTabKindRight": "à direita",
+  "rulerTabKindDecimal": "decimal",
+  "rulerTabType": "Tipo de tabulação",
+  "rulerTabTypeTip": "Tipo de tabulação: {kind}. Clique para mudar.",
+  "@rulerTabTypeTip": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "rulerTabMark": "Tabulação {kind}",
+  "@rulerTabMark": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "rulerFirstLine": "Recuo da primeira linha",
   "rulerLeftIndent": "Recuo esquerdo",
   "rulerRightIndent": "Recuo direito",
@@ -614,6 +640,17 @@
       }
     }
   },
+  "searchRecentSearches": "Buscas recentes",
+  "searchRecentCommands": "Comandos recentes",
+  "searchClearRecents": "Limpar os recentes",
+  "searchRecentLabel": "Buscar de novo: {text}",
+  "@searchRecentLabel": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "searchFindOptions": "Localizar e substituir, com opções…",
   "searchHitLabel": "{text}, página {page}",
   "@searchHitLabel": {
@@ -638,6 +675,18 @@
   "commandCloseTab": "Fechar a aba",
   "commandNextTab": "Próxima aba",
   "commandPreviousTab": "Aba anterior",
+  "tabMenuClose": "Fechar",
+  "tabMenuCloseOthers": "Fechar as outras",
+  "tabMenuCloseRight": "Fechar as da direita",
+  "tabMenuCloseAll": "Fechar todas",
+  "tabMenuReopen": "Reabrir a aba fechada",
+  "tabMenuCopyPath": "Copiar o caminho",
+  "tabMenuShowFolder": "Mostrar na pasta",
+  "tabMoveLeft": "Mover para a esquerda",
+  "tabMoveRight": "Mover para a direita",
+  "commandReopenTab": "Reabrir a aba fechada",
+  "commandMoveTabLeft": "Mover a aba para a esquerda",
+  "commandMoveTabRight": "Mover a aba para a direita",
   "tabsLabel": "Documentos abertos",
   "tabCloseNamed": "Fechar {name}",
   "@tabCloseNamed": {

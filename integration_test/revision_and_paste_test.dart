@@ -43,6 +43,9 @@ class _ForeignHtmlClipboard implements SystemClipboard {
   void copySelection() {}
 
   @override
+  void copyText(String text) {}
+
+  @override
   Future<ClipboardContent> read({required bool rich}) async =>
       rich ? ForeignRich('text/html', html) : ForeignText(text);
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+ <office:styles>
+  <style:style style:name="Standard" style:family="paragraph" style:class="text"/>
+  <style:style style:name="Romance" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:text-indent="1cm"/></style:style>
+ </office:styles>
+ <office:automatic-styles>
+  <style:style style:name="P2" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-left="2cm"/></style:style>
+  <style:style style:name="P4" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties><style:tab-stops><style:tab-stop style:position="6cm" style:leader-style="dotted" style:leader-text="."/></style:tab-stops></style:paragraph-properties></style:style>
+  <style:style style:name="P5" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties><style:tab-stops><style:tab-stop style:position="4cm" style:type="center"/></style:tab-stops></style:paragraph-properties></style:style>
+ </office:automatic-styles>
+ <office:body><office:text>
+  <text:p text:style-name="Standard">Alfa sem recuo nenhum.</text:p>
+  <text:p text:style-name="P2">Beta com o recuo esquerdo de 2 cm a mao.</text:p>
+  <text:p text:style-name="Romance">Gama com o recuo da primeira linha do estilo.</text:p>
+  <text:p text:style-name="P4">Delta<text:tab/>com pontinhos.</text:p>
+  <text:p text:style-name="P5">Epsilon<text:tab/>centro.</text:p>
+  <text:p text:style-name="Standard">Zeta fecha o texto.</text:p>
+ </office:text></office:body>
+</office:document>

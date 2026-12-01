@@ -59,6 +59,7 @@ class QuillAppState extends State<QuillApp> {
     super.initState();
     _applyPaper();
     doc.pasteKeepsFormat = widget.settings.pasteKeepsFormat;
+    doc.tabIndents = widget.settings.tabIndents;
     widget.settings.addListener(_onSettings);
     // Fechar a janela: pergunta se há alterações e fecha o documento no motor
     // (tira a trava .~lock).
@@ -92,6 +93,7 @@ class QuillAppState extends State<QuillApp> {
   void _onSettings() {
     setState(() {});
     doc.pasteKeepsFormat = widget.settings.pasteKeepsFormat;
+    doc.tabIndents = widget.settings.tabIndents;
     if (enginePaper(theme) != _paper) _applyPaper();
   }
 

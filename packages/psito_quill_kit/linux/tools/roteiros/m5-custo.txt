@@ -1,0 +1,99 @@
+# M5, o custo: 50 Backspaces pela tecla e 50 pela macro RecuoNoBackspace (que,
+# no meio do texto, só confere e manda o .uno:SwBackspace), cada um do pedido ao
+# callback do cursor. E 20 macros no começo de um parágrafo com recuo à mão.
+# Uso: como o m5-medida. lok_script <pasta> 10005 < m5-custo.txt
+convert DADOS/m5-recuos.fodt SAIDA/m5-recuos.odt odt
+wait 500
+# --- rodada 1: a tecla
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
+type abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+wait 500
+cron 50 key 8 1283
+close
+wait 500
+# --- rodada 1: a macro, no meio do texto
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
+type abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+wait 500
+cron 50 uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+close
+wait 500
+# --- rodada 2: a tecla
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
+type abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+wait 500
+cron 50 key 8 1283
+close
+wait 500
+# --- rodada 2: a macro, no meio do texto
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
+type abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+wait 500
+cron 50 uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+close
+wait 500
+# --- rodada 3: a tecla
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
+type abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+wait 500
+cron 50 key 8 1283
+close
+wait 500
+# --- rodada 3: a macro, no meio do texto
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
+type abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+wait 500
+cron 50 uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+close
+wait 500
+# --- o .uno:SwBackspace direto (o que o app mandaria sem macro)
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
+type abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij
+wait 500
+cron 50 uno .uno:SwBackspace
+close
+wait 500
+# --- a macro no começo de Beta (recuo à mão): o primeiro tira o recuo; os outros juntam
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+cron 2 uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+close
+wait 500

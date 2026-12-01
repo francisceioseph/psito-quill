@@ -52,7 +52,7 @@ packages/psito_quill_kit (C++)
 ## O caminho de uma tecla
 
 1. O `DocumentView` recebe a tecla. Se for atalho do `CommandRegistry` (como `Ctrl+N`), roda o comando. Se não, o `routeKey` decide:
-   - setas, Enter, Backspace: o `vclKeyFor` traduz para o VCL, e o `DocumentController.postKey` manda ao kit;
+   - setas, Enter, Backspace: o `vclKeyFor` traduz para o VCL, e o `DocumentController.postKey` manda ao kit. O Tab, o Shift+Tab e o Backspace no x da primeira linha passam antes pelo `indentRouteFor` (D-102): vão à macro do recuo, que confere o começo do parágrafo; no meio do texto, a tecla vai direto;
    - texto: a tecla segue para o IME do sistema, que devolve o texto (já composto, como o `á`) pelo `TextInputClient`. O `DocumentController.insertText` manda como `LOK_EXT_TEXTINPUT` + `END`;
    - Ctrl+letra que não é atalho: engolida.
 2. O `pqk_post_key` (ou o `pqk_ext_text_input`) põe a tecla na fila do kit, e a thread do kit a entrega ao LOK.
@@ -147,3 +147,12 @@ tool/                        native-test.sh, bench.sh, ab.py, mapas.py, make_fix
 | Ponta a ponta | `tool/bench.sh`, `tool/fechar-test.sh` | `tool/bench.sh`; o `fechar-test` roda no `./test.sh --integracao` | Memória, latência, rolagem, papel escuro: as metas da seção 8 do plano. Fechar a janela: código 0 e a trava apagada |
 
 **Os limites dos testes.** O `./test.sh` roda 6 processos de teste (`TEST_JOBS`), num escopo do systemd com 6 GB de limite (`TEST_MEM`) e sem swap, como no Psito OS. Se passar do limite, só os testes morrem.
+
+## A lista de conferência do eMAG (B3)
+
+Uma referência para olhar o desenho, não uma regra que trava o código. O que o `tokens_test` já confere está marcado.
+
+- **Contraste:** 4,5:1 no texto e no fundo de cada tema (os pares de texto e fundo; o `tokens_test`).
+- **Alvos de clique:** 24 px no mínimo (o "Botões maiores" dá 44).
+- **Nada só pela cor:** o estado de uma marca (a aba modificada, a tabulação com o foco, a escolha marcada) tem também forma, ponto ou texto.
+- **Teclado e leitor de tela:** todo clique tem nome e caminho pelo teclado; o tamanho da interface vai de 80 % a 200 %, também pelo Ctrl+Alt++ e Ctrl+Alt+−.

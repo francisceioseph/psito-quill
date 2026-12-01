@@ -1,0 +1,123 @@
+# M5, a fila: uma macro é uma cerca do texto e das teclas mandados antes dela?
+# O IME ("type", o LOK_EXT_TEXTINPUT) "abc", sem esperar a RecuoNoTab, e "d":
+# certo é "abc→d". E um Enter (tecla), sem esperar a RecuoNoTab: o recuo cai no
+# parágrafo novo (certo: "Alfa" sem recuo, " sem recuo nenhum." com a primeira
+# linha recuada; errado: o caractere de tabulação depois de "Alfa").
+# Uso: como o m5-medida. lok_script <pasta> 1,10005 < m5-fila.txt
+convert DADOS/m5-recuos.fodt SAIDA/m5-recuos.odt odt
+wait 500
+# --- o texto antes da macro (no fim de "Zeta")
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
++type abc
++uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+type d
+wait 800
+save SAIDA/m5-fila-texto.fodt fodt
+wait 300
+close
+wait 500
+# --- a tecla antes da macro (Enter depois de "Alfa")
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 300
++key 13 1280
++uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+save SAIDA/m5-fila-enter.fodt fodt
+wait 300
+close
+wait 500
+# --- o texto, a tecla e a macro de uma vez (a, Enter, Tab, b)
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
++type a
++key 13 1280
++uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+type b
+wait 800
+save SAIDA/m5-fila-tudo.fodt fodt
+wait 300
+close
+wait 500
+# --- (variações do "tudo": o que quebra a ordem?)
+# --- v2-letra-tecla
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
++key 97 512
++key 13 1280
++uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+type b
+wait 800
+save SAIDA/m5-fila-v2-letra-tecla.fodt fodt
+wait 300
+close
+wait 500
+# --- v3-texto-espera
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
++type a
+wait 300
++key 13 1280
++uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+type b
+wait 800
+save SAIDA/m5-fila-v3-texto-espera.fodt fodt
+wait 300
+close
+wait 500
+# --- v4-texto-tecla-texto
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
++type a
++key 13 1280
++type b
++uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+type c
+wait 800
+save SAIDA/m5-fila-v4-texto-tecla-texto.fodt fodt
+wait 300
+close
+wait 500
+# --- v5-tecla-tecla
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoToEndOfPara
+wait 300
++key 13 1280
++key 13 1280
++uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+type b
+wait 800
+save SAIDA/m5-fila-v5-tecla-tecla.fodt fodt
+wait 300
+close
+wait 500

@@ -76,13 +76,14 @@ void main() {
       ]) {
         expect(basic, isNot(contains(banned)), reason: banned);
       }
-      // O único serviço criado é o que despacha o campo da legenda.
+      // Os serviços criados: o que despacha o comando (o campo da legenda, o
+      // Backspace) e o Toolkit, que só esvazia a fila do motor (a cerca do M5).
       expect(
         RegExp(r'createUnoService\(&quot;([^&]*)&quot;\)')
             .allMatches(basic)
             .map((m) => m[1])
             .toSet(),
-        {'com.sun.star.frame.DispatchHelper'},
+        {'com.sun.star.frame.DispatchHelper', 'com.sun.star.awt.Toolkit'},
       );
     });
 

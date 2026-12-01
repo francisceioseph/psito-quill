@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../commands/command_registry.dart';
+import '../commands/palette_recents.dart';
 
 class Settings extends ChangeNotifier {
   Settings(this.store) {
@@ -19,9 +20,12 @@ class Settings extends ChangeNotifier {
   bool _inspector = true;
   bool _keepRecents = true;
   bool _pasteKeepsFormat = true;
+  bool _tabIndents = true;
   bool _findInBook = true;
   bool _ribbonCollapsed = false;
   List<String> _recentFonts = const [];
+  List<String> _recentSearches = const [];
+  List<String> _recentCommands = const [];
   bool _ruler = true;
   String _pageLayout = 'uma';
   bool _zen = false;
@@ -62,7 +66,14 @@ class Settings extends ChangeNotifier {
   bool get pasteKeepsFormat => _pasteKeepsFormat;
   set pasteKeepsFormat(bool v) => _set(() => _pasteKeepsFormat = v);
 
-  /// Guardar a lista de arquivos recentes no disco (D-041).
+  /// O Tab no começo do parágrafo recua (e o Backspace desfaz o recuo feito à
+  /// mão), como no Word (D-102). Desligado, o Tab insere a tabulação.
+  bool get tabIndents => _tabIndents;
+  set tabIndents(bool v) => _set(() => _tabIndents = v);
+
+  /// Guardar no disco os recentes: os arquivos (D-041) e, com a emenda da
+  /// Etapa 7, as buscas, os comandos e as fontes. Desligado, as listas valem
+  /// só nesta sessão (o `_save` não as grava).
   bool get keepRecents => _keepRecents;
   set keepRecents(bool v) => _set(() => _keepRecents = v);
 
@@ -84,6 +95,22 @@ class Settings extends ChangeNotifier {
       ..._recentFonts.where((f) => f != name),
     ].take(5).toList(),
   );
+
+  /// As últimas buscas e os últimos comandos da busca única (B6): no máximo
+  /// 8 de cada, o mais recente primeiro. Só o que a pessoa escolheu entra.
+  List<String> get recentSearches => _recentSearches;
+  List<String> get recentCommands => _recentCommands;
+
+  void addRecentSearch(String text) =>
+      _set(() => _recentSearches = pushRecent(_recentSearches, text));
+
+  void addRecentCommand(String id) =>
+      _set(() => _recentCommands = pushRecent(_recentCommands, id));
+
+  void clearPaletteRecents() => _set(() {
+    _recentSearches = const [];
+    _recentCommands = const [];
+  });
 
   /// Exibir › Régua (as duas réguas).
   bool get ruler => _ruler;
@@ -149,7 +176,7 @@ class Settings extends ChangeNotifier {
   /// O tamanho do texto da interface, por cima do do sistema (1, 1,25, 1,5
   /// ou 2).
   double get uiScale => _uiScale;
-  set uiScale(double v) => _set(() => _uiScale = v);
+  set uiScale(double v) => _set(() => _uiScale = clampUiScale(v));
 
   /// Botões maiores (a densidade confortável, 44 px).
   bool get comfortable => _comfortable;
@@ -222,6 +249,7 @@ class Settings extends ChangeNotifier {
       _keepRecents = json['guardarRecentes'] as bool? ?? _keepRecents;
       _pasteKeepsFormat =
           json['colarComFormatacao'] as bool? ?? _pasteKeepsFormat;
+      _tabIndents = json['tabRecua'] as bool? ?? _tabIndents;
       _findInBook = json['buscaNoLivro'] as bool? ?? _findInBook;
       _ribbonCollapsed = json['faixaRecolhida'] as bool? ?? _ribbonCollapsed;
       _ruler = json['regua'] as bool? ?? _ruler;
@@ -236,7 +264,9 @@ class Settings extends ChangeNotifier {
       _rulerUnit = json['unidadeRegua'] as String? ?? _rulerUnit;
       _startScreen = json['telaInicial'] as bool? ?? _startScreen;
       _statusBar = json['barraStatus'] as bool? ?? _statusBar;
-      _uiScale = (json['escalaInterface'] as num?)?.toDouble() ?? _uiScale;
+      _uiScale = clampUiScale(
+        (json['escalaInterface'] as num?)?.toDouble() ?? _uiScale,
+      );
       _comfortable = json['botoesMaiores'] as bool? ?? _comfortable;
       _caretWidth = (json['cursorLargura'] as num?)?.toInt() ?? _caretWidth;
       _caretBlink = json['cursorPisca'] as bool? ?? _caretBlink;
@@ -249,12 +279,16 @@ class Settings extends ChangeNotifier {
       _autoSnapshots =
           json['instantaneosAutomaticos'] as bool? ?? _autoSnapshots;
       _authorName = json['nome'] as String? ?? _authorName;
-      _recentFonts =
-          (json['fontesRecentes'] as List?)
-              ?.whereType<String>()
-              .take(5)
-              .toList() ??
-          _recentFonts;
+      // Com o "Guardar recentes" desligado, o que sobrou no disco (de antes)
+      // não entra: o próximo salvamento o apaga.
+      if (_keepRecents) {
+        List<String> strings(String key, int max, List<String> fallback) =>
+            (json[key] as List?)?.whereType<String>().take(max).toList() ??
+            fallback;
+        _recentFonts = strings('fontesRecentes', 5, _recentFonts);
+        _recentSearches = strings('buscasRecentes', 8, _recentSearches);
+        _recentCommands = strings('comandosRecentes', 8, _recentCommands);
+      }
       _spellIgnoreUpper =
           json['ortografiaSemMaiusculas'] as bool? ?? _spellIgnoreUpper;
       _spellIgnoreDigits =
@@ -285,9 +319,14 @@ class Settings extends ChangeNotifier {
           'painelFormatar': _inspector,
           'guardarRecentes': _keepRecents,
           'colarComFormatacao': _pasteKeepsFormat,
+          'tabRecua': _tabIndents,
           'buscaNoLivro': _findInBook,
           'faixaRecolhida': _ribbonCollapsed,
-          'fontesRecentes': _recentFonts,
+          if (_keepRecents) ...{
+            'fontesRecentes': _recentFonts,
+            'buscasRecentes': _recentSearches,
+            'comandosRecentes': _recentCommands,
+          },
           'regua': _ruler,
           'paginas': _pageLayout,
           'zenFoco': _zenFocus,
@@ -319,6 +358,28 @@ class Settings extends ChangeNotifier {
       // Sem onde gravar: vale só para esta sessão.
     }
   }
+}
+
+/// Os tamanhos da interface (D-067, B3): de 80 % a 200 %, de 10 em 10.
+final List<double> uiScaleSteps = [for (var i = 8; i <= 20; i++) i / 10];
+
+/// O tamanho dentro do que a interface aguenta (um valor à mão, no arquivo, não
+/// pode montar uma interface que não cabe na tela).
+double clampUiScale(double v) => v.clamp(0.8, 2.0).toDouble();
+
+/// O passo seguinte (ou o anterior) da grade; parado na ponta.
+double nextUiScale(double current, {required bool up}) {
+  const eps = 1e-6;
+  if (up) {
+    return uiScaleSteps.firstWhere(
+      (s) => s > current + eps,
+      orElse: () => uiScaleSteps.last,
+    );
+  }
+  return uiScaleSteps.lastWhere(
+    (s) => s < current - eps,
+    orElse: () => uiScaleSteps.first,
+  );
 }
 
 /// O nome completo da conta (o primeiro campo do GECOS no /etc/passwd), ou o

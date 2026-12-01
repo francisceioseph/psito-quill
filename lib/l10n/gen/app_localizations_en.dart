@@ -104,6 +104,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pasteMore => 'More ways to paste';
 
   @override
+  String get prefTabIndents => 'Tab at the start of a paragraph indents';
+
+  @override
+  String get prefTabIndentsNote =>
+      'As in Word: Tab at the start of a paragraph with text indents the first line, and Backspace undoes an indent made that way. In the middle of text, Tab inserts a tab character. Off, Tab always inserts a tab character.';
+
+  @override
   String get prefPasteKeepsFormat => 'Paste with formatting (Ctrl+V)';
 
   @override
@@ -148,6 +155,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commandZoomReset => 'Zoom to 100%';
+
+  @override
+  String get commandUiBigger => 'Make the interface bigger';
+
+  @override
+  String get commandUiSmaller => 'Make the interface smaller';
+
+  @override
+  String get commandUiNormal => 'Interface at normal size';
 
   @override
   String get styleDefault => 'Default';
@@ -218,7 +234,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prefPrivacy => 'Privacy';
 
   @override
-  String get prefKeepRecents => 'Keep the list of recent files';
+  String get prefKeepRecents =>
+      'Keep recents (files, searches, commands and fonts)';
 
   @override
   String get prefPrivacyNote =>
@@ -1099,6 +1116,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get revealClearDirect => 'Remove direct formatting';
 
   @override
+  String get rulerTabKindLeft => 'left';
+
+  @override
+  String get rulerTabKindCenter => 'center';
+
+  @override
+  String get rulerTabKindRight => 'right';
+
+  @override
+  String get rulerTabKindDecimal => 'decimal';
+
+  @override
+  String get rulerTabType => 'Tab type';
+
+  @override
+  String rulerTabTypeTip(String kind) {
+    return 'Tab type: $kind. Click to change.';
+  }
+
+  @override
+  String rulerTabMark(String kind) {
+    return '$kind tab stop';
+  }
+
+  @override
   String get rulerFirstLine => 'First line indent';
 
   @override
@@ -1205,6 +1247,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get searchRecentSearches => 'Recent searches';
+
+  @override
+  String get searchRecentCommands => 'Recent commands';
+
+  @override
+  String get searchClearRecents => 'Clear recents';
+
+  @override
+  String searchRecentLabel(String text) {
+    return 'Search again: $text';
+  }
+
+  @override
   String get searchFindOptions => 'Find and replace, with options…';
 
   @override
@@ -1234,6 +1290,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commandPreviousTab => 'Previous tab';
+
+  @override
+  String get tabMenuClose => 'Close';
+
+  @override
+  String get tabMenuCloseOthers => 'Close others';
+
+  @override
+  String get tabMenuCloseRight => 'Close tabs to the right';
+
+  @override
+  String get tabMenuCloseAll => 'Close all';
+
+  @override
+  String get tabMenuReopen => 'Reopen closed tab';
+
+  @override
+  String get tabMenuCopyPath => 'Copy path';
+
+  @override
+  String get tabMenuShowFolder => 'Show in folder';
+
+  @override
+  String get tabMoveLeft => 'Move left';
+
+  @override
+  String get tabMoveRight => 'Move right';
+
+  @override
+  String get commandReopenTab => 'Reopen closed tab';
+
+  @override
+  String get commandMoveTabLeft => 'Move tab left';
+
+  @override
+  String get commandMoveTabRight => 'Move tab right';
 
   @override
   String get tabsLabel => 'Open documents';

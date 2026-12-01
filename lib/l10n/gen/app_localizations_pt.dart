@@ -104,6 +104,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pasteMore => 'Mais formas de colar';
 
   @override
+  String get prefTabIndents => 'Tab no começo do parágrafo recua';
+
+  @override
+  String get prefTabIndentsNote =>
+      'Como no Word: o Tab no começo de um parágrafo com texto recua a primeira linha, e o Backspace desfaz o recuo feito assim. No meio do texto, o Tab insere a tabulação. Desligado, o Tab sempre insere a tabulação.';
+
+  @override
   String get prefPasteKeepsFormat => 'Colar com a formatação (Ctrl+V)';
 
   @override
@@ -148,6 +155,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get commandZoomReset => 'Zoom em 100%';
+
+  @override
+  String get commandUiBigger => 'Aumentar a interface';
+
+  @override
+  String get commandUiSmaller => 'Diminuir a interface';
+
+  @override
+  String get commandUiNormal => 'Interface no tamanho normal';
 
   @override
   String get styleDefault => 'Padrão';
@@ -218,7 +234,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get prefPrivacy => 'Privacidade';
 
   @override
-  String get prefKeepRecents => 'Guardar a lista de arquivos recentes';
+  String get prefKeepRecents =>
+      'Guardar os recentes (arquivos, buscas, comandos e fontes)';
 
   @override
   String get prefPrivacyNote =>
@@ -1100,6 +1117,31 @@ class AppLocalizationsPt extends AppLocalizations {
   String get revealClearDirect => 'Tirar o que é direto';
 
   @override
+  String get rulerTabKindLeft => 'à esquerda';
+
+  @override
+  String get rulerTabKindCenter => 'ao centro';
+
+  @override
+  String get rulerTabKindRight => 'à direita';
+
+  @override
+  String get rulerTabKindDecimal => 'decimal';
+
+  @override
+  String get rulerTabType => 'Tipo de tabulação';
+
+  @override
+  String rulerTabTypeTip(String kind) {
+    return 'Tipo de tabulação: $kind. Clique para mudar.';
+  }
+
+  @override
+  String rulerTabMark(String kind) {
+    return 'Tabulação $kind';
+  }
+
+  @override
   String get rulerFirstLine => 'Recuo da primeira linha';
 
   @override
@@ -1206,6 +1248,20 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get searchRecentSearches => 'Buscas recentes';
+
+  @override
+  String get searchRecentCommands => 'Comandos recentes';
+
+  @override
+  String get searchClearRecents => 'Limpar os recentes';
+
+  @override
+  String searchRecentLabel(String text) {
+    return 'Buscar de novo: $text';
+  }
+
+  @override
   String get searchFindOptions => 'Localizar e substituir, com opções…';
 
   @override
@@ -1235,6 +1291,42 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get commandPreviousTab => 'Aba anterior';
+
+  @override
+  String get tabMenuClose => 'Fechar';
+
+  @override
+  String get tabMenuCloseOthers => 'Fechar as outras';
+
+  @override
+  String get tabMenuCloseRight => 'Fechar as da direita';
+
+  @override
+  String get tabMenuCloseAll => 'Fechar todas';
+
+  @override
+  String get tabMenuReopen => 'Reabrir a aba fechada';
+
+  @override
+  String get tabMenuCopyPath => 'Copiar o caminho';
+
+  @override
+  String get tabMenuShowFolder => 'Mostrar na pasta';
+
+  @override
+  String get tabMoveLeft => 'Mover para a esquerda';
+
+  @override
+  String get tabMoveRight => 'Mover para a direita';
+
+  @override
+  String get commandReopenTab => 'Reabrir a aba fechada';
+
+  @override
+  String get commandMoveTabLeft => 'Mover a aba para a esquerda';
+
+  @override
+  String get commandMoveTabRight => 'Mover a aba para a direita';
 
   @override
   String get tabsLabel => 'Documentos abertos';

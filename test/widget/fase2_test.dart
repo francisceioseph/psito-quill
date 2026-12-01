@@ -27,6 +27,8 @@ import 'package:psito_quill/src/ui/organisms/inspector.dart';
 import 'package:psito_quill/src/ui/organisms/nav_rail.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
 
+import 'package:psito_quill/src/settings/settings.dart';
+
 import '../support/harness.dart';
 
 void main() {
@@ -112,6 +114,7 @@ void main() {
       doc: harness.doc,
       view: _NoView(),
       l10n: l10n,
+      settings: Settings(null),
     );
     registerBookCommands(
       registry,

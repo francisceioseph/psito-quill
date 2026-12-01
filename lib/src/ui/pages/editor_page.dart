@@ -941,6 +941,10 @@ class _EditorPageState extends State<EditorPage>
             ? (q) => books.searchBook(q, skipCurrent: true)
             : null,
         seed: seed,
+        recentSearches: widget.settings.recentSearches,
+        recentCommands: widget.settings.recentCommands,
+        onRecent: _rememberChoice,
+        onClearRecents: widget.settings.clearPaletteRecents,
       ).then((choice) {
         switch (choice) {
           case null:
@@ -952,11 +956,38 @@ class _EditorPageState extends State<EditorPage>
           case GoToBookHit(:final chapterId, :final hit):
             books.openBookHit(chapterId, hit);
             _backToDocument();
-          case RunCommand():
+          case RunCommand() || UseSearch() || ClearRecents():
             break;
         }
       }),
     );
+  }
+
+  /// O que o menu da aba escolheu (B4): tudo vai ao Workspace.
+  void _tabMenu(DocTab tab, TabMenuChoice choice) {
+    final w = widget.workspace;
+    unawaited(switch (choice) {
+      TabMenuChoice.close => w.closeTab(tab),
+      TabMenuChoice.closeOthers => w.closeOthers(tab),
+      TabMenuChoice.closeToTheRight => w.closeToTheRight(tab),
+      TabMenuChoice.closeAll => w.closeAll(),
+      TabMenuChoice.reopen => w.reopenClosed(),
+      TabMenuChoice.copyPath => w.copyTabPath(tab),
+      TabMenuChoice.showInFolder => w.showTabInFolder(tab),
+    });
+  }
+
+  /// O que a busca única guarda como recente (B6): a ocorrência, o "Com
+  /// opções" e o comando; nunca cada tecla.
+  void _rememberChoice(SearchChoice choice, String query) {
+    switch (choice) {
+      case RunCommand(:final id):
+        widget.settings.addRecentCommand(id);
+      case GoToHit() || GoToBookHit() || OpenFindOptions():
+        widget.settings.addRecentSearch(query);
+      case UseSearch() || ClearRecents():
+        break;
+    }
   }
 
   /// O texto e o escopo que a busca única passa ao painel Localizar.
@@ -1170,7 +1201,13 @@ class _EditorPageState extends State<EditorPage>
         workspace: widget.workspace,
         l10n: l10n,
       );
-      registerViewCommands(registry, doc: doc, view: this, l10n: l10n);
+      registerViewCommands(
+        registry,
+        doc: doc,
+        view: this,
+        l10n: l10n,
+        settings: widget.settings,
+      );
       registerBookCommands(
         registry,
         doc: doc,
@@ -2036,6 +2073,8 @@ class _EditorPageState extends State<EditorPage>
         DocTabStrip(
           doc: doc,
           onClose: (tab) => unawaited(widget.workspace.closeTab(tab)),
+          onMenu: _tabMenu,
+          canReopen: widget.workspace.canReopenClosed,
           chapterTitle: (path) => books.chapterAt(path)?.title,
         ),
         bars,
@@ -2155,6 +2194,10 @@ class _EditorPageState extends State<EditorPage>
               doc.setIndents(left: left, firstLine: firstLine, right: right);
             }
           : null,
+      // As tabulações, por diferença (D-102).
+      onPutTab: doc.canEdit ? doc.putTabStop : null,
+      onRemoveTab: doc.canEdit ? doc.removeTabStop : null,
+      onMoveTab: doc.canEdit ? doc.moveTabStop : null,
       // Duplo clique: o painel Formatar, na seção Parágrafo.
       onDoubleTap: () {
         setState(() => _part = InspectorPart.paragraph);

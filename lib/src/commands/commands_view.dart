@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../document/document_controller.dart';
+import '../settings/settings.dart';
 import 'command_registry.dart';
 
 abstract final class ViewCommandIds {
@@ -28,6 +29,9 @@ abstract final class ViewCommandIds {
   static const stylesPanel = 'exibir.estilos';
   static const collapseRibbon = 'exibir.recolherFaixa';
   static const ruler = 'exibir.regua';
+  static const uiBigger = 'exibir.interfaceMaior';
+  static const uiSmaller = 'exibir.interfaceMenor';
+  static const uiNormal = 'exibir.interfaceNormal';
   static const zen = 'exibir.zen';
   static const fitWidth = 'exibir.ajustarLargura';
   static const fitPage = 'exibir.ajustarPagina';
@@ -122,6 +126,7 @@ void registerViewCommands(
   required DocumentController doc,
   required EditorViewActions view,
   required AppLocalizations l10n,
+  required Settings settings,
 }) {
   SingleActivator ctrl(LogicalKeyboardKey k) =>
       SingleActivator(k, control: true);
@@ -386,6 +391,44 @@ void registerViewCommands(
       isActive: () => view.zenOpen,
       canRun: open,
       shortcuts: both(const SingleActivator(LogicalKeyboardKey.f11)),
+    ),
+    // O tamanho da interface (D-067, B3): o Ctrl++ e o Ctrl+- são da página;
+    // com o Alt, da interface, de 10 em 10 % entre 80 e 200. O "normal" fica
+    // sem atalho (o Ctrl+Alt+0 é o Corpo de texto).
+    Command(
+      id: ViewCommandIds.uiBigger,
+      label: l10n.commandUiBigger,
+      icon: Symbols.text_increase_rounded,
+      run: () => settings.uiScale = nextUiScale(settings.uiScale, up: true),
+      canRun: () => settings.uiScale < uiScaleSteps.last,
+      shortcuts: both(
+        const SingleActivator(
+          LogicalKeyboardKey.equal,
+          control: true,
+          alt: true,
+        ),
+      ),
+    ),
+    Command(
+      id: ViewCommandIds.uiSmaller,
+      label: l10n.commandUiSmaller,
+      icon: Symbols.text_decrease_rounded,
+      run: () => settings.uiScale = nextUiScale(settings.uiScale, up: false),
+      canRun: () => settings.uiScale > uiScaleSteps.first,
+      shortcuts: both(
+        const SingleActivator(
+          LogicalKeyboardKey.minus,
+          control: true,
+          alt: true,
+        ),
+      ),
+    ),
+    Command(
+      id: ViewCommandIds.uiNormal,
+      label: l10n.commandUiNormal,
+      icon: Symbols.format_size_rounded,
+      run: () => settings.uiScale = 1,
+      canRun: () => settings.uiScale != 1,
     ),
     Command(
       id: ViewCommandIds.fitWidth,

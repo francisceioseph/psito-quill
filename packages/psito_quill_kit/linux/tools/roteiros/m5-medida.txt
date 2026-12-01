@@ -1,0 +1,146 @@
+# M5, defeito 3: de onde se mede a tabulação. No parágrafo "Beta" (recuo
+# esquerdo de 2 cm à mão), a PorTabulacao em 3 cm (3000): o RulerInfo (callback
+# 35) diz 3 cm ou 5 cm? A cópia FODT (style:position)? E um caractere de
+# tabulação no começo do parágrafo, depois dela, cai em que x (o callback 1)?
+# O recuo de 2 cm cai em x = 1134 twips na margem + o recuo; compare o x do
+# cursor com o do parágrafo "Alfa" (sem recuo).
+# Preparo: copie o user/basic de um perfil do Quill (com as macros do M5) para
+# <pasta>/perfil-lo/user/basic. Uso: troque DADOS e SAIDA;
+#   lok_script <pasta> 1,35 < m5-medida.txt
+convert DADOS/m5-recuos.fodt SAIDA/m5-recuos.odt odt
+wait 500
+# --- sem recuo (Alfa), o x de referência
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.PorTabulacao("3000","0","32")
+wait 800
+uno .uno:GoToStartOfLine
+uno .uno:InsertText {"Text":{"type":"string","value":"\t"}}
+wait 500
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+wait 500
+save SAIDA/m5-medida-alfa.fodt fodt
+wait 300
+close
+wait 500
+# --- com recuo de 2 cm (Beta)
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.PorTabulacao("3000","0","32")
+wait 800
+uno .uno:GoToStartOfLine
+uno .uno:InsertText {"Text":{"type":"string","value":"\t"}}
+wait 500
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+wait 500
+save SAIDA/m5-medida-beta.fodt fodt
+wait 300
+close
+wait 500
+# --- controle: a tabulação de 6 cm do arquivo (Delta). O cursor depois do
+# caractere de tabulação (seis GoRight a partir do começo) deve cair em x = 1418 + 3402.
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Delta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 500
+close
+wait 500
+# --- no meio: a tabulação em 3 cm de "Alfa" e o caractere depois de "Alfa" (4 GoRight).
+# Se o cursor cair em 1418 + 1701 = 3119, a tabulação vale; no começo do
+# parágrafo ela não valeu (x = 2127, a grade padrão).
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.PorTabulacao("3000","0","32")
+wait 800
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:InsertText {"Text":{"type":"string","value":"\t"}}
+wait 500
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 500
+close
+wait 500
+# --- recarregado: o mesmo, gravado em ODT e aberto de novo.
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.PorTabulacao("3000","0","32")
+wait 800
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:InsertText {"Text":{"type":"string","value":"\t"}}
+wait 500
+save SAIDA/m5-medida-recarga.odt odt
+wait 300
+close
+wait 500
+open SAIDA/m5-medida-recarga.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 500
+close
+wait 500
+# --- layout velho? (a) o caractere antes da macro; (b) uma letra digitada depois.
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:InsertText {"Text":{"type":"string","value":"\t"}}
+wait 500
+uno macro:///PsitoQuill.Referencias.PorTabulacao("3000","0","32")
+wait 800
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 500
+uno .uno:InsertText {"Text":{"type":"string","value":"x"}}
+wait 500
+uno .uno:GoLeft
+uno .uno:GoLeft
+wait 500
+repaint
+wait 800
+close
+wait 500

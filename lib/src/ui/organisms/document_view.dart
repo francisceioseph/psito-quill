@@ -28,6 +28,7 @@ import 'package:flutter/services.dart';
 import '../../commands/command_registry.dart';
 import '../../commands/ctrl_tap.dart';
 import '../../document/document_controller.dart';
+import '../../document/indent_keys.dart' show IndentKey;
 import '../../document/typewriter_sound.dart';
 import '../../kit/lok/vcl_keys.dart';
 import '../../kit/quill_kit.dart';
@@ -713,6 +714,21 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
           return KeyEventResult.handled;
         }
         _sound(soundForVclKey(stroke.keyCode));
+        // O Tab, o Shift+Tab e o Backspace no começo do parágrafo recuam
+        // (M5, D-102): só no x da primeira linha vão à macro; no meio do
+        // texto, a tecla vai direto ao motor.
+        final indent = switch (event.logicalKey) {
+          LogicalKeyboardKey.tab when !keyboard.isControlPressed =>
+            keyboard.isShiftPressed ? IndentKey.shiftTab : IndentKey.tab,
+          LogicalKeyboardKey.backspace
+              when !keyboard.isControlPressed && !keyboard.isShiftPressed =>
+            IndentKey.backspace,
+          _ => null,
+        };
+        if (indent != null && widget.doc.indentKey(indent)) {
+          _restartBlink();
+          return KeyEventResult.handled;
+        }
         widget.doc.postKey(stroke.charCode, stroke.keyCode);
         _restartBlink();
         return KeyEventResult.handled;

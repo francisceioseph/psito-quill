@@ -25,6 +25,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../commands/command_registry.dart';
 import '../../commands/commands_view.dart';
 import '../../commands/menus.dart';
+import '../../commands/palette_recents.dart';
 import '../../commands/palette_search.dart';
 import '../../book/book_search.dart';
 import '../../document/document_controller.dart';
@@ -64,6 +65,18 @@ class OpenFindOptions extends SearchChoice {
   final bool inBook;
 }
 
+/// Uma busca recente (B6): o texto volta ao campo e busca de novo; a janela
+/// não fecha.
+class UseSearch extends SearchChoice {
+  const UseSearch(this.text);
+  final String text;
+}
+
+/// "Limpar os recentes": a janela não fecha.
+class ClearRecents extends SearchChoice {
+  const ClearRecents();
+}
+
 /// Quantas ocorrências de cada capítulo a busca única mostra.
 const paletteHitsPerChapter = 5;
 
@@ -72,12 +85,19 @@ const paletteHitsPerChapter = 5;
 ///
 /// [searchBook]: a busca nos outros capítulos (só com um livro aberto).
 /// [seed]: a seleção do documento, que entra no campo quando chega.
+/// [recentSearches] e [recentCommands]: o que o campo vazio mostra (B6);
+/// [onRecent] é chamado com o que a pessoa escolheu (e o texto do campo), e
+/// [onClearRecents] com o "Limpar os recentes".
 Future<SearchChoice?> showCommandPalette(
   BuildContext context,
   CommandRegistry commands, {
   DocumentController? doc,
   Future<BookSearchResult> Function(SearchQuery q)? searchBook,
   Future<String?>? seed,
+  List<String> recentSearches = const [],
+  List<String> recentCommands = const [],
+  void Function(SearchChoice choice, String query)? onRecent,
+  VoidCallback? onClearRecents,
 }) async {
   final choice = await showDialog<SearchChoice>(
     context: context,
@@ -87,6 +107,10 @@ Future<SearchChoice?> showCommandPalette(
       doc: doc,
       searchBook: searchBook,
       seed: seed,
+      recentSearches: recentSearches,
+      recentCommandIds: recentCommands,
+      onRecent: onRecent,
+      onClearRecents: onClearRecents,
     ),
   );
   doc?.endTextSearch();
@@ -125,8 +149,18 @@ class CommandPalette extends StatefulWidget {
     this.doc,
     this.searchBook,
     this.seed,
+    this.recentSearches = const [],
+    this.recentCommandIds = const [],
+    this.onRecent,
+    this.onClearRecents,
   });
   final CommandRegistry commands;
+
+  /// Com o campo vazio (B6): as buscas e os comandos (ids) recentes.
+  final List<String> recentSearches;
+  final List<String> recentCommandIds;
+  final void Function(SearchChoice choice, String query)? onRecent;
+  final VoidCallback? onClearRecents;
 
   /// Sem documento aberto, só os comandos.
   final DocumentController? doc;
@@ -144,6 +178,10 @@ class CommandPalette extends StatefulWidget {
 class _CommandPaletteState extends State<CommandPalette> {
   final _query = TextEditingController();
   int _index = 0;
+
+  /// Os recentes de agora: "Limpar" os esvazia sem fechar a janela.
+  late List<String> _recentSearches = [...widget.recentSearches];
+  late List<String> _recentIds = [...widget.recentCommandIds];
 
   /// A busca no texto espera uma pausa de 250 ms na digitação. [_asked] é a
   /// pergunta da última resposta; [_result], a resposta.
@@ -220,7 +258,28 @@ class _CommandPaletteState extends State<CommandPalette> {
     final q = _query.text;
     final commands = searchCommands(widget.commands, editorMenus(l10n), q);
     final text = _textSearch && q.trim().length >= 2;
+    // Os comandos recentes com o menu deles (a lista toda só com o campo
+    // vazio: é a mesma que já se monta abaixo).
+    final byId = q.trim().isEmpty
+        ? {for (final e in commands) e.command.id: e}
+        : const <String, PaletteEntry>{};
+    final recents = [
+      for (final c in recentCommands(widget.commands, _recentIds)) ?byId[c.id],
+    ];
+    final shownRecents = _recentSearches.isNotEmpty || recents.isNotEmpty;
     return [
+      if (q.trim().isEmpty && shownRecents) ...[
+        if (_recentSearches.isNotEmpty) ...[
+          _Header(l10n.searchRecentSearches),
+          for (final s in _recentSearches) _Choice(UseSearch(s)),
+        ],
+        if (recents.isNotEmpty) ...[
+          _Header(l10n.searchRecentCommands),
+          for (final e in recents) _Choice(RunCommand(e.command.id), entry: e),
+        ],
+        const _Choice(ClearRecents()),
+        _Header(l10n.searchSectionCommands),
+      ],
       if (text) ...[
         _Header(
           _bookSearch ? l10n.findScopeChapter : l10n.searchSectionDocument,
@@ -279,6 +338,27 @@ class _CommandPaletteState extends State<CommandPalette> {
   }
 
   void _pick(SearchChoice c) {
+    switch (c) {
+      case UseSearch(:final text):
+        // Volta ao campo e busca; a janela fica aberta.
+        _query.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        _changed(text);
+        return;
+      case ClearRecents():
+        widget.onClearRecents?.call();
+        setState(() {
+          _recentSearches = [];
+          _recentIds = [];
+        });
+        return;
+      default:
+        break;
+    }
+    // Só o que a pessoa escolheu vira recente (não cada tecla).
+    widget.onRecent?.call(c, _query.text);
     Navigator.of(context).pop(c);
     // Depois de fechar: o comando pode abrir outra tela.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -287,7 +367,10 @@ class _CommandPaletteState extends State<CommandPalette> {
           widget.commands.run(id);
         case GoToHit(:final hit):
           widget.doc?.goToHit(hit);
-        case OpenFindOptions() || GoToBookHit():
+        case OpenFindOptions() ||
+            GoToBookHit() ||
+            UseSearch() ||
+            ClearRecents():
           break; // quem abriu a busca abre o painel, ou o capítulo
       }
     });
@@ -424,6 +507,11 @@ class _CommandPaletteState extends State<CommandPalette> {
                               GoToBookHit(:final hit) => _HitRow(
                                 hit: hit,
                                 chapter: chapter,
+                              ),
+                              UseSearch(:final text) => _RecentRow(text: text),
+                              ClearRecents() => _IconRow(
+                                icon: Symbols.delete_sweep_rounded,
+                                label: l10n.searchClearRecents,
                               ),
                               OpenFindOptions() => _IconRow(
                                 icon: Symbols.find_replace_rounded,
@@ -566,6 +654,34 @@ class _HitRow extends StatelessWidget {
               small: true,
               tone: WLabelTone.muted,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Uma busca recente: o texto, com o ícone do relógio.
+class _RecentRow extends StatelessWidget {
+  const _RecentRow({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = QuillTokens.of(context);
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).searchRecentLabel(text),
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Icon(
+              Symbols.history_rounded,
+              size: t.density.icon - 2,
+              color: t.colors.onSurfaceVariant,
+            ),
+            SizedBox(width: t.space.md),
+            Expanded(child: WLabel(text)),
           ],
         ),
       ),

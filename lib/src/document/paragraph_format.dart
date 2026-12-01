@@ -154,12 +154,58 @@ class TabStopSpec {
 }
 
 /// As tabulações do parágrafo do cursor, pela régua (sem as automáticas). A
-/// régua não diz o preenchimento: elas vêm sem.
-List<TabStopSpec> tabsFromRuler(RulerInfo? ruler) => [
-  for (final t in ruler?.tabs ?? const <({int position, int style})>[])
-    if (TabAlign.fromRuler(t.style) case final a?)
-      TabStopSpec(positionMm100: t.position, align: a),
-];
+/// régua não diz o preenchimento: elas vêm sem. A régua mede da margem
+/// esquerda e o [TabStopSpec], do recuo do parágrafo (a sonda m5-medida): com
+/// o recuo de 2 cm, a tabulação a 5 cm da margem é a de 3 cm do recuo.
+List<TabStopSpec> tabsFromRuler(RulerInfo? ruler, {int leftIndentMm100 = 0}) =>
+    [
+      for (final t in ruler?.tabs ?? const <({int position, int style})>[])
+        if (TabAlign.fromRuler(t.style) case final a?)
+          TabStopSpec(positionMm100: t.position - leftIndentMm100, align: a),
+    ];
+
+/// A folga de "a mesma posição": 0,5 mm (a macro usa a mesma).
+const tabSamePositionMm100 = 50;
+
+/// O que mudou entre duas listas de tabulações: as que saíram, as que
+/// entraram e as que ficaram na mesma posição com outro tipo ou preenchimento
+/// (a lista de [after] já com o tipo novo). As que não mudaram não aparecem:
+/// quem escreve só manda a diferença, e o que o motor tem e a régua não lê (o
+/// preenchimento) fica como está.
+({
+  List<TabStopSpec> removed,
+  List<TabStopSpec> added,
+  List<TabStopSpec> changed,
+  bool isEmpty,
+})
+tabsDiff(List<TabStopSpec> before, List<TabStopSpec> after) {
+  TabStopSpec? near(List<TabStopSpec> l, TabStopSpec t) => l
+      .where(
+        (x) =>
+            (x.positionMm100 - t.positionMm100).abs() <= tabSamePositionMm100,
+      )
+      .firstOrNull;
+  final removed = [
+    for (final b in before)
+      if (near(after, b) == null) b,
+  ];
+  final added = [
+    for (final a in after)
+      if (near(before, a) == null) a,
+  ];
+  final changed = [
+    for (final a in after)
+      if (near(before, a) case final b?
+          when b.align != a.align || b.leader != a.leader)
+        a,
+  ];
+  return (
+    removed: removed,
+    added: added,
+    changed: changed,
+    isEmpty: removed.isEmpty && added.isEmpty && changed.isEmpty,
+  );
+}
 
 /// O argumento da macro `Tabulacoes`: "n_posição_alinhamento_preenchimento_...",
 /// em ordem de posição. "0" volta às do estilo.

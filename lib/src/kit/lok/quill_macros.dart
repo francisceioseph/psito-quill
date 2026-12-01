@@ -439,6 +439,244 @@ Sub Tabulacoes(spec As String)
   c.ParaTabStops = t()
 End Sub
 
+REM As tabulações por diferença (D-102): uma a mais, uma a menos ou uma que
+REM anda, em cada parágrafo do trecho, mantendo as outras com o preenchimento
+REM delas. A posição em 1/100 mm; a folga de 0,5 mm acha "a mesma" posição.
+REM O ParaTabStops devolve também a tabulação padrão do documento (alinhamento
+REM 4, DEFAULT, a 1,25 cm): gravá-la como tabulação do parágrafo faz o Tab cair
+REM nela em vez de na que a pessoa pôs (a sonda m5-medida). Ela fica de fora.
+Function Refazer(tabs As Variant, tira As Long, poe As Long, comNova As Boolean, alinhamento As Integer, preenchimento As Integer) As Variant
+  Dim i As Long, k As Long, m As Long
+  m = 0
+  For i = 0 To UBound(tabs)
+    If Meu(tabs(i), tira, poe) Then m = m + 1
+  Next i
+  k = m
+  If comNova Then k = m + 1
+  If k = 0 Then
+    Refazer = Array()
+    Exit Function
+  End If
+  Dim r(k - 1) As New com.sun.star.style.TabStop
+  m = 0
+  For i = 0 To UBound(tabs)
+    If Meu(tabs(i), tira, poe) Then
+      r(m).Position = tabs(i).Position
+      r(m).Alignment = tabs(i).Alignment
+      r(m).FillChar = tabs(i).FillChar
+      r(m).DecimalChar = tabs(i).DecimalChar
+      m = m + 1
+    End If
+  Next i
+  If comNova Then
+    r(m).Position = poe
+    r(m).Alignment = alinhamento
+    r(m).FillChar = preenchimento
+    r(m).DecimalChar = 44
+  End If
+  Refazer = r()
+End Function
+
+REM A tabulação de verdade (não a padrão) que não é de nenhuma das posições.
+Function Meu(t As Object, tira As Long, poe As Long) As Boolean
+  Meu = (t.Alignment <> 4) And (Abs(t.Position - tira) > 50) And (Abs(t.Position - poe) > 50)
+End Function
+
+REM O índice da tabulação na posição (com a folga), ou -1.
+Function Achar(tabs As Variant, posicao As Long) As Long
+  Dim i As Long
+  Achar = -1
+  For i = 0 To UBound(tabs)
+    If tabs(i).Alignment <> 4 And Abs(tabs(i).Position - posicao) <= 50 Then
+      Achar = i
+      Exit Function
+    End If
+  Next i
+End Function
+
+REM O cursor de texto no começo do parágrafo. As tabulações mudadas pelo
+REM próprio parágrafo (o objeto da enumeração) não refazem a linha no motor
+REM aberto (a sonda m5-medida: o Tab cai na grade padrão até recarregar); pelo
+REM cursor, sim.
+Function Cursor(p As Object) As Object
+  Cursor = p.getText().createTextCursorByRange(p.getStart())
+End Function
+
+REM Põe uma tabulação em cada parágrafo do trecho. Se já há uma ali, ela
+REM troca de tipo.
+Sub PorTabulacao(posicao As Long, alinhamento As Integer, preenchimento As Integer)
+  Dim e As Object, p As Object, gestor As Object
+  gestor = ThisComponent.getUndoManager()
+  gestor.enterUndoContext("PorTabulacao")
+  e = Trecho().createEnumeration()
+  Do While e.hasMoreElements()
+    p = e.nextElement()
+    If p.supportsService("com.sun.star.text.Paragraph") Then
+      Cursor(p).ParaTabStops = Refazer(p.ParaTabStops, posicao, posicao, True, alinhamento, preenchimento)
+    End If
+  Loop
+  gestor.leaveUndoContext()
+End Sub
+
+REM Tira a tabulação dessa posição de cada parágrafo do trecho.
+Sub TirarTabulacao(posicao As Long)
+  Dim e As Object, p As Object, gestor As Object
+  gestor = ThisComponent.getUndoManager()
+  gestor.enterUndoContext("TirarTabulacao")
+  e = Trecho().createEnumeration()
+  Do While e.hasMoreElements()
+    p = e.nextElement()
+    If p.supportsService("com.sun.star.text.Paragraph") Then
+      If Achar(p.ParaTabStops, posicao) >= 0 Then
+        Cursor(p).ParaTabStops = Refazer(p.ParaTabStops, posicao, posicao, False, 0, 32)
+      End If
+    End If
+  Loop
+  gestor.leaveUndoContext()
+End Sub
+
+REM Anda com a tabulação de uma posição a outra, com o mesmo tipo e o mesmo
+REM preenchimento, num grupo de desfazer só.
+Sub MoverTabulacao(de As Long, para As Long)
+  Dim e As Object, p As Object, gestor As Object, tabs As Variant, i As Long
+  gestor = ThisComponent.getUndoManager()
+  gestor.enterUndoContext("MoverTabulacao")
+  e = Trecho().createEnumeration()
+  Do While e.hasMoreElements()
+    p = e.nextElement()
+    If p.supportsService("com.sun.star.text.Paragraph") Then
+      tabs = p.ParaTabStops
+      i = Achar(tabs, de)
+      If i >= 0 Then
+        Cursor(p).ParaTabStops = Refazer(tabs, de, para, True, tabs(i).Alignment, tabs(i).FillChar)
+      End If
+    End If
+  Loop
+  gestor.leaveUndoContext()
+End Sub
+
+REM O Tab, o Shift+Tab e o Backspace no começo do parágrafo (D-102). O passo
+REM é a distância das tabulações padrão do documento.
+REM
+REM A macro sozinha só espera UMA tecla da fila do motor (a sonda m5-fila: com
+REM duas teclas antes, a última chegava depois dela). Por isso ela começa
+REM esvaziando a fila (processEventsToIdle): aí o texto e as teclas mandados
+REM antes dela já foram processados, e o cursor da vista é o de verdade.
+Sub Esperar()
+  createUnoService("com.sun.star.awt.Toolkit").processEventsToIdle()
+End Sub
+
+Function Passo() As Long
+  Dim d As Long
+  On Error Goto Padrao
+  d = ThisComponent.createInstance("com.sun.star.text.Defaults").ParaTabStopDefaultDistance
+  If d > 0 Then
+    Passo = d
+    Exit Function
+  End If
+Padrao:
+  Passo = 1250
+End Function
+
+REM O cursor de texto no começo do parágrafo, se o cursor da vista está sem
+REM seleção, no corpo do texto e no começo de um parágrafo com texto; senão Null.
+REM (Variant: um Null não cabe numa variável Object, e a macro para em silêncio.)
+Function ParagrafoDoRecuo() As Variant
+  Dim doc As Object, vc As Object, c As Object
+  doc = ThisComponent
+  vc = doc.getCurrentController().getViewCursor()
+  ParagrafoDoRecuo = Null
+  If Not vc.isCollapsed() Then Exit Function
+  If Not EqualUnoObjects(vc.getText(), doc.getText()) Then Exit Function
+  c = vc.getText().createTextCursorByRange(vc.getStart())
+  If Not c.isStartOfParagraph() Then Exit Function
+  If c.isEndOfParagraph() Then Exit Function
+  ParagrafoDoRecuo = c
+End Function
+
+REM O recuo do estilo do parágrafo.
+Function DoEstilo(c As Object, nome As String) As Long
+  DoEstilo = ThisComponent.getStyleFamilies().getByName("ParagraphStyles").getByName(c.ParaStyleName).getPropertyValue(nome)
+End Function
+
+REM Feito à mão: diferente (mais de 0,5 mm) do que o estilo dá. O getPropertyState não serve (a
+REM sonda m5-tab: ele diz DEFAULT_VALUE para um recuo posto direto), e um valor
+REM direto igual ao do estilo (um DOCX importado) conta como do estilo.
+Function AMao(c As Object, nome As String) As Boolean
+  AMao = (Abs(c.getPropertyValue(nome) - DoEstilo(c, nome)) > 50)
+End Function
+
+REM Volta o recuo ao do estilo, ou um passo para ele.
+Sub Abaixar(c As Object, nome As String, passo As Long)
+  Dim estilo As Long, novo As Long
+  estilo = DoEstilo(c, nome)
+  novo = c.getPropertyValue(nome) - passo
+  REM Os valores passam por twips e voltam com 1/100 mm a mais ou a menos: a
+  REM folga de 0,5 mm evita um recuo de 0,02 mm que sobra do estilo.
+  If novo <= estilo + 50 Then
+    c.setPropertyToDefault(nome)
+  Else
+    c.setPropertyValue(nome, novo)
+  End If
+End Sub
+
+Sub InserirTab()
+  Dim vc As Object
+  vc = ThisComponent.getCurrentController().getViewCursor()
+  vc.getText().insertString(vc, Chr(9), False)
+End Sub
+
+Sub Voltar()
+  createUnoService("com.sun.star.frame.DispatchHelper").executeDispatch(ThisComponent.getCurrentController().getFrame(), ".uno:SwBackspace", "", 0, Array())
+End Sub
+
+Sub RecuoNoTab(volta As Integer)
+  Dim c As Variant, gestor As Object, p As Long
+  Esperar()
+  c = ParagrafoDoRecuo()
+  If IsNull(c) Then
+    If volta = 0 Then InserirTab()
+    Exit Sub
+  End If
+  p = Passo()
+  gestor = ThisComponent.getUndoManager()
+  gestor.enterUndoContext("RecuoNoTab")
+  If volta = 0 Then
+    If c.ParaFirstLineIndent < p - 50 Then
+      c.ParaFirstLineIndent = p
+    Else
+      c.ParaLeftMargin = c.ParaLeftMargin + p
+    End If
+  ElseIf AMao(c, "ParaLeftMargin") And c.ParaLeftMargin > DoEstilo(c, "ParaLeftMargin") Then
+    Abaixar(c, "ParaLeftMargin", p)
+  ElseIf AMao(c, "ParaFirstLineIndent") And c.ParaFirstLineIndent > DoEstilo(c, "ParaFirstLineIndent") Then
+    Abaixar(c, "ParaFirstLineIndent", p)
+  End If
+  gestor.leaveUndoContext()
+End Sub
+
+Sub RecuoNoBackspace()
+  Dim c As Variant, gestor As Object
+  Esperar()
+  c = ParagrafoDoRecuo()
+  If Not IsNull(c) Then
+    If AMao(c, "ParaLeftMargin") And c.ParaLeftMargin > DoEstilo(c, "ParaLeftMargin") Then
+      gestor = ThisComponent.getUndoManager()
+      gestor.enterUndoContext("RecuoNoBackspace")
+      Abaixar(c, "ParaLeftMargin", Passo())
+      gestor.leaveUndoContext()
+      Exit Sub
+    ElseIf AMao(c, "ParaFirstLineIndent") Then
+      gestor = ThisComponent.getUndoManager()
+      gestor.enterUndoContext("RecuoNoBackspace")
+      c.setPropertyToDefault("ParaFirstLineIndent")
+      gestor.leaveUndoContext()
+      Exit Sub
+    End If
+  End If
+  Voltar()
+End Sub
+
 REM As etiquetas vêm separadas por quebras de linha.
 Sub Propriedades(titulo As String, assunto As String, autor As String, etiquetas As String, comentario As String)
   Dim p As Object, k As String, vazio() As String

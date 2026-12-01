@@ -31,6 +31,10 @@ class DocTab {
 
   /// Um instantâneo aberto só para ver (D-081): o nome dele, para a aba.
   String? viewing;
+
+  /// O serial da aba de onde o instantâneo abriu (D-081, B5): fechar o
+  /// instantâneo volta para ela, onde quer que ela esteja na fileira agora.
+  int? origin;
   bool readOnly = false;
   Size documentSize = Size.zero;
   Rect cursor = Rect.zero;

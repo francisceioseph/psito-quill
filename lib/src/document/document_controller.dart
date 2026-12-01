@@ -21,6 +21,7 @@ import 'comments.dart';
 import 'doc_tab.dart';
 import 'fodt.dart';
 import 'outline.dart';
+import 'indent_keys.dart';
 import 'paragraph_format.dart';
 import 'paste_plan.dart';
 import 'recovery.dart';
@@ -543,6 +544,19 @@ class DocumentController extends ChangeNotifier {
     kit.postMouse(MouseEventType.up, x, y);
   }
 
+  /// Muda a ordem das abas: [t] vai para a posição [to] da fileira, já sem
+  /// ela (o índice de depois de mover). Só a ordem: o motor não sabe dela, e
+  /// a aba da tela continua a mesma, então o [tabRevision] não sobe (ele
+  /// diz à vista que a aba da tela mudou, e ela restauraria a rolagem).
+  void moveTab(DocTab t, int to) {
+    final from = tabs.indexOf(t);
+    if (from < 0 || to < 0 || to >= tabs.length || to == from) return;
+    tabs
+      ..removeAt(from)
+      ..insert(to, t);
+    notifyListeners();
+  }
+
   /// A próxima aba (ou a anterior, com [back]), dando a volta.
   void cycleTab({bool back = false}) {
     final c = _current;
@@ -664,10 +678,17 @@ class DocumentController extends ChangeNotifier {
     _switching = false;
     if (tabs.isEmpty) return;
     // A vizinha da direita, ou a da esquerda se era a última. Um instantâneo
-    // abre logo à direita do capítulo (D-081): volta para ele.
-    final next = t.viewing != null && i > 0
-        ? tabs[i - 1]
-        : tabs[i.clamp(0, tabs.length - 1)];
+    // volta para o capítulo de onde saiu (D-081), pelo serial: depois de
+    // arrastar as abas, a da esquerda pode ser outra. Se o capítulo já
+    // fechou, vale a regra de antes (a da esquerda).
+    final origin = t.viewing == null
+        ? null
+        : tabs.where((x) => x.serial == t.origin).firstOrNull;
+    final next =
+        origin ??
+        (t.viewing != null && i > 0
+            ? tabs[i - 1]
+            : tabs[i.clamp(0, tabs.length - 1)]);
     activateTab(next);
   }
 
@@ -716,6 +737,7 @@ class DocumentController extends ChangeNotifier {
     if (previous != null) _stash(previous);
     final t = _newTab()
       ..viewing = viewing
+      ..origin = viewing == null ? null : previous?.serial
       ..asNew = asNew;
     tabs.insert(previous == null ? tabs.length : tabs.indexOf(previous) + 1, t);
     _current = t;
@@ -1660,8 +1682,15 @@ class DocumentController extends ChangeNotifier {
   int? get paragraphBorderSides =>
       borderSidesFromState(commandStates['.uno:BorderOuter']);
 
-  /// As tabulações do parágrafo do cursor, pela régua.
-  List<TabStopSpec> get paragraphTabs => tabsFromRuler(ruler);
+  /// As tabulações do parágrafo do cursor, pela régua, medidas do recuo do
+  /// parágrafo (a medida da API e da janela).
+  List<TabStopSpec> get paragraphTabs =>
+      tabsFromRuler(ruler, leftIndentMm100: _leftIndentMm100);
+
+  /// O recuo esquerdo do parágrafo do cursor, em 1/100 mm.
+  int get _leftIndentMm100 =>
+      ((paragraphIndents['left'] ?? (ruler?.indent ?? 0) / 1000) * 1000)
+          .round();
 
   /// "Não adicionar intervalo entre parágrafos do mesmo estilo", pelo
   /// estilo do parágrafo do cursor: o motor não diz o do parágrafo.
@@ -1682,9 +1711,80 @@ class DocumentController extends ChangeNotifier {
     ]),
   );
 
-  /// Uma lista vazia volta às tabulações do estilo.
-  void setTabStops(List<TabStopSpec> tabs) =>
-      uno(quillMacro('Tabulacoes', [tabsMacroArg(tabs)]));
+  /// Volta às tabulações do estilo (a única que ainda grava a lista, e é
+  /// para apagar: as outras vão por diferença, D-102).
+  void resetTabStops() =>
+      uno(quillMacro('Tabulacoes', [tabsMacroArg(const [])]));
+
+  /// Uma tabulação a mais em cada parágrafo da seleção, ou o tipo trocado se
+  /// já há uma ali. [positionMm100] é do recuo do parágrafo (D-102).
+  void putTabStop(
+    int positionMm100,
+    TabAlign align, [
+    TabLeader leader = TabLeader.none,
+  ]) {
+    if (!canEdit) return;
+    uno(
+      quillMacro('PorTabulacao', [
+        positionMm100.clamp(0, 999999),
+        align.api,
+        leader.char,
+      ]),
+    );
+  }
+
+  void removeTabStop(int positionMm100) {
+    if (!canEdit) return;
+    uno(quillMacro('TirarTabulacao', [positionMm100.clamp(0, 999999)]));
+  }
+
+  /// Anda com a tabulação, com o mesmo tipo e preenchimento (um Ctrl+Z só).
+  void moveTabStop(int fromMm100, int toMm100) {
+    if (!canEdit) return;
+    uno(
+      quillMacro('MoverTabulacao', [
+        fromMm100.clamp(0, 999999),
+        toMm100.clamp(0, 999999),
+      ]),
+    );
+  }
+
+  // ---------------------------- o Tab e o Backspace que recuam (D-102) --
+
+  /// A preferência "Tab no começo do parágrafo recua" (Settings.tabIndents).
+  bool tabIndents = true;
+
+  /// O Tab, o Shift+Tab ou o Backspace: se o cursor está no x da primeira
+  /// linha (e não há seleção, tabela nem lista), vai à macro que confere o
+  /// começo do parágrafo, pelo [userKit] (é entrada da pessoa), e devolve
+  /// true. false: quem chama manda a tecla ao motor, sem macro.
+  bool indentKey(IndentKey key) {
+    if (!canEdit) return false;
+    final route = indentRouteFor(
+      key,
+      enabled: tabIndents,
+      hasSelection: hasSelection,
+      inTable: inTable,
+      inList: isOn('.uno:DefaultBullet') || isOn('.uno:DefaultNumbering'),
+      caretAtFirstLine: caretAtFirstLine(
+        cursor: cursor,
+        ruler: ruler,
+        leftCm: paragraphIndents['left'] ?? (ruler?.indent ?? 0) / 1000,
+        firstLineCm: paragraphIndents['firstline'] ?? 0,
+        pxPerTwip: zoom / 15,
+      ),
+    );
+    if (route == IndentRoute.key) return false;
+    uno(switch (key) {
+      IndentKey.tab => quillMacro('RecuoNoTab', [0]),
+      IndentKey.shiftTab => quillMacro('RecuoNoTab', [1]),
+      IndentKey.backspace => quillMacro('RecuoNoBackspace'),
+    });
+    return true;
+  }
+
+  @visibleForTesting
+  void debugSetCursorQuiet(bool on) => _cursorQuiet = on;
 
   /// O que a janela do parágrafo mudou, cada parte por um comando.
   void applyParagraph(ParagraphChanges c) {
@@ -1696,7 +1796,17 @@ class DocumentController extends ChangeNotifier {
     }
     if (c.noSpaceSameStyle case final on?) setNoSpaceSameStyle(on);
     if (c.borders case final b?) setParagraphBorders(b);
-    if (c.tabs case final t?) setTabStops(t);
+    if (c.tabs case final after?) {
+      // Só a diferença: o preenchimento que o motor tem e a régua não lê
+      // fica como está (D-102, o defeito 1 do M5).
+      final d = tabsDiff(paragraphTabs, after);
+      for (final r in d.removed) {
+        removeTabStop(r.positionMm100);
+      }
+      for (final a in [...d.added, ...d.changed]) {
+        putTabStop(a.positionMm100, a.align, a.leader);
+      }
+    }
   }
 
   /// O título, o assunto, o autor, as etiquetas e o comentário. Não entram no

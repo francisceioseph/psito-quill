@@ -205,7 +205,8 @@ void main() {
 
         expect(
           h.kit.unoCommands.last,
-          quillMacro('Tabulacoes', [MacroName('1_4500_0_32')]),
+          // Por diferença (D-102): só a tabulação nova, não a lista inteira.
+          quillMacro('PorTabulacao', [4500, 0, 32]),
         );
         expect(tester.takeException(), isNull);
       },

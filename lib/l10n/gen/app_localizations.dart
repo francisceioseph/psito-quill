@@ -266,6 +266,18 @@ abstract class AppLocalizations {
   /// **'Mais formas de colar'**
   String get pasteMore;
 
+  /// No description provided for @prefTabIndents.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tab no começo do parágrafo recua'**
+  String get prefTabIndents;
+
+  /// No description provided for @prefTabIndentsNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como no Word: o Tab no começo de um parágrafo com texto recua a primeira linha, e o Backspace desfaz o recuo feito assim. No meio do texto, o Tab insere a tabulação. Desligado, o Tab sempre insere a tabulação.'**
+  String get prefTabIndentsNote;
+
   /// No description provided for @prefPasteKeepsFormat.
   ///
   /// In pt, this message translates to:
@@ -355,6 +367,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Zoom em 100%'**
   String get commandZoomReset;
+
+  /// No description provided for @commandUiBigger.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aumentar a interface'**
+  String get commandUiBigger;
+
+  /// No description provided for @commandUiSmaller.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diminuir a interface'**
+  String get commandUiSmaller;
+
+  /// No description provided for @commandUiNormal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Interface no tamanho normal'**
+  String get commandUiNormal;
 
   /// No description provided for @styleDefault.
   ///
@@ -491,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @prefKeepRecents.
   ///
   /// In pt, this message translates to:
-  /// **'Guardar a lista de arquivos recentes'**
+  /// **'Guardar os recentes (arquivos, buscas, comandos e fontes)'**
   String get prefKeepRecents;
 
   /// No description provided for @prefPrivacyNote.
@@ -2090,6 +2120,48 @@ abstract class AppLocalizations {
   /// **'Tirar o que é direto'**
   String get revealClearDirect;
 
+  /// No description provided for @rulerTabKindLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'à esquerda'**
+  String get rulerTabKindLeft;
+
+  /// No description provided for @rulerTabKindCenter.
+  ///
+  /// In pt, this message translates to:
+  /// **'ao centro'**
+  String get rulerTabKindCenter;
+
+  /// No description provided for @rulerTabKindRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'à direita'**
+  String get rulerTabKindRight;
+
+  /// No description provided for @rulerTabKindDecimal.
+  ///
+  /// In pt, this message translates to:
+  /// **'decimal'**
+  String get rulerTabKindDecimal;
+
+  /// No description provided for @rulerTabType.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tipo de tabulação'**
+  String get rulerTabType;
+
+  /// No description provided for @rulerTabTypeTip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tipo de tabulação: {kind}. Clique para mudar.'**
+  String rulerTabTypeTip(String kind);
+
+  /// No description provided for @rulerTabMark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tabulação {kind}'**
+  String rulerTabMark(String kind);
+
   /// No description provided for @rulerFirstLine.
   ///
   /// In pt, this message translates to:
@@ -2264,6 +2336,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{e mais 1 ocorrência} other{e mais {count} ocorrências}}'**
   String searchMoreHits(int count);
 
+  /// No description provided for @searchRecentSearches.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscas recentes'**
+  String get searchRecentSearches;
+
+  /// No description provided for @searchRecentCommands.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comandos recentes'**
+  String get searchRecentCommands;
+
+  /// No description provided for @searchClearRecents.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar os recentes'**
+  String get searchClearRecents;
+
+  /// No description provided for @searchRecentLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar de novo: {text}'**
+  String searchRecentLabel(String text);
+
   /// No description provided for @searchFindOptions.
   ///
   /// In pt, this message translates to:
@@ -2305,6 +2401,78 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Aba anterior'**
   String get commandPreviousTab;
+
+  /// No description provided for @tabMenuClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get tabMenuClose;
+
+  /// No description provided for @tabMenuCloseOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar as outras'**
+  String get tabMenuCloseOthers;
+
+  /// No description provided for @tabMenuCloseRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar as da direita'**
+  String get tabMenuCloseRight;
+
+  /// No description provided for @tabMenuCloseAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar todas'**
+  String get tabMenuCloseAll;
+
+  /// No description provided for @tabMenuReopen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabrir a aba fechada'**
+  String get tabMenuReopen;
+
+  /// No description provided for @tabMenuCopyPath.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar o caminho'**
+  String get tabMenuCopyPath;
+
+  /// No description provided for @tabMenuShowFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar na pasta'**
+  String get tabMenuShowFolder;
+
+  /// No description provided for @tabMoveLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para a esquerda'**
+  String get tabMoveLeft;
+
+  /// No description provided for @tabMoveRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para a direita'**
+  String get tabMoveRight;
+
+  /// No description provided for @commandReopenTab.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabrir a aba fechada'**
+  String get commandReopenTab;
+
+  /// No description provided for @commandMoveTabLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover a aba para a esquerda'**
+  String get commandMoveTabLeft;
+
+  /// No description provided for @commandMoveTabRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover a aba para a direita'**
+  String get commandMoveTabRight;
 
   /// No description provided for @tabsLabel.
   ///

@@ -46,6 +46,10 @@
 //                             vagas pintadas do ativo, contra o papel dado
 //   dump <pasta>              grava cada vaga pintada como <col>-<row>.ppm
 //   # ...                     comentário
+//   cron <n> uno <.uno:Cmd> [json]  ou  cron <n> key <charCode> <keyCode>
+//                             repete o passo n vezes e mede, em ms, do pedido
+//                             ao callback do cursor (1): a mediana, o p95 e o
+//                             pior (o custo de uma tecla ou de uma macro, M5)
 //   +<passo>                  o passo sem esperar depois (sem o drain e a
 //                             pausa): o seguinte chega ao motor logo atrás,
 //                             como no app (a tecla e a macro da cena, C4)
@@ -63,6 +67,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <iostream>
+#include <algorithm>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -70,6 +75,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "core/lok_engine.h"
 
@@ -87,6 +93,7 @@ class Printer : public EngineSink {
       lastMime_ = payload.substr(0, nl);
       lastData_ = nl == std::string::npos ? "" : payload.substr(nl + 1);
     }
+    if (type == LOK_CALLBACK_INVALIDATE_VISIBLE_CURSOR) cursors_++;
     if (quiet_ && type == kEvTextSelection) return;
     if (!only_.empty() && !only_.count(type)) return;
     if (only_.empty() && (type == LOK_CALLBACK_INVALIDATE_TILES || type == kEvTile)) return;
@@ -99,6 +106,9 @@ class Printer : public EngineSink {
   // O selstat só quer o tamanho: o conteúdo de um capítulo não vai à tela.
   void setQuiet(bool q) { quiet_ = q; }
 
+  // Quantos callbacks de cursor chegaram (o cron espera o próximo).
+  int cursors() const { return cursors_; }
+
   std::pair<std::string, std::string> lastSelection() {
     std::lock_guard<std::mutex> lock(mutex_);
     return {lastMime_, lastData_};
@@ -109,6 +119,7 @@ class Printer : public EngineSink {
   std::string lastMime_, lastData_;
   std::set<int> only_;
   std::atomic<bool> quiet_{false};
+  std::atomic<int> cursors_{0};
 };
 
 }  // namespace
@@ -260,6 +271,42 @@ int main(int argc, char** argv) {
       std::istringstream(rest) >> c >> k;
       e.postKey(LOK_KEYEVENT_KEYINPUT, c, k);
       e.postKey(LOK_KEYEVENT_KEYUP, c, k);
+    } else if (op == "cron") {
+      std::istringstream a(rest);
+      int n = 0;
+      std::string kind;
+      a >> n >> kind;
+      std::string cmd, json;
+      int c = 0, k = 0;
+      if (kind == "uno") {
+        a >> cmd;
+        std::getline(a >> std::ws, json);
+      } else {
+        a >> c >> k;
+      }
+      std::vector<double> ms;
+      for (int i = 0; i < n; ++i) {
+        const int before = sink.cursors();
+        const auto t0 = std::chrono::steady_clock::now();
+        if (kind == "uno") {
+          e.uno(cmd, json);
+        } else {
+          e.postKey(LOK_KEYEVENT_KEYINPUT, c, k);
+          e.postKey(LOK_KEYEVENT_KEYUP, c, k);
+        }
+        while (sink.cursors() == before &&
+               std::chrono::steady_clock::now() - t0 < std::chrono::seconds(2)) {
+          std::this_thread::sleep_for(std::chrono::microseconds(200));
+        }
+        ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+      }
+      std::sort(ms.begin(), ms.end());
+      if (!ms.empty()) {
+        printf("  cron %s x%d: mediana %.2f ms, p95 %.2f ms, pior %.2f ms\n", kind.c_str(), n,
+               ms[ms.size() / 2], ms[std::min(ms.size() - 1, ms.size() * 95 / 100)], ms.back());
+      }
+      fflush(stdout);
     } else if (op == "click") {
       int x = 0, y = 0, n = 1, b = 1, m = 0;
       std::istringstream(rest) >> x >> y >> n >> b >> m;

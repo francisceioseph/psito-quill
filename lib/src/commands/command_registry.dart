@@ -85,11 +85,20 @@ class CommandRegistry extends ChangeNotifier {
     final a => activatorLabel(a),
   };
 
-  /// O comando (outro que [except]) que já usa [a] agora.
+  /// Os atalhos que valem para [id]: o de agora e, se ainda é o do jogo, as
+  /// variantes dele em outros teclados (B3, [variantsOf]).
+  Iterable<SingleActivator> _activatorsOf(String id) sync* {
+    final a = shortcutOf(id);
+    if (a == null) return;
+    yield a;
+    if (!_overrides.containsKey(id)) yield* variantsOf(a);
+  }
+
+  /// O comando (outro que [except]) que já usa [a] agora, ou uma variante.
   Command? commandWithShortcut(SingleActivator a, {String? except}) {
     for (final c in _commands.values) {
       if (c.id == except) continue;
-      if (sameActivator(shortcutOf(c.id), a)) return c;
+      if (_activatorsOf(c.id).any((x) => sameActivator(x, a))) return c;
     }
     return null;
   }
@@ -106,8 +115,7 @@ class CommandRegistry extends ChangeNotifier {
   Command? match(KeyEvent event, HardwareKeyboard keyboard) {
     if (event is KeyUpEvent) return null;
     for (final c in _commands.values) {
-      final a = shortcutOf(c.id);
-      if (a != null && a.accepts(event, keyboard)) return c;
+      if (_activatorsOf(c.id).any((a) => a.accepts(event, keyboard))) return c;
     }
     return null;
   }
@@ -119,6 +127,35 @@ class CommandRegistry extends ChangeNotifier {
     c.run();
     return true;
   }
+}
+
+/// A mesma tecla em outro teclado (B3): o Ctrl+= é também o Ctrl+Shift+= (o
+/// "+" do ABNT2, que o GTK entrega como `add`) e o Ctrl+numpadAdd; o "-" e o
+/// "0" têm o do teclado numérico. Valem enquanto o atalho é o do jogo: um
+/// atalho escolhido pela pessoa (D-093) as tira. É uma tabela por tecla, e
+/// vale para qualquer comando, também os de plugins.
+List<SingleActivator> variantsOf(SingleActivator a) {
+  SingleActivator with_(LogicalKeyboardKey k, {bool? shift}) => SingleActivator(
+    k,
+    control: a.control,
+    alt: a.alt,
+    shift: shift ?? a.shift,
+    meta: a.meta,
+  );
+  if (a.trigger == LogicalKeyboardKey.equal && !a.shift) {
+    return [
+      with_(LogicalKeyboardKey.equal, shift: true),
+      with_(LogicalKeyboardKey.add, shift: true),
+      with_(LogicalKeyboardKey.numpadAdd),
+    ];
+  }
+  if (a.trigger == LogicalKeyboardKey.minus) {
+    return [with_(LogicalKeyboardKey.numpadSubtract)];
+  }
+  if (a.trigger == LogicalKeyboardKey.digit0) {
+    return [with_(LogicalKeyboardKey.numpad0)];
+  }
+  return const [];
 }
 
 /// "Ctrl+Shift+N", "F12".

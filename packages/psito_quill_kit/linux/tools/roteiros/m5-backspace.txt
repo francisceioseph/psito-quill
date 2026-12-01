@@ -1,0 +1,136 @@
+# M5, o RecuoNoBackspace. Preparo e uso: como o m5-medida (m5-recuos.fodt).
+# Leia as cópias com m5-paragrafos.py.
+#   lok_script <pasta> 1,10005 < m5-backspace.txt
+convert DADOS/m5-recuos.fodt SAIDA/m5-recuos.odt odt
+wait 500
+# --- Beta (esquerdo de 2 cm à mão): o recuo cai a cada Backspace; o terceiro junta com Alfa
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+wait 800
+save SAIDA/m5-bs-beta1.fodt fodt
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+wait 800
+save SAIDA/m5-bs-beta2.fodt fodt
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+wait 800
+save SAIDA/m5-bs-beta3.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-bs-beta3-z1.fodt fodt
+wait 300
+close
+wait 500
+# --- Gama (o recuo da primeira linha é do estilo): junta com Beta, como a tecla
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Gama"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+wait 800
+save SAIDA/m5-bs-gama-macro.fodt fodt
+wait 300
+close
+wait 500
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Gama"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno .uno:SwBackspace
+wait 300
+save SAIDA/m5-bs-gama-tecla.fodt fodt
+wait 300
+close
+wait 500
+# --- Zeta (sem recuo): macro contra a tecla
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+wait 800
+save SAIDA/m5-bs-zeta-macro.fodt fodt
+wait 300
+close
+wait 500
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Zeta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno .uno:SwBackspace
+wait 300
+save SAIDA/m5-bs-zeta-tecla.fodt fodt
+wait 300
+close
+wait 500
+# --- no meio do texto: quatro Backspaces pela macro e pela tecla, e um Undo (Repair) depois
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+uno macro:///PsitoQuill.Referencias.RecuoNoBackspace()
+wait 500
+save SAIDA/m5-bs-meio-macro.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-bs-meio-macro-z1.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-bs-meio-macro-z2.fodt fodt
+wait 300
+close
+wait 500
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 300
+uno .uno:SwBackspace
+uno .uno:SwBackspace
+uno .uno:SwBackspace
+uno .uno:SwBackspace
+wait 500
+save SAIDA/m5-bs-meio-tecla.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-bs-meio-tecla-z1.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-bs-meio-tecla-z2.fodt fodt
+wait 300
+close
+wait 500

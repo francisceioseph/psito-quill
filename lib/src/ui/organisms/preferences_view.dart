@@ -165,6 +165,13 @@ class _PreferencesViewState extends State<PreferencesView> {
       (v) => s.pasteKeepsFormat = v,
       note: l10n.prefPasteKeepsFormatNote,
     ),
+    // O Tab que recua (M5, D-102).
+    _switch(
+      l10n.prefTabIndents,
+      s.tabIndents,
+      (v) => s.tabIndents = v,
+      note: l10n.prefTabIndentsNote,
+    ),
     // Os sons da máquina de escrever (D-095).
     _switch(
       l10n.prefTypewriterSound,
@@ -210,14 +217,14 @@ class _PreferencesViewState extends State<PreferencesView> {
     _Row(
       label: l10n.prefUiScale,
       note: l10n.prefUiScaleNote,
-      child: _choices(
-        l10n.prefUiScale,
-        [
-          for (final v in const [1.0, 1.25, 1.5, 2.0])
-            (v, l10n.zoomPercent((v * 100).round())),
+      child: WDropdown<double>(
+        label: l10n.prefUiScale,
+        text: l10n.zoomPercent((s.uiScale * 100).round()),
+        items: [
+          for (final v in uiScaleSteps)
+            WDropdownItem(v, l10n.zoomPercent((v * 100).round())),
         ],
-        s.uiScale,
-        (v) => s.uiScale = v,
+        onSelected: (v) => s.uiScale = v,
       ),
     ),
     _switch(l10n.prefComfortable, s.comfortable, (v) => s.comfortable = v),

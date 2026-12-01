@@ -48,4 +48,117 @@ void main() {
     expect(Settings(f).theme, 'claro');
     s.dispose();
   });
+
+  test('Dado um escalaInterface: 9 no JSON, quando leio, então o uiScale é 2, '
+      'e 0,1 vira 0,8 (B3, defeito 3)', () {
+    final f = File('${dir.path}/preferencias.json');
+    f.writeAsStringSync('{"escalaInterface": 9}');
+    final big = Settings(f);
+    expect(big.uiScale, 2.0);
+    big.dispose();
+    f.writeAsStringSync('{"escalaInterface": 0.1}');
+    final small = Settings(f);
+    expect(small.uiScale, 0.8);
+    small.dispose();
+    final s = Settings(null)..uiScale = 7;
+    expect(s.uiScale, 2.0);
+    s.dispose();
+  });
+
+  test('nextUiScale: passos de 10 % entre 80 % e 200 %, e do valor fora da '
+      'grade vai ao vizinho (B3)', () {
+    expect(uiScaleSteps.first, 0.8);
+    expect(uiScaleSteps.last, 2.0);
+    expect(uiScaleSteps.length, 13);
+    expect(nextUiScale(1.0, up: true), closeTo(1.1, 1e-9));
+    expect(nextUiScale(1.0, up: false), closeTo(0.9, 1e-9));
+    expect(nextUiScale(2.0, up: true), 2.0);
+    expect(nextUiScale(0.8, up: false), 0.8);
+    // O 1,25 de antes (de um arquivo velho) cai nos vizinhos da grade.
+    expect(nextUiScale(1.25, up: true), closeTo(1.3, 1e-9));
+    expect(nextUiScale(1.25, up: false), closeTo(1.2, 1e-9));
+  });
+
+  test('Dadas as buscas e os comandos recentes, quando gravo e abro, então '
+      'voltam, com o "Guardar recentes" ligado (B6)', () {
+    final f = File('${dir.path}/preferencias.json');
+    Settings(f)
+      ..addRecentSearch('dragão')
+      ..addRecentSearch('estrada')
+      ..addRecentCommand('formatar.negrito')
+      ..dispose();
+    final again = Settings(f);
+    expect(again.recentSearches, ['estrada', 'dragão']);
+    expect(again.recentCommands, ['formatar.negrito']);
+    again
+      ..clearPaletteRecents()
+      ..dispose();
+    final empty = Settings(f);
+    expect(empty.recentSearches, isEmpty);
+    expect(empty.recentCommands, isEmpty);
+    empty.dispose();
+  });
+
+  test('Dado o "Guardar recentes" desligado, quando gravo as preferências, '
+      'então o JSON não tem as buscas, os comandos nem as fontes (B6, '
+      'defeito 1)', () {
+    final f = File('${dir.path}/preferencias.json');
+    Settings(f)
+      ..useFont('Garamond')
+      ..addRecentSearch('dragão')
+      ..addRecentCommand('formatar.negrito')
+      ..dispose();
+    expect(f.readAsStringSync(), contains('dragão'));
+    expect(f.readAsStringSync(), contains('Garamond'));
+
+    final s = Settings(f)..keepRecents = false;
+    // Na memória ainda valem, nesta sessão.
+    expect(s.recentSearches, ['dragão']);
+    s
+      ..addRecentSearch('estrada')
+      ..useFont('Cambria');
+    final json = f.readAsStringSync();
+    for (final rastro in [
+      'dragão',
+      'estrada',
+      'Garamond',
+      'Cambria',
+      'formatar.negrito',
+    ]) {
+      expect(json, isNot(contains(rastro)), reason: rastro);
+    }
+    s.dispose();
+    // E ao abrir de novo, nada voltou.
+    final again = Settings(f);
+    expect(again.recentSearches, isEmpty);
+    expect(again.recentFonts, isEmpty);
+    again.dispose();
+  });
+
+  test('Dadas as listas gravadas por uma versão com o "Guardar recentes" '
+      'ligado, quando abro com ele desligado, então elas não entram', () {
+    final f = File('${dir.path}/preferencias.json');
+    f.writeAsStringSync(
+      '{"guardarRecentes": false, "buscasRecentes": ["x"], '
+      '"fontesRecentes": ["Y"]}',
+    );
+    final s = Settings(f);
+    expect(s.recentSearches, isEmpty);
+    expect(s.recentFonts, isEmpty);
+    s.dispose();
+  });
+
+  test('As listas recentes têm no máximo 8 itens, e as fontes 5 (B6)', () {
+    final s = Settings(null);
+    for (var i = 0; i < 12; i++) {
+      s
+        ..addRecentSearch('b$i')
+        ..addRecentCommand('c$i')
+        ..useFont('f$i');
+    }
+    expect(s.recentSearches.length, 8);
+    expect(s.recentCommands.length, 8);
+    expect(s.recentFonts.length, 5);
+    s.dispose();
+  });
 }

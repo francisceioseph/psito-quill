@@ -140,4 +140,85 @@ void main() {
     expect(xml, contains('c.TopBorder = b'));
     expect(xml, isNot(contains('ParaTopBorder')));
   });
+
+  group('as tabulações por diferença (M5, D-102, emenda ao D-091)', () {
+    const a = TabStopSpec(positionMm100: 3000);
+    const b = TabStopSpec(positionMm100: 6000, leader: TabLeader.dots);
+
+    test('tabsDiff: uma tabulação mudada de tipo dá uma troca; as outras não '
+        'aparecem', () {
+      final d = tabsDiff(
+        [a, b],
+        [a, const TabStopSpec(positionMm100: 6000, align: TabAlign.right)],
+      );
+      expect(d.removed, isEmpty);
+      expect(d.added, isEmpty);
+      expect(d.changed, [
+        const TabStopSpec(positionMm100: 6000, align: TabAlign.right),
+      ]);
+    });
+
+    test(
+      'tabsDiff: as que saíram e as que entraram; mover é sair e entrar',
+      () {
+        const c = TabStopSpec(positionMm100: 9000);
+        final d = tabsDiff([a, b], [c, b]);
+        expect(d.removed, [a]);
+        expect(d.added, [c]);
+        expect(d.changed, isEmpty);
+        expect(tabsDiff([a], [a]).isEmpty, isTrue);
+      },
+    );
+
+    test('tabsDiff: a mesma posição, com a folga de 0,5 mm, é a mesma', () {
+      final d = tabsDiff(
+        [const TabStopSpec(positionMm100: 3000)],
+        [const TabStopSpec(positionMm100: 3001)],
+      );
+      expect(d.isEmpty, isTrue);
+    });
+
+    test('Dado um parágrafo recuado de 2 cm, a régua dá 5 cm da margem e a '
+        'janela mostra 3 cm do recuo (defeito 3, a medida da m5-medida)', () {
+      const ruler = RulerInfo(
+        pageWidth: 21000,
+        leftMargin: 2000,
+        textWidth: 17000,
+        tabs: [(position: 5001, style: 0), (position: 6253, style: 4)],
+      );
+      expect(tabsFromRuler(ruler), const [TabStopSpec(positionMm100: 5001)]);
+      expect(tabsFromRuler(ruler, leftIndentMm100: 2000), const [
+        TabStopSpec(positionMm100: 3001),
+      ]);
+    });
+
+    test('os argumentos das macros por diferença são só números', () {
+      expect(
+        quillMacro('PorTabulacao', [3000, TabAlign.center.api, 46]),
+        'macro:///PsitoQuill.Referencias.PorTabulacao("3000","1","46")',
+      );
+      expect(
+        quillMacro('TirarTabulacao', [3000]),
+        'macro:///PsitoQuill.Referencias.TirarTabulacao("3000")',
+      );
+      expect(
+        quillMacro('MoverTabulacao', [3000, 4000]),
+        'macro:///PsitoQuill.Referencias.MoverTabulacao("3000","4000")',
+      );
+    });
+
+    test('o módulo Basic tem as macros novas', () {
+      final xml = quillMacroModuleXml();
+      for (final sub in [
+        'PorTabulacao',
+        'TirarTabulacao',
+        'MoverTabulacao',
+        'RecuoNoTab',
+        'RecuoNoBackspace',
+        'Esperar',
+      ]) {
+        expect(xml, contains('Sub $sub('), reason: sub);
+      }
+    });
+  });
 }

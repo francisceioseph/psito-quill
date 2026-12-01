@@ -11,14 +11,22 @@
 // rolagem e o zoom (o DocViewport) e com os dados do parágrafo, e nada se
 // reconstrói com a rolagem vertical. As marcas focáveis só se refazem quando
 // a posição horizontal muda (zoom, rolagem para os lados, outro parágrafo).
+//
+// As tabulações (Etapa 7, M5, D-102): o clique numa parte sem marca põe uma do
+// tipo do botão do canto (esquerda, centro, direita, decimal); cada uma é uma
+// marca que arrasta (para o lado anda; para fora da régua, tira), recebe o
+// foco pelo Tab, anda 1 mm pelas setas e sai pelo Delete. Medida: o motor
+// diz as tabulações da margem esquerda, mas a API as mede do recuo do
+// parágrafo (a sonda m5-medida): `tabPositionAt` e `tabX` fazem a conversão.
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/gestures.dart' show DragStartBehavior, kPrimaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../document/paragraph_format.dart' show TabAlign;
 import '../../kit/quill_kit.dart' show RulerInfo;
 import '../molecules/measure_field.dart' show formatCm;
 import '../tokens/tokens.dart';
@@ -122,6 +130,49 @@ class HRulerGeometry {
 /// Arredonda para o milímetro (a régua "gruda" de 1 em 1 mm).
 double snapCm(double cm) => (cm * 10).roundToDouble() / 10;
 
+/// A posição da tabulação posta em [x], na medida da API (em 1/100 mm, do
+/// recuo esquerdo do parágrafo), arredondada ao milímetro.
+int tabPositionAt(HRulerGeometry g, double x) =>
+    ((snapCm(g.cmAt(x)) - g.data.leftCm) * 1000).round();
+
+/// O x da tabulação de posição [apiPosition] (do recuo): o contrário do
+/// [tabPositionAt]. A tabulação que o motor diz (da margem) cai no mesmo x.
+double tabX(HRulerGeometry g, int apiPosition) =>
+    g.marginLeft + (apiPosition + g.data.leftCm * 1000) * g.pxPerMm100;
+
+/// O desenho da tabulação no estilo do Office: o L (esquerda), o ⊥ (centro),
+/// o L ao contrário (direita) e o ⊥ com o ponto (decimal). Linhas de [x] e
+/// da linha de base [baseline].
+@visibleForTesting
+List<(Offset, Offset)> tabGlyphLines(TabAlign a, double x, double baseline) {
+  final top = baseline - 8;
+  final stem = (Offset(x, top), Offset(x, baseline));
+  return switch (a) {
+    TabAlign.left => [stem, (Offset(x, baseline), Offset(x + 5, baseline))],
+    TabAlign.center => [
+      stem,
+      (Offset(x - 5, baseline), Offset(x + 5, baseline)),
+    ],
+    TabAlign.right => [stem, (Offset(x - 5, baseline), Offset(x, baseline))],
+    TabAlign.decimal => [
+      stem,
+      (Offset(x - 5, baseline), Offset(x + 5, baseline)),
+      (Offset(x + 3, top + 2), Offset(x + 3.5, top + 2)),
+    ],
+  };
+}
+
+String _tabKindName(AppLocalizations l10n, TabAlign a) => switch (a) {
+  TabAlign.left => l10n.rulerTabKindLeft,
+  TabAlign.center => l10n.rulerTabKindCenter,
+  TabAlign.right => l10n.rulerTabKindRight,
+  TabAlign.decimal => l10n.rulerTabKindDecimal,
+};
+
+/// O tipo seguinte do botão: esquerda, centro, direita, decimal e de novo.
+TabAlign nextTabKind(TabAlign a) =>
+    TabAlign.values[(a.index + 1) % TabAlign.values.length];
+
 /// Os números da régua, já medidos, um por texto. Medir um número cria um
 /// parágrafo nativo (memória do malloc): fazer isso a cada quadro da rolagem
 /// fazia o heap crescer uns 14 MB (D-046). Assim cada número é medido uma vez
@@ -167,7 +218,19 @@ class HorizontalRuler extends StatefulWidget {
     required this.onIndents,
     this.onDoubleTap,
     this.guide,
+    this.tabKind = TabAlign.left,
+    this.onPutTab,
+    this.onRemoveTab,
+    this.onMoveTab,
   });
+
+  /// O tipo da tabulação que o clique põe (o botão do canto).
+  final TabAlign tabKind;
+
+  /// Pôr, tirar e mover uma tabulação, na medida da API (1/100 mm do recuo).
+  final void Function(int position, TabAlign align)? onPutTab;
+  final void Function(int position)? onRemoveTab;
+  final void Function(int from, int to)? onMoveTab;
 
   final ValueListenable<DocViewport?> viewport;
 
@@ -194,6 +257,14 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
   /// A marca sendo arrastada e onde ela está agora (x em pixels).
   final _drag = ValueNotifier<(RulerMark, double)?>(null);
   final _focused = ValueNotifier<RulerMark?>(null);
+
+  /// Uma tabulação sendo arrastada: o índice na lista, o x e o y (locais), e
+  /// a que tem o foco.
+  final _tabDrag = ValueNotifier<(int, double, double)?>(null);
+  final _focusedTab = ValueNotifier<int?>(null);
+
+  /// Onde o ponteiro desceu (o clique que põe a tabulação).
+  Offset? _downAt;
 
   /// Só a parte horizontal do viewport: as marcas focáveis não se refazem
   /// com a rolagem vertical.
@@ -237,6 +308,8 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
     widget.viewport.removeListener(_onViewport);
     _drag.dispose();
     _focused.dispose();
+    _tabDrag.dispose();
+    _focusedTab.dispose();
     _horizontal.dispose();
     _labels.clear();
     super.dispose();
@@ -266,6 +339,87 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
       }
     }
     return best;
+  }
+
+  /// As tabulações que têm marca: as do motor, menos as padrão (tipo 4), e
+  /// só as que cabem entre as margens. O índice é o da lista do motor.
+  Iterable<(int, TabAlign, int)> _tabMarks(HRulerGeometry g) sync* {
+    final tabs = g.data.info.tabs;
+    for (var i = 0; i < tabs.length; i++) {
+      final kind = TabAlign.fromRuler(tabs[i].style);
+      if (kind == null) continue;
+      final x = g.marginLeft + tabs[i].position * g.pxPerMm100;
+      if (x < g.marginLeft || x > g.marginRight) continue;
+      yield (i, kind, tabs[i].position);
+    }
+  }
+
+  /// A posição da tabulação do motor (da margem) na medida da API.
+  int _apiPosition(HRulerGeometry g, int fromMargin) =>
+      fromMargin - (g.data.leftCm * 1000).round();
+
+  /// A tabulação sob [p], ou null.
+  (int, TabAlign, int)? _hitTab(Offset p, HRulerGeometry g) {
+    (int, TabAlign, int)? best;
+    var bestD = _markHalfWidth;
+    for (final m in _tabMarks(g)) {
+      final d = (g.marginLeft + m.$3 * g.pxPerMm100 - p.dx).abs();
+      if (d < bestD) {
+        bestD = d;
+        best = m;
+      }
+    }
+    return best;
+  }
+
+  void _commitTab(int index, double x, double y, HRulerGeometry g) {
+    final tab = g.data.info.tabs[index];
+    final from = _apiPosition(g, tab.position);
+    // Para fora da régua (mais de 16 px acima ou abaixo): tira.
+    if (y < -16 || y > rulerThickness + 16) {
+      widget.onRemoveTab?.call(from);
+      return;
+    }
+    final to = tabPositionAt(g, x);
+    if ((to - from).abs() >= 10) widget.onMoveTab?.call(from, to);
+  }
+
+  /// O teclado numa tabulação: as setas andam 1 mm (Shift: 1 cm), o Delete a
+  /// tira.
+  KeyEventResult _onTabKey(int index, KeyEvent e) {
+    final g = _geometry;
+    if (e is KeyUpEvent || g == null || widget.onMoveTab == null) {
+      return KeyEventResult.ignored;
+    }
+    final from = _apiPosition(g, g.data.info.tabs[index].position);
+    if (e.logicalKey == LogicalKeyboardKey.delete) {
+      widget.onRemoveTab?.call(from);
+      return KeyEventResult.handled;
+    }
+    final step = HardwareKeyboard.instance.isShiftPressed ? 1000 : 100;
+    final sign = switch (e.logicalKey) {
+      LogicalKeyboardKey.arrowRight => 1,
+      LogicalKeyboardKey.arrowLeft => -1,
+      _ => 0,
+    };
+    if (sign == 0) return KeyEventResult.ignored;
+    widget.onMoveTab!(from, math.max(0, from + sign * step));
+    return KeyEventResult.handled;
+  }
+
+  /// O clique que solta sem arrastar, numa parte sem marca entre as margens:
+  /// põe a tabulação do tipo do botão. Pelo ponteiro cru, e não pelo toque
+  /// do GestureDetector (que esperaria o tempo do duplo clique): o clique
+  /// simples age na hora, e o duplo ainda abre o painel.
+  void _pointerUp(PointerUpEvent e) {
+    final down = _downAt;
+    _downAt = null;
+    final g = _geometry;
+    if (down == null || g == null || widget.onPutTab == null) return;
+    if ((e.localPosition - down).distance > 4) return;
+    if (down.dx <= g.marginLeft || down.dx >= g.marginRight) return;
+    if (_hit(down, g) != null || _hitTab(down, g) != null) return;
+    widget.onPutTab!(tabPositionAt(g, down.dx), widget.tabKind);
   }
 
   void _commit(RulerMark mark, double x, HRulerGeometry g) {
@@ -330,6 +484,41 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
     };
   }
 
+  /// A marca focável de uma tabulação: o nome é o tipo, o valor, a medida da
+  /// margem; aumentar e diminuir andam 1 mm.
+  Widget _tabMark(
+    AppLocalizations l10n,
+    String locale,
+    HRulerGeometry g,
+    (int, TabAlign, int) m,
+    bool editable,
+  ) {
+    final (index, kind, position) = m;
+    final api = _apiPosition(g, position);
+    void nudge(int delta) =>
+        widget.onMoveTab?.call(api, math.max(0, api + delta));
+    return Semantics(
+      label: l10n.rulerTabMark(_tabKindName(l10n, kind)),
+      value: l10n.measureCm(formatCm(position / 1000, locale)),
+      increasedValue: l10n.measureCm(
+        formatCm(snapCm(position / 1000 + 0.1), locale),
+      ),
+      decreasedValue: l10n.measureCm(
+        formatCm(snapCm(position / 1000 - 0.1), locale),
+      ),
+      onIncrease: editable ? () => nudge(100) : null,
+      onDecrease: editable ? () => nudge(-100) : null,
+      child: Focus(
+        canRequestFocus: editable,
+        onFocusChange: (f) => _focusedTab.value = f
+            ? index
+            : (_focusedTab.value == index ? null : _focusedTab.value),
+        onKeyEvent: (_, e) => _onTabKey(index, e),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
@@ -344,6 +533,8 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
       unit: widget.unit,
       drag: _drag,
       focused: _focused,
+      tabDrag: _tabDrag,
+      focusedTab: _focusedTab,
       colors: t.colors,
       modern: t.component == ComponentStyle.modern,
       unitLabel: l10n.unitCm,
@@ -356,104 +547,148 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
       label: l10n.rulerHorizontal,
       child: SizedBox(
         height: rulerThickness,
-        child: GestureDetector(
+        child: Listener(
           behavior: HitTestBehavior.opaque,
-          // A marca é a de onde o dedo desceu, não a de depois da folga.
-          dragStartBehavior: DragStartBehavior.down,
-          onDoubleTap: widget.onDoubleTap,
-          onHorizontalDragStart: editable
-              ? (e) {
-                  final g = _geometry;
-                  if (g == null) return;
-                  final m = _hit(e.localPosition, g);
-                  if (m == null) return;
-                  _drag.value = (m, g.xOf(m));
-                  widget.guide?.value = g.xOf(m);
-                }
-              : null,
-          onHorizontalDragUpdate: editable
-              ? (e) {
-                  final d = _drag.value;
-                  if (d == null) return;
-                  _drag.value = (d.$1, e.localPosition.dx);
-                  widget.guide?.value = e.localPosition.dx;
-                }
-              : null,
-          onHorizontalDragEnd: editable
-              ? (_) {
-                  final d = _drag.value, g = _geometry;
-                  _drag.value = null;
-                  widget.guide?.value = null;
-                  if (d != null && g != null) _commit(d.$1, d.$2, g);
-                }
-              : null,
-          onHorizontalDragCancel: () {
-            _drag.value = null;
-            widget.guide?.value = null;
-          },
-          child: CustomPaint(
-            painter: painter,
-            child: widget.data == null
-                ? const SizedBox.expand()
-                // As marcas focáveis (o teclado e o leitor de tela), por cima
-                // do desenho, sem desenho próprio.
-                : ValueListenableBuilder<DocViewport?>(
-                    valueListenable: _horizontal,
-                    builder: (context, view, _) {
-                      if (view == null) return const SizedBox.expand();
-                      final g = HRulerGeometry(view, widget.data!);
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          for (final m in RulerMark.values)
-                            Positioned(
-                              left: g.xOf(m) - 6,
-                              top: m == RulerMark.firstLine
-                                  ? 0
-                                  : rulerThickness / 2,
-                              width: 12,
-                              height: rulerThickness / 2,
-                              child: Semantics(
-                                label: _markName(l10n, m),
-                                // Aumentar e diminuir mexem no valor do recuo (o
-                                // direito anda para a esquerda ao aumentar).
-                                value: l10n.measureCm(
-                                  formatCm(_markValue(m), locale),
-                                ),
-                                increasedValue: l10n.measureCm(
-                                  formatCm(snapCm(_markValue(m) + 0.1), locale),
-                                ),
-                                decreasedValue: l10n.measureCm(
-                                  formatCm(snapCm(_markValue(m) - 0.1), locale),
-                                ),
-                                onIncrease: editable
-                                    ? () => _nudge(
-                                        m,
-                                        m == RulerMark.right ? -0.1 : 0.1,
-                                      )
-                                    : null,
-                                onDecrease: editable
-                                    ? () => _nudge(
-                                        m,
-                                        m == RulerMark.right ? 0.1 : -0.1,
-                                      )
-                                    : null,
-                                child: Focus(
-                                  canRequestFocus: editable,
-                                  onFocusChange: (f) => _focused.value = f
-                                      ? m
-                                      : (_focused.value == m
-                                            ? null
-                                            : _focused.value),
-                                  onKeyEvent: (_, e) => _onKey(m, e),
-                                  child: const SizedBox.expand(),
+          onPointerDown: (e) =>
+              _downAt = e.buttons == kPrimaryButton ? e.localPosition : null,
+          onPointerUp: _pointerUp,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // A marca é a de onde o dedo desceu, não a de depois da folga.
+            dragStartBehavior: DragStartBehavior.down,
+            onDoubleTap: widget.onDoubleTap,
+            onPanStart: editable
+                ? (e) {
+                    final g = _geometry;
+                    if (g == null) return;
+                    final m = _hit(e.localPosition, g);
+                    if (m != null) {
+                      _drag.value = (m, g.xOf(m));
+                      widget.guide?.value = g.xOf(m);
+                      return;
+                    }
+                    if (_hitTab(e.localPosition, g) case final tab?) {
+                      _tabDrag.value = (
+                        tab.$1,
+                        e.localPosition.dx,
+                        e.localPosition.dy,
+                      );
+                    }
+                  }
+                : null,
+            onPanUpdate: editable
+                ? (e) {
+                    if (_tabDrag.value case final td?) {
+                      _tabDrag.value = (
+                        td.$1,
+                        e.localPosition.dx,
+                        e.localPosition.dy,
+                      );
+                      return;
+                    }
+                    final d = _drag.value;
+                    if (d == null) return;
+                    _drag.value = (d.$1, e.localPosition.dx);
+                    widget.guide?.value = e.localPosition.dx;
+                  }
+                : null,
+            onPanEnd: editable
+                ? (_) {
+                    final g = _geometry;
+                    if (_tabDrag.value case final td?) {
+                      _tabDrag.value = null;
+                      if (g != null) _commitTab(td.$1, td.$2, td.$3, g);
+                      return;
+                    }
+                    final d = _drag.value;
+                    _drag.value = null;
+                    widget.guide?.value = null;
+                    if (d != null && g != null) _commit(d.$1, d.$2, g);
+                  }
+                : null,
+            onPanCancel: () {
+              _drag.value = null;
+              _tabDrag.value = null;
+              widget.guide?.value = null;
+            },
+            child: CustomPaint(
+              painter: painter,
+              child: widget.data == null
+                  ? const SizedBox.expand()
+                  // As marcas focáveis (o teclado e o leitor de tela), por cima
+                  // do desenho, sem desenho próprio.
+                  : ValueListenableBuilder<DocViewport?>(
+                      valueListenable: _horizontal,
+                      builder: (context, view, _) {
+                        if (view == null) return const SizedBox.expand();
+                        final g = HRulerGeometry(view, widget.data!);
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            for (final m in _tabMarks(g))
+                              Positioned(
+                                left: g.marginLeft + m.$3 * g.pxPerMm100 - 6,
+                                top: rulerThickness / 2,
+                                width: 12,
+                                height: rulerThickness / 2,
+                                child: _tabMark(l10n, locale, g, m, editable),
+                              ),
+                            for (final m in RulerMark.values)
+                              Positioned(
+                                left: g.xOf(m) - 6,
+                                top: m == RulerMark.firstLine
+                                    ? 0
+                                    : rulerThickness / 2,
+                                width: 12,
+                                height: rulerThickness / 2,
+                                child: Semantics(
+                                  label: _markName(l10n, m),
+                                  // Aumentar e diminuir mexem no valor do recuo (o
+                                  // direito anda para a esquerda ao aumentar).
+                                  value: l10n.measureCm(
+                                    formatCm(_markValue(m), locale),
+                                  ),
+                                  increasedValue: l10n.measureCm(
+                                    formatCm(
+                                      snapCm(_markValue(m) + 0.1),
+                                      locale,
+                                    ),
+                                  ),
+                                  decreasedValue: l10n.measureCm(
+                                    formatCm(
+                                      snapCm(_markValue(m) - 0.1),
+                                      locale,
+                                    ),
+                                  ),
+                                  onIncrease: editable
+                                      ? () => _nudge(
+                                          m,
+                                          m == RulerMark.right ? -0.1 : 0.1,
+                                        )
+                                      : null,
+                                  onDecrease: editable
+                                      ? () => _nudge(
+                                          m,
+                                          m == RulerMark.right ? 0.1 : -0.1,
+                                        )
+                                      : null,
+                                  child: Focus(
+                                    canRequestFocus: editable,
+                                    onFocusChange: (f) => _focused.value = f
+                                        ? m
+                                        : (_focused.value == m
+                                              ? null
+                                              : _focused.value),
+                                    onKeyEvent: (_, e) => _onKey(m, e),
+                                    child: const SizedBox.expand(),
+                                  ),
                                 ),
                               ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
+                          ],
+                        );
+                      },
+                    ),
+            ),
           ),
         ),
       ),
@@ -468,12 +703,25 @@ class _HRulerPainter extends CustomPainter {
     required this.unit,
     required this.drag,
     required this.focused,
+    required this.tabDrag,
+    required this.focusedTab,
     required this.colors,
     required this.modern,
     required this.unitLabel,
     required this.locale,
     required this.labels,
-  }) : super(repaint: Listenable.merge([viewport, drag, focused]));
+  }) : super(
+         repaint: Listenable.merge([
+           viewport,
+           drag,
+           focused,
+           tabDrag,
+           focusedTab,
+         ]),
+       );
+
+  final ValueListenable<(int, double, double)?> tabDrag;
+  final ValueListenable<int?> focusedTab;
 
   final RulerLabels labels;
 
@@ -587,17 +835,33 @@ class _HRulerPainter extends CustomPainter {
     final ink = Paint()
       ..color = colors.onSurfaceVariant
       ..strokeWidth = 1;
-    for (final tab in g.data.info.tabs) {
-      final x = g.marginLeft + tab.position * g.pxPerMm100;
+    final dragging = tabDrag.value;
+    final tabs = g.data.info.tabs;
+    for (var i = 0; i < tabs.length; i++) {
+      final tab = tabs[i];
+      var x = g.marginLeft + tab.position * g.pxPerMm100;
       if (x < g.marginLeft || x > g.marginRight) continue;
+      final kind = TabAlign.fromRuler(tab.style);
       // As padrão (tipo 4 na 24.2) são só um tracinho embaixo.
-      canvas.drawLine(Offset(x, band.bottom - 3), Offset(x, band.bottom), ink);
-      if (tab.style != 4) {
+      if (kind == null) {
         canvas.drawLine(
+          Offset(x, band.bottom - 3),
           Offset(x, band.bottom),
-          Offset(x + 4, band.bottom),
-          ink..strokeWidth = 1.5,
+          ink,
         );
+        continue;
+      }
+      var active = focusedTab.value == i;
+      if (dragging != null && dragging.$1 == i) {
+        x = dragging.$2;
+        active = true;
+      }
+      final glyph = Paint()
+        ..color = active ? colors.primary : colors.onSurfaceVariant
+        ..strokeWidth = active ? 2 : 1.5
+        ..strokeCap = StrokeCap.round;
+      for (final (a, b) in tabGlyphLines(kind, x, band.bottom - 1)) {
+        canvas.drawLine(a, b, glyph);
       }
     }
   }
@@ -842,7 +1106,15 @@ class RulerFrame extends StatefulWidget {
     this.margins,
     this.onIndents,
     this.onDoubleTap,
+    this.onPutTab,
+    this.onRemoveTab,
+    this.onMoveTab,
   });
+
+  /// As tabulações (D-102), na medida da API (1/100 mm do recuo).
+  final void Function(int position, TabAlign align)? onPutTab;
+  final void Function(int position)? onRemoveTab;
+  final void Function(int from, int to)? onMoveTab;
 
   final ValueListenable<DocViewport?> viewport;
   final Widget child;
@@ -861,6 +1133,10 @@ class RulerFrame extends StatefulWidget {
 class _RulerFrameState extends State<RulerFrame> {
   final _guide = ValueNotifier<double?>(null);
 
+  /// O tipo da tabulação que o clique põe: do estado da régua, não das
+  /// preferências.
+  TabAlign _tabKind = TabAlign.left;
+
   @override
   void dispose() {
     _guide.dispose();
@@ -878,7 +1154,13 @@ class _RulerFrameState extends State<RulerFrame> {
             SizedBox(
               width: rulerThickness,
               height: rulerThickness,
-              child: ColoredBox(color: t.colors.surface),
+              child: widget.onPutTab == null
+                  ? ColoredBox(color: t.colors.surface)
+                  : _TabTypeButton(
+                      kind: _tabKind,
+                      onPressed: () =>
+                          setState(() => _tabKind = nextTabKind(_tabKind)),
+                    ),
             ),
             Expanded(
               child: HorizontalRuler(
@@ -888,6 +1170,10 @@ class _RulerFrameState extends State<RulerFrame> {
                 onIndents: widget.onIndents,
                 onDoubleTap: widget.onDoubleTap,
                 guide: _guide,
+                tabKind: _tabKind,
+                onPutTab: widget.onPutTab,
+                onRemoveTab: widget.onRemoveTab,
+                onMoveTab: widget.onMoveTab,
               ),
             ),
           ],
@@ -943,4 +1229,73 @@ class _GuidePainter extends CustomPainter {
   @override
   bool shouldRepaint(_GuidePainter old) =>
       old.color != color || old.guide != guide;
+}
+
+/// O botão do canto: o tipo da tabulação que o clique na régua põe. Cada
+/// clique passa ao tipo seguinte; pelo teclado, Enter ou espaço.
+class _TabTypeButton extends StatelessWidget {
+  const _TabTypeButton({required this.kind, required this.onPressed});
+  final TabAlign kind;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = QuillTokens.of(context);
+    final l10n = AppLocalizations.of(context);
+    final name = _tabKindName(l10n, kind);
+    return Tooltip(
+      message: l10n.rulerTabTypeTip(name),
+      child: Semantics(
+        button: true,
+        label: l10n.rulerTabType,
+        value: name,
+        child: ExcludeSemantics(
+          child: FocusableActionDetector(
+            mouseCursor: SystemMouseCursors.click,
+            actions: {
+              ActivateIntent: CallbackAction<ActivateIntent>(
+                onInvoke: (_) {
+                  onPressed();
+                  return null;
+                },
+              ),
+            },
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onPressed,
+              child: CustomPaint(
+                painter: _TabGlyphPainter(kind, t.colors.onSurface),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabGlyphPainter extends CustomPainter {
+  _TabGlyphPainter(this.kind, this.color);
+  final TabAlign kind;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    for (final (a, b) in tabGlyphLines(
+      kind,
+      size.width / 2,
+      size.height / 2 + 5,
+    )) {
+      canvas.drawLine(a, b, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TabGlyphPainter old) =>
+      old.kind != kind || old.color != color;
 }

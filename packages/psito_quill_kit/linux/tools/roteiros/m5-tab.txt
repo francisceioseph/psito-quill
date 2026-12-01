@@ -1,0 +1,102 @@
+# M5 (o RecuoNoTab: os recuos da tabela, o Tab no meio do texto e o desfazer). Preparo e uso: como o m5-medida (o documento m5-recuos.fodt).
+# Leia as cópias com m5-paragrafos.py.
+#   lok_script <pasta> 1,10005 < m5-tab.txt
+convert DADOS/m5-recuos.fodt SAIDA/m5-recuos.odt odt
+wait 500
+# --- Alfa (sem recuo): Tab = primeira linha 1,25 cm; de novo = recuo esquerdo + 1,25 cm; Undo; Shift+Tab
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+save SAIDA/m5-tab-alfa1.fodt fodt
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+save SAIDA/m5-tab-alfa2.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-tab-alfa2-z1.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-tab-alfa2-z2.fodt fodt
+wait 300
+close
+wait 500
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("1")
+wait 800
+save SAIDA/m5-tab-alfa-shift1.fodt fodt
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("1")
+wait 800
+save SAIDA/m5-tab-alfa-shift2.fodt fodt
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("1")
+wait 800
+save SAIDA/m5-tab-alfa-shift3.fodt fodt
+wait 300
+close
+wait 500
+# --- Beta (esquerdo de 2 cm à mão) e Gama (primeira linha do estilo)
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+save SAIDA/m5-tab-beta.fodt fodt
+wait 300
+close
+wait 500
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Gama"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+save SAIDA/m5-tab-gama.fodt fodt
+wait 300
+close
+wait 500
+# --- no meio do texto (depois de "Alfa"): o caractere entra, o cursor anda, um Undo tira
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Alfa"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+uno .uno:GoRight
+wait 300
+uno macro:///PsitoQuill.Referencias.RecuoNoTab("0")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+wait 300
+save SAIDA/m5-tab-meio.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-tab-meio-z1.fodt fodt
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/m5-tab-meio-z2.fodt fodt
+wait 300
+close
+wait 500
+# --- Tab depois do texto, com os Enter: a tabulação num parágrafo vazio vai como tecla (sem texto, não recua)

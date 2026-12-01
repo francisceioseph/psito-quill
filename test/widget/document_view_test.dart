@@ -520,4 +520,84 @@ void main() {
       expect(colors, contains(claro.colors.backdrop));
     });
   });
+  group('o Tab e o Backspace no começo do parágrafo (M5, D-102)', () {
+    String macro(String name, [String args = '']) =>
+        'macro:///PsitoQuill.Referencias.$name($args)';
+
+    /// O cursor a [mm100] da margem esquerda (o recuo e a primeira linha
+    /// valem zero): o x da primeira linha é o 0.
+    Future<_EditorSession> pumpAt(WidgetTester tester, double mm100) async {
+      final s = await pumpEditor(tester);
+      s.kit.emit(
+        const RulerUpdated(
+          RulerInfo(
+            pageWidth: 21001,
+            leftMargin: 2000,
+            textWidth: 18000,
+            pageOffset: 501,
+          ),
+        ),
+      );
+      s.kit.emit(
+        CursorMoved(
+          Rect.fromLTWH((501 + 2000 + mm100) * 1440 / 2540, 1000, 0, 276),
+        ),
+      );
+      await tester.pump();
+      return s;
+    }
+
+    testWidgets('Dado o cursor no x da primeira linha, quando aperto Tab, '
+        'então o kit recebe a RecuoNoTab pelo userKit, e o cursor quieto '
+        'desliga', (tester) async {
+      final s = await pumpAt(tester, 0);
+      s.doc.debugSetCursorQuiet(true);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(s.kit.unoCommands.last, macro('RecuoNoTab', '"0"'));
+      expect(
+        s.kit.keys.where((k) => k.$3 == VclKey.tab),
+        isEmpty,
+        reason: 'a tecla não vai também',
+      );
+      expect(s.doc.cursorQuiet, isFalse);
+    });
+
+    testWidgets('Dado o cursor no meio do texto, quando aperto Tab, então o '
+        'kit recebe a tecla, e nenhuma macro', (tester) async {
+      final s = await pumpAt(tester, 900);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(s.kit.keys.where((k) => k.$3 == VclKey.tab), isNotEmpty);
+      expect(s.kit.unoCommands.where((c) => c.startsWith('macro:')), isEmpty);
+    });
+
+    testWidgets('Dado o cursor no meio do texto, quando aperto Backspace dez '
+        'vezes, então o kit recebe a tecla, e nenhuma macro, nenhum uno', (
+      tester,
+    ) async {
+      final s = await pumpAt(tester, 900);
+      final before = s.kit.unoCommands.length;
+      for (var i = 0; i < 10; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      }
+      await tester.pump();
+      expect(
+        s.kit.keys.where((k) => k.$3 == VclKey.backspace || k.$2 == 8),
+        isNotEmpty,
+      );
+      expect(s.kit.unoCommands.length, before);
+    });
+
+    testWidgets('Shift+Tab no x da primeira linha vai à macro com a volta', (
+      tester,
+    ) async {
+      final s = await pumpAt(tester, 0);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(s.kit.unoCommands.last, macro('RecuoNoTab', '"1"'));
+    });
+  });
 }

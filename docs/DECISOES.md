@@ -368,6 +368,7 @@ Pedido do Francisco: nada de rede, de telemetria ou de log, tudo no computador. 
 - **Um teste** (`test/unit/privacy_test.dart`) confere as travas no perfil, que nada em `lib/` usa `HttpClient`, `Socket` ou parecido, e que o núcleo nativo (fora das ferramentas de medição) não abre a rede nem grava arquivo.
 
 Ficam de fora, de propósito: a cópia de segurança do LibreOffice (`CreateBackup`), que fica no perfil, no próprio computador, e é útil num livro longo.
+- **Emenda (01/12/2026, a Etapa 7 dos ajustes, B6): o "Guardar recentes" vale para tudo o que é recente.** Desligado, o `Settings` não grava no `preferencias.json` os arquivos (já era assim), as buscas e os comandos da busca única, nem as fontes recentes (que iam ao disco sempre). As listas valem só nesta sessão, e as que estavam no disco saem na próxima gravação; ao abrir com ele desligado, o que sobrou de antes não entra.
 
 ## D-042 · Os tokens do Material 3 e os átomos novos (Etapa 1 da Fase 2B)
 
@@ -480,6 +481,7 @@ Ficam de fora, de propósito: a cópia de segurança do LibreOffice (`CreateBack
   - **Sem seleção, nada vai ao motor.** Os pedidos esperam numa fila (`Queue<Completer>`, o molde do `_copyWaiters`), e o motor responde na ordem. Depois de 1 s sem resposta, quem pediu recebe null, mas continua na fila até a resposta dele chegar, para ela não ir à pergunta seguinte.
   - **Com o painel já aberto,** o Ctrl+U com uma seleção troca o campo; sem seleção, só devolve o foco. O "Com opções" da busca única também troca o campo do painel aberto (antes, o texto se perdia).
   - O `TextSelectionContent` só serve a essa fila: o copiar e o colar continuam pela área do sistema (D-099).
+- **Emenda (01/12/2026, a Etapa 7, B6): os recentes na busca.** Com o campo vazio, a busca única mostra "Buscas recentes" (até 8), "Comandos recentes" (até 8) e o "Limpar os recentes", e depois os comandos de sempre. Só o que a pessoa escolhe entra: uma ocorrência, o "Com opções" ou um comando, nunca cada tecla (o `Settings` não grava a cada letra: testado). Uma busca recente (`UseSearch`) volta ao campo e busca, sem fechar a janela. As regras são puras (`palette_recents.dart`: `pushRecent`, `recentCommands`); um comando que sumiu ou que não pode rodar agora não aparece. Memória: 16 textos curtos.
 
 ## D-051 · Abas de documentos, leves: só o ativo (e os não salvos) no motor
 
@@ -544,6 +546,12 @@ O `lok_two_docs` (D-051, passo 9 da Etapa 7) abriu dois capítulos de 30 página
 - **O motor, ao abrir,** entrega o `OPENED` antes de qualquer callback do documento novo: os que chegam antes ficam guardados e saem logo depois dele (`LokEngine::Doc::early`). Sem isso, o Dart, que descarta os eventos de documento até o `OPENED`, perdia o cursor.
 - **Os testes:** `test/unit/tabs_test.dart` (o controlador), `test/unit/workspace_test.dart` (os fluxos), `test/widget/fase2b_tabs_test.dart` (a fileira e os atalhos) e o passo 13b da integração (três documentos no motor, o desfazer de cada um, salvar o certo, fechar a do meio).
 - **Emenda (D-100): o `reloadTab`.** Uma aba pode fechar no motor e reabrir no mesmo lugar da fileira, com um caminho novo: o descarregar do limite mais o caminho (o arquivo do capítulo que mudou de nome, o instantâneo restaurado). A aba que reabre, pelo limite ou pelo `reloadTab`, volta com a rolagem, o zoom e o cursor (um clique quieto no cursor guardado).
+- **Emenda (01/12/2026, a Etapa 7, B4 e B5): o menu da aba, o fechar de várias e o mover.**
+  - **O menu** (clique direito, tecla Menu e Shift+F10 com o foco na aba; molde do fichário): Fechar, Fechar as outras, Fechar as da direita, Fechar todas, Reabrir a aba fechada, e, com arquivo, Copiar o caminho e Mostrar na pasta. A `DocTabStrip` não decide nada: chama o `onMenu`, que a `EditorPage` liga ao `Workspace`.
+  - **Um laço só que pergunta** pelas alterações: o `Workspace._confirmTabs`. O `closeTab`, o `closeTabs` (`closeOthers`, `closeToTheRight`, `closeAll`) e o `requestExit` passam por ele. Fechar várias pergunta uma a uma, com a aba na tela, e para no primeiro "Cancelar" (as que já fecharam ficam fechadas); o sair só pergunta e não fecha nada se a pessoa cancela.
+  - **Os fechados** (Ctrl+Shift+T): até 10 caminhos, só na memória. Não entram o instantâneo, a cópia recuperada, o modelo aberto como novo nem o documento sem arquivo. Um capítulo do livro reabre como capítulo (e não vai aos recentes, A3); um caminho que sumiu passa ao seguinte.
+  - **"Copiar o caminho"** é o `SystemClipboard.copyText` (o `Clipboard.setData` do Flutter): o próximo Ctrl+V cola o caminho como texto de fora, conferido na integração com a área de verdade. O plugin não precisou de função nova.
+  - **Mover** (B5): `moveTab` muda só a ordem e **não sobe o `tabRevision`** (ele diz à vista que a aba da tela mudou, e ela restauraria a rolagem). Arrastar é um `ReorderableListView` horizontal sem a alça própria, cada aba num `ReorderableDragStartListener`; o clique e o clique do meio continuam. Ctrl+Shift+PgUp e PgDn movem uma casa, sem dar a volta; o leitor de tela ganha "Mover para a esquerda" e "Mover para a direita".
 
 ## D-055 · A galeria de estilos do Início desce com o ▾, com as prévias
 
@@ -729,6 +737,9 @@ A Etapa 9 da Fase 2B.
 - **O zoom ao abrir:** 100 %, Ajustar à largura ou Ajustar à página, uma vez por aba.
 - **As Preferências** ganharam as seções Geral (a abertura, o zoom ao abrir), Aparência (o tema), Acessibilidade, Privacidade e Atalhos. Só a seção aberta é construída.
 - **Dois nós de leitor de tela consertados:** a régua vertical e o controle deslizante do zoom não tinham nó próprio, e o nome deles se juntava ao da janela.
+- **Emenda (01/12/2026, a Etapa 7, B3): as variantes das teclas e a interface pelo teclado.**
+  - **`variantsOf`** (pura): o Ctrl+= é também o Ctrl+Shift+=, o Ctrl+`add` (o "+" do ABNT2 chega do GTK como `add`) e o Ctrl+numpadAdd; o "-" e o "0" têm o teclado numérico. Valem enquanto o atalho é o do jogo (um escolhido pela pessoa as tira), e o `match` e o `commandWithShortcut` as veem, então o conflito com uma variante aparece.
+  - **O Ctrl++ e o Ctrl+− são da página; o Ctrl+Alt++ e o Ctrl+Alt+− são da interface**, em passos de 10 % entre 80 % e 200 % (`uiScaleSteps`, `nextUiScale`). "Interface no tamanho normal" fica sem atalho (o Ctrl+Alt+0 é o "Corpo de texto"). O `uiScale` ganhou limite (`clampUiScale`, no setter e na leitura do JSON), e as Preferências mostram um menu com os 13 passos, sempre com o valor de agora.
 
 ## D-068 · Abrir: o "854 ms" era o dicionário da ortografia, e o trabalho de abrir espera o primeiro ladrilho
 
@@ -1164,6 +1175,7 @@ A Etapa 7 da Fase 3: guardar um capítulo como está, para ver ou voltar a ele d
   - widget, `fase3_snapshots_test`: guardar com nome e restaurar um capítulo fechado (com o "Antes de restaurar"); abrir ao lado só para leitura, com a aba, a faixa e a volta ao capítulo; e o automático (um por dia, desligável);
   - integração, passo 27: o instantâneo do motor leva o que não foi salvo e não muda o arquivo; a aba ao lado é só leitura e tem o texto de antes; a trava sai ao fechar; e restaurar volta o texto, com o "antes" guardando o que não foi salvo.
 - **Emenda (D-100): restaurar no lugar.** Restaurar o instantâneo de um capítulo aberto não fecha a aba: o `reloadTab` a fecha no motor, troca o arquivo e a reabre no mesmo lugar da fileira, com a rolagem, na tela.
+- **Emenda (01/12/2026, a Etapa 7, B5): o instantâneo volta à origem.** O `DocTab.origin` guarda o serial da aba de onde o instantâneo abriu; fechá-lo volta para ela, onde quer que esteja na fileira depois de arrastar. Se ela já fechou, vale a regra de antes (a da esquerda).
 
 ## D-082 · As notas do livro
 
@@ -1488,6 +1500,7 @@ A Etapa 6 da Fase 4, com o que o Francisco viu no OnlyOffice: a Estrutura com o 
   - unidade, `paragraph_format_test`: o estado das bordas, as tabulações da régua, os argumentos das macros (as tabulações em ordem, o hexadecimal das propriedades), as propriedades, as contagens e o intervalo do estilo na cópia, e o módulo Basic;
   - widget, `fase4_paragraph_test`: a Estrutura (o início, recolher, expandir, o nível), a janela do parágrafo (nada sem mudança, só o fundo, as bordas, as tabulações pela régua) e as Informações (as contagens, as propriedades);
   - integração (o passo 33): o fundo, o intervalo, as bordas e as tabulações nos dois parágrafos da seleção, as propriedades no `meta.xml` e de volta na cópia, e tirar as bordas e as tabulações.
+- **Emenda (01/12/2026, a Etapa 7, M5, D-102): as tabulações vão por diferença.** A janela do parágrafo e a régua mandam `PorTabulacao`, `TirarTabulacao` e `MoverTabulacao`; a `Tabulacoes` só volta às do estilo. Com isso, o preenchimento que a régua não lê (os pontinhos do sumário feito à mão) não se perde quando se muda outra tabulação, e um trecho de vários parágrafos põe ou tira a tabulação em cada um, com as dele. **A medida:** o motor diz as tabulações da margem esquerda, e a API e o FODT as medem do recuo do parágrafo (a sonda `m5-medida`); a janela, que lia as da régua como se fossem do recuo, mostrava um parágrafo recuado com as tabulações deslocadas (o "Não conferido" acima: era da margem).
 
 ## D-092 · Os ajustes da Página Inicial, do Layout e do Inserir
 
@@ -1770,3 +1783,21 @@ A Etapa 6 dos ajustes do uso (M3, e o resto do M2, 01/12/2026, `docs/AJUSTES-ETA
 - **A faixa:** o Colar virou um botão dividido (`CommandSplitButton`): a parte grande é o Ctrl+V, e a seta ("Mais formas de colar") abre o Colar e o Colar sem formatação, nos três tamanhos do grupo. A seta é uma tira estreita: o `WControlSurface` tem a largura mínima da altura, e ela transbordava o nível médio em 54 px (o teste pegou). **Achado à parte:** em português, o grupo nunca usa o nível médio, porque não fica mais estreito que o nome ("Área de transferência"); em inglês, sim.
 - **A memória:** um objeto pequeno (`PasteUndoable`) e um widget que só existe com a escolha na tela; nada de `notifyListeners` por cursor (a escolha lê o `lastPaste` no build que o cursor já provoca).
 - **Os testes:** `ctrl_tap_test`, `paste_options_test` (o controlador: os defeitos 1 a 4, a preferência, o motor que não responde), `paste_options_widget_test` (a escolha, o Ctrl sozinho, o Esc, o foco da janela, o anúncio, a faixa nos três tamanhos), `settings_test` e a integração `revision_and_paste_test` (o HTML com negrito trocado pelo texto: a cópia sem o negrito e com o texto uma vez).
+
+## D-102 · O Tab que recua e a régua que põe tabulações
+
+A Etapa 7 dos ajustes do uso (M5, 01/12/2026, `docs/AJUSTES-ETAPA7.md`), com as emendas ao D-041, D-050, D-054, D-067, D-081 e D-091 (B3, B4, B5, B6). O Francisco decidiu: as duas coisas do M5 (o clique na régua põe uma tabulação, e o Tab no começo do parágrafo recua, com uma preferência ligada por padrão); o Backspace desfaz **só** o recuo feito à mão (no recuo do estilo, junta os parágrafos, como antes).
+
+- **As sondas** (`lok_script`, D-029, os roteiros `m5-*.txt` e o `roteiros/dados/m5-recuos.fodt`, lidos pelo `m5-paragrafos.py`):
+  - **`m5-medida`:** o `RulerInfo.tabs` mede **da margem esquerda** (5001 para a API em 3000 num parágrafo recuado de 2 cm), e a API e o FODT, **do recuo**. O Tab cai onde o FODT diz. O defeito 3 era a janela do parágrafo (`tabsFromRuler`), não o desenho da régua.
+  - **Um achado:** o `ParaTabStops` devolve também a tabulação padrão do documento (alinhamento 4, a 1,25 cm). Regravá-la fazia o Tab cair nela e não na posta pela pessoa; a macro `Refazer` a deixa de fora.
+  - **`m5-por` e `m5-tirar`:** mantêm os pontinhos, valem em cada parágrafo da seleção sem misturar, e o `MoverTabulacao` é um Ctrl+Z só (com o `Repair`). Cada macro tem um grupo de desfazer.
+  - **`m5-tab`:** a primeira linha vai ao passo (1,251 cm, a distância das tabulações padrão); o segundo Tab soma o passo ao recuo esquerdo; o Shift+Tab desfaz na ordem contrária; um Ctrl+Z por passo. No meio do texto, o caractere entra e o cursor anda depois dele.
+  - **`m5-backspace`:** no recuo à mão, cai um passo por vez até o estilo (com a folga de 0,5 mm: os valores passam por twips); no do estilo e no meio do texto, o resultado e o desfazer são os da tecla.
+  - **`m5-fila`:** **a macro sozinha só espera UMA tecla** da fila (com duas, a última chegava depois dela; a `c4-fila` tinha só uma). Conserto: a macro começa com `processEventsToIdle` do `Toolkit` (o `Wait 1` também servia), e aí a ordem sai certa em todas as variações.
+  - **`m5-custo`:** a tecla Backspace, 1,5 ms na mediana; a macro no meio do texto (com a cerca), 2,9 ms (+1,4); o `.uno:SwBackspace` direto, 1,5 ms; a macro no começo de um parágrafo com recuo, uns 6 ms (raro).
+  - **Armadilhas do Basic:** uma função `As Object` que devolve `Null` (ou uma variável `Object` que o recebe) para a macro em silêncio: `Variant`. O `getPropertyState` diz "padrão" para um recuo posto direto: "à mão" é diferir do estilo em mais de 0,5 mm (um DOCX com o recuo direto igual ao do estilo conta como do estilo). As tabulações postas pelo objeto do parágrafo (a enumeração) não refazem a linha no motor aberto; pelo cursor, sim.
+- **A régua:** o clique numa parte sem marca entre as margens põe uma tabulação (do tipo do botão do canto: esquerda, centro, direita, decimal, nessa ordem), arredondada ao milímetro e na medida do recuo (`tabPositionAt`, `tabX`). Pelo ponteiro cru, para o clique simples agir sem esperar o duplo (que ainda abre o painel). As tabulações são marcas: arrastam (para fora da régua, mais de 16 px, tiram), recebem o foco, andam 1 mm pelas setas e saem pelo Delete; as padrão não. O desenho segue o do Office (`tabGlyphLines`). O motor dá o recuo em polegadas, então uma tabulação a 5 cm da margem pode sair a 4,993 cm.
+- **O Tab, o Shift+Tab e o Backspace** (`indent_keys.dart`, `indentRouteFor`): só com o cursor no x da primeira linha (e sem seleção, tabela nem lista) vão à macro `RecuoNoTab` ou `RecuoNoBackspace`, pelo `userKit`. No meio do texto vão direto ao motor, sem macro (dez Backspaces: zero `uno`). A preferência `Settings.tabIndents` (`tabRecua`, ligada) fica nas Preferências.
+- **Os testes:** unidade (`indent_keys_test`, `tab_stops_controller_test`, `paragraph_format_test`, `tabs_menu_test`, `palette_recents_test`, `command_registry_test`, `settings_test`, `tabs_test`), widget (`ruler_test`, `doc_tabs_test`, `command_palette_test`, `preferences_view_test`, `document_view_test`) e a integração `tabs_and_ruler_test` (7 cenários, 40 s).
+- **A memória:** 16 textos dos recentes, 10 caminhos fechados e o tipo da régua. Pelo `tool/bench.sh` (mediana de 3), o `rss_30p` foi de 451,9 para 457,9 MB; o `tool/ab.py e73d555` (5 rodadas, no mesmo dia) mostra +1,7 MB com o capítulo, −3,5 depois de rolar e +2,4 depois de digitar: a diferença das três rodadas isoladas era a variação da máquina (D-038).

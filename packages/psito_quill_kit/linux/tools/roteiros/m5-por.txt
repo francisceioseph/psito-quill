@@ -1,0 +1,46 @@
+# M5 (a PorTabulacao mantém o preenchimento e vale em cada parágrafo). Preparo e uso: como o m5-medida (o documento m5-recuos.fodt:
+# Alfa sem recuo; Beta com 2 cm à mão; Gama com o recuo da primeira linha do
+# estilo (Romance); Delta com a tabulação de 6 cm com pontinhos; Epsilon com a
+# de 4 cm centrada; Zeta). Leia as cópias com m5-paragrafos.py.
+#   lok_script <pasta> 10005 < m5-por.txt
+convert DADOS/m5-recuos.fodt SAIDA/m5-recuos.odt odt
+wait 500
+# --- um parágrafo: a de 3 cm entra e a de 6 cm com pontinhos fica
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Delta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.PorTabulacao("3000","0","32")
+wait 800
+save SAIDA/m5-por-um.fodt fodt
+wait 300
+close
+wait 500
+# --- dois parágrafos (Delta e Epsilon): cada um com as suas e a nova
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Delta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+click 1500 2300
+click 3000 2560 1 1 4096
+sel
+wait 300
+uno macro:///PsitoQuill.Referencias.PorTabulacao("3000","0","32")
+wait 800
+save SAIDA/m5-por-dois.fodt fodt
+wait 300
+close
+wait 500
+# --- a mesma posição: troca de tipo (6 cm vira direita, com a mesma posição)
+open SAIDA/m5-recuos.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Delta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToStartOfLine
+wait 300
+uno macro:///PsitoQuill.Referencias.PorTabulacao("6000","2","46")
+wait 800
+save SAIDA/m5-por-troca.fodt fodt
+wait 300
+close
+wait 500

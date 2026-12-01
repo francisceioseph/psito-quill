@@ -7,6 +7,8 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+
 import '../kit/quill_kit.dart';
 
 /// A área do sistema, de que o plugin é o dono quando o Quill copia.
@@ -14,6 +16,11 @@ abstract interface class SystemClipboard {
   /// Põe a seleção do documento ativo na área do sistema, com o HTML e o
   /// texto. Vai na fila do motor: um colar logo depois lê esta cópia.
   void copySelection();
+
+  /// Põe um [text] na área do sistema (o "Copiar o caminho" da aba). Quem
+  /// escreve vira o dono: o próximo colar lê este texto, como de outro
+  /// programa ([ForeignText]), e não a última cópia do Quill.
+  void copyText(String text);
 
   /// O que está na área. Com [rich], o formato mais rico que o motor cola.
   Future<ClipboardContent> read({required bool rich});
@@ -91,6 +98,10 @@ class KitSystemClipboard implements SystemClipboard {
   void copySelection() => kit.copySelectionToSystem();
 
   @override
+  void copyText(String text) =>
+      unawaited(Clipboard.setData(ClipboardData(text: text)));
+
+  @override
   Future<ClipboardContent> read({required bool rich}) {
     final pending = _PendingRead();
     // Na fila antes de pedir: o kit falso responde na hora.
@@ -153,6 +164,9 @@ class MemoryClipboard implements SystemClipboard {
   void copySelection() => content = QuillCopy(quillText);
 
   void setForeign(ClipboardContent foreign) => content = foreign;
+
+  @override
+  void copyText(String text) => content = ForeignText(text);
 
   @override
   Future<ClipboardContent> read({required bool rich}) async =>
