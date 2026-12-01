@@ -1,0 +1,38 @@
+# C4, suspeita 3: um Enter (postKeyEvent, que o LOK põe na fila do motor) e,
+# sem esperar ("+", o passo seguinte vai logo atrás), a NovaCena: o Enter
+# chega antes da macro? E antes de um .uno:InsertText, para comparar?
+# Certo (Enter antes): Beta / Cena / "|" / "". Errado: Beta / Cena / "" / "|" / "".
+# No InsertText: certo, Beta / "X|"; errado, "BetaX" / "|".
+# Uso: como o c4-macro.
+# --- macro
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+wait 300
++key 13 1280
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-fila-macro.fodt fodt
+wait 300
+close
+wait 500
+# --- texto
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+wait 300
++key 13 1280
+uno .uno:InsertText {"Text":{"type":"string","value":"X"}}
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-fila-texto.fodt fodt
+wait 300
+close
+wait 500

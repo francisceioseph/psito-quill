@@ -1,10 +1,15 @@
 // A busca no livro (Fase 3, Etapa 6, D-080): as opções do Localizar no
 // texto do ODT e a leitura dos capítulos, um a um.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/book/book.dart';
+import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/book/book_search.dart';
 import 'package:psito_quill/src/document/fodt.dart';
+
+import '../support/harness.dart';
 
 void main() {
   const xml =
@@ -112,5 +117,126 @@ void main() {
         isTrue,
       );
     });
+  });
+
+  group('o teto do livro (A4)', () {
+    late Directory tmp;
+    setUp(() => tmp = Directory.systemTemp.createTempSync('pq-busca-teto'));
+    tearDown(() => tmp.deleteSync(recursive: true));
+
+    test('um termo em 60 capítulos com 30 ocorrências cada guarda até 500 '
+        'trechos, e o total conta todas', () {
+      final p = '<text:p>${List.filled(30, 'cinza').join(' ')}</text:p>';
+      final xml =
+          '<office:document><office:body><office:text>$p'
+          '</office:text></office:body></office:document>';
+      final sources = [
+        for (var i = 0; i < 60; i++)
+          (
+            id: 'c$i',
+            path: (File('${tmp.path}/$i.fodt')..writeAsStringSync(xml)).path,
+            flat: true,
+          ),
+      ];
+      final found = searchSources(sources, const SearchQuery('cinza'));
+      final kept = found.hits.fold(0, (n, h) => n + h.result.hits.length);
+      final total = found.hits.fold(0, (n, h) => n + h.result.total);
+      expect(kept, bookHitsTotal);
+      expect(bookHitsTotal, 500);
+      expect(total, 1800);
+      expect(found.hits, hasLength(60), reason: 'todo capítulo conta');
+    });
+  });
+
+  group('BookSearchRunner (A4)', () {
+    test('três perguntas enquanto a primeira roda: rodam só a primeira e a '
+        'terceira, e a segunda volta null', () async {
+      final asked = <String>[];
+      var running = 0, most = 0;
+      final gates = <Completer<void>>[];
+      final runner = BookSearchRunner((q) async {
+        asked.add(q.text);
+        running++;
+        most = running > most ? running : most;
+        final gate = Completer<void>();
+        gates.add(gate);
+        await gate.future;
+        running--;
+        return BookSearchResult([
+          ChapterHits(id: q.text, title: q.text, hits: const [], total: 1),
+        ]);
+      });
+      final first = runner.run(const SearchQuery('zum'));
+      final second = runner.run(const SearchQuery('zumb'));
+      final third = runner.run(const SearchQuery('zumbi'));
+      await Future<void>.delayed(Duration.zero);
+      gates.first.complete();
+      expect((await first)!.chapters.single.id, 'zum');
+      expect(await second, isNull);
+      await Future<void>.delayed(Duration.zero);
+      gates.last.complete();
+      expect((await third)!.chapters.single.id, 'zumbi');
+      expect(asked, ['zum', 'zumbi']);
+      expect(most, 1, reason: 'um isolate de cada vez');
+    });
+
+    test(
+      'a busca dá erro: o resultado diz erro, não uma lista vazia',
+      () async {
+        final runner = BookSearchRunner((q) async => throw StateError('zip'));
+        final r = await runner.run(const SearchQuery('zumbi'));
+        expect(r, isNotNull);
+        expect(r!.failed, isTrue);
+        expect(r.chapters, isEmpty);
+      },
+    );
+  });
+
+  group('Workspace.searchBook (A4)', () {
+    late Harness h;
+    setUp(() => h = Harness());
+    tearDown(() => h.dispose());
+
+    test(
+      'com skipCurrent, não lê o capítulo da tela e não faz a cópia do motor',
+      () async {
+        final dir = '${h.dir.path}/Livro.psitobook';
+        createBookDir(dir);
+        for (final f in ['001-um', '002-dois']) {
+          File('test/fixtures/capitulo-curto.odt')
+              .copySync('$dir/capitulos/$f.odt');
+        }
+        writeBook(
+          dir,
+          Book(
+            title: 'Livro',
+            nodes: [
+              BookNode(
+                id: 'a',
+                kind: BookNodeKind.chapter,
+                title: 'Um',
+                file: 'capitulos/001-um.odt',
+              ),
+              BookNode(
+                id: 'b',
+                kind: BookNodeKind.chapter,
+                title: 'Dois',
+                file: 'capitulos/002-dois.odt',
+              ),
+            ],
+          ),
+        );
+        await h.workspace.openPath(dir);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(h.doc.path, '$dir/capitulos/001-um.odt');
+        h.kit.copies.clear();
+        final r = await h.workspace.searchBook(
+          const SearchQuery('poeira'),
+          skipCurrent: true,
+        );
+        expect(r.chapters.map((c) => c.id), ['b']);
+        expect(h.kit.copies, isEmpty, reason: 'sem a cópia do motor');
+      },
+    );
   });
 }

@@ -45,6 +45,9 @@
 //   ink <rrggbb> [tol]        a tinta (pqk::countInk, tolerância 48) das
 //                             vagas pintadas do ativo, contra o papel dado
 //   # ...                     comentário
+//   +<passo>                  o passo sem esperar depois (sem o drain e a
+//                             pausa): o seguinte chega ao motor logo atrás,
+//                             como no app (a tecla e a macro da cena, C4)
 //
 // Uso: lok_script <pasta-de-trabalho> [filtro] < roteiro
 // O filtro (números de callback separados por vírgula) esconde os outros;
@@ -131,6 +134,8 @@ int main(int argc, char** argv) {
   std::string line;
   while (std::getline(std::cin, line)) {
     if (line.empty() || line[0] == '#') continue;
+    const bool noWait = line[0] == '+';
+    if (noWait) line.erase(0, 1);
     printf("> %s\n", line.c_str());
     fflush(stdout);
     std::istringstream in(line);
@@ -285,6 +290,7 @@ int main(int argc, char** argv) {
       fprintf(stderr, "passo desconhecido: %s\n", op.c_str());
       continue;
     }
+    if (noWait) continue;
     e.drain();
     std::this_thread::sleep_for(std::chrono::milliseconds(80));
   }

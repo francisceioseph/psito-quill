@@ -1,0 +1,3 @@
+# C4: converte a cópia com o estilo Cena para ODT (o KitConverter do app).
+convert SAIDA/c4-estilos.fodt SAIDA/c4-estilos.odt odt
+wait 500

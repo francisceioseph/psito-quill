@@ -19,6 +19,7 @@ import '../../commands/commands_page.dart';
 import '../../commands/commands_view.dart';
 import '../../document/comments.dart' show commentThreads;
 import '../../document/document_controller.dart';
+import '../../document/search.dart' show findSeedFrom;
 import '../../document/templates.dart';
 import '../../document/workspace.dart';
 import '../../files/app_window.dart';
@@ -593,7 +594,11 @@ class _EditorPageState extends State<EditorPage>
   Future<void> _newScene() async {
     final l10n = AppLocalizations.of(context);
     if (!await doc.insertScene()) {
-      if (mounted && doc.isOpen) _notice(l10n.scenesFailed);
+      // Com o estilo no documento, o que faltou foi o lugar: o cursor está
+      // numa tabela, nota, cabeçalho ou quadro (a macro não entra lá).
+      if (mounted && doc.isOpen) {
+        _notice(doc.hasSceneStyle ? l10n.scenesOutsideText : l10n.scenesFailed);
+      }
       return;
     }
     _backToDocument();
@@ -862,44 +867,101 @@ class _EditorPageState extends State<EditorPage>
   bool get revealOpen => _reveal && widget.settings.inspector;
 
   @override
-  void openFind({required bool replace}) {
-    if (_find != null && _find == replace) {
-      _findKey.currentState?.focusField();
-      return;
+  void openFind({required bool replace}) => _openFind(replace: replace);
+
+  /// Abre o painel Localizar (ou lhe devolve o foco). [text] é o que a busca
+  /// única manda ("Com opções", com o escopo [inBook]); sem ele, a seleção
+  /// do documento semeia o campo quando chegar (M4).
+  void _openFind({required bool replace, String? text, bool? inBook}) {
+    final panel = _findKey.currentState;
+    if (_find != null && panel != null) {
+      // Já aberto: o texto da busca única troca o campo; a seleção, quando
+      // chegar.
+      if (_find != replace) setState(() => _find = replace);
+      if (text != null) {
+        panel.seed(text, inBook: inBook);
+      } else {
+        panel.focusField();
+      }
+    } else {
+      _findSeed = text;
+      _findSeedInBook = inBook;
+      setState(() {
+        _find = replace;
+        _fileOpen = false;
+      });
     }
-    setState(() {
-      _find = replace;
-      _fileOpen = false;
-    });
+    if (text == null) _seedFindFromSelection();
+  }
+
+  /// A seleção do documento vai ao campo do painel, se é uma linha curta e
+  /// se a pessoa não digitou nada enquanto o motor respondia.
+  void _seedFindFromSelection() {
+    if (!doc.hasSelection) return;
+    Future<void> ask() async {
+      final before = _findKey.currentState?.text;
+      if (before == null) return;
+      final seed = findSeedFrom(await doc.selectedText());
+      if (seed != null) _findKey.currentState?.seed(seed, ifStill: before);
+    }
+
+    // O painel que acabou de abrir existe depois do quadro (o setState já
+    // pediu um); o que já estava aberto, agora.
+    if (_findKey.currentState != null) {
+      unawaited(ask());
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(ask()));
+    }
   }
 
   void _closeFind() {
     _findSeed = null;
+    _findSeedInBook = null;
     setState(() => _find = null);
     _backToDocument();
   }
 
   /// A busca única (D-050): o texto e os comandos. "Com opções" abre o
   /// painel Localizar e substituir com o que foi digitado.
+  ///
+  /// Com um livro aberto, ela procura também nos outros capítulos (A4); a
+  /// seleção do documento semeia o campo (M4).
   @override
-  void openPalette() => unawaited(
-    showCommandPalette(context, _commands!, doc: doc).then((choice) {
-      switch (choice) {
-        case null:
-          _backToDocument();
-        case OpenFindOptions(:final query):
-          _findSeed = query;
-          openFind(replace: true);
-        case GoToHit():
-          _backToDocument();
-        case RunCommand():
-          break;
-      }
-    }),
-  );
+  void openPalette() {
+    final books = widget.workspace;
+    final seed = doc.hasSelection
+        ? doc.selectedText().then(findSeedFrom)
+        : null;
+    unawaited(
+      showCommandPalette(
+        context,
+        _commands!,
+        doc: doc,
+        searchBook: books.book.isOpen
+            ? (q) => books.searchBook(q, skipCurrent: true)
+            : null,
+        seed: seed,
+      ).then((choice) {
+        switch (choice) {
+          case null:
+            _backToDocument();
+          case OpenFindOptions(:final query, :final inBook):
+            _openFind(replace: true, text: query, inBook: inBook);
+          case GoToHit():
+            _backToDocument();
+          case GoToBookHit(:final chapterId, :final hit):
+            books.openBookHit(chapterId, hit);
+            _backToDocument();
+          case RunCommand():
+            break;
+        }
+      }),
+    );
+  }
 
-  /// O texto que a busca única passa ao painel Localizar.
+  /// O texto e o escopo que a busca única passa ao painel Localizar.
   String? _findSeed;
+  bool? _findSeedInBook;
 
   @override
   void toggleInspector() {
@@ -1465,6 +1527,9 @@ class _EditorPageState extends State<EditorPage>
                     doc: doc,
                     closeLabel: l10n.findClose,
                     initialText: _findSeed ?? doc.search.query?.text ?? '',
+                    initialInBook:
+                        _findSeedInBook ?? widget.settings.findInBook,
+                    onInBookChanged: (v) => widget.settings.findInBook = v,
                     onClose: _closeFind,
                     searchBook: books.book != null
                         ? widget.workspace.searchBook

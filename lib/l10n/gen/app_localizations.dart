@@ -3902,6 +3902,12 @@ abstract class AppLocalizations {
   /// **'Não deu para criar o estilo Cena'**
   String get scenesFailed;
 
+  /// No description provided for @scenesOutsideText.
+  ///
+  /// In pt, this message translates to:
+  /// **'A cena nova só entra no corpo do texto, fora de tabelas, notas, cabeçalhos e quadros'**
+  String get scenesOutsideText;
+
   /// No description provided for @importScenes.
   ///
   /// In pt, this message translates to:
@@ -3931,6 +3937,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'No livro'**
   String get findScopeBook;
+
+  /// No description provided for @searchBookSearching.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscando no livro…'**
+  String get searchBookSearching;
+
+  /// No description provided for @searchBookMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais {count} em {chapter}'**
+  String searchBookMore(int count, String chapter);
+
+  /// No description provided for @bookSearchFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para buscar no livro'**
+  String get bookSearchFailed;
 
   /// No description provided for @findBadRegex.
   ///

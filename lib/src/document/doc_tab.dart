@@ -47,6 +47,12 @@ class DocTab {
   FodtSnapshot snapshot = FodtSnapshot.empty;
   bool editedSinceCopy = false;
 
+  /// Uma macro do Quill com desfazer (a cena nova, D-079) passou por esta
+  /// aba: o motor diz "nada a desfazer" para o grupo dela (a 24.2 o trata
+  /// como de outra vista), então o Desfazer fica ligado. Um Ctrl+Z a mais
+  /// não faz nada.
+  bool macroUndo = false;
+
   /// Mudou desde a última cópia de recuperação (D-073).
   bool recoveryDirty = false;
 

@@ -5,6 +5,16 @@
 // cópia temporária lida num isolate) e "Comandos" (os do registro, como a
 // antiga paleta). Setas escolhem, Enter vai, Esc fecha. Substituir continua
 // no painel Localizar (Ctrl+H), que o último item abre.
+//
+// Com um livro aberto (A4, emenda ao D-080), o "No documento" vira "Neste
+// capítulo", e vem o "No livro": os outros capítulos, agrupados na ordem do
+// livro, com até 5 ocorrências cada (a lista inteira fica no painel, "Com
+// opções"). O livro espera uma pausa maior (500 ms) e roda pelo
+// BookSearchRunner: uma busca de cada vez, e a última pergunta vale. O
+// resultado vive só enquanto a busca está aberta.
+//
+// O campo nasce com a seleção do documento, quando ela chega (M4), se a
+// pessoa ainda não digitou.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,6 +26,7 @@ import '../../commands/command_registry.dart';
 import '../../commands/commands_view.dart';
 import '../../commands/menus.dart';
 import '../../commands/palette_search.dart';
+import '../../book/book_search.dart';
 import '../../document/document_controller.dart';
 import '../../document/fodt.dart';
 import '../atoms/w_label.dart';
@@ -37,23 +48,46 @@ class GoToHit extends SearchChoice {
   final TextHit hit;
 }
 
-/// Abrir o painel Localizar e substituir com o que foi digitado.
-class OpenFindOptions extends SearchChoice {
-  const OpenFindOptions(this.query);
-  final String query;
+/// Uma ocorrência num capítulo do livro (A4): quem abriu a busca abre o
+/// capítulo e a seleciona (o `Workspace.openBookHit`).
+class GoToBookHit extends SearchChoice {
+  const GoToBookHit(this.chapterId, this.hit);
+  final String chapterId;
+  final TextHit hit;
 }
+
+/// Abrir o painel Localizar e substituir com o que foi digitado. [inBook]:
+/// a pessoa via o livro, e o painel abre no "No livro".
+class OpenFindOptions extends SearchChoice {
+  const OpenFindOptions(this.query, {this.inBook = false});
+  final String query;
+  final bool inBook;
+}
+
+/// Quantas ocorrências de cada capítulo a busca única mostra.
+const paletteHitsPerChapter = 5;
 
 /// Abre a busca. Devolve a escolha (já feita: o comando rodou, o cursor foi
 /// à ocorrência), ou null se fechou sem escolher.
+///
+/// [searchBook]: a busca nos outros capítulos (só com um livro aberto).
+/// [seed]: a seleção do documento, que entra no campo quando chega.
 Future<SearchChoice?> showCommandPalette(
   BuildContext context,
   CommandRegistry commands, {
   DocumentController? doc,
+  Future<BookSearchResult> Function(SearchQuery q)? searchBook,
+  Future<String?>? seed,
 }) async {
   final choice = await showDialog<SearchChoice>(
     context: context,
     barrierColor: QuillTokens.of(context).colors.surface.withValues(alpha: 0),
-    builder: (_) => CommandPalette(commands: commands, doc: doc),
+    builder: (_) => CommandPalette(
+      commands: commands,
+      doc: doc,
+      searchBook: searchBook,
+      seed: seed,
+    ),
   );
   doc?.endTextSearch();
   return choice;
@@ -76,17 +110,32 @@ class _Note extends _Item {
 }
 
 class _Choice extends _Item {
-  const _Choice(this.choice, {this.entry});
+  const _Choice(this.choice, {this.entry, this.chapter});
   final SearchChoice choice;
   final PaletteEntry? entry;
+
+  /// O nome do capítulo de uma ocorrência do livro (o leitor de tela o diz).
+  final String? chapter;
 }
 
 class CommandPalette extends StatefulWidget {
-  const CommandPalette({super.key, required this.commands, this.doc});
+  const CommandPalette({
+    super.key,
+    required this.commands,
+    this.doc,
+    this.searchBook,
+    this.seed,
+  });
   final CommandRegistry commands;
 
   /// Sem documento aberto, só os comandos.
   final DocumentController? doc;
+
+  /// A busca nos outros capítulos; null: sem livro (sem "No livro").
+  final Future<BookSearchResult> Function(SearchQuery q)? searchBook;
+
+  /// A seleção do documento para o campo (M4).
+  final Future<String?>? seed;
 
   @override
   State<CommandPalette> createState() => _CommandPaletteState();
@@ -103,18 +152,56 @@ class _CommandPaletteState extends State<CommandPalette> {
   bool _searching = false;
   TextSearchResult _result = TextSearchResult.empty;
 
+  /// O livro: a pergunta da última resposta, a resposta e a pausa.
+  late final _books = widget.searchBook == null
+      ? null
+      : BookSearchRunner(widget.searchBook!);
+  Timer? _bookDebounce;
+  String _bookAsked = '';
+  BookSearchResult _bookResult = BookSearchResult.empty;
+
   bool get _textSearch => widget.doc?.isOpen ?? false;
+  bool get _bookSearch => _textSearch && _books != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // A seleção chega depois de a busca abrir: entra só se o campo ainda
+    // está como abriu (vazio).
+    widget.seed?.then((text) {
+      if (!mounted || text == null || _query.text.isNotEmpty) return;
+      _query.value = TextEditingValue(
+        text: text,
+        selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+      );
+      _changed(text);
+    });
+  }
 
   void _changed(String q) {
     setState(() => _index = 0);
     _debounce?.cancel();
+    _bookDebounce?.cancel();
     if (!_textSearch || q.trim().length < 2) {
       setState(() {
         _result = TextSearchResult.empty;
+        _bookResult = BookSearchResult.empty;
         _searching = false;
-        _asked = q;
+        _asked = _bookAsked = q;
       });
       return;
+    }
+    if (_books case final books?) {
+      // O livro lê todos os capítulos: espera mais pela digitação.
+      _bookDebounce = Timer(const Duration(milliseconds: 500), () async {
+        final r = await books.run(SearchQuery(q));
+        // null: uma pergunta mais nova tomou o lugar desta.
+        if (!mounted || r == null || _query.text != q) return;
+        setState(() {
+          _bookResult = r;
+          _bookAsked = q;
+        });
+      });
     }
     setState(() => _searching = true);
     _debounce = Timer(const Duration(milliseconds: 250), () async {
@@ -136,7 +223,7 @@ class _CommandPaletteState extends State<CommandPalette> {
     return [
       if (text) ...[
         _Header(
-          l10n.searchSectionDocument,
+          _bookSearch ? l10n.findScopeChapter : l10n.searchSectionDocument,
           _asked == q && !_searching
               ? l10n.searchHitsCount(_result.total)
               : null,
@@ -151,11 +238,43 @@ class _CommandPaletteState extends State<CommandPalette> {
             _Note(l10n.searchMoreHits(_result.total - _result.hits.length)),
         ],
       ],
+      if (text && _bookSearch) ..._bookItems(l10n, q),
       if (commands.isNotEmpty) ...[
         if (text) _Header(l10n.searchSectionCommands),
         for (final e in commands) _Choice(RunCommand(e.command.id), entry: e),
       ],
-      if (text) _Choice(OpenFindOptions(q)),
+      if (text) _Choice(OpenFindOptions(q, inBook: _bookSearch)),
+    ];
+  }
+
+  /// "No livro": cada capítulo com o nome e quantas há, até
+  /// [paletteHitsPerChapter] ocorrências e, se passou, quantas faltam.
+  List<_Item> _bookItems(AppLocalizations l10n, String q) {
+    final r = _bookResult;
+    final done = _bookAsked == q;
+    return [
+      _Header(
+        l10n.findScopeBook,
+        done && !r.failed && !r.badPattern
+            ? l10n.bookHitsCount(r.total, r.chapters.length)
+            : null,
+      ),
+      if (!done)
+        _Note(l10n.searchBookSearching)
+      else if (r.failed)
+        _Note(l10n.bookSearchFailed)
+      else if (r.chapters.isEmpty)
+        _Note(r.badPattern ? l10n.findBadRegex : l10n.searchNoHits)
+      else
+        for (final c in r.chapters) ...[
+          _Header(c.title, '${c.total}'),
+          for (final h in c.hits.take(paletteHitsPerChapter))
+            _Choice(GoToBookHit(c.id, h), chapter: c.title),
+          if (c.total > paletteHitsPerChapter)
+            _Note(
+              l10n.searchBookMore(c.total - paletteHitsPerChapter, c.title),
+            ),
+        ],
     ];
   }
 
@@ -168,8 +287,8 @@ class _CommandPaletteState extends State<CommandPalette> {
           widget.commands.run(id);
         case GoToHit(:final hit):
           widget.doc?.goToHit(hit);
-        case OpenFindOptions():
-          break; // quem abriu a busca abre o painel
+        case OpenFindOptions() || GoToBookHit():
+          break; // quem abriu a busca abre o painel, ou o capítulo
       }
     });
   }
@@ -177,6 +296,7 @@ class _CommandPaletteState extends State<CommandPalette> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _bookDebounce?.cancel();
     _query.dispose();
     super.dispose();
   }
@@ -291,24 +411,29 @@ class _CommandPaletteState extends State<CommandPalette> {
                             child: WLabel(text, tone: WLabelTone.muted),
                           ),
                         ),
-                        _Choice(:final choice, :final entry) => _Row(
-                          selected: i == selected,
-                          onTap: () => _pick(choice),
-                          child: switch (choice) {
-                            RunCommand(:final id) => _CommandRow(
-                              entry: entry!,
-                              shortcut: widget.commands.shortcutLabelOf(id),
-                            ),
-                            GoToHit(:final hit) => _HitRow(hit: hit),
-                            OpenFindOptions() => _IconRow(
-                              icon: Symbols.find_replace_rounded,
-                              label: l10n.searchFindOptions,
-                              shortcut: widget.commands.shortcutLabelOf(
-                                ViewCommandIds.replace,
+                        _Choice(:final choice, :final entry, :final chapter) =>
+                          _Row(
+                            selected: i == selected,
+                            onTap: () => _pick(choice),
+                            child: switch (choice) {
+                              RunCommand(:final id) => _CommandRow(
+                                entry: entry!,
+                                shortcut: widget.commands.shortcutLabelOf(id),
                               ),
-                            ),
-                          },
-                        ),
+                              GoToHit(:final hit) => _HitRow(hit: hit),
+                              GoToBookHit(:final hit) => _HitRow(
+                                hit: hit,
+                                chapter: chapter,
+                              ),
+                              OpenFindOptions() => _IconRow(
+                                icon: Symbols.find_replace_rounded,
+                                label: l10n.searchFindOptions,
+                                shortcut: widget.commands.shortcutLabelOf(
+                                  ViewCommandIds.replace,
+                                ),
+                              ),
+                            },
+                          ),
                       },
                     ),
                   ),
@@ -389,8 +514,11 @@ class _CommandRow extends StatelessWidget {
 
 /// Uma ocorrência: o trecho com o achado em negrito, e a página.
 class _HitRow extends StatelessWidget {
-  const _HitRow({required this.hit});
+  const _HitRow({required this.hit, this.chapter});
   final TextHit hit;
+
+  /// O capítulo de uma ocorrência do livro: o leitor de tela o diz.
+  final String? chapter;
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +531,9 @@ class _HitRow extends StatelessWidget {
     final text = '${hit.before}${hit.match}${hit.after}';
     return Semantics(
       button: true,
-      label: l10n.searchHitLabel(text.trim(), hit.page),
+      label: chapter == null
+          ? l10n.searchHitLabel(text.trim(), hit.page)
+          : l10n.bookHitLabel(text.trim(), chapter!, hit.page),
       child: ExcludeSemantics(
         child: Row(
           children: [

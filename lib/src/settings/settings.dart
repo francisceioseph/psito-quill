@@ -18,6 +18,7 @@ class Settings extends ChangeNotifier {
   ShortcutScheme _shortcuts = ShortcutScheme.wordPt;
   bool _inspector = true;
   bool _keepRecents = true;
+  bool _findInBook = true;
   bool _ribbonCollapsed = false;
   List<String> _recentFonts = const [];
   bool _ruler = true;
@@ -57,6 +58,11 @@ class Settings extends ChangeNotifier {
   /// Guardar a lista de arquivos recentes no disco (D-041).
   bool get keepRecents => _keepRecents;
   set keepRecents(bool v) => _set(() => _keepRecents = v);
+
+  /// O "No livro" do painel Localizar (A4): começa ligado e lembra a última
+  /// escolha. Não fica na janela de Preferências: é o próprio botão.
+  bool get findInBook => _findInBook;
+  set findInBook(bool v) => _set(() => _findInBook = v);
 
   /// A faixa só com as abas (Ctrl+F1).
   bool get ribbonCollapsed => _ribbonCollapsed;
@@ -207,6 +213,7 @@ class Settings extends ChangeNotifier {
           ShortcutScheme.values.asNameMap()[json['atalhos']] ?? _shortcuts;
       _inspector = json['painelFormatar'] as bool? ?? _inspector;
       _keepRecents = json['guardarRecentes'] as bool? ?? _keepRecents;
+      _findInBook = json['buscaNoLivro'] as bool? ?? _findInBook;
       _ribbonCollapsed = json['faixaRecolhida'] as bool? ?? _ribbonCollapsed;
       _ruler = json['regua'] as bool? ?? _ruler;
       _pageLayout = json['paginas'] as String? ?? _pageLayout;
@@ -268,6 +275,7 @@ class Settings extends ChangeNotifier {
           'atalhos': _shortcuts.name,
           'painelFormatar': _inspector,
           'guardarRecentes': _keepRecents,
+          'buscaNoLivro': _findInBook,
           'faixaRecolhida': _ribbonCollapsed,
           'fontesRecentes': _recentFonts,
           'regua': _ruler,

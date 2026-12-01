@@ -2120,6 +2120,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scenesFailed => 'Couldn\'t create the Scene style';
 
   @override
+  String get scenesOutsideText =>
+      'A new scene only goes in the body text, not in tables, notes, headers or frames';
+
+  @override
   String importScenes(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2141,6 +2145,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get findScopeBook => 'Whole book';
+
+  @override
+  String get searchBookSearching => 'Searching the book…';
+
+  @override
+  String searchBookMore(int count, String chapter) {
+    return '$count more in $chapter';
+  }
+
+  @override
+  String get bookSearchFailed => 'Couldn\'t search the book';
 
   @override
   String get findBadRegex => 'Invalid regular expression';

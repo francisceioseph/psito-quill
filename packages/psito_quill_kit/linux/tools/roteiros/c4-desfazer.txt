@@ -1,0 +1,54 @@
+# C4, defeito 2: um .uno:Undo depois da NovaCena tira a cena inteira?
+# Compare c4-desfazer-<caso>-antes.fodt com o -z1 (o Undo puro) e o -z1r
+# (o Undo com "Repair"). Achado (24.2): a cena entra no desfazer como uma
+# ação só ("NovaCena"), mas o grupo do enterUndoContext não leva a vista, e o
+# LOK o trata como de outra vista: o Undo puro não faz nada, e o estado
+# .uno:Undo fica disabled (filtro 8). Com {"Repair":true}, sai inteira, e o
+# Redo com Repair a devolve. Uso: como o c4-macro, com o filtro 8,10005.
+# --- fim
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+wait 300
+save SAIDA/c4-desfazer-fim-antes.fodt fodt
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+save SAIDA/c4-desfazer-fim-cena.fodt fodt
+uno .uno:Undo
+wait 500
+save SAIDA/c4-desfazer-fim-z1.fodt fodt
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/c4-desfazer-fim-z1r.fodt fodt
+uno .uno:Redo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/c4-desfazer-fim-refeito.fodt fodt
+close
+wait 500
+# --- vazia
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+uno .uno:GoRight
+wait 300
+save SAIDA/c4-desfazer-vazia-antes.fodt fodt
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+save SAIDA/c4-desfazer-vazia-cena.fodt fodt
+uno .uno:Undo
+wait 500
+save SAIDA/c4-desfazer-vazia-z1.fodt fodt
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/c4-desfazer-vazia-z1r.fodt fodt
+uno .uno:Redo {"Repair":{"type":"boolean","value":true}}
+wait 500
+save SAIDA/c4-desfazer-vazia-refeito.fodt fodt
+close
+wait 500

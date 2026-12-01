@@ -61,3 +61,19 @@ String searchArgs(
     'SearchItem.TransliterateFlags': v('long', q.matchCase ? 0 : 256),
   });
 }
+
+/// O tamanho máximo de uma seleção que vira busca.
+const findSeedMax = 200;
+
+/// O que a seleção põe no campo da busca (M4, emenda ao D-050): uma linha
+/// só, até [findSeedMax] caracteres, sem as pontas em branco. null: não
+/// semeia. Uma seleção de parágrafos, ou longa, não é o que se procura, e o
+/// campo fica com a última busca.
+String? findSeedFrom(String? selection) {
+  if (selection == null) return null;
+  // O motor separa os parágrafos com \n (no LOK) ou com o U+2029.
+  if (selection.contains(RegExp('[\n\r\u2029]'))) return null;
+  final text = selection.trim();
+  if (text.isEmpty || text.length > findSeedMax) return null;
+  return text;
+}

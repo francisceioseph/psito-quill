@@ -598,7 +598,28 @@ class FakeQuillKit implements QuillKit {
   }
 
   @override
-  void requestTextSelection() => _emit(TextSelectionContent(selectedText));
+  void requestTextSelection() {
+    textSelectionRequests++;
+    if (holdTextSelection) {
+      _heldSelections.add(selectedText);
+      return;
+    }
+    _emit(TextSelectionContent(selectedText));
+  }
+
+  /// Quantas vezes a seleção foi pedida.
+  int textSelectionRequests = 0;
+
+  /// Segura as respostas da seleção (o motor que demora), com o texto da
+  /// hora do pedido, até o [releaseTextSelection].
+  bool holdTextSelection = false;
+  final _heldSelections = <String>[];
+  void releaseTextSelection() {
+    for (final t in _heldSelections) {
+      _emit(TextSelectionContent(t));
+    }
+    _heldSelections.clear();
+  }
 
   @override
   void pasteText(String text) {
@@ -970,6 +991,18 @@ class FakeQuillKit implements QuillKit {
       _edit(text + _transfer);
       return;
     }
+    // A cena nova (C4): o falso não imita o motor; só põe um separador na
+    // cópia, se o cursor está no corpo do texto (fora dele, a macro não faz
+    // nada).
+    if (command.startsWith(
+      'macro:///$quillMacroLibrary.$quillMacroModule.NovaCena(',
+    )) {
+      if (cursorInBody) {
+        sceneSeparators++;
+        _edit(text);
+      }
+      return;
+    }
     if (command == '.uno:ChangeTheme') {
       // Como na 24.2: o esquema vale só para o documento da tela (D-054).
       final m = RegExp(r'"value":"([^"]*)"').firstMatch(argsJson);
@@ -1093,6 +1126,12 @@ class FakeQuillKit implements QuillKit {
   /// Para os testes: XML cru no `office:meta` da cópia (o título, D-091).
   String extraMetaXml = '';
 
+  /// O cursor está no corpo do texto (fora de uma tabela, nota, cabeçalho).
+  bool cursorInBody = true;
+
+  /// Os separadores que a macro NovaCena pôs (no fim do corpo da cópia).
+  int sceneSeparators = 0;
+
   /// O estilo que o `.uno:LoadStyles` traz (o "Cena"), para a cópia seguinte.
   String? loadStylesAdds;
 
@@ -1144,6 +1183,8 @@ class FakeQuillKit implements QuillKit {
         '<text:p text:style-name="Text_20_body">'
             '${bookmark != null && i == bookmarkParagraph ? '<text:bookmark text:name="${esc(bookmark!)}"/>' : ''}'
             '${esc(text)}</text:p>',
+      for (var i = 0; i < sceneSeparators; i++)
+        '<text:p text:style-name="Cena">* * *</text:p>',
       extraBodyXml,
     ].join();
     // As estatísticas, como o LibreOffice grava (as palavras do texto falso).

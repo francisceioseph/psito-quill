@@ -1146,6 +1146,7 @@
   },
   "scenesNone": "Nenhum separador solto (* * *, #) neste documento",
   "scenesFailed": "Não deu para criar o estilo Cena",
+  "scenesOutsideText": "A cena nova só entra no corpo do texto, fora de tabelas, notas, cabeçalhos e quadros",
   "importScenes": "{count, plural, =1{1 separador de cena (* * *) vai para o estilo Cena} other{{count} separadores de cena (* * *) vão para o estilo Cena}}",
   "@importScenes": {
     "placeholders": {
@@ -1158,6 +1159,15 @@
   "findScope": "Onde buscar",
   "findScopeChapter": "Neste capítulo",
   "findScopeBook": "No livro",
+  "searchBookSearching": "Buscando no livro…",
+  "searchBookMore": "Mais {count} em {chapter}",
+  "bookSearchFailed": "Não deu para buscar no livro",
+  "@searchBookMore": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "chapter": {"type": "String"}
+    }
+  },
   "findBadRegex": "A expressão regular não vale",
   "bookHitsList": "Ocorrências no livro",
   "bookHitsCount": "{count, plural, =1{1 ocorrência} other{{count} ocorrências}} em {chapters, plural, =1{1 capítulo} other{{chapters} capítulos}}",

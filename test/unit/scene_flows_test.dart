@@ -10,6 +10,7 @@ import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/document/fodt.dart';
 import 'package:psito_quill/src/document/outline.dart';
 import 'package:psito_quill/src/document/workspace.dart';
+import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
 
 import '../support/harness.dart';
@@ -61,33 +62,30 @@ void main() {
     return dir;
   }
 
-  String styleArg(int i) =>
-      '${((jsonDecode(h.kit.unoArgs[i]) as Map)['Style'] as Map)['value']}';
-
   group('a nova cena', () {
-    test('sem o estilo, ele vem pela cópia; depois, o separador e um parágrafo embaixo', () async {
+    test('sem o estilo, ele vem pela cópia; depois, a macro NovaCena, sem teclas', () async {
       await h.workspace.openPath(h.file('cap.odt'));
       await settle();
       h.kit.loadStylesAdds = sceneStyleName;
+      h.kit.bodyParagraphs = ['Um.', 'Dois.'];
       h.kit.unoCommands.clear();
       h.kit.unoArgs.clear();
       h.kit.keys.clear();
       expect(await h.doc.insertScene(), isTrue);
       final c = h.kit.unoCommands;
-      expect(c, [
-        '.uno:LoadStyles',
-        '.uno:GoToEndOfPara',
-        '.uno:InsertPara',
-        '.uno:InsertPara',
-        '.uno:GoUp',
-        '.uno:InsertText',
-        '.uno:StyleApply',
-        '.uno:GoDown',
-      ]);
-      expect(styleArg(c.indexOf('.uno:StyleApply')), sceneStyleName);
+      // O estilo uma vez só, e a cena inteira numa macro (por parágrafos e
+      // num desfazer só, C4): nada de GoUp, GoDown nem InsertPara.
+      expect(c.where((x) => x == '.uno:LoadStyles'), hasLength(1));
       expect(
-        h.kit.unoArgs[c.indexOf('.uno:InsertText')],
-        contains(sceneSeparatorText),
+        c.where((x) => x.startsWith('.uno:') && x != '.uno:LoadStyles'),
+        isEmpty,
+      );
+      expect(
+        c.last,
+        quillMacro('NovaCena', [
+          const MacroText(sceneSeparatorText),
+          const MacroText(sceneStyleName),
+        ]),
       );
       // Nenhuma tecla: a tecla chega ao motor depois dos comandos.
       expect(h.kit.keys, isEmpty);
@@ -99,6 +97,44 @@ void main() {
       expect(await h.doc.insertScene(), isTrue);
       expect(h.kit.unoCommands, isNot(contains('.uno:LoadStyles')));
     });
+
+    test(
+      'fora do corpo do texto (a macro não faz nada), devolve falso',
+      () async {
+        await h.workspace.openPath(h.file('cap.odt'));
+        await settle();
+        h.kit.paragraphStyles = [...h.kit.paragraphStyles, sceneStyleName];
+        h.kit.bodyParagraphs = ['Um.', 'Dois.'];
+        h.doc.refreshSnapshot();
+        await settle();
+        h.kit.cursorInBody = false;
+        expect(await h.doc.insertScene(), isFalse);
+      },
+    );
+
+    test(
+      'Dada uma cena nova, o Ctrl+Z vai com o Repair e o Desfazer fica ligado',
+      () async {
+        await h.workspace.openPath(h.file('cap.odt'));
+        await settle();
+        h.kit.paragraphStyles = [...h.kit.paragraphStyles, sceneStyleName];
+        h.kit.bodyParagraphs = ['Um.', 'Dois.'];
+        h.doc.refreshSnapshot();
+        await settle();
+        expect(await h.doc.insertScene(), isTrue);
+        // Como a 24.2 (c4-desfazer): o grupo de desfazer da macro não leva a
+        // vista, e o motor diz que não há o que desfazer.
+        h.kit.emitState('.uno:Undo', 'disabled');
+        await settle();
+        expect(h.doc.canUndo, isTrue);
+        h.doc.undo();
+        expect(h.kit.unoCommands.last, '.uno:Undo');
+        expect(h.kit.unoArgs.last, contains('"Repair"'));
+        h.doc.redo();
+        expect(h.kit.unoCommands.last, '.uno:Redo');
+        expect(h.kit.unoArgs.last, contains('"Repair"'));
+      },
+    );
 
     test('só leitura, não', () async {
       final p = h.file('cap.odt');

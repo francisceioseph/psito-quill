@@ -11,7 +11,12 @@
 // Com um livro aberto, "No livro" troca a lista pela do livro inteiro
 // (Fase 3, Etapa 6, D-080), agrupada por capítulo; o clique abre o capítulo
 // e seleciona a ocorrência. As setas, "Todas" e Substituir continuam no
-// capítulo da tela.
+// capítulo da tela. O "No livro" começa como a pessoa o deixou (A4, o
+// Settings.findInBook), e uma busca no livro roda de cada vez (o
+// BookSearchRunner).
+//
+// O campo recebe a seleção do documento quando ela chega (M4, o [seed]),
+// só se a pessoa ainda não digitou.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -39,6 +44,8 @@ class FindPanel extends StatefulWidget {
     this.initialText = '',
     this.searchBook,
     this.onOpenBookHit,
+    this.initialInBook = false,
+    this.onInBookChanged,
   });
 
   final DocumentController doc;
@@ -53,8 +60,14 @@ class FindPanel extends StatefulWidget {
   /// "Fechar a busca (Ctrl+H)".
   final String closeLabel;
 
-  /// O que já vem no campo (a seleção, se for curta, ou o da busca única).
+  /// O que já vem no campo (o da busca única, ou a última busca).
   final String initialText;
+
+  /// "No livro" ao abrir (a preferência, ou o escopo da busca única).
+  final bool initialInBook;
+
+  /// A pessoa trocou o "No livro" (a preferência guarda).
+  final ValueChanged<bool>? onInBookChanged;
 
   @override
   State<FindPanel> createState() => FindPanelState();
@@ -76,12 +89,10 @@ class FindPanelState extends State<FindPanel> {
   String? _picked;
 
   /// "No livro" (só com [FindPanel.searchBook]).
-  bool _inBook = false;
+  late bool _inBook = widget.initialInBook;
 
-  /// Uma busca no livro já roda: a próxima espera por ela (um isolate de
-  /// cada vez, para a memória não dobrar enquanto se digita).
-  bool _bookRunning = false;
-  bool _bookAgain = false;
+  /// Uma busca no livro de cada vez, e a última pergunta vale (D-080).
+  late final _books = BookSearchRunner((q) => widget.searchBook!(q));
 
   bool get _bookScope => _inBook && widget.searchBook != null;
 
@@ -105,6 +116,23 @@ class FindPanelState extends State<FindPanel> {
       extentOffset: _find.text.length,
     );
     _list();
+  }
+
+  /// O texto do campo agora (quem semeia confere se a pessoa digitou).
+  String get text => _find.text;
+
+  /// Põe [text] no campo, selecionado, e busca (M4): a seleção do documento
+  /// ou o "Com opções" da busca única. Com [ifStill], só se o campo ainda
+  /// tem esse texto: a seleção que chega depois de a pessoa digitar não
+  /// apaga o que ela digitou. [inBook] troca o escopo (o da busca única).
+  void seed(String text, {String? ifStill, bool? inBook}) {
+    if (!mounted || (ifStill != null && _find.text != ifStill)) return;
+    setState(() {
+      _find.text = text;
+      if (inBook != null) _inBook = inBook;
+    });
+    focusField();
+    _list(now: true);
   }
 
   /// Volta o foco ao campo e seleciona o texto (Ctrl+H com o painel aberto).
@@ -179,30 +207,13 @@ class FindPanelState extends State<FindPanel> {
   }
 
   Future<void> _runBook() async {
-    if (_bookRunning) {
-      _bookAgain = true;
-      return;
-    }
-    final search = widget.searchBook;
-    if (search == null) return;
+    if (widget.searchBook == null) return;
     final q = query;
-    _bookRunning = true;
     setState(() => _searching = true);
-    BookSearchResult r;
-    try {
-      r = await search(q);
-    } on Object {
-      r = BookSearchResult.empty;
-    } finally {
-      _bookRunning = false;
-    }
-    if (!mounted) return;
-    if (_bookAgain || query != q || !_bookScope) {
-      _bookAgain = false;
-      // A pergunta mudou enquanto buscava: a última vale.
-      if (_bookScope) _list(now: true);
-      return;
-    }
+    final r = await _books.run(q);
+    // null: uma pergunta mais nova tomou o lugar desta, e ela responde. A
+    // pergunta que mudou depois de começar tem o timer dela.
+    if (!mounted || r == null || query != q || !_bookScope) return;
     setState(() {
       _bookResult = r;
       _asked = q;
@@ -257,9 +268,13 @@ class FindPanelState extends State<FindPanel> {
             final s = doc.search;
             final bad =
                 _current &&
-                (_bookScope ? _bookResult.badPattern : _result.badPattern);
+                (_bookScope
+                    ? _bookResult.badPattern || _bookResult.failed
+                    : _result.badPattern);
             final status = bad
-                ? l10n.findBadRegex
+                ? (_bookScope && _bookResult.failed
+                      ? l10n.bookSearchFailed
+                      : l10n.findBadRegex)
                 : _bookScope
                 ? (_current
                       ? l10n.bookHitsCount(
@@ -294,6 +309,7 @@ class FindPanelState extends State<FindPanel> {
                         _inBook = v;
                         _picked = null;
                       });
+                      widget.onInBookChanged?.call(v);
                       _list(now: true);
                     },
                   ),
@@ -473,7 +489,9 @@ class FindPanelState extends State<FindPanel> {
   Widget _bookHits(BuildContext context, AppLocalizations l10n, QuillTokens t) {
     final r = _bookResult;
     if (r.chapters.isEmpty) {
-      if (r.badPattern) return const SizedBox.shrink();
+      // A expressão que não vale e o erro já estão no aviso de cima: a lista
+      // vazia não diz "nenhuma ocorrência", que seria mentira.
+      if (r.badPattern || r.failed) return const SizedBox.shrink();
       return _note(
         r.unread > 0
             ? '${l10n.searchNoHits}. ${l10n.bookUnread(r.unread)}'

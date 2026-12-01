@@ -107,6 +107,47 @@ Sub Colar()
   ThisComponent.getCurrentController().insertTransferable(QuillArea)
 End Sub
 
+REM A cena nova (D-079, C4): por parágrafos, pela API do texto, e não pelas
+REM linhas da tela (o .uno:GoUp e o GoDown caíam noutro lugar com o
+REM parágrafo quebrado em linhas). O parágrafo não se divide: vazio, ele vira
+REM a cena; com texto, a cena vem depois dele. Embaixo, um parágrafo vazio
+REM com o cursor. Tudo num contexto de desfazer: um Ctrl+Z tira a cena
+REM inteira. Fora do corpo do texto (tabela, nota, cabeçalho, quadro), não faz
+REM nada: o Quill confere pela cópia seguinte.
+REM separador e estilo em hexadecimal (o estilo é o sceneStyleName do Dart).
+Sub NovaCena(separador As String, estilo As String)
+  Dim doc As Object, vc As Object, txt As Object, c As Object, gestor As Object
+  Dim seguinte As String
+  doc = ThisComponent
+  vc = doc.getCurrentController().getViewCursor()
+  txt = doc.getText()
+  If Not EqualUnoObjects(vc.getText(), txt) Then Exit Sub
+  gestor = doc.getUndoManager()
+  gestor.enterUndoContext("NovaCena")
+  On Error Goto Fim
+  c = txt.createTextCursorByRange(vc.getEnd())
+  c.gotoStartOfParagraph(False)
+  c.gotoEndOfParagraph(True)
+  REM O parágrafo de baixo nasce no estilo que viria depois do de onde a
+  REM pessoa saiu (o "estilo seguinte", como o Enter), sem o centralizado da
+  REM cena.
+  seguinte = doc.getStyleFamilies().getByName("ParagraphStyles").getByName(c.ParaStyleName).FollowStyle
+  If c.getString() = "" Then
+    txt.insertString(c, De(separador), True)
+  Else
+    c.collapseToEnd()
+    txt.insertControlCharacter(c, 0, False)
+    txt.insertString(c, De(separador), False)
+  End If
+  c.ParaStyleName = De(estilo)
+  c.gotoEndOfParagraph(False)
+  txt.insertControlCharacter(c, 0, False)
+  c.ParaStyleName = seguinte
+  vc.gotoRange(c, False)
+Fim:
+  gestor.leaveUndoContext()
+End Sub
+
 Function De(h As String) As String
   Dim s As String, i As Long
   s = ""

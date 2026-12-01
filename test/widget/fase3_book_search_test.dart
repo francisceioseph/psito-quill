@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
+import 'package:psito_quill/src/ui/atoms/w_segmented.dart';
+import 'package:psito_quill/src/ui/organisms/command_palette.dart';
 import 'package:psito_quill/src/ui/organisms/find_panel.dart';
 
 import '../support/harness.dart';
@@ -203,6 +205,68 @@ void main() {
       await tester.tap(find.text('Neste capítulo'));
       await searchFor(tester, 'xilofone');
       expect(find.text('1 ocorrência'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  // A4: o painel lembra o "No livro", e o "Com opções" leva o escopo.
+  bool inBook(WidgetTester tester) =>
+      tester.widget<WSegmented<bool>>(find.byType(WSegmented<bool>)).selected;
+
+  Future<void> pressCtrl(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Dado um livro, quando abro o Localizar, então o "No livro" vem ligado; '
+    'quando o desligo, fecho e abro de novo, ele vem desligado',
+    (tester) async {
+      final h = await pumpBookApp(tester);
+      await pressCtrl(tester, LogicalKeyboardKey.keyU);
+      expect(inBook(tester), isTrue);
+
+      await tester.tap(find.text('Neste capítulo'));
+      await tester.pump();
+      expect(inBook(tester), isFalse);
+      expect(h.settings.findInBook, isFalse);
+
+      await tester.tap(find.byTooltip('Fechar a busca'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FindPanel), findsNothing);
+      await pressCtrl(tester, LogicalKeyboardKey.keyU);
+      expect(inBook(tester), isFalse);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testWidgets(
+    'Dado que vi o livro na busca única, quando escolho "Com opções", então '
+    'o painel abre no "No livro", com o texto',
+    (tester) async {
+      final h = await pumpBookApp(tester);
+      h.settings.findInBook = false;
+      await pressCtrl(tester, LogicalKeyboardKey.keyL);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(CommandPalette),
+          matching: find.byType(EditableText),
+        ),
+        'poeira',
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 400)),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Localizar e substituir, com opções…'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FindPanel), findsOneWidget);
+      expect(inBook(tester), isTrue);
+      expect(find.widgetWithText(TextField, 'poeira'), findsWidgets);
       await tester.pump(const Duration(seconds: 3));
     },
   );

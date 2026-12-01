@@ -5,6 +5,7 @@
 // e a página vêm do motor.
 import 'dart:convert';
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui' show Offset, Rect, Size;
@@ -236,9 +237,36 @@ class DocumentController extends ChangeNotifier {
   /// Uma cópia recuperada (D-073) conta como modificada até ser salva: ela
   /// não é o arquivo de ninguém.
   bool get modified => isOn('.uno:ModifiedStatus') || recovered != null;
-  bool get canUndo => canEdit && _enabled('.uno:Undo');
+  bool get canUndo =>
+      canEdit && (_enabled('.uno:Undo') || (_current?.macroUndo ?? false));
   bool get canRedo => canEdit && _enabled('.uno:Redo');
   bool get hasSelection => selection.isNotEmpty;
+
+  /// A seleção como texto simples (M4), ou null: sem seleção (nada vai ao
+  /// motor), ou o motor não respondeu em 1 s.
+  Future<String?> selectedText() {
+    if (!isOpen || !hasSelection) return Future.value();
+    final done = Completer<String?>();
+    _selectionWaiters.add(done);
+    kit.requestTextSelection();
+    return done.future.timeout(
+      const Duration(seconds: 1),
+      onTimeout: () => null,
+    );
+  }
+
+  /// Quem pediu a seleção, na ordem: o motor responde na ordem dos pedidos
+  /// (como o [_copyWaiters] do exportTo). Quem desistiu (o tempo passou)
+  /// continua na fila até a resposta dele chegar, para ela não ir à
+  /// pergunta seguinte.
+  final _selectionWaiters = Queue<Completer<String?>>();
+
+  void _releaseSelectionWaiters() {
+    for (final c in _selectionWaiters) {
+      if (!c.isCompleted) c.complete(null);
+    }
+    _selectionWaiters.clear();
+  }
 
   /// Página do cursor e total.
   (int, int)? get page =>
@@ -1177,7 +1205,12 @@ class DocumentController extends ChangeNotifier {
     _markRecovery();
   }
 
-  void undo() => uno('.uno:Undo');
+  /// O Ctrl+Z e o Ctrl+Y vão com o `Repair` (C4, sondado na 24.2): o
+  /// grupo de desfazer de uma macro (a cena nova) não leva a vista, e o LOK
+  /// só desfaz a ação "de outra vista" assim. O Quill tem uma vista por
+  /// documento, então o `Repair` só tira essa trava.
+  void undo() => uno('.uno:Undo', _repair);
+  static const _repair = '{"Repair":{"type":"boolean","value":true}}';
 
   /// Manter o parágrafo na mesma página que o seguinte (D-061, sondado na
   /// 24.2: o `ParaKeepTogether` vira o `fo:keep-with-next`). O motor não diz
@@ -1193,7 +1226,7 @@ class DocumentController extends ChangeNotifier {
     '.uno:ParaSplit',
     '{"ParaSplit":{"type":"boolean","value":${!keep}}}',
   );
-  void redo() => uno('.uno:Redo');
+  void redo() => uno('.uno:Redo', _repair);
   void selectAll() {
     if (isOpen) userKit.uno('.uno:SelectAll');
   }
@@ -2297,6 +2330,10 @@ class DocumentController extends ChangeNotifier {
           break;
         }
         docStatus = DocStatus.none;
+        // O motor sem documento não responde à seleção (o kit volta sem
+        // evento); a resposta de um pedido de antes já chegou (a fila do kit
+        // é uma só, em ordem). Quem ainda espera, espera à toa.
+        _releaseSelectionWaiters();
         snapshot = FodtSnapshot.empty;
         viewColumns = 1;
         bookMode = false;
@@ -2499,9 +2536,16 @@ class DocumentController extends ChangeNotifier {
       // A janela de salvar responde ao KitFileDialogs, que ouve o kit.
       case SavePathPicked():
         return;
-      // A área do sistema responde ao KitSystemClipboard (D-099), e a
-      // seleção como texto, a quem a pediu (não é mais o copiar).
-      case ClipboardRead() || TextSelectionContent():
+      // A área do sistema responde ao KitSystemClipboard (D-099).
+      case ClipboardRead():
+        return;
+      // A seleção como texto vai a quem a pediu (o selectedText, M4); o
+      // copiar e o colar não a usam desde o D-099.
+      case TextSelectionContent(:final text):
+        if (_selectionWaiters.isNotEmpty) {
+          final done = _selectionWaiters.removeFirst();
+          if (!done.isCompleted) done.complete(text);
+        }
         return;
     }
     // Ladrilhos, cursor e seleção mudam só a vista (D-037).
@@ -2552,6 +2596,7 @@ class DocumentController extends ChangeNotifier {
     for (final c in _copyWaiters.values) {
       if (!c.isCompleted) c.complete(false);
     }
+    _releaseSelectionWaiters();
     if (_exporting case final p?) _deleteCopy(p);
     endTextSearch();
     _sub.cancel();

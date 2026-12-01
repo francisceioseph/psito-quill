@@ -1,0 +1,89 @@
+# C4, suspeita 1: o patchStyles (D-075) tira o cursor do lugar? A mesma
+# sequência do app: a cópia FODT (exportTo), a conversão do FODT com o estilo
+# para ODT (KitConverter: o motor abre oculto, salva e fecha), o LoadStyles
+# com a sobrescrita e a cópia de cerca. Depois, um "|" marca o cursor.
+# Antes de tudo, o "|" sem o patchStyles (o controle). Leia com o
+# c4-paragrafos.py. Uso: c4-preparo e c4-preparo2 antes; lok_script <pasta> 1,10005 < c4-estilo.txt
+# --- fim: o controle
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+wait 300
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-estilo-fim-controle.fodt fodt
+wait 300
+close
+wait 500
+# --- fim: com o patchStyles
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+wait 300
+save SAIDA/c4-estilo-copia.fodt fodt
+convert SAIDA/c4-estilos.fodt SAIDA/c4-estilos-fim.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+save SAIDA/c4-estilo-cerca.fodt fodt
+wait 500
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-estilo-fim.fodt fodt
+wait 300
+close
+wait 500
+# --- vazia: o controle
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+uno .uno:GoRight
+wait 300
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-estilo-vazia-controle.fodt fodt
+wait 300
+close
+wait 500
+# --- vazia: com o patchStyles
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+uno .uno:GoRight
+wait 300
+save SAIDA/c4-estilo-copia.fodt fodt
+convert SAIDA/c4-estilos.fodt SAIDA/c4-estilos-vazia.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+save SAIDA/c4-estilo-cerca.fodt fodt
+wait 500
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-estilo-vazia.fodt fodt
+wait 300
+close
+wait 500
+# --- meio: o controle
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"meio"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoLeft
+wait 300
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-estilo-meio-controle.fodt fodt
+wait 300
+close
+wait 500
+# --- meio: com o patchStyles
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"meio"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoLeft
+wait 300
+save SAIDA/c4-estilo-copia.fodt fodt
+convert SAIDA/c4-estilos.fodt SAIDA/c4-estilos-meio.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+save SAIDA/c4-estilo-cerca.fodt fodt
+wait 500
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-estilo-meio.fodt fodt
+wait 300
+close
+wait 500

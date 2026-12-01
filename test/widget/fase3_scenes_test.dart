@@ -143,6 +143,48 @@ void main() {
     );
   });
 
+  group('a nova cena fora do texto (C4)', () {
+    testWidgets(
+      'Dado o cursor numa célula de tabela, quando uso Nova cena, então nada '
+      'muda, e o aviso aparece',
+      (tester) async {
+        final h = await pumpApp(tester);
+        await tester.runAsync(() => h.workspace.openPath(h.file('cap.odt')));
+        await tester.pump();
+        h.kit.paragraphStyles = [...h.kit.paragraphStyles, 'Cena'];
+        h.kit.bodyParagraphs = ['Um.', 'Dois.'];
+        h.doc.refreshSnapshot();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pump();
+        // A macro não faz nada fora do corpo do texto (sondado no c4-macro).
+        h.kit.cursorInBody = false;
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText).last, 'Nova cena');
+        await tester.pump();
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 200)),
+          );
+          await tester.pump();
+        }
+
+        expect(h.kit.sceneSeparators, 0);
+        expect(
+          find.textContaining('só entra no corpo do texto'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+  });
+
   group('Menus de cenas no Clássico 97', () {
     test('inclui comandos de cena nos menus Livro e Inserir', () {
       final menus = editorMenus(AppLocalizationsPt());

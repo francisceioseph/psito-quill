@@ -18,16 +18,16 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 | C1 | Documento em branco não mostra o texto | Resolvido (Etapa 2, D-097 e D-098) | Era um colar entre abas: a área de transferência do LOK é de cada documento |
 | C2 | Salvar como `.docx` não sai `.docx` | Resolvido (Etapa 1, o commit a fazer) | O `file_selector_linux` não devolve o filtro escolhido, e o nome sugerido já vem com `.odt` |
 | C3 | Copiar e colar vários parágrafos | Resolvido (Etapa 3, D-099) | Entre abas, a macro do D-098; de fora, só vinha o texto simples, e o Quill comparava o texto em vez do dono |
-| C4 | A cena salta para o parágrafo anterior | A reproduzir | No motor a sequência funciona; suspeita do `ensureSceneStyle` e da fila de teclas |
+| C4 | A cena salta para o parágrafo anterior | Resolvido (Etapa 5, emenda ao D-079) | O `.uno:GoToEndOfPara` no fim do parágrafo (ou numa linha vazia) ia ao fim do seguinte; a cena virou a macro `NovaCena`, por parágrafos, com um Ctrl+Z só |
 | C5 | O arquivo do capítulo não acompanha o nome | Resolvido (Etapa 4, D-100) | O `BookController.rename` só mudava o `title`; agora o arquivo segue o título pelo número, e a aba aberta reabre no lugar |
 | A1 | Trocar de aba volta ao início | Resolvido (Etapa 4, D-100) | A vista que nasce de novo (zen, Leitura, cortiça, Arquivo, a aba reaberta) começava em zero e gravava por cima; o zoom de outra aba rolava pela âncora; a aba reaberta seguia o cursor do abrir |
 | A2 | Shift+clique não estende a seleção | Resolvido (Etapa 1, o commit a fazer) | O clique vai ao motor sem o modificador |
 | A3 | Capítulos `.odt` no histórico | Resolvido (Etapa 1, o commit a fazer) | `Workspace._open` põe nos recentes um capítulo que já estava numa aba |
-| A4 | A busca não percorre o livro | Confirmado (desenho) | A busca única só vê a tela; o "No livro" fica escondido e volta desligado |
+| A4 | A busca não percorre o livro | Resolvido (Etapa 5, emenda ao D-080) | A busca única só via a tela; agora tem "No livro" (o `BookSearchRunner`), e o painel lembra o escopo |
 | M1 | Ctrl+V perde a formatação | Resolvido (Etapa 3, D-099) | O `Clipboard` do Flutter só lê e escreve o texto; o plugin passou a ser o dono da área, com o HTML |
 | M2 | Ctrl+Shift+V (sem formatação) | Resolvido (Etapa 3, D-099), menos a faixa | Nenhum comando nem atalho; o botão dividido da faixa vai com o M3 |
 | M3 | As opções de colar | Falta | Nenhuma escolha depois de colar |
-| M4 | Ctrl+U não leva a seleção à busca | Confirmado | `openFind` não semeia o campo com a seleção |
+| M4 | Ctrl+U não leva a seleção à busca | Resolvido (Etapa 5, emenda ao D-050) | Ninguém pedia a seleção; agora o `selectedText` e o `findSeedFrom` semeiam as duas buscas |
 | M5 | A régua não reage ao Tab | Falta | A régua só mostra as tabulações; não cria uma pelo clique, e o Tab não mexe no recuo |
 | M6 | Capitular de 2 ou 3 linhas | A reproduzir | Suspeita: ladrilhos não invalidados depois do `LoadStyles` (como no `ChangeTheme`) |
 | M7 | Deleção com a mesma cor da adição | Confirmado | O perfil não define as cores da Revisão; o LO usa a cor do autor nas duas |
@@ -90,7 +90,9 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 
 **Memória:** o HTML de uma seleção grande (um capítulo inteiro) pode ter alguns MB. Fica só enquanto é a última cópia, e o `bench.sh` mede antes e depois.
 
-### C4 · A cena salta para o parágrafo anterior. A reproduzir.
+### C4 · A cena salta para o parágrafo anterior. Resolvido (Etapa 5, emenda ao D-079).
+
+**A causa de verdade** (a integração `scenes_test`, vermelha em 7 dos 8 cenários antes do conserto, e o roteiro `c4-fim-paragrafo`): o `.uno:GoToEndOfPara`, primeiro comando do `insertScene`, leva o cursor ao fim do parágrafo **seguinte** quando ele já está no fim de um parágrafo ou numa linha vazia, e a cena caía um parágrafo abaixo. Nenhuma das três suspeitas abaixo se confirmou: o `patchStyles` não mexe no cursor (`c4-estilo`), e a fila de teclas não atrapalha a macro (`c4-fila`). A cena virou a macro `NovaCena`: a linha vazia vira a cena, um Ctrl+Z só (com o `Repair`, porque o grupo de desfazer da macro não leva a vista), e nada numa tabela, nota ou cabeçalho, com aviso. O texto abaixo é o da investigação.
 
 **O relato** (esclarecido pelo Francisco): com o cursor **numa linha vazia** ou **no fim de um parágrafo**, o botão de cena nova põe o separador no fim do parágrafo **anterior**, e não na linha em que a pessoa está ou na seguinte.
 
@@ -168,7 +170,9 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 2. Ao carregar os recentes, tirar os que já estão lá por essa regra (uma limpeza de uma vez, sem migração).
 3. **Teste:** de unidade no `workspace_test`, com os três caminhos.
 
-### A4 · A busca não percorre o livro. Confirmado (desenho).
+### A4 · A busca não percorre o livro. Resolvido (Etapa 5, emenda ao D-080).
+
+**Feito:** a busca única tem "Neste capítulo" e "No livro" (5 por capítulo, "Mais N em …"), sem ler o capítulo da tela duas vezes. Uma busca no livro de cada vez é o `BookSearchRunner`, usado pelo painel e pela busca única. O teto é de 500 trechos no livro todo, o painel lembra o "No livro" (começa ligado), o "Com opções" leva o escopo e o erro aparece como erro. A proposta abaixo falava em 50 por capítulo e em "mostrar mais"; ficaram os 30 do D-080 no painel, e a lista inteira está no "Com opções".
 
 **A causa.** A busca no livro existe (D-080), mas só no painel Localizar, pelo "No livro", que começa desligado e volta desligado (`find_panel.dart:79` e `124`). A busca única (Ctrl+L, D-050), que é a que se usa, só procura no documento da tela.
 
@@ -203,7 +207,9 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 3. **Decidido:** o padrão é manter a formatação. Uma preferência permite trocar para "só o texto" (para quem cola de navegadores o tempo todo).
 4. Sem estado guardado além do último colar.
 
-### M4 · Ctrl+U não leva a seleção para a busca. Confirmado.
+### M4 · Ctrl+U não leva a seleção para a busca. Resolvido (Etapa 5, emenda ao D-050).
+
+**Feito:** como proposto abaixo, também com o painel já aberto (o Ctrl+U com outra seleção troca o campo) e no "Com opções" com o painel aberto, que antes perdia o texto.
 
 **A causa.** No jogo pt-BR, o Ctrl+U é o Substituir (`commands_view.dart:151`), como no Word em português, e o `openFind` (`editor_page.dart:864`) não semeia o campo com a seleção. A busca única (Ctrl+L) também não.
 
@@ -221,6 +227,8 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 ### M6 · A capitular de 2 ou 3 linhas desenha errado. A reproduzir.
 
 **O que existe.** A capitular vai pela cópia (D-075): um estilo filho com o `style:drop-cap`, carregado pelo `.uno:LoadStyles` e aplicado pelo `StyleApply` (`page_format.dart:140`).
+
+**Da Etapa 5 (C4):** o `patchStyles` não tira o cursor do lugar (o roteiro `c4-estilo`), então a capitular cai no parágrafo certo, e essa causa sai da lista. Ficam as abaixo.
 
 **A suspeita.** Como o `ChangeTheme` na 24.2, o `LoadStyles` pode não invalidar os ladrilhos das linhas que a capitular ocupa. A primeira linha se redesenha (o `StyleApply` mexe nela), e a segunda e a terceira ficam velhas. Outra suspeita: o cursor e a seleção do Flutter, que não sabem da letra grande.
 

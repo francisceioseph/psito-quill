@@ -1,0 +1,44 @@
+# C4, a causa achada na integração: o .uno:GoToEndOfPara com o cursor já no
+# fim do parágrafo (ou numa linha vazia) vai ao fim do parágrafo SEGUINTE? O
+# insertScene antigo começava por ele. Um "|" marca o cursor. Uso: como o
+# c4-macro (o c4-preparo antes).
+# --- fim
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+wait 300
+uno .uno:GoToEndOfPara
+wait 300
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-fimpara-fim.fodt fodt
+wait 300
+close
+wait 500
+# --- vazia
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+uno .uno:GoRight
+wait 300
+uno .uno:GoToEndOfPara
+wait 300
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-fimpara-vazia.fodt fodt
+wait 300
+close
+wait 500
+# --- meio
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"meio"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoLeft
+wait 300
+uno .uno:GoToEndOfPara
+wait 300
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+save SAIDA/c4-fimpara-meio.fodt fodt
+wait 300
+close
+wait 500

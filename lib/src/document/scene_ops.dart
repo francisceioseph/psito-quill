@@ -10,9 +10,21 @@
 //
 // Tudo vai por comandos, nunca por teclas: o LOK põe a tecla numa fila do
 // motor e o comando roda na hora, então um Enter mandado antes de um
-// `.uno:GoUp` chegava depois dele (visto na integração; o `lok_script`,
-// que espera entre os passos, não mostrava). O `.uno:InsertPara`, o
-// `.uno:InsertText` e o `.uno:SwBackspace` fazem o mesmo na ordem.
+// comando chegava depois dele (visto na integração; o `lok_script`, que
+// espera entre os passos, não mostrava).
+//
+// A cena nova é a macro `NovaCena` (C4, quill_macros.dart), e não uma
+// sequência de comandos:
+// - o `.uno:GoToEndOfPara` com o cursor já no fim do parágrafo, ou numa
+//   linha vazia, vai ao fim do parágrafo SEGUINTE (roteiro
+//   c4-fim-paragrafo): a cena saltava de parágrafo. O `.uno:GoUp` e o
+//   `GoDown` andam pelas linhas da tela, não pelos parágrafos;
+// - a macro trabalha por parágrafos: numa linha vazia, ela vira a cena; com
+//   texto, a cena vem depois do parágrafo, que não se divide;
+// - é um Ctrl+Z só (o contexto de desfazer dela; o `undo` vai com o
+//   `Repair`), e não entra numa tabela, nota, cabeçalho ou quadro;
+// - roda na ordem da fila de teclas: o Enter que veio antes chega antes
+//   dela (c4-fila), coisa que o `.uno:InsertText` não faz.
 part of 'document_controller.dart';
 
 /// O que o motor insere como separador de uma cena nova.
@@ -32,26 +44,47 @@ extension SceneOps on DocumentController {
     return patchStyles(addSceneStyle, flags: StyleFlags.paragraph);
   }
 
-  /// Uma cena nova depois do parágrafo do cursor: um separador "* * *" no
-  /// estilo "Cena" e um parágrafo vazio embaixo, com o cursor nele.
+  /// Uma cena nova no cursor (D-079, C4): numa linha vazia, ela vira o
+  /// separador; com texto, o separador vem depois do parágrafo. Embaixo, um
+  /// parágrafo vazio com o cursor. false: o estilo não veio, ou a macro não
+  /// pôs nada (fora do corpo do texto: tabela, nota, cabeçalho, quadro).
   Future<bool> insertScene() async {
     if (!canEdit || busy != null) return false;
     if (!await ensureSceneStyle() || !canEdit) return false;
-    userKit.uno('.uno:GoToEndOfPara');
-    userKit.uno('.uno:InsertPara');
-    userKit.uno('.uno:InsertPara');
-    userKit.uno('.uno:GoUp');
+    // A macro não diz se inseriu: as cenas da cópia, antes e depois, dizem.
+    // A cópia que já existe vale como "antes", se nada mudou desde ela.
+    final before = _editedSinceCopy || _exporting != null
+        ? await _scenesByCopy()
+        : snapshot.scenes.length;
+    if (before == null || !canEdit) return false;
     userKit.uno(
-      '.uno:InsertText',
-      jsonEncode({
-        'Text': {'type': 'string', 'value': sceneSeparatorText},
-      }),
+      quillMacro('NovaCena', [
+        const MacroText(sceneSeparatorText),
+        const MacroText(sceneStyleName),
+      ]),
     );
-    applyParagraphStyle(sceneStyleName);
-    userKit.uno('.uno:GoDown');
     _edited();
+    final after = await _scenesByCopy();
     refreshSnapshot();
+    if (after == null || after <= before) return false;
+    _current?.macroUndo = true;
     return true;
+  }
+
+  /// Quantas cenas o documento tem agora, por uma cópia (na fila do motor,
+  /// depois do que veio antes). null: o motor não gravou.
+  Future<int?> _scenesByCopy() async {
+    final copy = _tempCopy('cena', 'fodt');
+    try {
+      if (!await exportTo(copy, 'fodt')) return null;
+      return await Isolate.run(
+        () => odfScenes(File(copy).readAsStringSync()).length,
+      );
+    } on Object {
+      return null;
+    } finally {
+      DocumentController._deleteCopy(copy);
+    }
   }
 
   /// Os separadores soltos ("* * *", "#") do documento passam para o estilo

@@ -386,7 +386,12 @@ class Workspace extends ChangeNotifier {
   /// Acha [q] em todos os capítulos do livro (D-080). O capítulo da tela vale
   /// o do motor (a cópia do Localizar); uma aba de fundo com
   /// alterações, a última cópia de recuperação dela; os outros, o arquivo.
-  Future<BookSearchResult> searchBook(SearchQuery q) async {
+  /// Com [skipCurrent] (a busca única, que já mostra o da tela), o capítulo
+  /// da tela fica de fora.
+  Future<BookSearchResult> searchBook(
+    SearchQuery q, {
+    bool skipCurrent = false,
+  }) async {
     final b = book.book;
     if (b == null || q.text.trim().length < 2) return BookSearchResult.empty;
     final sources = <ChapterSource>[];
@@ -395,8 +400,12 @@ class Workspace extends ChangeNotifier {
       final path = book.pathOf(node);
       if (path == null) continue;
       titles[node.id] = node.title;
+      final onScreen = doc.isOpen && doc.path == path;
+      // A busca única já mostra o capítulo da tela (o searchText): uma
+      // segunda cópia do motor seria desperdício (A4).
+      if (onScreen && skipCurrent) continue;
       // O da tela vai sempre pela cópia: o "modificado" do motor chega depois.
-      if (doc.isOpen && doc.path == path) {
+      if (onScreen) {
         final copy = await doc.searchCopy(fresh: true);
         if (copy != null) {
           sources.add((id: node.id, path: copy, flat: true));

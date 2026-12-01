@@ -1,0 +1,100 @@
+# C4: a NovaCena (quill_macros.dart) nos três casos, e fora do corpo do texto.
+# O estilo Cena vem antes pelo LoadStyles (o c4-preparo). Depois da macro, um
+# "|" marca onde o cursor ficou. Leia cada FODT com o c4-paragrafos.py.
+# Uso: c4-preparo e c4-preparo2 antes; troque DADOS e SAIDA, copie o
+# user/basic de um perfil do Quill (com a NovaCena) para
+# <pasta>/perfil-lo/user/basic;  lok_script <pasta> 10005 < c4-macro.txt
+# --- fim
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+wait 300
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+wait 300
+save SAIDA/c4-macro-fim.fodt fodt
+wait 300
+close
+wait 500
+# --- vazia
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Beta"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:GoToEndOfPara
+uno .uno:GoRight
+wait 300
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+wait 300
+save SAIDA/c4-macro-vazia.fodt fodt
+wait 300
+close
+wait 500
+# --- meio
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"meio"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+wait 300
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+wait 300
+save SAIDA/c4-macro-meio.fodt fodt
+wait 300
+close
+wait 500
+# --- nota
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"Nota de"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+wait 300
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+wait 300
+save SAIDA/c4-macro-nota.fodt fodt
+wait 300
+close
+wait 500
+# --- tabela
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:GoToEndOfDoc
+uno .uno:GoUp
+wait 300
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+wait 300
+save SAIDA/c4-macro-tabela.fodt fodt
+wait 300
+close
+wait 500
+# --- fim-doc
+open SAIDA/c4-cenas.odt
+wait 800
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/c4-estilos.odt"},"Flags":{"type":"long","value":17}}
+wait 500
+uno .uno:GoToEndOfDoc
+wait 300
+uno macro:///PsitoQuill.Referencias.NovaCena("002a0020002a0020002a","00430065006e0061")
+wait 800
+uno .uno:InsertText {"Text":{"type":"string","value":"|"}}
+wait 300
+save SAIDA/c4-macro-fim-doc.fodt fodt
+wait 300
+close
+wait 500

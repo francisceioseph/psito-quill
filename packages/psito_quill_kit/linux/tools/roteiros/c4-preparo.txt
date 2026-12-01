@@ -1,0 +1,16 @@
+# C4: o preparo das sondas. Converte o documento de sonda (dados/c4-cenas.fodt:
+# texto, uma linha vazia, um parágrafo longo, uma nota e uma tabela) para ODT,
+# e grava a cópia FODT que o patchStyles grava (a "estilos-*.fodt").
+# Depois dele, o Dart acrescenta o estilo Cena (addSceneStyle(stylesOnly(...)))
+# em SAIDA/c4-estilos.fodt, e o c4-preparo2 converte para ODT, como o app.
+# O perfil: copie o user/basic de um perfil do Quill (com a NovaCena) para
+# <pasta>/perfil-lo/user/basic. Num perfil novo, o motor troca o script.xlc ao
+# ligar (D-090): depois desta primeira rodada, ponha de volta a linha da
+# biblioteca PsitoQuill no <pasta>/perfil-lo/user/basic/script.xlc.
+# Uso: troque DADOS e SAIDA; lok_script <pasta> 10005 < c4-preparo.txt
+convert DADOS/c4-cenas.fodt SAIDA/c4-cenas.odt odt
+wait 500
+open SAIDA/c4-cenas.odt
+wait 800
+save SAIDA/c4-copia.fodt fodt
+wait 500
