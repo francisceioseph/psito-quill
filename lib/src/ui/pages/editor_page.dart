@@ -1046,6 +1046,12 @@ class _EditorPageState extends State<EditorPage>
   void _openFile(FileSection? section) => setState(() {
     _fileSection = section;
     _fileOpen = true;
+    _fileJustOpened = true;
+    // O onRan das barras vem logo depois do comando, antes do quadro: quem
+    // abriu por um atalho não deixa a marca para o próximo clique.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _fileJustOpened = false,
+    );
   });
 
   @override
@@ -1306,6 +1312,21 @@ class _EditorPageState extends State<EditorPage>
         : l10n.windowTitle(name);
   }
 
+  /// Um comando que abriu o painel Arquivo ("Recentes e preferências…") o
+  /// deixa aberto: o `onRan` das barras não o fecha logo depois.
+  bool _fileJustOpened = false;
+
+  /// O que as barras e os menus fazem depois de rodar um comando: o foco volta
+  /// ao documento e o painel Arquivo fecha, a não ser que o comando o tenha
+  /// aberto agora.
+  void _afterCommand() {
+    if (_fileJustOpened) {
+      _fileJustOpened = false;
+      return;
+    }
+    _backToDocument();
+  }
+
   void _backToDocument() {
     if (_fileOpen) setState(() => _fileOpen = false);
     if (_docFocus.context != null) _docFocus.requestFocus();
@@ -1414,7 +1435,7 @@ class _EditorPageState extends State<EditorPage>
                         children: [
                           ClassicMenuBar(
                             commands: commands,
-                            onRan: _backToDocument,
+                            onRan: _afterCommand,
                             extraMenus: [
                               SubmenuButton(
                                 menuChildren: [
@@ -1437,7 +1458,7 @@ class _EditorPageState extends State<EditorPage>
                           ClassicToolbars(
                             commands: commands,
                             doc: doc,
-                            onRan: _backToDocument,
+                            onRan: _afterCommand,
                           ),
                         ],
                       )
@@ -1462,7 +1483,7 @@ class _EditorPageState extends State<EditorPage>
                           }
                           _backToDocument();
                         },
-                        onRan: _backToDocument,
+                        onRan: _afterCommand,
                         collapsed: widget.settings.ribbonCollapsed,
                         onToggleCollapsed: toggleRibbon,
                         onSearch: openPalette,
@@ -1642,19 +1663,19 @@ class _EditorPageState extends State<EditorPage>
                         doc: doc,
                         onClose: toggleComments,
                         closeLabel: l10n.commentsClose,
-                        onRan: _backToDocument,
+                        onRan: _afterCommand,
                       ),
                       _LeftPanel.changes => ChangesPanel(
                         doc: doc,
                         onClose: toggleChanges,
                         closeLabel: l10n.changesClose,
-                        onRan: _backToDocument,
+                        onRan: _afterCommand,
                       ),
                       _LeftPanel.styles || _LeftPanel.find => StylesPanel(
                         doc: doc,
                         commands: commands,
                         onClose: toggleStylesPanel,
-                        onRan: _backToDocument,
+                        onRan: _afterCommand,
                       ),
                     },
                   ),
@@ -1669,7 +1690,7 @@ class _EditorPageState extends State<EditorPage>
                       part: _part,
                       onPart: (p) => setState(() => _part = p),
                       onClose: toggleInspector,
-                      onRan: _backToDocument,
+                      onRan: _afterCommand,
                       sectionsInRail: !classic,
                     ),
                   )

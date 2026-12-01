@@ -233,6 +233,8 @@ void registerViewCommands(
       label: l10n.commandFilePanel,
       icon: Symbols.history_rounded,
       run: view.openFilePanel,
+      // Ctrl+, abre os recentes e as preferências, como nos outros editores.
+      shortcuts: both(ctrl(LogicalKeyboardKey.comma)),
     ),
     Command(
       id: ViewCommandIds.outline,

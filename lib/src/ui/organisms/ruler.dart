@@ -541,153 +541,157 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
       locale: locale,
       labels: _labels,
     );
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: l10n.rulerHorizontal,
-      child: SizedBox(
-        height: rulerThickness,
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (e) =>
-              _downAt = e.buttons == kPrimaryButton ? e.localPosition : null,
-          onPointerUp: _pointerUp,
-          child: GestureDetector(
+    // Sem o corte, o desenho que passa da caixa (as páginas acima da tela na
+    // vertical) cobre o menu e as barras do tema Clássico.
+    return ClipRect(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: l10n.rulerHorizontal,
+        child: SizedBox(
+          height: rulerThickness,
+          child: Listener(
             behavior: HitTestBehavior.opaque,
-            // A marca é a de onde o dedo desceu, não a de depois da folga.
-            dragStartBehavior: DragStartBehavior.down,
-            onDoubleTap: widget.onDoubleTap,
-            onPanStart: editable
-                ? (e) {
-                    final g = _geometry;
-                    if (g == null) return;
-                    final m = _hit(e.localPosition, g);
-                    if (m != null) {
-                      _drag.value = (m, g.xOf(m));
-                      widget.guide?.value = g.xOf(m);
-                      return;
+            onPointerDown: (e) =>
+                _downAt = e.buttons == kPrimaryButton ? e.localPosition : null,
+            onPointerUp: _pointerUp,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              // A marca é a de onde o dedo desceu, não a de depois da folga.
+              dragStartBehavior: DragStartBehavior.down,
+              onDoubleTap: widget.onDoubleTap,
+              onPanStart: editable
+                  ? (e) {
+                      final g = _geometry;
+                      if (g == null) return;
+                      final m = _hit(e.localPosition, g);
+                      if (m != null) {
+                        _drag.value = (m, g.xOf(m));
+                        widget.guide?.value = g.xOf(m);
+                        return;
+                      }
+                      if (_hitTab(e.localPosition, g) case final tab?) {
+                        _tabDrag.value = (
+                          tab.$1,
+                          e.localPosition.dx,
+                          e.localPosition.dy,
+                        );
+                      }
                     }
-                    if (_hitTab(e.localPosition, g) case final tab?) {
-                      _tabDrag.value = (
-                        tab.$1,
-                        e.localPosition.dx,
-                        e.localPosition.dy,
-                      );
+                  : null,
+              onPanUpdate: editable
+                  ? (e) {
+                      if (_tabDrag.value case final td?) {
+                        _tabDrag.value = (
+                          td.$1,
+                          e.localPosition.dx,
+                          e.localPosition.dy,
+                        );
+                        return;
+                      }
+                      final d = _drag.value;
+                      if (d == null) return;
+                      _drag.value = (d.$1, e.localPosition.dx);
+                      widget.guide?.value = e.localPosition.dx;
                     }
-                  }
-                : null,
-            onPanUpdate: editable
-                ? (e) {
-                    if (_tabDrag.value case final td?) {
-                      _tabDrag.value = (
-                        td.$1,
-                        e.localPosition.dx,
-                        e.localPosition.dy,
-                      );
-                      return;
+                  : null,
+              onPanEnd: editable
+                  ? (_) {
+                      final g = _geometry;
+                      if (_tabDrag.value case final td?) {
+                        _tabDrag.value = null;
+                        if (g != null) _commitTab(td.$1, td.$2, td.$3, g);
+                        return;
+                      }
+                      final d = _drag.value;
+                      _drag.value = null;
+                      widget.guide?.value = null;
+                      if (d != null && g != null) _commit(d.$1, d.$2, g);
                     }
-                    final d = _drag.value;
-                    if (d == null) return;
-                    _drag.value = (d.$1, e.localPosition.dx);
-                    widget.guide?.value = e.localPosition.dx;
-                  }
-                : null,
-            onPanEnd: editable
-                ? (_) {
-                    final g = _geometry;
-                    if (_tabDrag.value case final td?) {
-                      _tabDrag.value = null;
-                      if (g != null) _commitTab(td.$1, td.$2, td.$3, g);
-                      return;
-                    }
-                    final d = _drag.value;
-                    _drag.value = null;
-                    widget.guide?.value = null;
-                    if (d != null && g != null) _commit(d.$1, d.$2, g);
-                  }
-                : null,
-            onPanCancel: () {
-              _drag.value = null;
-              _tabDrag.value = null;
-              widget.guide?.value = null;
-            },
-            child: CustomPaint(
-              painter: painter,
-              child: widget.data == null
-                  ? const SizedBox.expand()
-                  // As marcas focáveis (o teclado e o leitor de tela), por cima
-                  // do desenho, sem desenho próprio.
-                  : ValueListenableBuilder<DocViewport?>(
-                      valueListenable: _horizontal,
-                      builder: (context, view, _) {
-                        if (view == null) return const SizedBox.expand();
-                        final g = HRulerGeometry(view, widget.data!);
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            for (final m in _tabMarks(g))
-                              Positioned(
-                                left: g.marginLeft + m.$3 * g.pxPerMm100 - 6,
-                                top: rulerThickness / 2,
-                                width: 12,
-                                height: rulerThickness / 2,
-                                child: _tabMark(l10n, locale, g, m, editable),
-                              ),
-                            for (final m in RulerMark.values)
-                              Positioned(
-                                left: g.xOf(m) - 6,
-                                top: m == RulerMark.firstLine
-                                    ? 0
-                                    : rulerThickness / 2,
-                                width: 12,
-                                height: rulerThickness / 2,
-                                child: Semantics(
-                                  label: _markName(l10n, m),
-                                  // Aumentar e diminuir mexem no valor do recuo (o
-                                  // direito anda para a esquerda ao aumentar).
-                                  value: l10n.measureCm(
-                                    formatCm(_markValue(m), locale),
-                                  ),
-                                  increasedValue: l10n.measureCm(
-                                    formatCm(
-                                      snapCm(_markValue(m) + 0.1),
-                                      locale,
+                  : null,
+              onPanCancel: () {
+                _drag.value = null;
+                _tabDrag.value = null;
+                widget.guide?.value = null;
+              },
+              child: CustomPaint(
+                painter: painter,
+                child: widget.data == null
+                    ? const SizedBox.expand()
+                    // As marcas focáveis (o teclado e o leitor de tela), por cima
+                    // do desenho, sem desenho próprio.
+                    : ValueListenableBuilder<DocViewport?>(
+                        valueListenable: _horizontal,
+                        builder: (context, view, _) {
+                          if (view == null) return const SizedBox.expand();
+                          final g = HRulerGeometry(view, widget.data!);
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              for (final m in _tabMarks(g))
+                                Positioned(
+                                  left: g.marginLeft + m.$3 * g.pxPerMm100 - 6,
+                                  top: rulerThickness / 2,
+                                  width: 12,
+                                  height: rulerThickness / 2,
+                                  child: _tabMark(l10n, locale, g, m, editable),
+                                ),
+                              for (final m in RulerMark.values)
+                                Positioned(
+                                  left: g.xOf(m) - 6,
+                                  top: m == RulerMark.firstLine
+                                      ? 0
+                                      : rulerThickness / 2,
+                                  width: 12,
+                                  height: rulerThickness / 2,
+                                  child: Semantics(
+                                    label: _markName(l10n, m),
+                                    // Aumentar e diminuir mexem no valor do recuo (o
+                                    // direito anda para a esquerda ao aumentar).
+                                    value: l10n.measureCm(
+                                      formatCm(_markValue(m), locale),
                                     ),
-                                  ),
-                                  decreasedValue: l10n.measureCm(
-                                    formatCm(
-                                      snapCm(_markValue(m) - 0.1),
-                                      locale,
+                                    increasedValue: l10n.measureCm(
+                                      formatCm(
+                                        snapCm(_markValue(m) + 0.1),
+                                        locale,
+                                      ),
                                     ),
-                                  ),
-                                  onIncrease: editable
-                                      ? () => _nudge(
-                                          m,
-                                          m == RulerMark.right ? -0.1 : 0.1,
-                                        )
-                                      : null,
-                                  onDecrease: editable
-                                      ? () => _nudge(
-                                          m,
-                                          m == RulerMark.right ? 0.1 : -0.1,
-                                        )
-                                      : null,
-                                  child: Focus(
-                                    canRequestFocus: editable,
-                                    onFocusChange: (f) => _focused.value = f
-                                        ? m
-                                        : (_focused.value == m
-                                              ? null
-                                              : _focused.value),
-                                    onKeyEvent: (_, e) => _onKey(m, e),
-                                    child: const SizedBox.expand(),
+                                    decreasedValue: l10n.measureCm(
+                                      formatCm(
+                                        snapCm(_markValue(m) - 0.1),
+                                        locale,
+                                      ),
+                                    ),
+                                    onIncrease: editable
+                                        ? () => _nudge(
+                                            m,
+                                            m == RulerMark.right ? -0.1 : 0.1,
+                                          )
+                                        : null,
+                                    onDecrease: editable
+                                        ? () => _nudge(
+                                            m,
+                                            m == RulerMark.right ? 0.1 : -0.1,
+                                          )
+                                        : null,
+                                    child: Focus(
+                                      canRequestFocus: editable,
+                                      onFocusChange: (f) => _focused.value = f
+                                          ? m
+                                          : (_focused.value == m
+                                                ? null
+                                                : _focused.value),
+                                      onKeyEvent: (_, e) => _onKey(m, e),
+                                      child: const SizedBox.expand(),
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
             ),
           ),
         ),
@@ -993,20 +997,24 @@ class _VerticalRulerState extends State<VerticalRuler> {
     final t = QuillTokens.of(context);
     // Um nó próprio: sem o container, o nome subia e se juntava ao da
     // janela (o teste do rodapé da Etapa 8 mostrou).
-    return Semantics(
-      container: true,
-      label: AppLocalizations.of(context).rulerVertical,
-      child: SizedBox(
-        width: rulerThickness,
-        child: CustomPaint(
-          painter: _VRulerPainter(
-            viewport: widget.viewport,
-            pages: widget.pages,
-            margins: widget.margins,
-            colors: t.colors,
-            labels: _labels,
+    // Sem o corte, o desenho que passa da caixa (as páginas acima da tela na
+    // vertical) cobre o menu e as barras do tema Clássico.
+    return ClipRect(
+      child: Semantics(
+        container: true,
+        label: AppLocalizations.of(context).rulerVertical,
+        child: SizedBox(
+          width: rulerThickness,
+          child: CustomPaint(
+            painter: _VRulerPainter(
+              viewport: widget.viewport,
+              pages: widget.pages,
+              margins: widget.margins,
+              colors: t.colors,
+              labels: _labels,
+            ),
+            child: const SizedBox.expand(),
           ),
-          child: const SizedBox.expand(),
         ),
       ),
     );
