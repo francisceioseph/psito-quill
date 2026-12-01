@@ -236,6 +236,48 @@ abstract class AppLocalizations {
   /// **'Colar sem formatação'**
   String get commandPastePlain;
 
+  /// No description provided for @pasteOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções de colar'**
+  String get pasteOptions;
+
+  /// No description provided for @pasteKeepFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter a formatação'**
+  String get pasteKeepFormat;
+
+  /// No description provided for @pasteTextOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só o texto'**
+  String get pasteTextOnly;
+
+  /// No description provided for @pasteOptionsAnnounce.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções de colar: Ctrl'**
+  String get pasteOptionsAnnounce;
+
+  /// No description provided for @pasteMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais formas de colar'**
+  String get pasteMore;
+
+  /// No description provided for @prefPasteKeepsFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colar com a formatação (Ctrl+V)'**
+  String get prefPasteKeepsFormat;
+
+  /// No description provided for @prefPasteKeepsFormatNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado, o Ctrl+V cola só o texto, e a escolha ao lado do cursor oferece manter a formatação. O Ctrl+Shift+V é sempre só o texto.'**
+  String get prefPasteKeepsFormatNote;
+
   /// No description provided for @commandSelectAll.
   ///
   /// In pt, this message translates to:

@@ -1,0 +1,21 @@
+# M7 no papel escuro (D-074): o motor pinta o esquema claro irmão e o plugin
+# inverte a luminosidade mantendo o tom (o papel e a tinta do Escuro).
+# Como o m7-cores; o m7-linhas.py mede o tom das duas cores depois.
+# Uso: troque SAIDA; lok_script <pasta> 10005 < m7-escuro.txt
+author Sonda
+invert 1e2025 e2e2e9 ffffff
+open -
+view 1000 0 0 18000 12000
+uno .uno:ChangeTheme {"NewTheme":{"type":"string","value":"PsitoQuillClaro"}}
+type Uma palavra apagada e outra.
+wait 300
+uno .uno:TrackChanges
+wait 300
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"apagada"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:Delete
+uno .uno:GoToEndOfDoc
+type Inserida aqui.
+wait 500
+repaint
+wait 500
+dump SAIDA/ladrilhos

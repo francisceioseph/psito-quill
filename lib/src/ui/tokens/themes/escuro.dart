@@ -41,6 +41,9 @@ const escuro = QuillTokens(
     bevelLight: Color(0xFF44474E),
     bevelDark: Color(0xFF0C0E13),
     danger: Color(0xFFFFB4AB),
+    // A Revisão (M7): claros, para os ícones na superfície escura; a página usa o par do claro, invertido (D-074).
+    changeInsert: Color(0xFF9CC2FF),
+    changeDelete: Color(0xFFFFA4A4),
     dangerContainer: Color(0xFF93000A),
     onDangerContainer: Color(0xFFFFDAD6),
     labels: [

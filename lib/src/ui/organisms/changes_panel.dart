@@ -44,6 +44,14 @@ IconData changeKindIcon(TrackedChangeKind k) => switch (k) {
   TrackedChangeKind.other => Symbols.edit_rounded,
 };
 
+/// A cor do ícone de cada tipo: a da marca que o motor desenha na página
+/// (os tokens da Revisão, M7); os outros tipos, a dos ícones.
+Color changeKindColor(QuillColors c, TrackedChangeKind k) => switch (k) {
+  TrackedChangeKind.insert || TrackedChangeKind.format => c.changeInsert,
+  TrackedChangeKind.delete => c.changeDelete,
+  TrackedChangeKind.other => c.onSurfaceVariant,
+};
+
 class ChangesPanel extends StatelessWidget {
   const ChangesPanel({
     super.key,
@@ -234,10 +242,13 @@ class _ChangeCardState extends State<_ChangeCard> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // A cor da marca na página (M7): a pessoa liga o
+                        // cartão ao trecho. O texto fica na cor de sempre,
+                        // pelo contraste.
                         Icon(
                           changeKindIcon(ch.kind),
                           size: t.density.icon,
-                          color: c.onSurfaceVariant,
+                          color: changeKindColor(c, ch.kind),
                         ),
                         SizedBox(width: t.space.sm),
                         Expanded(

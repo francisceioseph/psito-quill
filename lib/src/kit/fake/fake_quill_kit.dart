@@ -53,6 +53,13 @@ class FakeQuillKit implements QuillKit {
   bool disposed = false;
   final _undo = <String>[];
   final _redo = <String>[];
+
+  /// Uma marca por ação no desfazer, como a `dateTime` que a 24.2 dá a cada
+  /// uma no `getCommandValues(".uno:Undo")` (a sonda m3-desfazer). Andam
+  /// junto com o [_undo] e o [_redo].
+  final _undoMarks = <int>[];
+  final _redoMarks = <int>[];
+  int _markSeq = 0;
   final _placed = <TileKey, int>{};
   int _nextSlot = 0;
 
@@ -111,7 +118,15 @@ class FakeQuillKit implements QuillKit {
 
   void _stash() {
     if (activeId == 0) return;
-    _docs[activeId] = _FakeDoc(openedPath, text, bold, [..._undo], [..._redo]);
+    _docs[activeId] = _FakeDoc(
+      openedPath,
+      text,
+      bold,
+      [..._undo],
+      [..._redo],
+      [..._undoMarks],
+      [..._redoMarks],
+    );
   }
 
   void _load(_FakeDoc d) {
@@ -125,6 +140,12 @@ class FakeQuillKit implements QuillKit {
     _redo
       ..clear()
       ..addAll(d.redo);
+    _undoMarks
+      ..clear()
+      ..addAll(d.undoMarks);
+    _redoMarks
+      ..clear()
+      ..addAll(d.redoMarks);
     _placed.clear();
   }
 
@@ -178,8 +199,16 @@ class FakeQuillKit implements QuillKit {
     _stash();
     final id = _nextId++;
     activeId = id;
-    _load(_FakeDoc(path, '', false, const [], const []));
-    _docs[id] = _FakeDoc(path, '', false, const [], const []);
+    _load(_FakeDoc(path, '', false, const [], const [], const [], const []));
+    _docs[id] = _FakeDoc(
+      path,
+      '',
+      false,
+      const [],
+      const [],
+      const [],
+      const [],
+    );
     // Como o LOK: ao abrir, manda onde está o cursor, mas não manda o
     // "cursor visível" (esse só chega depois da primeira tecla).
     _emit(DocumentOpened(documentSize, id: id));
@@ -510,9 +539,34 @@ class FakeQuillKit implements QuillKit {
   /// Os `getCommandValues` pedidos, em ordem.
   final requestedValues = <String>[];
 
+  /// O motor não responde aos `getCommandValues` (um motor ocupado, ou a
+  /// resposta que se perdeu): quem espera precisa de um tempo-limite.
+  bool dropCommandValues = false;
+
   @override
   void requestCommandValues(String command) {
     requestedValues.add(command);
+    if (dropCommandValues) return;
+    if (command == '.uno:Undo') {
+      // Como a 24.2: a mais nova primeiro, com uma dateTime única.
+      _emit(
+        CommandValues(
+          command,
+          jsonEncode({
+            'actions': [
+              for (var i = 0; i < _undoMarks.length; i++)
+                {
+                  'index': '$i',
+                  'comment': 'Ação',
+                  'viewId': '0',
+                  'dateTime': 'marca-${_undoMarks[_undoMarks.length - 1 - i]}',
+                },
+            ],
+          }),
+        ),
+      );
+      return;
+    }
     if (command == '.uno:AcceptTrackedChanges') {
       _emit(
         CommandValues(
@@ -744,6 +798,8 @@ class FakeQuillKit implements QuillKit {
     final before = text;
     _undo.add(text);
     _redo.clear();
+    _undoMarks.add(++_markSeq);
+    _redoMarks.clear();
     text = next;
     _afterEdit();
     if (tracking && next != before) {
@@ -1028,10 +1084,12 @@ class FakeQuillKit implements QuillKit {
         _state('.uno:Bold', '$bold');
       case '.uno:Undo' when _undo.isNotEmpty:
         _redo.add(text);
+        _redoMarks.add(_undoMarks.removeLast());
         text = _undo.removeLast();
         _afterEdit();
       case '.uno:Redo' when _redo.isNotEmpty:
         _undo.add(text);
+        _undoMarks.add(_redoMarks.removeLast());
         text = _redo.removeLast();
         _afterEdit();
       case '.uno:Delete':
@@ -1247,9 +1305,18 @@ class FakeQuillKit implements QuillKit {
 }
 
 class _FakeDoc {
-  _FakeDoc(this.path, this.text, this.bold, this.undo, this.redo);
+  _FakeDoc(
+    this.path,
+    this.text,
+    this.bold,
+    this.undo,
+    this.redo,
+    this.undoMarks,
+    this.redoMarks,
+  );
   final String? path;
   final String text;
   final bool bold;
   final List<String> undo, redo;
+  final List<int> undoMarks, redoMarks;
 }

@@ -58,6 +58,7 @@ class QuillAppState extends State<QuillApp> {
   void initState() {
     super.initState();
     _applyPaper();
+    doc.pasteKeepsFormat = widget.settings.pasteKeepsFormat;
     widget.settings.addListener(_onSettings);
     // Fechar a janela: pergunta se há alterações e fecha o documento no motor
     // (tira a trava .~lock).
@@ -65,6 +66,9 @@ class QuillAppState extends State<QuillApp> {
       onExitRequested: () async => await widget.workspace.requestExit()
           ? AppExitResponse.exit
           : AppExitResponse.cancel,
+      // A janela perdeu o foco: a pessoa pode copiar outra coisa em outro
+      // programa, e a troca do colar leria a área nova (M3, o defeito 2).
+      onInactive: doc.dismissPasteChoice,
     );
   }
 
@@ -87,6 +91,7 @@ class QuillAppState extends State<QuillApp> {
 
   void _onSettings() {
     setState(() {});
+    doc.pasteKeepsFormat = widget.settings.pasteKeepsFormat;
     if (enginePaper(theme) != _paper) _applyPaper();
   }
 

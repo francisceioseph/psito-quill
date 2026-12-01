@@ -54,6 +54,16 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_default_size(window, 1280, 720);
 
+  // Nos testes de integração (o test.sh), a janela não pega o foco: o
+  // teclado de quem usa o computador fica na janela dele, e uma tecla de lá
+  // não cai no documento do teste (aconteceu: um caractere colado à primeira
+  // palavra digitada mudou a contagem). Os testes mandam as teclas por
+  // dentro do Flutter, sem o teclado do sistema.
+  if (g_strcmp0(g_getenv("PSITO_QUILL_TESTE_SEM_FOCO"), "1") == 0) {
+    gtk_window_set_accept_focus(window, FALSE);
+    gtk_window_set_focus_on_map(window, FALSE);
+  }
+
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);

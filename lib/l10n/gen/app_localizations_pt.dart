@@ -89,6 +89,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commandPastePlain => 'Colar sem formatação';
 
   @override
+  String get pasteOptions => 'Opções de colar';
+
+  @override
+  String get pasteKeepFormat => 'Manter a formatação';
+
+  @override
+  String get pasteTextOnly => 'Só o texto';
+
+  @override
+  String get pasteOptionsAnnounce => 'Opções de colar: Ctrl';
+
+  @override
+  String get pasteMore => 'Mais formas de colar';
+
+  @override
+  String get prefPasteKeepsFormat => 'Colar com a formatação (Ctrl+V)';
+
+  @override
+  String get prefPasteKeepsFormatNote =>
+      'Desligado, o Ctrl+V cola só o texto, e a escolha ao lado do cursor oferece manter a formatação. O Ctrl+Shift+V é sempre só o texto.';
+
+  @override
   String get commandSelectAll => 'Selecionar tudo';
 
   @override

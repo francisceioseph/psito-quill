@@ -225,6 +225,9 @@ class DocumentController extends ChangeNotifier {
   set reading(bool v) {
     if (v == _reading) return;
     _reading = v;
+    // Na Leitura nada se edita: a escolha do colar sai, ou o Esc que sai da
+    // Leitura ficaria preso nela, escondida (M3).
+    _forgetPaste();
     // A faixa e o painel Formatar leem o canEdit.
     stateRevision++;
     notifyListeners();
@@ -393,6 +396,9 @@ class DocumentController extends ChangeNotifier {
   /// cursor) vai direto pelo [kit].
   QuillKit get userKit {
     _cursorQuiet = false;
+    // Qualquer ação da pessoa muda o topo do desfazer (ou a vontade dela): a
+    // escolha do último colar some (M3, D-101).
+    _forgetPaste();
     return kit;
   }
 
@@ -463,6 +469,7 @@ class DocumentController extends ChangeNotifier {
 
   /// O que é da tela e não do documento: sai ao trocar de aba.
   void _clearTransient() {
+    _forgetPaste();
     _tiles.clear();
     _previousScale = null;
     message = null;
@@ -1967,6 +1974,107 @@ class DocumentController extends ChangeNotifier {
     userKit.uno('.uno:Delete');
   }
 
+  // ------------------------------------ as opções de colar (M3, D-101) --
+  //
+  // Depois de um colar que tinha duas formas (a formatação, ou só o texto),
+  // a pessoa pode trocar. O controlador lembra só a forma e a marca do
+  // colar no desfazer, nunca o conteúdo: a troca desfaz (o Ctrl+Z do motor,
+  // uma ação só, a sonda m3-desfazer) e lê a área de novo.
+
+  /// O último colar que ainda pode ser trocado. Some na primeira ação da
+  /// pessoa ([userKit]), ao trocar de aba e ao perder o foco da janela.
+  PasteUndoable? get lastPaste => _lastPaste;
+  PasteUndoable? _lastPaste;
+
+  /// O colar acabou de ir ao motor e espera a lista do desfazer, que diz a
+  /// marca dele: a forma com que entrou (true: só o texto).
+  bool? _pasteAwaitingMark;
+
+  /// A troca que espera a lista do desfazer para conferir o topo.
+  Completer<String?>? _undoTopCheck;
+
+  /// O Ctrl+V cola com a formatação (true, o padrão) ou só o texto (a
+  /// preferência `colarComFormatacao`). O Ctrl+Shift+V é sempre só o texto.
+  bool pasteKeepsFormat = true;
+
+  /// Quanto a troca espera a lista do desfazer. Sem a resposta, não troca:
+  /// desfazer sem conferir poderia desfazer outra coisa.
+  Duration undoCheckTimeout = const Duration(seconds: 1);
+
+  void _forgetPaste() {
+    _lastPaste = null;
+    _pasteAwaitingMark = null;
+  }
+
+  /// Os pedidos de abrir a escolha pelo teclado (o Ctrl sozinho, o comando
+  /// `editar.opcoesDeColar`). A vista abre o menu quando o número muda.
+  int pasteChoiceOpens = 0;
+
+  void openPasteChoice() {
+    if (_lastPaste == null || busy != null) return;
+    pasteChoiceOpens++;
+    notifyListeners();
+  }
+
+  /// A janela perdeu o foco: a pessoa pode copiar outra coisa em outro
+  /// programa, e a área lida de novo na troca não seria mais a do colar (o
+  /// defeito 2). A escolha some.
+  void dismissPasteChoice() {
+    if (_lastPaste == null && _pasteAwaitingMark == null) return;
+    _forgetPaste();
+    notifyListeners();
+  }
+
+  /// O colar foi ao motor: pede a lista do desfazer, cujo topo é ele (a
+  /// sonda: pedida logo atrás na fila, o topo já é o colar). Pelo [kit],
+  /// não pelo [userKit]: não é uma ação da pessoa.
+  void _offerPasteChoice({required bool asPlain}) {
+    _pasteAwaitingMark = asPlain;
+    kit.requestCommandValues('.uno:Undo');
+  }
+
+  /// A lista do desfazer chegou: completa a conferência da troca, ou dá a
+  /// marca ao colar que acabou de ir.
+  void _onUndoList(String json) {
+    final top = undoTopMark(json);
+    if (_undoTopCheck case final check? when !check.isCompleted) {
+      check.complete(top);
+      return;
+    }
+    final asPlain = _pasteAwaitingMark;
+    _pasteAwaitingMark = null;
+    if (asPlain == null || top == null) return;
+    // Os cursores do colar chegam antes desta resposta (vêm durante o colar,
+    // e ela vem da tarefa seguinte da fila): o cursor já é o de depois.
+    _lastPaste = PasteUndoable(asPlain: asPlain, at: cursor, undoMark: top);
+    notifyListeners();
+  }
+
+  /// Desfaz o último colar e cola de novo do outro jeito ([plain]: só o
+  /// texto). false: não há o que trocar, ou o topo do desfazer não é mais o
+  /// colar (nada vai ao motor, e a escolha some).
+  Future<bool> repasteAs({required bool plain}) async {
+    final last = _lastPaste;
+    if (last == null || !canEdit || last.asPlain == plain) return false;
+    final check = _undoTopCheck = Completer<String?>();
+    kit.requestCommandValues('.uno:Undo');
+    final top = await check.future.timeout(
+      undoCheckTimeout,
+      onTimeout: () => null,
+    );
+    _undoTopCheck = null;
+    // Enquanto esperava, a pessoa agiu (o userKit esqueceu o colar), ou o
+    // topo do desfazer é outra coisa: desfazer apagaria o que não é o colar.
+    if (_lastPaste != last || top != last.undoMark || !canEdit) {
+      _forgetPaste();
+      notifyListeners();
+      return false;
+    }
+    undo();
+    await _pasteForm(asPlain: plain, offer: true);
+    return true;
+  }
+
   /// Ctrl+V: com a formatação.
   Future<void> paste() => _paste(plainOnly: false);
 
@@ -1975,10 +2083,41 @@ class DocumentController extends ChangeNotifier {
 
   Future<void> _paste({required bool plainOnly}) async {
     if (!canEdit) return;
-    final content = await clipboard.read(rich: !plainOnly);
+    if (plainOnly) {
+      // O Ctrl+Shift+V pede só o texto: não há outra forma a oferecer.
+      final content = await clipboard.read(rich: false);
+      if (!canEdit) return;
+      _dispatchPaste(pasteActionFor(content, plainOnly: true));
+      return;
+    }
+    await _pasteForm(asPlain: !pasteKeepsFormat, offer: true);
+  }
+
+  /// Cola na forma pedida ([asPlain]: só o texto). Com [offer], se a área
+  /// tinha as duas formas ([offersPasteChoice]), a escolha fica oferecida.
+  Future<void> _pasteForm({required bool asPlain, required bool offer}) async {
+    final content = await clipboard.read(rich: true);
     // A leitura espera o dono da área: a aba pode ter virado só leitura.
     if (!canEdit) return;
-    switch (pasteActionFor(content, plainOnly: plainOnly)) {
+    final twoForms = offer && offersPasteChoice(content);
+    var action = pasteActionFor(content, plainOnly: false);
+    if (asPlain && twoForms) {
+      // O texto da mesma área: o dono de fora dá o text/plain dele; a cópia
+      // do Quill já traz o texto.
+      final plain = content is QuillCopy
+          ? content
+          : await clipboard.read(rich: false);
+      if (!canEdit) return;
+      action = pasteActionFor(plain, plainOnly: true);
+    }
+    _dispatchPaste(action);
+    if (twoForms && action is! PasteNothing) {
+      _offerPasteChoice(asPlain: action is PastePlain);
+    }
+  }
+
+  void _dispatchPaste(PasteAction action) {
+    switch (action) {
       case PasteQuillCopy():
         userKit.uno(quillMacro('Colar'));
       case PasteRich(:final mime, :final data):
@@ -2398,6 +2537,9 @@ class DocumentController extends ChangeNotifier {
         _setComments(parseCommentList(json));
       case CommentChanged():
         _setComments(applyCommentChange(comments, e));
+      case CommandValues(command: '.uno:Undo', :final json):
+        _onUndoList(json);
+        return;
       case CommandValues(command: '.uno:AcceptTrackedChanges', :final json):
         if (!_liveChanges) return;
         changes = parseTrackedChanges(json);

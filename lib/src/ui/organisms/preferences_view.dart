@@ -158,6 +158,13 @@ class _PreferencesViewState extends State<PreferencesView> {
       (v) => s.spellIgnoreDigits = v,
       note: l10n.prefSpellRulesNote,
     ),
+    // O colar (M3, D-101): o padrão mantém a formatação.
+    _switch(
+      l10n.prefPasteKeepsFormat,
+      s.pasteKeepsFormat,
+      (v) => s.pasteKeepsFormat = v,
+      note: l10n.prefPasteKeepsFormatNote,
+    ),
     // Os sons da máquina de escrever (D-095).
     _switch(
       l10n.prefTypewriterSound,

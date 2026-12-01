@@ -17,6 +17,8 @@ class PaperScheme {
     required this.ink,
     required this.backdrop,
     this.spell,
+    this.insert,
+    this.delete,
   });
 
   /// O nome no LibreOffice (o valor do `.uno:ChangeTheme`).
@@ -26,6 +28,12 @@ class PaperScheme {
   /// O ondulado da ortografia (a entrada `Spell`, D-067); null: o vermelho do
   /// LibreOffice. O motor lê ao ligar: trocar de esquema depois não muda.
   final int? spell;
+
+  /// As cores da Revisão (M7, emenda ao D-089): o texto inserido e o
+  /// apagado. null: a cor do autor, a do LibreOffice (a mesma nas duas, que
+  /// era o defeito). O motor lê ao ligar (a sonda m7-vivo): vale o par do
+  /// esquema atual, como a ortografia.
+  final int? insert, delete;
 }
 
 class LoProfile {
@@ -88,6 +96,10 @@ class LoProfile {
   /// [current] vira o esquema atual do perfil: a cor da ortografia é a dele
   /// quando o motor liga (sem isso, valeria a do LibreOffice na primeira vez).
   ///
+  /// As cores da Revisão (M7) são as do esquema [current]: a configuração
+  /// do Writer é uma só, e o motor a lê ao ligar (a sonda m7-vivo), então
+  /// trocar de tema vale na próxima vez, como a cor da ortografia.
+  ///
   /// [spellUpperCase] e [spellWithDigits] (D-093): verificar as palavras em
   /// MAIÚSCULAS e as com números. Mudar com o motor ligado não refaz a
   /// verificação (a sonda), então vale na próxima vez que ele ligar.
@@ -110,6 +122,10 @@ class LoProfile {
     }
     if (current != null) {
       items.writeln(propItem(_schemePath, 'CurrentColorScheme', current));
+      final scheme = schemes.where((s) => s.name == current).firstOrNull;
+      for (final (path, rgb) in _revisionColors(scheme)) {
+        items.writeln(propItem(path, 'Color', '$rgb'));
+      }
     }
     items.writeln(propItem(_spellPath, 'IsSpellUpperCase', '$spellUpperCase'));
     items.writeln(
@@ -168,6 +184,20 @@ class LoProfile {
       'library:readonly="false" library:passwordprotected="false"/>\n';
 
   static const _schemePath = '/org.openoffice.Office.UI/ColorScheme';
+  static const _revisionPath =
+      '/org.openoffice.Office.Writer/Revision/TextDisplay';
+
+  /// Os grupos da Revisão e a cor de cada um. O atributo fica o do
+  /// LibreOffice (o 3: sublinhado na inserção e riscado na deleção, a sonda
+  /// m7-cores). O negrito marcado (`ChangedAttribute`) também saía na cor do
+  /// autor (m7-atributo): recebe a da inserção, a forma nova que entrou.
+  static List<(String, int)> _revisionColors(PaperScheme? s) => [
+    if (s?.insert case final rgb?) ...[
+      ('$_revisionPath/Insert', rgb),
+      ('$_revisionPath/ChangedAttribute', rgb),
+    ],
+    if (s?.delete case final rgb?) ('$_revisionPath/Delete', rgb),
+  ];
   static const _spellPath = '/org.openoffice.Office.Linguistic/SpellChecking';
 
   static String _removeOurItems(String text) {
@@ -182,6 +212,14 @@ class LoProfile {
     text = text.replaceAll(
       RegExp(
         '<item oor:path="$_spellPath"><prop oor:name="IsSpell(UpperCase|WithDigits)"[^\n]*?</item>\n?',
+      ),
+      '',
+    );
+    // As cores da Revisão: o LibreOffice regrava com o valor da sessão, que
+    // pode ser de outro tema.
+    text = text.replaceAll(
+      RegExp(
+        '<item oor:path="$_revisionPath/(Insert|Delete|ChangedAttribute)"><prop oor:name="Color"[^\n]*?</item>\n?',
       ),
       '',
     );

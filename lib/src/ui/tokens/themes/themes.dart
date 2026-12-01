@@ -52,6 +52,8 @@ List<PaperScheme> paperSchemes(Iterable<QuillTokens> themes, {int? spell}) => [
       ink: t.colors.paperInk.toARGB32() & 0xFFFFFF,
       backdrop: t.colors.backdrop.toARGB32() & 0xFFFFFF,
       spell: spell,
+      insert: t.colors.changeInsert.toARGB32() & 0xFFFFFF,
+      delete: t.colors.changeDelete.toARGB32() & 0xFFFFFF,
     ),
 ];
 

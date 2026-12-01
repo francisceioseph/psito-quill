@@ -31,6 +31,7 @@ abstract final class CommandIds {
   static const copy = 'editar.copiar';
   static const paste = 'editar.colar';
   static const pastePlain = 'editar.colarSemFormatacao';
+  static const pasteOptions = 'editar.opcoesDeColar';
   static const selectAll = 'editar.selecionarTudo';
 
   static const bold = 'formatar.negrito';
@@ -306,6 +307,15 @@ void registerEditorCommands(
       run: () => unawaited(doc.pastePlain()),
       canRun: editable,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.keyV, shift: true)),
+    ),
+    // M3 (D-101): a escolha depois de colar, pelo teclado. Sem atalho fixo
+    // (o Ctrl sozinho abre, no DocumentView); aparece na busca única.
+    Command(
+      id: CommandIds.pasteOptions,
+      label: l10n.pasteOptions,
+      icon: Symbols.content_paste_search_rounded,
+      run: doc.openPasteChoice,
+      canRun: () => doc.lastPaste != null,
     ),
     Command(
       id: CommandIds.selectAll,

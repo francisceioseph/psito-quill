@@ -12,6 +12,8 @@ import 'package:psito_quill/src/kit/quill_kit.dart';
 import 'package:psito_quill/src/ui/organisms/changes_panel.dart';
 import 'package:psito_quill/src/ui/organisms/reading_view.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
+import 'package:psito_quill/src/ui/tokens/tokens.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../support/harness.dart';
 
@@ -138,6 +140,34 @@ void main() {
         await tester.pumpAndSettle();
         expect(h.doc.liveChanges, isFalse);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Dado o painel de alterações com uma inserção e uma deleção, então os '
+      'ícones usam o changeInsert e o changeDelete',
+      (tester) async {
+        final h = await pumpApp(tester);
+        h.kit.changes.addAll(const [
+          TrackedChange(
+            index: 1,
+            kind: TrackedChangeKind.insert,
+            description: 'Inserir “um”',
+          ),
+          TrackedChange(
+            index: 2,
+            kind: TrackedChangeKind.delete,
+            description: 'Excluir “dois”',
+          ),
+        ]);
+        await tester.tap(find.bySemanticsLabel('Alterações').first);
+        await tester.pumpAndSettle(const Duration(milliseconds: 400));
+        final colors = QuillTokens.of(tester.element(find.byType(ChangesPanel)))
+            .colors;
+        Color? iconColor(IconData icon) =>
+            tester.widget<Icon>(inPanel(find.byIcon(icon))).color;
+        expect(iconColor(Symbols.add_rounded), colors.changeInsert);
+        expect(iconColor(Symbols.remove_rounded), colors.changeDelete);
       },
     );
   });

@@ -89,6 +89,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commandPastePlain => 'Paste as plain text';
 
   @override
+  String get pasteOptions => 'Paste options';
+
+  @override
+  String get pasteKeepFormat => 'Keep formatting';
+
+  @override
+  String get pasteTextOnly => 'Text only';
+
+  @override
+  String get pasteOptionsAnnounce => 'Paste options: Ctrl';
+
+  @override
+  String get pasteMore => 'More ways to paste';
+
+  @override
+  String get prefPasteKeepsFormat => 'Paste with formatting (Ctrl+V)';
+
+  @override
+  String get prefPasteKeepsFormatNote =>
+      'When off, Ctrl+V pastes text only, and the choice next to the cursor offers to keep the formatting. Ctrl+Shift+V always pastes text only.';
+
+  @override
   String get commandSelectAll => 'Select all';
 
   @override

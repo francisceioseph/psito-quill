@@ -43,6 +43,8 @@ class QuillColors {
     required this.bevelLight,
     required this.bevelDark,
     required this.danger,
+    required this.changeInsert,
+    required this.changeDelete,
     required this.labels,
   });
 
@@ -90,6 +92,12 @@ class QuillColors {
 
   /// Erro (error, errorContainer e o texto sobre ele).
   final Color danger, dangerContainer, onDangerContainer;
+
+  /// As marcas da Revisão (M7, emenda ao D-089): o texto inserido e o
+  /// apagado. No perfil do motor (`Revision/TextDisplay`), o par do esquema
+  /// que o motor desenha; num tema escuro, o do claro irmão, que a inversão
+  /// (D-074) clareia. Aqui, também os ícones do painel Alterações.
+  final Color changeInsert, changeDelete;
 
   /// Os rótulos de cor do fichário (D-071): vermelho, laranja, verde, azul e
   /// roxo, nessa ordem. São marcas pequenas ao lado do nome, nunca fundo.
@@ -146,6 +154,8 @@ class QuillColors {
     bevelLight: Color.lerp(bevelLight, o.bevelLight, t)!,
     bevelDark: Color.lerp(bevelDark, o.bevelDark, t)!,
     danger: Color.lerp(danger, o.danger, t)!,
+    changeInsert: Color.lerp(changeInsert, o.changeInsert, t)!,
+    changeDelete: Color.lerp(changeDelete, o.changeDelete, t)!,
     labels: [
       for (var i = 0; i < labels.length; i++)
         Color.lerp(labels[i], o.labels[i], t)!,

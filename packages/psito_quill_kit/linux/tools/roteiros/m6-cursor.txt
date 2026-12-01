@@ -1,0 +1,30 @@
+# M6, a suspeita 3: depois da capitular de 3 linhas, o cursor (callback 1)
+# no começo da linha 2 fica à direita da letra grande? Compara com o mesmo
+# passo sem a capitular. O GoDown anda pela tela: aqui serve, porque é isso
+# que a pessoa faz com a seta.
+# Uso: como o m6-capitular; lok_script <pasta> 1 < m6-cursor.txt
+open SAIDA/m6.odt
+wait 1000
+uno .uno:GoDown
+uno .uno:GoToStartOfLine
+wait 300
+close
+wait 500
+open SAIDA/m6.odt
+wait 1000
+convert SAIDA/m6-estilos-3.fodt SAIDA/m6-estilos-3.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/m6-estilos-3.odt"},"Flags":{"type":"long","value":17}}
+uno .uno:StyleApply {"Style":{"type":"string","value":"Corpo de texto · capitular 3"},"FamilyName":{"type":"string","value":"ParagraphStyles"}}
+wait 800
+uno .uno:GoToStartOfDoc
+wait 300
+uno .uno:GoDown
+uno .uno:GoToStartOfLine
+wait 300
+uno .uno:GoDown
+uno .uno:GoToStartOfLine
+wait 300
+uno .uno:GoDown
+uno .uno:GoToStartOfLine
+wait 300
+dump SAIDA/m6-cursor

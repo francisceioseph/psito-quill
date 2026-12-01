@@ -1,0 +1,22 @@
+# M7, a mesma classe: o ChangedAttribute (um negrito com a Revisão ligada)
+# e a barra das linhas alteradas (LinesChanged), com as cores do perfil
+# (m7-perfil.py --atributo: verde 2e7d32 e roxo 7b1fa2).
+# Uso: troque SAIDA; lok_script <pasta> 10005 < m7-atributo.txt
+author Sonda
+open -
+view 1000 0 0 18000 12000
+type Uma palavra forte e outra.
+wait 300
+uno .uno:TrackChanges
+wait 300
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"forte"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:Bold
+uno .uno:GoToEndOfDoc
+wait 500
+repaint
+wait 500
+color 2e7d32 40
+color 7b1fa2 40
+color c69200 40
+color 000000 40
+dump SAIDA/ladrilhos

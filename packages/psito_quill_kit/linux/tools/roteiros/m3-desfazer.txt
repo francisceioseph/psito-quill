@@ -1,0 +1,61 @@
+# M3: o colar entra como UMA ação no desfazer? A macro Colar (D-098), o
+# paste de text/html e o de texto. O values .uno:Undo dá a lista das ações
+# (o topo é o que a troca confere)? Depois de cada colar: a lista, um Undo
+# com o Repair (como o undo() do app), a cópia FODT; e a lista depois de
+# digitar uma letra em cima do colar (o topo muda?).
+# Uso: copie o perfil do Quill (m7-perfil.py <pasta>, sem opções); troque
+# CAPITULO por uma cópia de capitulo-curto.odt, DADOS e SAIDA;
+#   lok_script <pasta> 10005 < m3-desfazer.txt
+open CAPITULO
+wait 1000
+uno .uno:SelectAll
+wait 300
+uno macro:///PsitoQuill.Referencias.Copiar()
+wait 300
+# --- a macro Colar
+open -
+wait 800
+type Antes.
+values .uno:Undo
+uno macro:///PsitoQuill.Referencias.Colar()
+wait 1500
+values .uno:Undo
+values .uno:Redo
+save SAIDA/m3-colar.fodt fodt
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+values .uno:Undo
+save SAIDA/m3-colar-z1.fodt fodt
+# --- o HTML
+open -
+wait 800
+type Antes.
+pastefile text/html DADOS/m3-negrito.html
+wait 800
+values .uno:Undo
+save SAIDA/m3-html.fodt fodt
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+values .uno:Undo
+save SAIDA/m3-html-z1.fodt fodt
+# --- o texto
+open -
+wait 800
+type Antes.
+pastefile text/plain;charset=utf-8 DADOS/m3-negrito.txt
+wait 800
+values .uno:Undo
+save SAIDA/m3-texto.fodt fodt
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+values .uno:Undo
+save SAIDA/m3-texto-z1.fodt fodt
+# --- uma letra depois do colar: o topo muda
+open -
+wait 800
+type Antes.
+pastefile text/html DADOS/m3-negrito.html
+wait 800
+type x
+wait 300
+values .uno:Undo

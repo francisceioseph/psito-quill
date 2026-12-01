@@ -1,0 +1,49 @@
+# M6, a mesma classe: os outros caminhos do patchStyles (D-075). Tirar o
+# cabeçalho e a primeira página diferente (os estilos de página, Flags 20)
+# e a hifenização do documento (o padrão de parágrafo, Flags 17).
+# Uso: como o m6-capitular; lok_script <pasta> 10005 < m6-outros.txt
+# --- m6-semcab
+open SAIDA/m6-cab.odt
+wait 1000
+dump SAIDA/m6-semcab/0-antes
+save SAIDA/m6-semcab-copia.fodt fodt
+convert SAIDA/m6-estilos-semcab.fodt SAIDA/m6-estilos-semcab.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/m6-estilos-semcab.odt"},"Flags":{"type":"long","value":20}}
+save SAIDA/m6-semcab-cerca.fodt fodt
+wait 1000
+dump SAIDA/m6-semcab/1-depois
+repaint
+wait 1000
+dump SAIDA/m6-semcab/2-repaint
+close
+wait 500
+# --- m6-primeira
+open SAIDA/m6-cab.odt
+wait 1000
+dump SAIDA/m6-primeira/0-antes
+save SAIDA/m6-primeira-copia.fodt fodt
+convert SAIDA/m6-estilos-primeira.fodt SAIDA/m6-estilos-primeira.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/m6-estilos-primeira.odt"},"Flags":{"type":"long","value":20}}
+save SAIDA/m6-primeira-cerca.fodt fodt
+wait 1000
+dump SAIDA/m6-primeira/1-depois
+repaint
+wait 1000
+dump SAIDA/m6-primeira/2-repaint
+close
+wait 500
+# --- m6-hifen
+open SAIDA/m6.odt
+wait 1000
+dump SAIDA/m6-hifen/0-antes
+save SAIDA/m6-hifen-copia.fodt fodt
+convert SAIDA/m6-estilos-hifen.fodt SAIDA/m6-estilos-hifen.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/m6-estilos-hifen.odt"},"Flags":{"type":"long","value":17}}
+save SAIDA/m6-hifen-cerca.fodt fodt
+wait 1000
+dump SAIDA/m6-hifen/1-depois
+repaint
+wait 1000
+dump SAIDA/m6-hifen/2-repaint
+close
+wait 500

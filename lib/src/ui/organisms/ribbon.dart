@@ -25,6 +25,7 @@ import '../atoms/w_dropdown.dart';
 import '../atoms/w_chip.dart';
 import '../molecules/adaptive_ribbon.dart';
 import '../molecules/color_menu_button.dart';
+import '../molecules/command_split_button.dart';
 import '../molecules/command_menu.dart';
 import '../molecules/command_button.dart';
 import '../molecules/command_check.dart';
@@ -1375,6 +1376,19 @@ class _HomeTab extends StatelessWidget {
       150 + fixedFontRow,
     ].reduce((a, b) => a > b ? a : b);
 
+    // O Colar dividido (M2 e M3, D-101): a parte grande é o Ctrl+V, e a seta
+    // abre o Colar e o Colar sem formatação, nos três tamanhos.
+    final arrow = CommandSplitButton.arrowWidthOf(t);
+    Widget pasteSplit({required bool big}) => CommandSplitButton(
+      commands: commands,
+      id: CommandIds.paste,
+      menu: const [CommandIds.paste, CommandIds.pastePlain],
+      menuLabel: l10n.pasteMore,
+      big: big,
+      width: big ? m.big : null,
+      onRan: onRan,
+    );
+
     return AdaptiveRibbon(
       groups: [
         RibbonGroupSpec(
@@ -1383,9 +1397,9 @@ class _HomeTab extends StatelessWidget {
           levels: [
             // O pincel (D-092) ao lado de recortar e copiar.
             RibbonLevel(
-              m.big + 2 * (m.gap + m.button),
+              m.big + arrow + 2 * (m.gap + m.button),
               (_) => line([
-                _big(commands, CommandIds.paste, onRan, width: m.big),
+                pasteSplit(big: true),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1403,9 +1417,9 @@ class _HomeTab extends StatelessWidget {
             // Sem espaço, o recortar sai (fica no Ctrl+X, no Editar e no menu de
             // contexto), e o pincel continua.
             RibbonLevel(
-              m.big + m.gap + m.button,
+              m.big + arrow + m.gap + m.button,
               (_) => line([
-                _big(commands, CommandIds.paste, onRan, width: m.big),
+                pasteSplit(big: true),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1418,11 +1432,11 @@ class _HomeTab extends StatelessWidget {
             ),
             // O menor: colar e o pincel, pequenos, um sobre o outro.
             RibbonLevel(
-              m.button,
+              m.button + arrow,
               (_) => Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  cmd(CommandIds.paste),
+                  pasteSplit(big: false),
                   SizedBox(height: m.gap),
                   cmd(LayoutCommandIds.paintbrush),
                 ],

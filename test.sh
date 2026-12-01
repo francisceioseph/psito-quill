@@ -39,6 +39,9 @@ if [ "$1" = "--integracao" ]; then
     # ("Error waiting for a debug connection"; a ferramenta reaproveita o
     # leitor de log do primeiro, já parado). O LOK também só liga uma vez por
     # processo.
+    # A janela do teste não pega o foco (linux/runner/my_application.cc): o
+    # teclado de quem usa o computador não cai no documento do teste.
+    export PSITO_QUILL_TESTE_SEM_FOCO=1
     for f in integration_test/*_test.dart; do
         run "integração: $(basename "$f" .dart) (LibreOffice real)" "${LIMIT[@]}" flutter test --no-pub -d linux "$f"
     done

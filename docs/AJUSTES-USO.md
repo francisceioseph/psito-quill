@@ -25,12 +25,12 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 | A3 | Capítulos `.odt` no histórico | Resolvido (Etapa 1, o commit a fazer) | `Workspace._open` põe nos recentes um capítulo que já estava numa aba |
 | A4 | A busca não percorre o livro | Resolvido (Etapa 5, emenda ao D-080) | A busca única só via a tela; agora tem "No livro" (o `BookSearchRunner`), e o painel lembra o escopo |
 | M1 | Ctrl+V perde a formatação | Resolvido (Etapa 3, D-099) | O `Clipboard` do Flutter só lê e escreve o texto; o plugin passou a ser o dono da área, com o HTML |
-| M2 | Ctrl+Shift+V (sem formatação) | Resolvido (Etapa 3, D-099), menos a faixa | Nenhum comando nem atalho; o botão dividido da faixa vai com o M3 |
-| M3 | As opções de colar | Falta | Nenhuma escolha depois de colar |
+| M2 | Ctrl+Shift+V (sem formatação) | Resolvido (Etapa 3, D-099; a faixa na Etapa 6, D-101) | Nenhum comando nem atalho; na faixa, o Colar virou um botão dividido |
+| M3 | As opções de colar | Resolvido (Etapa 6, D-101) | O colar não lembrava o que fez; agora lembra a forma (nunca o conteúdo) e troca pelo Ctrl+Z conferido |
 | M4 | Ctrl+U não leva a seleção à busca | Resolvido (Etapa 5, emenda ao D-050) | Ninguém pedia a seleção; agora o `selectedText` e o `findSeedFrom` semeiam as duas buscas |
 | M5 | A régua não reage ao Tab | Falta | A régua só mostra as tabulações; não cria uma pelo clique, e o Tab não mexe no recuo |
-| M6 | Capitular de 2 ou 3 linhas | A reproduzir | Suspeita: ladrilhos não invalidados depois do `LoadStyles` (como no `ChangeTheme`) |
-| M7 | Deleção com a mesma cor da adição | Confirmado | O perfil não define as cores da Revisão; o LO usa a cor do autor nas duas |
+| M6 | Capitular de 2 ou 3 linhas | Não reproduzido (Etapa 6, nota ao D-075) | Os ladrilhos, o desenho do motor e o cursor estão certos; ficam as esquisitices do LibreOffice com o cursor antes da letra |
+| M7 | Deleção com a mesma cor da adição | Resolvido (Etapa 6, emenda ao D-089) | O perfil não definia as cores da Revisão; agora são os tokens `changeInsert` e `changeDelete`, lidos ao ligar |
 | B1 | Campos de texto estreitos | Confirmado (desenho) | Larguras fixas (`find_panel` 320, painéis 280) |
 | B2 | Texto pequeno nos painéis | Confirmado (desenho) | Os painéis usam o `bodySmall` (13) e o `caption` (12) em 280 px |
 | B3 | Ctrl++ não amplia a interface | Confirmado | O atalho é `Ctrl+=` sem Shift, só para a página; no ABNT2, o `+` vem com Shift |
@@ -192,13 +192,17 @@ Nenhum item foi dado como resolvido: todos ainda se aplicam.
 
 É a mesma causa do C3: o que vem de fora entra só como `text/plain` (o `Clipboard` do Flutter só lê texto), e o que vem de outra aba do Quill cola vazio. **O conserto é o do C3.** Colar com formatação passa a ser o normal, como no Word e no LibreOffice.
 
-### M2 · Ctrl+Shift+V não cola só o texto. Resolvido (Etapa 3, D-099), menos a faixa.
+### M2 · Ctrl+Shift+V não cola só o texto. Resolvido (Etapa 3, D-099; a faixa na Etapa 6, D-101).
+
+**A faixa (Etapa 6):** o Colar virou um botão dividido nos três tamanhos; a seta abre o Colar e o Colar sem formatação.
 
 **Resolvido:** o comando `editar.colarSemFormatacao`, no Ctrl+Shift+V, no menu Editar e no menu de contexto. **Na faixa ainda não:** o menu do botão Colar pede um botão dividido, que é o mesmo do M3 (Etapa 6).
 
 Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+Shift+V nos dois jogos de atalhos), que manda o texto simples pelo `paste("text/plain;charset=utf-8")`. O texto entra com o estilo do parágrafo do cursor. Ele entra na faixa, no menu do botão Colar e no menu de contexto, com os textos nos `.arb`.
 
-### M3 · As opções de colar. Falta.
+### M3 · As opções de colar. Resolvido (Etapa 6, D-101).
+
+**Resolvido:** depois de um colar com as duas formas, a escolha aparece ao lado do cursor (o Ctrl sozinho abre, o Esc tira, o leitor de tela anuncia). "Só o texto" desfaz pelo Ctrl+Z do motor, só se o topo do desfazer ainda é o colar (a `dateTime` da sonda `m3-desfazer`), e cola de novo, lendo a área. Some na primeira ação da pessoa, ao trocar de aba e ao perder o foco da janela. A preferência "Colar com a formatação" troca o padrão.
 
 **O conserto**, depois do C3:
 
@@ -224,7 +228,9 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 
 **Decidido: as duas.** O Tab que vira recuo tem uma preferência (ligada por padrão), e o Backspace no começo do parágrafo recuado desfaz o recuo, como no Word. O Tab no meio do texto continua inserindo uma tabulação.
 
-### M6 · A capitular de 2 ou 3 linhas desenha errado. A reproduzir.
+### M6 · A capitular de 2 ou 3 linhas desenha errado. Não reproduzido (Etapa 6).
+
+**Não reproduzido.** As sondas (`m6-capitular`, `m6-outros`, `m6-cursor`) e a integração mostram os ladrilhos iguais aos de depois de um `repaintAll`, a capitular desenhada certa pelo motor e o cursor da linha 2 à direita da letra. As três suspeitas caíram, e nenhum `repaintAll` entrou. Ficam duas esquisitices do LibreOffice: com o cursor antes da letra grande, ele tem a altura das linhas da capitular, e a seta para baixo não sai dali. **Se o Francisco ainda vir o defeito, falta o passo que o provoca** (a fonte, o parágrafo, o zoom, o que foi feito antes).
 
 **O que existe.** A capitular vai pela cópia (D-075): um estilo filho com o `style:drop-cap`, carregado pelo `.uno:LoadStyles` e aplicado pelo `StyleApply` (`page_format.dart:140`).
 
@@ -238,7 +244,9 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 2. Se for a invalidação: um `repaintAll` depois do `StyleApply` da capitular (é o que o papel faz).
 3. Se for o motor desenhando errado: testar o `style:drop-cap` com o `style:distance` e o `style:length` explícitos.
 
-### M7 · A deleção com a mesma cor da adição. Confirmado.
+### M7 · A deleção com a mesma cor da adição. Resolvido (Etapa 6, emenda ao D-089).
+
+**Resolvido:** o perfil escreve o `Revision/TextDisplay` com os tokens do tema (a inserção azul e sublinhada, a deleção vermelha e riscada; o negrito marcado na cor da inserção), e os ícones do painel usam as mesmas cores. O motor só lê ao ligar (a sonda `m7-vivo`): trocar de tema muda as cores na próxima vez.
 
 **A causa.** O `LoProfile` não escreve nada em `org.openoffice.Office.Writer/Revision`, e o LibreOffice usa a cor do autor para as duas coisas: a inserção sublinhada e a deleção riscada.
 

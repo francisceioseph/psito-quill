@@ -26,10 +26,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../../commands/command_registry.dart';
+import '../../commands/ctrl_tap.dart';
 import '../../document/document_controller.dart';
 import '../../document/typewriter_sound.dart';
 import '../../kit/lok/vcl_keys.dart';
 import '../../kit/quill_kit.dart';
+import '../molecules/w_paste_options.dart';
 import '../tokens/tokens.dart';
 import 'click_counter.dart';
 import 'engine_context_menu.dart';
@@ -253,6 +255,13 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
   /// O clique direito em curso (o botão solto não vai ao motor).
   bool _secondary = false;
+
+  /// O Ctrl sozinho abre as opções de colar (M3, D-101).
+  final _ctrlTap = CtrlTap();
+
+  /// As opções de colar na tela: um clique nelas não vai ao motor (iria
+  /// pelo userKit e as apagaria antes de abrir).
+  final GlobalKey _pasteKey = GlobalKey();
   bool _menuShowing = false;
 
   /// Arrastando a imagem: de onde (twips), por qual alça (null: o corpo) e
@@ -624,9 +633,25 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    // Uma tecla que sobe de um filho com o foco (o menu das opções de
+    // colar, que fica abaixo da vista na árvore de foco) é dele: o Enter
+    // escolhe a opção, e não vai ao motor.
+    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
     // Ocupado (D-066): o motor abre ou salva, e as teclas param.
     if (widget.doc.busy != null) return KeyEventResult.handled;
     final keyboard = HardwareKeyboard.instance;
+    // As opções de colar (M3): o Ctrl sozinho abre, e o Esc as tira. As
+    // outras teclas seguem, e a primeira ação as apaga (o userKit).
+    if (_ctrlTap.feed(event) && widget.doc.lastPaste != null) {
+      widget.doc.openPasteChoice();
+      return KeyEventResult.handled;
+    }
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape &&
+        widget.doc.lastPaste != null) {
+      widget.doc.dismissPasteChoice();
+      return KeyEventResult.handled;
+    }
     // No meio de uma composição, as teclas são do IME.
     if (_composing) return KeyEventResult.ignored;
     final command = widget.commands.match(event, keyboard);
@@ -732,6 +757,12 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (mounted) _focus.requestFocus();
   }
 
+  bool _onPasteOptions(PointerEvent e) {
+    final box = _pasteKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return false;
+    return (Offset.zero & box.size).contains(box.globalToLocal(e.position));
+  }
+
   /// A alça da imagem sob [local] (pixels), ou null; -1 se é o corpo.
   int? _graphicHit(PageGeometry g, Offset local) {
     final r = widget.doc.graphic;
@@ -795,6 +826,8 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
   void _pointer(PointerEvent e, MouseEventType type) {
     final g = _geometry;
     if (g == null || widget.doc.docStatus != DocStatus.open) return;
+    if (type == MouseEventType.down) _ctrlTap.interrupt();
+    if (_onPasteOptions(e)) return;
     // Clique direito: o motor põe o cursor ali e responde com o menu dele.
     if (type == MouseEventType.down && e.buttons & kSecondaryMouseButton != 0) {
       _secondary = true;
@@ -989,7 +1022,27 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
                   r.height,
                 );
               }(),
-              child: ColoredBox(color: t.colors.cursor),
+              child: ColoredBox(
+                key: const ValueKey('cursor-texto'),
+                color: t.colors.cursor,
+              ),
+            ),
+          // As opções de colar (M3, D-101): ao lado do cursor de depois do
+          // colar, pela mesma conta de twips para pixels. Só existem com o
+          // lastPaste; sem aviso próprio, este build já vem do cursor.
+          if (doc.lastPaste case final paste? when doc.canEdit)
+            Positioned(
+              left: g.toLocal(paste.at).right + t.space.sm,
+              top: g.toLocal(paste.at).top,
+              child: WPasteOptions(
+                key: _pasteKey,
+                asPlain: paste.asPlain,
+                openRequests: doc.pasteChoiceOpens,
+                onChoose: (plain) => unawaited(doc.repasteAs(plain: plain)),
+                onClosed: () {
+                  if (mounted) _focus.requestFocus();
+                },
+              ),
             ),
         ];
 

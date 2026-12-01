@@ -44,6 +44,7 @@
 //   color <rrggbb> [tol]      conta os pixels perto da cor nos ladrilhos
 //   ink <rrggbb> [tol]        a tinta (pqk::countInk, tolerância 48) das
 //                             vagas pintadas do ativo, contra o papel dado
+//   dump <pasta>              grava cada vaga pintada como <col>-<row>.ppm
 //   # ...                     comentário
 //   +<passo>                  o passo sem esperar depois (sem o drain e a
 //                             pausa): o seguinte chega ao motor logo atrás,
@@ -205,6 +206,33 @@ int main(int argc, char** argv) {
       }
       printf("  cor %06x: %ld pixels\n", rgb, count);
       fflush(stdout);
+    } else if (op == "dump") {
+      // Os ladrilhos pintados, um PPM por vaga (<col>-<row>.ppm), para
+      // comparar o antes e o depois de um repaint pelos pixels (M6) e ver
+      // onde fica uma linha de cor (o riscado ou o sublinhado, M7). Sem
+      // captura de tela: são os pixels que o motor deu.
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      e.drain();
+      std::string cmd = "mkdir -p '" + rest + "'";
+      if (system(cmd.c_str()) != 0) continue;
+      int n = 0;
+      for (int i = 0; i < e.tiles().slotCount(); ++i) {
+        auto& slot = e.tiles().slot(i);
+        std::lock_guard<std::mutex> lock(slot.mutex);
+        if (!slot.assigned || slot.dirty || !slot.pixels) continue;
+        char name[64];
+        snprintf(name, sizeof name, "/%d-%d.ppm", slot.key.col, slot.key.row);
+        FILE* f = fopen((rest + name).c_str(), "wb");
+        if (!f) continue;
+        fprintf(f, "P6\n%d %d\n255\n", kTileSize, kTileSize);
+        const uint8_t* p = slot.pixels.get();
+        for (int j = 0; j < kTileBytes; j += 4) fwrite(p + j, 1, 3, f);
+        fclose(f);
+        ++n;
+      }
+      printf("  %d ladrilhos em %s\n", n, rest.c_str());
+      fflush(stdout);
+      continue;
     } else if (op == "ink") {
       unsigned paper = 0;
       int tol = 48;

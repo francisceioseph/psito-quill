@@ -41,6 +41,9 @@ const sepia = QuillTokens(
     bevelLight: Color(0xFFFBF6EA),
     bevelDark: Color(0xFF857560),
     danger: Color(0xFFA1301F),
+    // A Revisão (M7): os mesmos, um pouco mais escuros para o papel creme.
+    changeInsert: Color(0xFF1E56A8),
+    changeDelete: Color(0xFFA8232A),
     dangerContainer: Color(0xFFF6D7CC),
     onDangerContainer: Color(0xFF3D0A00),
     labels: [

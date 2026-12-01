@@ -1,0 +1,19 @@
+# M6: o preparo. Converte o documento de sonda (dados/m6-capitular.fodt: dois
+# parágrafos longos no Corpo de texto) para ODT e grava a cópia FODT, como o
+# patchStyles; depois, a mesma coisa com o cabeçalho ligado. Em seguida, o
+# m6-estilos.dart grava as cópias mudadas pelo código do app.
+# Uso: troque DADOS e SAIDA; lok_script <pasta> 10005 < m6-preparo.txt
+convert DADOS/m6-capitular.fodt SAIDA/m6.odt odt
+wait 500
+open SAIDA/m6.odt
+wait 800
+save SAIDA/m6-copia.fodt fodt
+wait 500
+uno .uno:InsertPageHeader {"On":{"type":"boolean","value":true}}
+wait 300
+type Cabeçalho da sonda
+wait 300
+save SAIDA/m6-cab.odt odt
+wait 500
+save SAIDA/m6-cab-copia.fodt fodt
+wait 500

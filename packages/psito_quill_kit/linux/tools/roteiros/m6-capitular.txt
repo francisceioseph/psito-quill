@@ -1,0 +1,39 @@
+# M6, a suspeita 1: a sequência do setDropCap (a cópia, a conversão, o
+# LoadStyles do estilo com drop-cap, a cópia de cerca, o StyleApply) deixa
+# ladrilhos velhos? Grava os ladrilhos logo depois (1-depois) e depois de um
+# repaint (2-repaint); o m6-compara.py diz a diferença por ladrilho. Se os
+# dois saem iguais e errados, é a suspeita 2 (o motor). Com a de 2 e a de 3
+# linhas. Uso: m6-preparo e m6-estilos.dart antes; troque SAIDA;
+#   lok_script <pasta> 1,10005 < m6-capitular.txt
+# --- m6-cap3
+open SAIDA/m6.odt
+wait 1000
+dump SAIDA/m6-cap3/0-antes
+save SAIDA/m6-cap3-copia.fodt fodt
+convert SAIDA/m6-estilos-3.fodt SAIDA/m6-estilos-3.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/m6-estilos-3.odt"},"Flags":{"type":"long","value":17}}
+save SAIDA/m6-cap3-cerca.fodt fodt
+uno .uno:StyleApply {"Style":{"type":"string","value":"Corpo de texto · capitular 3"},"FamilyName":{"type":"string","value":"ParagraphStyles"}}
+wait 1000
+dump SAIDA/m6-cap3/1-depois
+repaint
+wait 1000
+dump SAIDA/m6-cap3/2-repaint
+close
+wait 500
+# --- m6-cap2
+open SAIDA/m6.odt
+wait 1000
+dump SAIDA/m6-cap2/0-antes
+save SAIDA/m6-cap2-copia.fodt fodt
+convert SAIDA/m6-estilos-2.fodt SAIDA/m6-estilos-2.odt odt
+uno .uno:LoadStyles {"FileName":{"type":"string","value":"file://SAIDA/m6-estilos-2.odt"},"Flags":{"type":"long","value":17}}
+save SAIDA/m6-cap2-cerca.fodt fodt
+uno .uno:StyleApply {"Style":{"type":"string","value":"Corpo de texto · capitular 2"},"FamilyName":{"type":"string","value":"ParagraphStyles"}}
+wait 1000
+dump SAIDA/m6-cap2/1-depois
+repaint
+wait 1000
+dump SAIDA/m6-cap2/2-repaint
+close
+wait 500

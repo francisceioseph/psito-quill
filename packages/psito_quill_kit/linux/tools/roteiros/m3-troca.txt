@@ -1,0 +1,62 @@
+# M3: colar o HTML, desfazer (com o Repair) e colar o texto dá o mesmo
+# documento que colar só o texto direto? O m3-compara.py tira das duas
+# cópias o que muda sozinho (rsid, datas) e compara o corpo e os estilos.
+# Também a ida e a volta: colar o texto, desfazer e colar o HTML, contra o
+# HTML direto; e a cópia do Quill (a macro Colar) trocada pelo texto dela.
+# Uso: como o m3-desfazer; lok_script <pasta> 10005 < m3-troca.txt
+open -
+wait 800
+type Antes.
+pastefile text/html DADOS/m3-negrito.html
+wait 800
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+pastefile text/plain;charset=utf-8 DADOS/m3-negrito.txt
+wait 800
+save SAIDA/m3-troca-texto.fodt fodt
+open -
+wait 800
+type Antes.
+pastefile text/plain;charset=utf-8 DADOS/m3-negrito.txt
+wait 800
+save SAIDA/m3-direto-texto.fodt fodt
+open -
+wait 800
+type Antes.
+pastefile text/plain;charset=utf-8 DADOS/m3-negrito.txt
+wait 800
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+pastefile text/html DADOS/m3-negrito.html
+wait 800
+save SAIDA/m3-troca-html.fodt fodt
+open -
+wait 800
+type Antes.
+pastefile text/html DADOS/m3-negrito.html
+wait 800
+save SAIDA/m3-direto-html.fodt fodt
+# --- a cópia do Quill (a macro Colar), trocada pelo texto dela
+open CAPITULO
+wait 1000
+uno .uno:SelectAll
+wait 300
+uno macro:///PsitoQuill.Referencias.Copiar()
+selas text/plain;charset=utf-8
+wait 300
+open -
+wait 800
+type Antes.
+uno macro:///PsitoQuill.Referencias.Colar()
+wait 1500
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 500
+pastesel
+wait 800
+save SAIDA/m3-troca-copia.fodt fodt
+open -
+wait 800
+type Antes.
+pastesel
+wait 800
+save SAIDA/m3-direto-copia.fodt fodt

@@ -41,6 +41,9 @@ const altoContrasteEscuro = QuillTokens(
     bevelLight: Color(0xFFFFFFFF),
     bevelDark: Color(0xFF000000),
     danger: Color(0xFFFF8A80),
+    // A Revisão (M7): claros, para os ícones no preto; a página usa o par do alto contraste claro, invertido.
+    changeInsert: Color(0xFF80B4FF),
+    changeDelete: Color(0xFFFF8A80),
     dangerContainer: Color(0xFF5C0000),
     onDangerContainer: Color(0xFFFFFFFF),
     labels: [
@@ -90,6 +93,9 @@ const altoContrasteClaro = QuillTokens(
     bevelLight: Color(0xFFFFFFFF),
     bevelDark: Color(0xFF000000),
     danger: Color(0xFFB00000),
+    // A Revisão (M7): fortes: o azul-escuro e o vermelho do tema.
+    changeInsert: Color(0xFF0033A0),
+    changeDelete: Color(0xFFB00000),
     dangerContainer: Color(0xFFFFDAD6),
     onDangerContainer: Color(0xFF000000),
     labels: [

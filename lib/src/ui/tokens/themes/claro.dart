@@ -40,6 +40,9 @@ const claro = QuillTokens(
     bevelLight: Color(0xFFFFFFFF),
     bevelDark: Color(0xFF74777F),
     danger: Color(0xFFBA1A1A),
+    // A Revisão (M7): o azul sublinhado e o vermelho riscado no papel branco.
+    changeInsert: Color(0xFF1F5FBF),
+    changeDelete: Color(0xFFC0262D),
     dangerContainer: Color(0xFFFFDAD6),
     onDangerContainer: Color(0xFF410002),
     labels: [

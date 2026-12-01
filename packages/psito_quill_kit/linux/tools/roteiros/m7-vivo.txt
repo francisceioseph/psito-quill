@@ -1,0 +1,42 @@
+# M7: uma macro muda o Revision/TextDisplay com o motor ligado? A sonda
+# CoresRevisao (m7-perfil.py --macro põe na cópia da biblioteca) grava pela
+# ConfigurationUpdateAccess e o commitChanges. Depois, o repaint no mesmo
+# documento, e um documento aberto depois. Perfil sem as cores (o controle:
+# a cor do autor), a macro troca para azul 1f5fbf e vermelho c0262d.
+# Uso: troque SAIDA; lok_script <pasta> 10005 < m7-vivo.txt
+author Sonda
+open -
+view 1000 0 0 18000 12000
+type Uma palavra apagada e outra.
+uno .uno:TrackChanges
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"apagada"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:Delete
+uno .uno:GoToEndOfDoc
+type Inserida aqui.
+wait 500
+color 1f5fbf 40
+color c0262d 40
+color c69200 40
+uno macro:///PsitoQuill.Referencias.CoresRevisao("2056127","12592685")
+wait 500
+repaint
+wait 800
+# --- o mesmo documento, depois do repaint
+color 1f5fbf 40
+color c0262d 40
+color c69200 40
+# --- um documento aberto depois
+open -
+view 1000 0 0 18000 12000
+type Uma palavra apagada e outra.
+uno .uno:TrackChanges
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"apagada"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:Delete
+uno .uno:GoToEndOfDoc
+type Inserida aqui.
+wait 500
+repaint
+wait 500
+color 1f5fbf 40
+color c0262d 40
+color c69200 40

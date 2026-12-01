@@ -18,6 +18,7 @@ class Settings extends ChangeNotifier {
   ShortcutScheme _shortcuts = ShortcutScheme.wordPt;
   bool _inspector = true;
   bool _keepRecents = true;
+  bool _pasteKeepsFormat = true;
   bool _findInBook = true;
   bool _ribbonCollapsed = false;
   List<String> _recentFonts = const [];
@@ -54,6 +55,12 @@ class Settings extends ChangeNotifier {
   /// O painel Formatar aberto (F10).
   bool get inspector => _inspector;
   set inspector(bool v) => _set(() => _inspector = v);
+
+  /// O Ctrl+V cola com a formatação (M3, D-101; o padrão, como no Word e
+  /// no LibreOffice). Falso: só o texto, para quem cola de navegadores o
+  /// tempo todo. O Ctrl+Shift+V é sempre só o texto.
+  bool get pasteKeepsFormat => _pasteKeepsFormat;
+  set pasteKeepsFormat(bool v) => _set(() => _pasteKeepsFormat = v);
 
   /// Guardar a lista de arquivos recentes no disco (D-041).
   bool get keepRecents => _keepRecents;
@@ -213,6 +220,8 @@ class Settings extends ChangeNotifier {
           ShortcutScheme.values.asNameMap()[json['atalhos']] ?? _shortcuts;
       _inspector = json['painelFormatar'] as bool? ?? _inspector;
       _keepRecents = json['guardarRecentes'] as bool? ?? _keepRecents;
+      _pasteKeepsFormat =
+          json['colarComFormatacao'] as bool? ?? _pasteKeepsFormat;
       _findInBook = json['buscaNoLivro'] as bool? ?? _findInBook;
       _ribbonCollapsed = json['faixaRecolhida'] as bool? ?? _ribbonCollapsed;
       _ruler = json['regua'] as bool? ?? _ruler;
@@ -275,6 +284,7 @@ class Settings extends ChangeNotifier {
           'atalhos': _shortcuts.name,
           'painelFormatar': _inspector,
           'guardarRecentes': _keepRecents,
+          'colarComFormatacao': _pasteKeepsFormat,
           'buscaNoLivro': _findInBook,
           'faixaRecolhida': _ribbonCollapsed,
           'fontesRecentes': _recentFonts,

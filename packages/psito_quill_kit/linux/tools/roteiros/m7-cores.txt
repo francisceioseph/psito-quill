@@ -1,0 +1,26 @@
+# M7: as cores da Revisão saem do perfil? Com o Revision/TextDisplay/Insert
+# e o Delete no registrymodifications.xcu (o m7-perfil.py), a Revisão ligada,
+# uma palavra apagada e outra inserida. Conta os pixels das duas cores e da
+# cor do primeiro autor do LibreOffice (c69200), e grava os ladrilhos (o
+# m7-linhas.py diz onde fica a linha de cor: no meio, o riscado; embaixo,
+# o sublinhado). Rode duas vezes: com o perfil do Quill sem as cores (o
+# controle) e com elas.
+# Uso: troque SAIDA; lok_script <pasta> 10005 < m7-cores.txt
+author Sonda
+open -
+view 1000 0 0 18000 12000
+type Uma palavra apagada e outra.
+wait 300
+uno .uno:TrackChanges
+wait 300
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"apagada"},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+uno .uno:Delete
+uno .uno:GoToEndOfDoc
+type Inserida aqui.
+wait 500
+repaint
+wait 500
+color 1f5fbf 40
+color c0262d 40
+color c69200 40
+dump SAIDA/ladrilhos

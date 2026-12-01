@@ -26,6 +26,19 @@ void main() {
     again.dispose();
   });
 
+  test('Dada a preferência "só o texto" ao colar, quando gravo e abro de '
+      'novo, então ela volta, e o padrão é manter a formatação (M3)', () {
+    final f = File('${dir.path}/preferencias.json');
+    expect(Settings(null).pasteKeepsFormat, isTrue);
+    Settings(f)
+      ..pasteKeepsFormat = false
+      ..dispose();
+    expect(f.readAsStringSync(), contains('"colarComFormatacao": false'));
+    final again = Settings(f);
+    expect(again.pasteKeepsFormat, isFalse);
+    again.dispose();
+  });
+
   test('arquivo estragado ou com valor desconhecido: os padrões', () {
     final f = File('${dir.path}/preferencias.json')
       ..writeAsStringSync('{"atalhos":"emacs"}');
