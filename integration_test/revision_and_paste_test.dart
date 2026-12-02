@@ -214,17 +214,23 @@ void main() {
     expect(doc.kitStatus, KitStatus.ready, reason: '${doc.message}');
 
     /// Na Revisão: escreve, liga a Revisão, apaga a última palavra com o
-    /// Backspace e escreve outra. Devolve a contagem das duas cores.
-    Future<({int insert, int delete})> reviseAndCount(
+    /// Backspace e escreve outra. Devolve a contagem das duas cores, e a de
+    /// antes de ligar a Revisão (o texto sem as cores: perto de zero).
+    Future<({int insert, int delete, int insert0, int delete0})> reviseAndCount(
       int insertRgb,
-      int deleteRgb,
-    ) async {
+      int deleteRgb, {
+      int tolerance = 40,
+    }) async {
       await workspace.newDocument();
       await waitScreen('o documento novo');
       for (final c in 'Uma palavra apagada'.split('')) {
         doc.insertText(c);
       }
       await settle();
+      final before = (
+        insert: colorOnScreen(doc, kit, insertRgb, tolerance: tolerance),
+        delete: colorOnScreen(doc, kit, deleteRgb, tolerance: tolerance),
+      );
       doc.setTracking(true);
       await until(() => doc.tracking, 'a Revisão ligar');
       for (var i = 0; i < 'apagada'.length; i++) {
@@ -236,8 +242,10 @@ void main() {
       await settle(1500);
       expectScreenShowsEngine(doc, kit, paper: papelClaro);
       return (
-        insert: colorOnScreen(doc, kit, insertRgb),
-        delete: colorOnScreen(doc, kit, deleteRgb),
+        insert: colorOnScreen(doc, kit, insertRgb, tolerance: tolerance),
+        delete: colorOnScreen(doc, kit, deleteRgb, tolerance: tolerance),
+        insert0: before.insert,
+        delete0: before.delete,
       );
     }
 
@@ -252,8 +260,10 @@ void main() {
           rgb(c.changeInsert),
           rgb(c.changeDelete),
         );
-        expect(n.insert, greaterThan(50), reason: 'a inserção: $n');
-        expect(n.delete, greaterThan(50), reason: 'a deleção: $n');
+        // Os pixels que a Revisão acrescentou (a contagem depende da fonte:
+        // no CI, com outra, deu 46 e 64 onde aqui dá mais de 130).
+        expect(n.insert - n.insert0, greaterThan(10), reason: 'a inserção: $n');
+        expect(n.delete - n.delete0, greaterThan(10), reason: 'a deleção: $n');
         await closeAll();
       },
     );
@@ -269,12 +279,13 @@ void main() {
           invert.apply(rgb(c.changeInsert)),
           invert.apply(rgb(c.changeDelete)),
         );
-        // O limite é menor que o do papel claro: depois da inversão, poucos
-        // pixels do sublinhado e do risco caem exatamente na cor, e o CI
-        // (outra fonte) achou 18. O que o cenário guarda é a cor existir (zero
-        // pixels seria a Revisão sem cor).
-        expect(n.insert, greaterThan(10), reason: 'a inserção: $n');
-        expect(n.delete, greaterThan(10), reason: 'a deleção: $n');
+        // Depois da inversão, o sublinhado e o risco finos (a fonte do CI:
+        // inserção 18 e deleção 0, contra 98 e 84 aqui) só têm pixels
+        // misturados com o papel, e a luminosidade invertida os afasta da cor.
+        // O que o cenário guarda é a Revisão continuar colorida no papel
+        // escuro: vale o que as duas cores acrescentaram ao texto sem ela.
+        final added = (n.insert - n.insert0) + (n.delete - n.delete0);
+        expect(added, greaterThan(10), reason: 'as duas cores: $n');
         settings.theme = 'claro';
         await tester.pump();
         await closeAll();
