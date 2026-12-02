@@ -269,8 +269,12 @@ void main() {
           invert.apply(rgb(c.changeInsert)),
           invert.apply(rgb(c.changeDelete)),
         );
-        expect(n.insert, greaterThan(50), reason: 'a inserção: $n');
-        expect(n.delete, greaterThan(50), reason: 'a deleção: $n');
+        // O limite é menor que o do papel claro: depois da inversão, poucos
+        // pixels do sublinhado e do risco caem exatamente na cor, e o CI
+        // (outra fonte) achou 18. O que o cenário guarda é a cor existir (zero
+        // pixels seria a Revisão sem cor).
+        expect(n.insert, greaterThan(10), reason: 'a inserção: $n');
+        expect(n.delete, greaterThan(10), reason: 'a deleção: $n');
         settings.theme = 'claro';
         await tester.pump();
         await closeAll();
