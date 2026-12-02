@@ -629,6 +629,14 @@ final _wordBreaks = RegExp(
 /// As palavras de um trecho do corpo (ODT ou ODT plano). Os fins de
 /// parágrafo, as tabulações e os espaços do ODF separam palavras; as outras
 /// marcas (negrito, um link) não, para "pa<span>la</span>vra" ser uma só.
+///
+/// A regra é a do LibreOffice (sondada no motor, `wordCountRule` 2): o
+/// travessão e a meia-risca (— e –) também separam, como os "separadores
+/// adicionais" de fábrica dele, então um travessão de diálogo sozinho não é
+/// palavra e "um—dois" são duas. A outra pontuação solta (`*`, `-`, `...`)
+/// conta, e o hífen, o apóstrofo, as reticências, a barra e os dois-pontos
+/// dentro da palavra não separam. O cabeçalho e o rodapé do estilo de página
+/// o LibreOffice conta uma vez, e aqui ficam de fora (é a prosa do capítulo).
 int odfWordCount(String bodyXml) {
   final text = _unescape(
     bodyXml.replaceAll(_wordBreaks, ' ').replaceAll(_tag, ''),
@@ -636,7 +644,14 @@ int odfWordCount(String bodyXml) {
   var words = 0;
   var inWord = false;
   for (final c in text.runes) {
-    final space = c == 0x20 || c == 0x0A || c == 0x0D || c == 0x09 || c == 0xA0;
+    final space =
+        c == 0x20 ||
+        c == 0x0A ||
+        c == 0x0D ||
+        c == 0x09 ||
+        c == 0xA0 ||
+        c == 0x2014 || // —
+        c == 0x2013; // –
     if (!space && !inWord) words++;
     inWord = !space;
   }

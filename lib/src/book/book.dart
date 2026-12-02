@@ -17,6 +17,12 @@ enum BookNodeKind { part, chapter }
 /// Onde o capítulo está na escrita.
 enum ChapterStatus { draft, revision, done }
 
+/// A regra com que as palavras dos capítulos foram contadas (`odfWordCount`).
+/// Sobe quando a regra muda: um capítulo gravado com outra é recontado uma
+/// vez, ao abrir o livro. 1: cada pedaço entre espaços (os travessões soltos
+/// contavam); 2: a do LibreOffice, com o travessão e a meia-risca separando.
+const wordCountRule = 2;
+
 class BookNode {
   BookNode({
     required this.id,
@@ -73,6 +79,7 @@ class BookNode {
     if (synopsis.isNotEmpty) 'sinopse': synopsis,
     if (!isPart) 'palavras': words,
     if (!isPart) 'palavrasEm': wordsStamp,
+    if (!isPart) 'regraContagem': wordCountRule,
     if (scenes.isNotEmpty) 'cenas': scenes,
     if (!isPart) 'comentarios': comments,
     if (isPart) 'filhos': [for (final c in children) c.toJson()],
@@ -90,8 +97,11 @@ class BookNode {
       label: (j['rotulo'] as num?)?.toInt(),
       synopsis: j['sinopse'] as String? ?? '',
       words: (j['palavras'] as num?)?.toInt() ?? 0,
-      // Um livro de antes dos comentários reconta tudo uma vez.
-      wordsStamp: j['comentarios'] == null
+      // Um livro de antes dos comentários, ou de outra regra de contagem,
+      // reconta tudo uma vez.
+      wordsStamp:
+          j['comentarios'] == null ||
+              (j['regraContagem'] as num?)?.toInt() != wordCountRule
           ? 0
           : (j['palavrasEm'] as num?)?.toInt() ?? 0,
       comments: (j['comentarios'] as num?)?.toInt() ?? 0,

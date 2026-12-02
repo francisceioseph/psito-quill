@@ -5,6 +5,7 @@
 // Só um livro por vez. Os capítulos abrem como abas (D-054) pelo Workspace;
 // o livro não guarda o texto de nenhum deles.
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -272,12 +273,31 @@ class BookController extends ChangeNotifier {
     }
     final counts = await countChapterWords(stale.keys.toList());
     if (_disposed || _book != book) return;
+    final log = _log ?? _pendingLog;
+    var rebased = false;
     for (final MapEntry(:key, :value) in counts.entries) {
-      stale[key]!
+      final node = stale[key]!;
+      // Contado antes com outra regra (a data zerada, e já havia palavras):
+      // a base do dia anda junto, para o que se escreveu hoje não mudar.
+      if (node.wordsStamp == 0 && node.words > 0 && log != null) {
+        final base = log.base[node.id];
+        if (base != null) {
+          log.base[node.id] = math.max(0, base + value.words - node.words);
+          rebased = true;
+        }
+      }
+      node
         ..words = value.words
         ..wordsStamp = value.stamp
         ..scenes = value.scenes
         ..comments = value.comments;
+    }
+    if (rebased && log != null && _dir != null) {
+      try {
+        log.write(_dir!);
+      } on FileSystemException {
+        // Fica na memória; a próxima contagem tenta de novo.
+      }
     }
     _recordGoals();
     _changed();

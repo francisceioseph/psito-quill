@@ -9,6 +9,7 @@ import 'package:psito_quill/src/book/book_controller.dart';
 import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/book/docx_import.dart';
 import 'package:psito_quill/src/book/fodt_split.dart';
+import 'package:psito_quill/src/book/goals.dart';
 import 'package:psito_quill/src/book/odt_zip.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/document/fodt.dart';
@@ -56,6 +57,32 @@ void main() {
       );
       expect(odfWordCount('<text:p>&amp; e</text:p>'), 2);
     });
+
+    test(
+      'as palavras como o LibreOffice conta (sondado no motor): o '
+      'travessão e a meia-risca separam, e a outra pontuação solta conta',
+      () {
+        int n(String s) => odfWordCount('<text:p>$s</text:p>');
+        expect(n('um — dois'), 2, reason: 'o travessão sozinho não é palavra');
+        expect(n('um—dois'), 2, reason: 'o colado separa');
+        expect(n('um–dois'), 2, reason: 'a meia-risca também');
+        expect(n('um – dois'), 2);
+        expect(n('—'), 0);
+        expect(n('— Bem, melhor prevenir…'), 3);
+        expect(n('um —, dois'), 3, reason: 'a vírgula que sobra conta');
+        expect(n('um * dois'), 3);
+        expect(n('* * *'), 3, reason: 'o separador de cena conta');
+        expect(n('um - dois'), 3);
+        expect(n('um ... dois'), 3);
+        // O que não separa.
+        expect(n('bem-vindo'), 1);
+        expect(n('vê-lo'), 1);
+        expect(n('um…dois'), 1);
+        expect(n('a/b'), 1);
+        expect(n("d'água"), 1);
+        expect(n('11:00'), 1);
+      },
+    );
   });
 
   group('o corte do manuscrito', () {
@@ -341,6 +368,57 @@ void main() {
       await pumpUntil(() => um.words > 0);
       expect(um.words, greaterThan(100));
       expect(readBook(dir).chapters.single.words, um.words);
+    });
+
+    test('Dado um livro com as palavras de uma contagem antiga, quando abro, '
+        'então elas são recontadas, e a base do dia acompanha (o que se '
+        'escreveu hoje não muda)', () async {
+      final dir = '${tmp.path}/Velho.psitobook';
+      createBookDir(dir);
+      final file = File('test/fixtures/capitulo-curto.odt')
+          .copySync('$dir/capitulos/001-um.odt');
+      // O arquivo do livro de antes: palavras (999) e a data do arquivo, mas
+      // sem a regra de contagem.
+      final json = {
+        'formato': 'psito-quill-livro',
+        'versao': 1,
+        'titulo': 'Velho',
+        'arvore': [
+          {
+            'id': 'a',
+            'tipo': 'capitulo',
+            'titulo': 'Um',
+            'arquivo': 'capitulos/001-um.odt',
+            'status': 'draft',
+            'palavras': 999,
+            'palavrasEm': file.lastModifiedSync().millisecondsSinceEpoch,
+            'comentarios': 0,
+          },
+        ],
+      };
+      File('$dir/livro.json').writeAsStringSync(jsonEncode(json));
+      // Hoje já se escreveu 9 palavras (999 contra a base de 990).
+      final today = dayKey(DateTime.now());
+      File('$dir/metas.json').writeAsStringSync(
+        jsonEncode({
+          'versao': 1,
+          'dias': {today: 9},
+          'base': {
+            'dia': today,
+            'capitulos': {'a': 990},
+          },
+        }),
+      );
+      books.open(dir);
+      final um = books.book!.chapters.single;
+      await pumpUntil(() => um.words != 999);
+      expect(um.words, greaterThan(100));
+      expect(um.words, lessThan(999));
+      final log = GoalLog.read(dir);
+      expect(log.base['a'], 990 + um.words - 999);
+      expect(log.written(books.book!), 9, reason: 'o escrito de hoje fica');
+      // E gravou a regra: uma segunda abertura não reconta.
+      expect(readBook(dir).chapters.single.wordsStamp, greaterThan(0));
     });
 
     test('abrir um livro que não existe ou que não é livro', () async {
