@@ -1,0 +1,40 @@
+# D-103: a letra passa à frente do Backspace? Num documento novo, "alfa beta",
+# e de uma vez (sem esperar): 7 Backspaces e "Inserida". Certo: "alInserida".
+# Errado (a 24.2 sem cerca): "Alfa betaI", "Alfa beida"... O Backspace é um
+# atalho (.uno:SwBackspace), que roda numa volta a mais da fila do motor.
+# Para ver o conserto, ponha antes da primeira letra a cerca
+#   +uno macro:///PsitoQuill.Referencias.Esperar()
+# (copie o user/basic de um perfil do Quill para <pasta>/perfil-lo/user/basic).
+# Com o kit ocupado (um "+save <pasta>/c.odt odt" antes das teclas, num
+# capítulo grande), troque os "+" por "pause 30" entre as teclas.
+# Uso: lok_script <pasta> 1 < d103-ordem.txt; leia o SAIDA/d103.fodt
+open -
+wait 1500
+key 97 0
+key 108 0
+key 102 0
+key 97 0
+key 32 1284
+key 98 0
+key 101 0
+key 116 0
+key 97 0
+wait 1000
++key 8 1283
++key 8 1283
++key 8 1283
++key 8 1283
++key 8 1283
++key 8 1283
++key 8 1283
++key 73 0
++key 110 0
++key 115 0
++key 101 0
++key 114 0
++key 105 0
++key 100 0
++key 97 0
+wait 3000
+save SAIDA/d103.fodt fodt
+wait 300

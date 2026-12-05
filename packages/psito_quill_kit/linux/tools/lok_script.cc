@@ -34,6 +34,10 @@
 //                             capítulo inteiro, C3)
 //   save <arquivo> <formato>  salvar como
 //   wait <ms>                 espera os callbacks
+//   time <passo uno>          espera a fila do kit e mede, em ms, um comando
+//                             ("time .uno:Cmd"), até o kit ficar livre
+//   pause <ms>                espera sem esvaziar a fila do kit (o ritmo de
+//                             quem digita com o motor ocupado, D-103)
 //   preload <arquivo>         carrega o dicionário por um documento oculto
 //   convert <src> <dst> <fmt> [flags] [opções]  abre oculto, salva e fecha
 //                             ("-": documento novo; flags 1: atualiza os índices)
@@ -357,6 +361,18 @@ int main(int argc, char** argv) {
     } else if (op == "save") {
       auto sp = rest.rfind(' ');
       e.saveAs(rest.substr(0, sp), rest.substr(sp + 1), "");
+    } else if (op == "time") {
+      e.drain();
+      const auto t0 = std::chrono::steady_clock::now();
+      e.uno(rest, "");
+      e.drain();
+      printf("  tempo: %.2f ms\n",
+             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+      fflush(stdout);
+      continue;
+    } else if (op == "pause") {
+      std::this_thread::sleep_for(std::chrono::milliseconds(std::stoi(rest)));
+      continue;
     } else if (op == "wait") {
       e.drain();
       std::this_thread::sleep_for(std::chrono::milliseconds(std::stoi(rest)));

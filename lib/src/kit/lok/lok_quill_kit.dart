@@ -7,8 +7,10 @@ import 'dart:ui' show Rect, Size;
 import 'package:psito_quill_kit/psito_quill_kit.dart';
 
 import '../quill_kit.dart';
+import 'key_order.dart';
 import 'lo_profile.dart';
 import 'lok_payloads.dart';
+import 'quill_macros.dart';
 
 /// Quantas vagas de ladrilho cobrem uma tela de [physical] pixels: as
 /// colunas da tela (com uma a mais, pelo corte) e as linhas, com uma fileira
@@ -197,14 +199,28 @@ class LokQuillKit implements QuillKit {
   );
 
   @override
-  void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0}) =>
-      _native.postKey(
-        type == KeyEventType.input
-            ? LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYINPUT
-            : LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYUP,
-        charCode,
-        keyCode,
-      );
+  void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0}) {
+    final input = type == KeyEventType.input;
+    if (input && _order.beforeKey(charCode: charCode, keyCode: keyCode)) {
+      _waitKeys();
+    }
+    _native.postKey(
+      input
+          ? LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYINPUT
+          : LibreOfficeKitKeyEventType.LOK_KEYEVENT_KEYUP,
+      charCode,
+      keyCode,
+    );
+  }
+
+  static final _waitKeysMacro = quillMacro('Esperar');
+
+  /// A ordem das teclas (D-103): a letra não passa à frente do Backspace.
+  final _order = KeyOrder();
+
+  /// Na fila do kit: o motor termina as teclas que já tem antes da próxima
+  /// entrada. A interface não espera.
+  void _waitKeys() => _native.uno(_waitKeysMacro, '');
 
   @override
   void postMouse(
@@ -214,21 +230,24 @@ class LokQuillKit implements QuillKit {
     int count = 1,
     int buttons = 1,
     int modifier = 0,
-  }) => _native.postMouse(
-    switch (type) {
-      MouseEventType.down =>
-        LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONDOWN,
-      MouseEventType.up =>
-        LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONUP,
-      MouseEventType.move =>
-        LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEMOVE,
-    },
-    x,
-    y,
-    count,
-    buttons,
-    modifier,
-  );
+  }) {
+    if (type == MouseEventType.down && _order.beforeInput()) _waitKeys();
+    _native.postMouse(
+      switch (type) {
+        MouseEventType.down =>
+          LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONDOWN,
+        MouseEventType.up =>
+          LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEBUTTONUP,
+        MouseEventType.move =>
+          LibreOfficeKitMouseEventType.LOK_MOUSEEVENT_MOUSEMOVE,
+      },
+      x,
+      y,
+      count,
+      buttons,
+      modifier,
+    );
+  }
 
   @override
   void uno(String command, [String argsJson = '']) =>
@@ -264,6 +283,7 @@ class LokQuillKit implements QuillKit {
 
   @override
   void extTextInput(String text, {required bool commit}) {
+    if (_order.beforeInput()) _waitKeys();
     _native.extTextInput(
       LibreOfficeKitExtTextInputType.LOK_EXT_TEXTINPUT,
       text,

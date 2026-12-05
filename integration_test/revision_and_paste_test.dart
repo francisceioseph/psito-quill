@@ -213,41 +213,98 @@ void main() {
     await until(() => doc.kitStatus != KitStatus.starting, 'o motor ligar');
     expect(doc.kitStatus, KitStatus.ready, reason: '${doc.message}');
 
+    /// Espera a cópia FODT ter [pattern]: o motor já aplicou as teclas.
+    Future<void> waitInCopy(RegExp pattern, String what) async {
+      trace(what);
+      final end = DateTime.now().add(const Duration(seconds: 30));
+      while (true) {
+        final copy = await fodtCopy('revisao');
+        if (pattern.hasMatch(copy)) return;
+        if (DateTime.now().isAfter(end)) {
+          final at = copy.indexOf('<office:text');
+          fail('esperou demais: $what\n${at < 0 ? copy : copy.substring(at)}');
+        }
+        await settle(100);
+      }
+    }
+
     /// Na Revisão: escreve, liga a Revisão, apaga a última palavra com o
-    /// Backspace e escreve outra. Devolve a contagem das duas cores, e a de
-    /// antes de ligar a Revisão (o texto sem as cores: perto de zero).
-    Future<({int insert, int delete, int insert0, int delete0})> reviseAndCount(
+    /// Backspace e escreve outra. Devolve a contagem das duas cores.
+    ///
+    /// Cada passo espera o anterior valer no documento, e o texto é conferido
+    /// antes das cores (a ordem das teclas mandadas de uma vez tem o cenário
+    /// dela, D-103).
+    Future<({int insert, int delete})> reviseAndCount(
       int insertRgb,
-      int deleteRgb, {
-      int tolerance = 40,
-    }) async {
+      int deleteRgb,
+    ) async {
       await workspace.newDocument();
       await waitScreen('o documento novo');
       for (final c in 'Uma palavra apagada'.split('')) {
         doc.insertText(c);
       }
-      await settle();
-      final before = (
-        insert: colorOnScreen(doc, kit, insertRgb, tolerance: tolerance),
-        delete: colorOnScreen(doc, kit, deleteRgb, tolerance: tolerance),
-      );
+      await waitInCopy(RegExp('Uma palavra apagada</text:p>'), 'o texto');
       doc.setTracking(true);
       await until(() => doc.tracking, 'a Revisão ligar');
       for (var i = 0; i < 'apagada'.length; i++) {
         doc.postKey(8, VclKey.backspace);
       }
+      await waitInCopy(
+        RegExp('<text:change-start [^>]*/>apagada<text:change-end '),
+        'a palavra apagada na Revisão',
+      );
       for (final c in 'Inserida'.split('')) {
         doc.insertText(c);
       }
+      await waitInCopy(
+        RegExp('<text:change-start [^>]*/>Inserida<text:change-end '),
+        'a palavra inserida na Revisão',
+      );
       await settle(1500);
       expectScreenShowsEngine(doc, kit, paper: papelClaro);
       return (
-        insert: colorOnScreen(doc, kit, insertRgb, tolerance: tolerance),
-        delete: colorOnScreen(doc, kit, deleteRgb, tolerance: tolerance),
-        insert0: before.insert,
-        delete0: before.delete,
+        insert: colorOnScreen(doc, kit, insertRgb),
+        delete: colorOnScreen(doc, kit, deleteRgb),
       );
     }
+
+    await scenario(
+      'Dadas as teclas mandadas de uma vez, com o motor ocupado numa cópia, '
+      'quando há Backspaces, setas e Deletes antes das letras, então o texto '
+      'sai na ordem em que foi digitado (D-103)',
+      () async {
+        void type(String s) => s.split('').forEach(doc.insertText);
+        void keys(int n, int char, int code) {
+          for (var i = 0; i < n; i++) {
+            doc.postKey(char, code);
+          }
+        }
+
+        await workspace.newDocument();
+        await waitScreen('o documento novo');
+        for (var i = 0; i < 5; i++) {
+          trace('a rajada $i');
+          type('Alfa$i apagada');
+          await waitInCopy(RegExp('Alfa$i apagada<'), 'a palavra $i');
+          // A cópia ocupa a thread do kit: as teclas se acumulam atrás dela.
+          final copying = doc.exportTo('${tmp.path}/rajada.odt', 'odt');
+          keys(7, 8, VclKey.backspace);
+          type('Inserida');
+          keys(2, 0, VclKey.left);
+          type('XY');
+          keys(1, 127, VclKey.delete);
+          type('z');
+          keys(1, 0, VclKey.end);
+          keys(1, 13, VclKey.enter);
+          expect(await copying, isTrue);
+          await waitInCopy(
+            RegExp('Alfa$i (<text:span [^>]*>)?InseriXYza<'),
+            'a rajada $i na ordem',
+          );
+        }
+        await closeAll();
+      },
+    );
 
     int rgb(Color c) => c.toARGB32() & 0xFFFFFF;
 
@@ -260,10 +317,8 @@ void main() {
           rgb(c.changeInsert),
           rgb(c.changeDelete),
         );
-        // Os pixels que a Revisão acrescentou (a contagem depende da fonte:
-        // no CI, com outra, deu 46 e 64 onde aqui dá mais de 130).
-        expect(n.insert - n.insert0, greaterThan(10), reason: 'a inserção: $n');
-        expect(n.delete - n.delete0, greaterThan(10), reason: 'a deleção: $n');
+        expect(n.insert, greaterThan(50), reason: 'a inserção: $n');
+        expect(n.delete, greaterThan(50), reason: 'a deleção: $n');
         await closeAll();
       },
     );
@@ -279,13 +334,8 @@ void main() {
           invert.apply(rgb(c.changeInsert)),
           invert.apply(rgb(c.changeDelete)),
         );
-        // Depois da inversão, o sublinhado e o risco finos (a fonte do CI:
-        // inserção 18 e deleção 0, contra 98 e 84 aqui) só têm pixels
-        // misturados com o papel, e a luminosidade invertida os afasta da cor.
-        // O que o cenário guarda é a Revisão continuar colorida no papel
-        // escuro: vale o que as duas cores acrescentaram ao texto sem ela.
-        final added = (n.insert - n.insert0) + (n.delete - n.delete0);
-        expect(added, greaterThan(10), reason: 'as duas cores: $n');
+        expect(n.insert, greaterThan(50), reason: 'a inserção: $n');
+        expect(n.delete, greaterThan(50), reason: 'a deleção: $n');
         settings.theme = 'claro';
         await tester.pump();
         await closeAll();
