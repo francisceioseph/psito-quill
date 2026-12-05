@@ -698,5 +698,5 @@ O que a fase cobre (a lista de 23/11/2026):
 2. **O Windows** entra junto com o Linux desde a fase 1, ou só depois da fase 6? **Respondido:** depois da fase 6. **Atualizado em 24/11/2026:** só Linux por enquanto. O Windows fica para depois, com um caminho próprio (D-078).
 3. **O nome:** decidido, é Psito Quill (a pena de escrever, irmã do Plume). App `org.psito.quill`, repositório `psito-quill`.
 4. **Os livros atuais:** em que formato estão hoje *Dustland* e *Silicon Gods* (DOCX, ODT, Google Docs)? A fase 3 precisa de um importador que divida pelos títulos de capítulo. **Respondido:** em DOCX.
-5. **O repositório** no GitHub (`francisceioseph/psito-quill`), público como o Player?
-6. **Comparar com outro documento** (D-089): fazer num LibreOffice à parte, que abre, compara, grava o ODT com as diferenças e sai sem fechar o documento? O Quill abriria o resultado com o painel Alterações. Custa um segundo motor durante a comparação.
+5. **O repositório** no GitHub (`francisceioseph/psito-quill`), público como o Player? **Respondido (05/12/2026):** público, qualquer um pode usar.
+6. **Comparar com outro documento** (D-089): fazer num LibreOffice à parte, que abre, compara, grava o ODT com as diferenças e sai sem fechar o documento? O Quill abriria o resultado com o painel Alterações. Custa um segundo motor durante a comparação. **Em aberto (05/12/2026):** o Francisco ainda não sabe; fica para quando a comparação fizer falta.
