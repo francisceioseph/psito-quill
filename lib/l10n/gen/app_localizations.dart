@@ -6817,6 +6817,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Alto'**
   String get prefVolumeHigh;
+
+  /// No description provided for @panelWidthLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Largura do painel {name}'**
+  String panelWidthLabel(String name);
+
+  /// No description provided for @panelWidthValue.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n} pixels'**
+  String panelWidthValue(int n);
+
+  /// No description provided for @noteTabs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abas da nota'**
+  String get noteTabs;
+
+  /// No description provided for @noteLinksTab.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligações ({n})'**
+  String noteLinksTab(int n);
+
+  /// No description provided for @noteLinksEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo.'**
+  String get noteLinksEmpty;
 }
 
 class _AppLocalizationsDelegate

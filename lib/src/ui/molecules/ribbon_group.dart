@@ -84,9 +84,7 @@ class RibbonGroup extends StatelessWidget {
               ],
             ),
             SizedBox(height: t.space.xs),
-            ExcludeSemantics(
-              child: WLabel(title, small: true, tone: WLabelTone.muted),
-            ),
+            ExcludeSemantics(child: WLabel(title, role: WLabelRole.group)),
           ],
         ),
       ),

@@ -468,18 +468,10 @@ class _CommandPaletteState extends State<CommandPalette> {
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: WLabel(
-                                    text,
-                                    small: true,
-                                    tone: WLabelTone.muted,
-                                  ),
+                                  child: WLabel(text, role: WLabelRole.group),
                                 ),
                                 if (trailing != null)
-                                  WLabel(
-                                    trailing,
-                                    small: true,
-                                    tone: WLabelTone.muted,
-                                  ),
+                                  WLabel(trailing, role: WLabelRole.meta),
                               ],
                             ),
                           ),
@@ -588,11 +580,10 @@ class _CommandRow extends StatelessWidget {
             SizedBox(width: t.space.md),
             Expanded(child: WLabel(c.label)),
             if (entry.menu case final m?) ...[
-              WLabel(m, small: true, tone: WLabelTone.muted),
+              WLabel(m, role: WLabelRole.meta),
               SizedBox(width: t.space.md),
             ],
-            if (shortcut case final s?)
-              WLabel(s, small: true, tone: WLabelTone.muted),
+            if (shortcut case final s?) WLabel(s, role: WLabelRole.meta),
           ],
         ),
       ),
@@ -649,11 +640,7 @@ class _HitRow extends StatelessWidget {
               ),
             ),
             SizedBox(width: t.space.md),
-            WLabel(
-              l10n.searchPage(hit.page),
-              small: true,
-              tone: WLabelTone.muted,
-            ),
+            WLabel(l10n.searchPage(hit.page), role: WLabelRole.meta),
           ],
         ),
       ),
@@ -707,8 +694,7 @@ class _IconRow extends StatelessWidget {
             Icon(icon, size: t.density.icon - 2, color: t.colors.onSurface),
             SizedBox(width: t.space.md),
             Expanded(child: WLabel(label)),
-            if (shortcut case final s?)
-              WLabel(s, small: true, tone: WLabelTone.muted),
+            if (shortcut case final s?) WLabel(s, role: WLabelRole.meta),
           ],
         ),
       ),

@@ -28,6 +28,7 @@ const classico97 = QuillTokens(
       height: 1.15,
       fontFeatures: [FontFeature.tabularFigures()],
     ),
+    group: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, height: 1.25),
   ),
   density: QuillDensity(
     control: 26,

@@ -226,8 +226,7 @@ class _RecoveryList extends StatelessWidget {
                                     WLabel(name),
                                     WLabel(
                                       folder == null ? when : '$folder · $when',
-                                      small: true,
-                                      tone: WLabelTone.muted,
+                                      role: WLabelRole.meta,
                                     ),
                                   ],
                                 ),

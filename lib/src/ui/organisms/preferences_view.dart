@@ -286,12 +286,7 @@ class _PreferencesViewState extends State<PreferencesView> {
     ];
     void save(List<String> v) => s.quickAccess = v;
     return [
-      WLabel(
-        l10n.prefQuickAccessNote,
-        small: true,
-        tone: WLabelTone.muted,
-        maxLines: 3,
-      ),
+      WLabel(l10n.prefQuickAccessNote, role: WLabelRole.meta, maxLines: 3),
       SizedBox(height: t.space.md),
       for (final (i, id) in list.indexed)
         Padding(
@@ -338,15 +333,21 @@ class _PreferencesViewState extends State<PreferencesView> {
       SizedBox(height: t.space.md),
       Row(
         children: [
-          WDropdown<String>(
-            label: l10n.prefQuickAccessAdd,
-            text: l10n.prefQuickAccessAdd,
-            width: 320,
-            items: [
-              for (final c in _sorted(commands))
-                if (!list.contains(c.id)) WDropdownItem(c.id, c.label),
-            ],
-            onSelected: list.length >= 12 ? null : (id) => save([...list, id]),
+          // 320 é o máximo: com a interface ampliada, o menu encolhe e o
+          // botão continua na tela (B1, D-104).
+          Flexible(
+            child: WDropdown<String>(
+              label: l10n.prefQuickAccessAdd,
+              text: l10n.prefQuickAccessAdd,
+              width: 320,
+              items: [
+                for (final c in _sorted(commands))
+                  if (!list.contains(c.id)) WDropdownItem(c.id, c.label),
+              ],
+              onSelected: list.length >= 12
+                  ? null
+                  : (id) => save([...list, id]),
+            ),
           ),
           SizedBox(width: t.space.sm),
           WTextButton(
@@ -405,20 +406,21 @@ class _PreferencesViewState extends State<PreferencesView> {
         ),
       ),
       if (commands != null) ...[
-        WLabel(
-          l10n.prefShortcutsNote,
-          small: true,
-          tone: WLabelTone.muted,
-          maxLines: 3,
-        ),
+        WLabel(l10n.prefShortcutsNote, role: WLabelRole.meta, maxLines: 3),
         SizedBox(height: t.space.sm),
         Row(
           children: [
-            WTextField(
-              label: l10n.prefShortcutsFilter,
-              controller: _filter,
-              width: 320,
-              onChanged: (_) => setState(() {}),
+            // 320 é o máximo: com a interface ampliada, o campo encolhe e o
+            // botão continua na tela (B1, D-104).
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: WTextField(
+                  label: l10n.prefShortcutsFilter,
+                  controller: _filter,
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
             ),
             SizedBox(width: t.space.sm),
             WTextButton(
@@ -531,7 +533,7 @@ class _Row extends StatelessWidget {
           ],
           if (note case final n?) ...[
             SizedBox(height: t.space.xs),
-            WLabel(n, small: true, tone: WLabelTone.muted, maxLines: 3),
+            WLabel(n, role: WLabelRole.meta, maxLines: 3),
           ],
         ],
       ),

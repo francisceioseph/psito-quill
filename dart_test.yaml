@@ -1,0 +1,6 @@
+# O inventário dos painéis mede e não confere (Etapa 8 dos ajustes): fica
+# fora do ./test.sh. Para refazer a medida:
+#   flutter test --run-skipped --tags inventario
+tags:
+  inventario:
+    skip: "o inventário só mede: flutter test --run-skipped --tags inventario"

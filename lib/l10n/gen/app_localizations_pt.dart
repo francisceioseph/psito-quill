@@ -3808,4 +3808,26 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get prefVolumeHigh => 'Alto';
+
+  @override
+  String panelWidthLabel(String name) {
+    return 'Largura do painel $name';
+  }
+
+  @override
+  String panelWidthValue(int n) {
+    return '$n pixels';
+  }
+
+  @override
+  String get noteTabs => 'Abas da nota';
+
+  @override
+  String noteLinksTab(int n) {
+    return 'Ligações ($n)';
+  }
+
+  @override
+  String get noteLinksEmpty =>
+      'Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo.';
 }

@@ -5,6 +5,8 @@
 //
 // Tudo o que mostra vem do motor (os estados); tudo o que muda vai por um
 // comando.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -172,43 +174,34 @@ class Inspector extends StatelessWidget {
             ]),
           ),
           // Os três recuos lado a lado, cada um com o rótulo em cima (D-062).
-          WLabel(l10n.fieldIndents, small: true, tone: WLabelTone.muted),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          WLabel(l10n.fieldIndents, role: WLabelRole.group),
+          _IndentFields(
             children: [
-              Expanded(
-                child: MeasureField(
-                  label: l10n.fieldIndentLeft,
-                  caption: l10n.fieldIndentLeftShort,
-                  value: doc.paragraphIndents['left'],
-                  unit: unit,
-                  onDone: onRan,
-                  onChanged: editable ? (v) => doc.setIndents(left: v) : null,
-                ),
+              MeasureField(
+                label: l10n.fieldIndentLeft,
+                caption: l10n.fieldIndentLeftShort,
+                value: doc.paragraphIndents['left'],
+                unit: unit,
+                onDone: onRan,
+                onChanged: editable ? (v) => doc.setIndents(left: v) : null,
               ),
-              SizedBox(width: t.space.md),
-              Expanded(
-                child: MeasureField(
-                  label: l10n.fieldIndentFirst,
-                  caption: l10n.fieldIndentFirstShort,
-                  value: doc.paragraphIndents['firstline'],
-                  unit: unit,
-                  onDone: onRan,
-                  onChanged: editable
-                      ? (v) => doc.setIndents(firstLine: v)
-                      : null,
-                ),
+              MeasureField(
+                label: l10n.fieldIndentFirst,
+                caption: l10n.fieldIndentFirstShort,
+                value: doc.paragraphIndents['firstline'],
+                unit: unit,
+                onDone: onRan,
+                onChanged: editable
+                    ? (v) => doc.setIndents(firstLine: v)
+                    : null,
               ),
-              SizedBox(width: t.space.md),
-              Expanded(
-                child: MeasureField(
-                  label: l10n.fieldIndentRight,
-                  caption: l10n.fieldIndentRightShort,
-                  value: doc.paragraphIndents['right'],
-                  unit: unit,
-                  onDone: onRan,
-                  onChanged: editable ? (v) => doc.setIndents(right: v) : null,
-                ),
+              MeasureField(
+                label: l10n.fieldIndentRight,
+                caption: l10n.fieldIndentRightShort,
+                value: doc.paragraphIndents['right'],
+                unit: unit,
+                onDone: onRan,
+                onChanged: editable ? (v) => doc.setIndents(right: v) : null,
               ),
             ],
           ),
@@ -217,7 +210,7 @@ class Inspector extends StatelessWidget {
             child: row([CommandIds.spaceLess, CommandIds.spaceMore]),
           ),
           // O fundo do parágrafo (D-091): o motor não diz a cor atual.
-          WLabel(l10n.paragraphBackground, small: true, tone: WLabelTone.muted),
+          WLabel(l10n.paragraphBackground, role: WLabelRole.group),
           SwatchRow(
             swatches: [
               (
@@ -250,7 +243,7 @@ class Inspector extends StatelessWidget {
         title: l10n.sectionPage,
         children: [
           row([CommandIds.portrait, CommandIds.landscape]),
-          WLabel(l10n.fieldPageSize, small: true, tone: WLabelTone.muted),
+          WLabel(l10n.fieldPageSize, role: WLabelRole.group),
           Wrap(
             spacing: t.space.sm,
             runSpacing: t.space.sm,
@@ -262,7 +255,7 @@ class Inspector extends StatelessWidget {
                 ),
             ],
           ),
-          WLabel(l10n.fieldMargins, small: true, tone: WLabelTone.muted),
+          WLabel(l10n.fieldMargins, role: WLabelRole.group),
           Wrap(
             spacing: t.space.sm,
             runSpacing: t.space.sm,
@@ -285,7 +278,8 @@ class Inspector extends StatelessWidget {
                 formatCm(s.width, locale),
                 formatCm(s.height, locale),
               ),
-              small: true,
+              role: WLabelRole.meta,
+              tone: WLabelTone.normal,
             ),
           row([
             CommandIds.wrapOff,
@@ -324,7 +318,6 @@ class Inspector extends StatelessWidget {
           .tooltipOf(ViewCommandIds.inspector)
           .replaceFirst(l10n.commandInspector, l10n.inspectorClose),
       onClose: onClose ?? () => commands.run(ViewCommandIds.inspector),
-      width: 300,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -364,7 +357,7 @@ class Inspector extends StatelessWidget {
     return InspectorSection(
       title: l10n.sectionText,
       children: [
-        WLabel(l10n.fieldStyle, small: true, tone: WLabelTone.muted),
+        WLabel(l10n.fieldStyle, role: WLabelRole.group),
         LayoutBuilder(
           builder: (context, box) => WDropdown<String>(
             label: l10n.fieldStyle,
@@ -399,7 +392,7 @@ class Inspector extends StatelessWidget {
           CommandIds.superscript,
           CommandIds.subscript,
         ]),
-        WLabel(l10n.fieldFontColor, small: true, tone: WLabelTone.muted),
+        WLabel(l10n.fieldFontColor, role: WLabelRole.group),
         SwatchRow(
           swatches: [
             (
@@ -417,7 +410,7 @@ class Inspector extends StatelessWidget {
               ),
           ],
         ),
-        WLabel(l10n.fieldHighlight, small: true, tone: WLabelTone.muted),
+        WLabel(l10n.fieldHighlight, role: WLabelRole.group),
         SwatchRow(
           swatches: [
             (
@@ -571,7 +564,7 @@ class _RevealSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WLabel(label, small: true, tone: WLabelTone.muted),
+                  WLabel(label, role: WLabelRole.group),
                   Row(
                     children: [
                       Flexible(child: WLabel(value, maxLines: 2)),
@@ -622,13 +615,49 @@ class _OriginTag extends StatelessWidget {
       ),
       child: Text(
         direct ? l10n.revealDirect : l10n.revealFromStyle,
-        style: TextStyle(
+        style: t.font.badge.copyWith(
           color: direct ? c.onPrimaryContainer : c.onSurfaceVariant,
-          fontSize: 10,
           fontWeight: FontWeight.w500,
           fontFamily: t.font.family,
         ),
       ),
+    );
+  }
+}
+
+/// Os três recuos lado a lado (D-062). Num painel estreito, passam para a
+/// linha de baixo em vez de cortar o número (B1, D-104).
+class _IndentFields extends StatelessWidget {
+  const _IndentFields({required this.children});
+
+  final List<Widget> children;
+
+  /// A menor largura do conteúdo com os três na mesma linha (um painel de uns
+  /// 280 px), e a menor largura de um campo quando eles quebram.
+  static const _oneRowMin = 247.0;
+  static const _fieldMin = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = QuillTokens.of(context).space.md;
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth >= _oneRowMin) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: gap,
+            children: [for (final c in children) Expanded(child: c)],
+          );
+        }
+        final width = math.max(_fieldMin, (box.maxWidth - gap) / 2);
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final c in children) SizedBox(width: width, child: c),
+          ],
+        );
+      },
     );
   }
 }

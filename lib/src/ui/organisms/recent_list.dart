@@ -45,26 +45,17 @@ class RecentList extends StatelessWidget {
                       SizedBox(width: t.density.icon + t.space.md),
                       Expanded(
                         flex: 3,
-                        child: WLabel(
-                          l10n.recentName,
-                          small: true,
-                          tone: WLabelTone.muted,
-                        ),
+                        child: WLabel(l10n.recentName, role: WLabelRole.meta),
                       ),
                       Expanded(
                         flex: 4,
-                        child: WLabel(
-                          l10n.recentFolder,
-                          small: true,
-                          tone: WLabelTone.muted,
-                        ),
+                        child: WLabel(l10n.recentFolder, role: WLabelRole.meta),
                       ),
                       SizedBox(
                         width: 150,
                         child: WLabel(
                           l10n.recentModified,
-                          small: true,
-                          tone: WLabelTone.muted,
+                          role: WLabelRole.meta,
                         ),
                       ),
                     ],
@@ -136,16 +127,9 @@ class _RecentRow extends StatelessWidget {
             Expanded(flex: 3, child: WLabel(name)),
             Expanded(
               flex: 4,
-              child: WLabel(
-                file.parent.path,
-                small: true,
-                tone: WLabelTone.muted,
-              ),
+              child: WLabel(file.parent.path, role: WLabelRole.meta),
             ),
-            SizedBox(
-              width: 150,
-              child: WLabel(when, small: true, tone: WLabelTone.muted),
-            ),
+            SizedBox(width: 150, child: WLabel(when, role: WLabelRole.meta)),
           ],
         ),
       ),

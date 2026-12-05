@@ -60,7 +60,7 @@ class InspectorSection extends StatelessWidget {
 }
 
 /// O rótulo pequeno de um grupo: o que vem embaixo dele é o controle dele.
-bool _isFieldLabel(Widget w) => w is WLabel && w.small;
+bool _isFieldLabel(Widget w) => w is WLabel && w.role != WLabelRole.text;
 
 /// Um controle rotulado: o nome em cima, colado nele (D-062; antes, o nome
 /// à esquerda e o controle espremido à direita).
@@ -77,7 +77,7 @@ class LabeledRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        WLabel(label, small: true, tone: WLabelTone.muted),
+        WLabel(label, role: WLabelRole.group),
         SizedBox(height: t.space.xs),
         child,
       ],

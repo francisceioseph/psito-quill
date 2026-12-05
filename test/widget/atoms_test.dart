@@ -17,6 +17,34 @@ final themes = [
 ];
 
 void main() {
+  for (final t in builtInThemes) {
+    testWidgets('WLabel: meta usa o bodySmall na cor apagada, group usa o '
+        'group, text usa o body (${t.id})', (tester) async {
+      await tester.pumpWidget(
+        themed(
+          const Column(
+            children: [
+              WLabel('texto'),
+              WLabel('apoio', role: WLabelRole.meta),
+              WLabel('grupo', role: WLabelRole.group),
+              WLabel('erro', role: WLabelRole.meta, tone: WLabelTone.danger),
+            ],
+          ),
+          t,
+        ),
+      );
+      TextStyle style(String s) => tester.widget<Text>(find.text(s)).style!;
+      expect(style('texto').fontSize, t.font.body.fontSize);
+      expect(style('texto').color, t.colors.onSurface);
+      expect(style('apoio').fontSize, t.font.bodySmall.fontSize);
+      expect(style('apoio').color, t.colors.onSurfaceVariant);
+      expect(style('grupo').fontSize, t.font.group.fontSize);
+      expect(style('grupo').fontWeight, FontWeight.w600);
+      expect(style('grupo').color, t.colors.onSurfaceVariant);
+      expect(style('erro').color, t.colors.danger, reason: 'o tom manda');
+    });
+  }
+
   for (final t in themes) {
     final name = '${t.id}/${t.component.name}';
 

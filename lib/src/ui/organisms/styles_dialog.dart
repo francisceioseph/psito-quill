@@ -84,7 +84,7 @@ class _NewStyleDialogState extends State<NewStyleDialog> {
                 SizedBox(height: t.space.sm),
                 WLabel(
                   l10n.stylesNameTaken,
-                  small: true,
+                  role: WLabelRole.meta,
                   tone: WLabelTone.danger,
                 ),
               ],

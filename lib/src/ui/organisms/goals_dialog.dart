@@ -177,12 +177,7 @@ class _GoalsDialogState extends State<_GoalsDialog> {
               ),
               row(l10n.goalsDaily, field(l10n.goalsDaily, _daily)),
               row(l10n.goalsSession, field(l10n.goalsSession, _session)),
-              WLabel(
-                l10n.goalsSessionHint,
-                small: true,
-                tone: WLabelTone.muted,
-                maxLines: 2,
-              ),
+              WLabel(l10n.goalsSessionHint, role: WLabelRole.meta, maxLines: 2),
               SizedBox(height: t.space.lg),
               const Divider(),
               SizedBox(height: t.space.md),
@@ -212,7 +207,7 @@ class _GoalsDialogState extends State<_GoalsDialog> {
               if (session != null)
                 WLabel(l10n.goalsSessionProgress(n(sessionDone), n(session))),
               SizedBox(height: t.space.lg),
-              WLabel(l10n.goalsChartTitle, small: true, tone: WLabelTone.muted),
+              WLabel(l10n.goalsChartTitle, role: WLabelRole.group),
               SizedBox(height: t.space.sm),
               GoalsChart(
                 days: days,

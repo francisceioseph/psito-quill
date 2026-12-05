@@ -439,7 +439,6 @@ class _BinderPanelState extends State<BinderPanel> {
       closeLabel: widget.closeLabel,
       onClose: widget.onClose,
       side: AxisDirection.left,
-      width: 280,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -448,8 +447,7 @@ class _BinderPanelState extends State<BinderPanel> {
               Expanded(
                 child: WLabel(
                   l10n.binderWords(book.words),
-                  tone: WLabelTone.muted,
-                  small: true,
+                  role: WLabelRole.meta,
                 ),
               ),
               WButton(
@@ -570,7 +568,7 @@ class _BinderPanelState extends State<BinderPanel> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!n.isPart) ...[
-            WLabel(l10n.binderStatus, small: true, tone: WLabelTone.muted),
+            WLabel(l10n.binderStatus, role: WLabelRole.group),
             SizedBox(height: t.space.xs),
             WSegmented<ChapterStatus>(
               label: l10n.binderStatus,
@@ -584,7 +582,7 @@ class _BinderPanelState extends State<BinderPanel> {
             ),
             SizedBox(height: t.space.md),
           ],
-          WLabel(l10n.binderLabel, small: true, tone: WLabelTone.muted),
+          WLabel(l10n.binderLabel, role: WLabelRole.group),
           SizedBox(height: t.space.xs),
           Wrap(
             spacing: t.space.xs,
@@ -606,7 +604,7 @@ class _BinderPanelState extends State<BinderPanel> {
             ],
           ),
           SizedBox(height: t.space.md),
-          WLabel(l10n.binderSynopsis, small: true, tone: WLabelTone.muted),
+          WLabel(l10n.binderSynopsis, role: WLabelRole.group),
           SizedBox(height: t.space.xs),
           WTextField(
             label: l10n.binderSynopsis,
@@ -907,7 +905,7 @@ class _SceneRowViewState extends State<_SceneRowView> {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final modern = t.component == ComponentStyle.modern;
-    final style = t.font.bodySmall.copyWith(
+    final style = t.font.body.copyWith(
       color: c.onSurfaceVariant,
       fontFamily: t.font.family,
     );

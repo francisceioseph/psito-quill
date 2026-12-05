@@ -1838,5 +1838,13 @@
   "prefTypewriterVolume": "Volume dos sons",
   "prefVolumeLow": "Baixo",
   "prefVolumeMedium": "Médio",
-  "prefVolumeHigh": "Alto"
+  "prefVolumeHigh": "Alto",
+  "panelWidthLabel": "Largura do painel {name}",
+  "@panelWidthLabel": {"placeholders": {"name": {"type": "String"}}},
+  "panelWidthValue": "{n} pixels",
+  "@panelWidthValue": {"placeholders": {"n": {"type": "int"}}},
+  "noteTabs": "Abas da nota",
+  "noteLinksTab": "Ligações ({n})",
+  "@noteLinksTab": {"placeholders": {"n": {"type": "int"}}},
+  "noteLinksEmpty": "Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo."
 }

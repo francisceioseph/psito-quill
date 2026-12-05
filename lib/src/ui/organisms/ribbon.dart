@@ -1058,6 +1058,7 @@ class StyleGallery extends StatelessWidget {
       children: [
         for (final s in styles) ...[
           StyleCard(
+            compact: true,
             name: styleLabel(l10n, s),
             sample: styleSample(l10n, s, doc.snapshot.styles[s]),
             semanticLabel: s == current

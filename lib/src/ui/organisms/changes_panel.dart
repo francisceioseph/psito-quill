@@ -137,11 +137,7 @@ class ChangesPanel extends StatelessWidget {
           ),
           SizedBox(height: t.space.sm),
           if (list.isNotEmpty) ...[
-            WLabel(
-              l10n.changesCount(list.length),
-              small: true,
-              tone: WLabelTone.muted,
-            ),
+            WLabel(l10n.changesCount(list.length), role: WLabelRole.meta),
             SizedBox(height: t.space.xs),
           ],
           Expanded(
@@ -257,14 +253,18 @@ class _ChangeCardState extends State<_ChangeCard> {
                             children: [
                               WLabel(
                                 byline,
-                                small: true,
-                                tone: WLabelTone.muted,
+                                role: WLabelRole.meta,
                                 maxLines: 2,
                               ),
                               SizedBox(height: t.space.xs),
                               WLabel(ch.description, maxLines: 6),
                               if (ch.comment.isNotEmpty)
-                                WLabel(ch.comment, small: true, maxLines: 4),
+                                WLabel(
+                                  ch.comment,
+                                  role: WLabelRole.meta,
+                                  tone: WLabelTone.normal,
+                                  maxLines: 4,
+                                ),
                             ],
                           ),
                         ),

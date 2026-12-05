@@ -59,7 +59,7 @@ class _LinkDialogState extends State<_LinkDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            WLabel(l10n.linkText, small: true, tone: WLabelTone.muted),
+            WLabel(l10n.linkText, role: WLabelRole.group),
             SizedBox(height: t.space.xs),
             WTextField(
               label: l10n.linkText,
@@ -67,7 +67,7 @@ class _LinkDialogState extends State<_LinkDialog> {
               onSubmitted: (_) => _apply(),
             ),
             SizedBox(height: t.space.md),
-            WLabel(l10n.linkUrl, small: true, tone: WLabelTone.muted),
+            WLabel(l10n.linkUrl, role: WLabelRole.group),
             SizedBox(height: t.space.xs),
             WTextField(
               label: l10n.linkUrl,
@@ -215,8 +215,7 @@ class _SpecialCharsDialogState extends State<_SpecialCharsDialog> {
                                   char.trim().isEmpty || char == '­'
                                       ? '⍽'
                                       : char,
-                                  style: TextStyle(
-                                    fontSize: 20,
+                                  style: t.font.glyph.copyWith(
                                     color: t.colors.onSurface,
                                     fontFamily: t.font.family,
                                   ),

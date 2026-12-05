@@ -132,11 +132,7 @@ class _WCheckboxState extends State<WCheckbox> {
                       ),
                     ),
                     if (widget.trailing != null)
-                      WLabel(
-                        widget.trailing!,
-                        small: true,
-                        tone: WLabelTone.muted,
-                      ),
+                      WLabel(widget.trailing!, role: WLabelRole.meta),
                   ],
                 ),
               ),

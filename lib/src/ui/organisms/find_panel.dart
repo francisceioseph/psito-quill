@@ -261,7 +261,6 @@ class FindPanelState extends State<FindPanel> {
         closeLabel: widget.closeLabel,
         onClose: _close,
         side: AxisDirection.left,
-        width: 320,
         child: ListenableBuilder(
           listenable: doc,
           builder: (context, _) {
@@ -415,7 +414,7 @@ class FindPanelState extends State<FindPanel> {
                   liveRegion: true,
                   child: WLabel(
                     status,
-                    small: true,
+                    role: WLabelRole.meta,
                     tone: bad || (!_bookScope && s.notFound && s.query == query)
                         ? WLabelTone.danger
                         : WLabelTone.muted,
@@ -434,7 +433,7 @@ class FindPanelState extends State<FindPanel> {
 
   Widget _note(String text, QuillTokens t) => Padding(
     padding: EdgeInsets.only(top: t.space.md),
-    child: WLabel(text, small: true, tone: WLabelTone.muted),
+    child: WLabel(text, role: WLabelRole.meta),
   );
 
   Widget _hits(BuildContext context, AppLocalizations l10n, QuillTokens t) {
@@ -458,11 +457,7 @@ class FindPanelState extends State<FindPanel> {
           if (i == _result.hits.length) {
             return Padding(
               padding: EdgeInsets.all(t.space.md),
-              child: WLabel(
-                l10n.searchMoreHits(more),
-                small: true,
-                tone: WLabelTone.muted,
-              ),
+              child: WLabel(l10n.searchMoreHits(more), role: WLabelRole.meta),
             );
           }
           final hit = _result.hits[i];
@@ -519,11 +514,7 @@ class FindPanelState extends State<FindPanel> {
           if (n == rows.length) {
             return Padding(
               padding: EdgeInsets.all(t.space.md),
-              child: WLabel(
-                l10n.bookUnread(r.unread),
-                small: true,
-                tone: WLabelTone.muted,
-              ),
+              child: WLabel(l10n.bookUnread(r.unread), role: WLabelRole.meta),
             );
           }
           final (c, i) = rows[n];
@@ -541,7 +532,7 @@ class FindPanelState extends State<FindPanel> {
                   child: Row(
                     children: [
                       Expanded(child: WLabel(c.title, heading: true)),
-                      WLabel('${c.total}', small: true, tone: WLabelTone.muted),
+                      WLabel('${c.total}', role: WLabelRole.meta),
                     ],
                   ),
                 ),
@@ -556,8 +547,7 @@ class FindPanelState extends State<FindPanel> {
               ),
               child: WLabel(
                 l10n.bookMoreHits(c.total - c.hits.length),
-                small: true,
-                tone: WLabelTone.muted,
+                role: WLabelRole.meta,
               ),
             );
           }
@@ -659,11 +649,7 @@ class _HitTileState extends State<_HitTile> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WLabel(
-                    l10n.searchPage(hit.page),
-                    small: true,
-                    tone: WLabelTone.muted,
-                  ),
+                  WLabel(l10n.searchPage(hit.page), role: WLabelRole.meta),
                   SizedBox(height: t.space.xs),
                   Text.rich(
                     TextSpan(

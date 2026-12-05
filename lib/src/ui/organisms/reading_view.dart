@@ -57,14 +57,10 @@ class ReadingView extends StatelessWidget {
                   SizedBox(width: t.space.sm),
                   Expanded(child: WLabel(title, maxLines: 1)),
                   if (page case final p?) ...[
-                    WLabel(p, small: true, tone: WLabelTone.muted),
+                    WLabel(p, role: WLabelRole.meta),
                     SizedBox(width: t.space.lg),
                   ],
-                  WLabel(
-                    l10n.modeReadingHint,
-                    small: true,
-                    tone: WLabelTone.muted,
-                  ),
+                  WLabel(l10n.modeReadingHint, role: WLabelRole.meta),
                   SizedBox(width: t.space.md),
                   WTextButton(
                     label: l10n.modeReadingExit,

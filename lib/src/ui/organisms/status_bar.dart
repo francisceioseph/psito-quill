@@ -249,7 +249,13 @@ class StatusProgress extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: WLabel(label, small: true)),
+          Flexible(
+            child: WLabel(
+              label,
+              role: WLabelRole.meta,
+              tone: WLabelTone.normal,
+            ),
+          ),
           SizedBox(width: t.space.sm),
           SizedBox(
             width: 120,
@@ -264,7 +270,11 @@ class StatusProgress extends StatelessWidget {
           ),
           if (p != null) ...[
             SizedBox(width: t.space.sm),
-            WLabel(percentLabel(p), small: true),
+            WLabel(
+              percentLabel(p),
+              role: WLabelRole.meta,
+              tone: WLabelTone.normal,
+            ),
           ],
         ],
       ),
@@ -396,13 +406,15 @@ class StatusBar extends StatelessWidget {
       context.dependOnInheritedWidgetOfExactType<_StatusWidth>()?.width ?? 0;
 
   static Widget _text(QuillTokens t, StatusField f) => f.icon == null
-      ? WLabel(f.text, tone: f.tone, small: true)
+      ? WLabel(f.text, tone: f.tone, role: WLabelRole.meta)
       : Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(f.icon, size: 16, color: t.colors.onSurfaceVariant),
             SizedBox(width: t.space.xs),
-            Flexible(child: WLabel(f.text, tone: f.tone, small: true)),
+            Flexible(
+              child: WLabel(f.text, tone: f.tone, role: WLabelRole.meta),
+            ),
           ],
         );
 }
@@ -449,7 +461,13 @@ class ZoomControl extends StatelessWidget {
           // A largura de "500 %", para os botões não pularem quando o número muda.
           child: SizedBox(
             width: 48,
-            child: Center(child: WLabel(text, small: true)),
+            child: Center(
+              child: WLabel(
+                text,
+                role: WLabelRole.meta,
+                tone: WLabelTone.normal,
+              ),
+            ),
           ),
         ),
         zoomIn,
@@ -497,7 +515,7 @@ class _MemoryLabelState extends State<MemoryLabel> {
         size: 16,
         color: QuillTokens.of(context).colors.onSurfaceVariant,
       ),
-      WLabel(widget.format(_mb), small: true, tone: WLabelTone.muted),
+      WLabel(widget.format(_mb), role: WLabelRole.meta),
     ],
   );
 }

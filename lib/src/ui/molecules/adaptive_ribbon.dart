@@ -66,24 +66,26 @@ class RibbonMetrics {
 }
 
 /// A largura do nome de cada grupo (embaixo dos controles), medida uma vez
-/// por nome e tamanho de letra: um grupo nunca fica mais estreito que o nome.
-/// O estilo é o do rótulo (`WLabel`) sobre o padrão do tema, que traz o
-/// espaçamento entre as letras.
-final _titleWidths = <(String, double?, String?, double?), double>{};
+/// por nome e tipo de letra: um grupo nunca fica mais estreito que o nome.
+/// O estilo é o do rótulo (`WLabel`, o papel `group`) sobre o padrão do tema,
+/// que traz o espaçamento entre as letras.
+final _titleWidths =
+    <(String, double?, FontWeight?, String?, double?), double>{};
 
 double ribbonTitleWidth(String title, QuillTokens t, TextStyle base) =>
     _titleWidths.putIfAbsent(
-      (title, t.font.bodySmall.fontSize, t.font.family, base.letterSpacing),
+      (
+        title,
+        t.font.group.fontSize,
+        t.font.group.fontWeight,
+        t.font.family,
+        base.letterSpacing,
+      ),
       () {
         final p = TextPainter(
           text: TextSpan(
             text: title,
-            style: base.merge(
-              TextStyle(
-                fontSize: t.font.bodySmall.fontSize,
-                fontFamily: t.font.family,
-              ),
-            ),
+            style: base.merge(t.font.group.copyWith(fontFamily: t.font.family)),
           ),
           textDirection: TextDirection.ltr,
           maxLines: 1,

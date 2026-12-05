@@ -449,7 +449,10 @@ class _PropertiesFormState extends State<_PropertiesForm> {
         field(l10n.infoKeywords, _keywords),
         field(l10n.infoComment, _comment),
         SizedBox(height: t.space.sm),
-        Row(
+        // Com a interface ampliada, o "Desfazer" passa para a linha de baixo.
+        Wrap(
+          spacing: t.space.sm,
+          runSpacing: t.space.sm,
           children: [
             WTextButton(
               label: l10n.infoApplyProperties,
@@ -463,7 +466,6 @@ class _PropertiesFormState extends State<_PropertiesForm> {
                     }
                   : null,
             ),
-            SizedBox(width: t.space.sm),
             WTextButton(
               label: l10n.infoUndoProperties,
               icon: Symbols.undo_rounded,

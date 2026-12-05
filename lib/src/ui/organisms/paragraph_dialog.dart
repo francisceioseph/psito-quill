@@ -144,7 +144,7 @@ class _ParagraphDialogState extends State<_ParagraphDialog> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     Widget caption(String text) => Padding(
       padding: EdgeInsets.only(top: t.space.md, bottom: t.space.xs),
-      child: WLabel(text, small: true, tone: WLabelTone.muted),
+      child: WLabel(text, role: WLabelRole.group),
     );
 
     final body = switch (_part) {
@@ -170,8 +170,7 @@ class _ParagraphDialogState extends State<_ParagraphDialog> {
         SizedBox(height: t.space.sm),
         WLabel(
           l10n.paragraphBackgroundNote,
-          small: true,
-          tone: WLabelTone.muted,
+          role: WLabelRole.meta,
           maxLines: 3,
         ),
       ],
@@ -183,12 +182,7 @@ class _ParagraphDialogState extends State<_ParagraphDialog> {
           onChanged: (v) => setState(() => _noSpace = v),
         ),
         SizedBox(height: t.space.sm),
-        WLabel(
-          l10n.paragraphNoSpaceNote,
-          small: true,
-          tone: WLabelTone.muted,
-          maxLines: 3,
-        ),
+        WLabel(l10n.paragraphNoSpaceNote, role: WLabelRole.meta, maxLines: 3),
       ],
       _Part.borders => [
         caption(l10n.borderSides),
@@ -240,7 +234,7 @@ class _ParagraphDialogState extends State<_ParagraphDialog> {
       _Part.tabs => [
         caption(l10n.tabsCurrent),
         if (_tabs.isEmpty)
-          WLabel(l10n.tabsNone, small: true, tone: WLabelTone.muted)
+          WLabel(l10n.tabsNone, role: WLabelRole.meta)
         else
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 180),

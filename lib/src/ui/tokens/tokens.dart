@@ -181,6 +181,9 @@ class QuillRadius {
   final double control, panel;
 }
 
+/// Os papéis do texto, como Design Tokens (D-042, D-104): o widget diz o que o
+/// texto é, e o tema diz o tamanho. Nenhum tamanho de letra fica fora dos
+/// arquivos de tema (o `tokens_test` confere).
 @immutable
 class QuillFont {
   const QuillFont({
@@ -223,6 +226,16 @@ class QuillFont {
       height: 1.35,
       fontFeatures: [FontFeature.tabularFigures()],
     ),
+    this.group = const TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      height: 1.3,
+    ),
+    this.ruler = const TextStyle(fontSize: 9),
+    this.badge = const TextStyle(fontSize: 10),
+    this.sample = const TextStyle(fontSize: 15),
+    this.glyph = const TextStyle(fontSize: 20),
+    this.stylePreview = const TextStyle(fontSize: 13, height: 1.1),
   });
 
   final String? family;
@@ -248,6 +261,27 @@ class QuillFont {
 
   /// Trechos técnicos, fórmulas, IDs ou inspeção estrutural.
   final TextStyle mono;
+
+  /// O nome de um grupo de controles ("Cor da fonte", "Recuos"): o tamanho do
+  /// [bodySmall], mais forte, para se ver onde o grupo começa.
+  final TextStyle group;
+
+  /// Os números da régua.
+  final TextStyle ruler;
+
+  /// As etiquetas pequenas: a da marca arrastada na régua, o "direto" / "do
+  /// estilo", o atalho e o nome no cartão de estilo da faixa.
+  final TextStyle badge;
+
+  /// O nome de uma fonte desenhado nela mesma.
+  final TextStyle sample;
+
+  /// O caractere na grade dos caracteres especiais.
+  final TextStyle glyph;
+
+  /// A base da amostra no cartão de estilo; o tamanho relativo do estilo no
+  /// documento a multiplica.
+  final TextStyle stylePreview;
 }
 
 @immutable

@@ -17,8 +17,11 @@ Future<Harness> _pumpQuillApp(
   required Size size,
   void Function(Harness h)? configure,
 }) async {
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  // A janela, e não só a superfície do teste: os painéis se ajustam à largura
+  // dela (D-104).
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
   tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
@@ -91,7 +94,8 @@ void main() {
 
   group('Largura dos painéis laterais', () {
     testWidgets(
-      'Estrutura e Estilos abertos pela barra de status têm 280 px de largura',
+      'Estrutura e Estilos abertos pela barra de status, de quem nunca '
+      'arrastou, têm 280 px de largura',
       (tester) async {
         final h = await _pumpQuillApp(tester, size: const Size(1366, 768));
 

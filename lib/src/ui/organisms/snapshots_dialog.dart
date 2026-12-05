@@ -255,7 +255,7 @@ class _SnapshotRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   WLabel(title),
-                  WLabel(subtitle, small: true, tone: WLabelTone.muted),
+                  WLabel(subtitle, role: WLabelRole.meta),
                 ],
               ),
             ),

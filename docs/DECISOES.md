@@ -380,6 +380,8 @@ Ficam de fora, de propósito: a cópia de segurança do LibreOffice (`CreateBack
 - **Átomos novos:** `WSegmented`, `WSwitch`, `WSlider` (o `Slider` do Flutter, que já traz teclado e leitor de tela) e `WChip`. Cada um tem o desenho bisel do Clássico 97 pelo `ComponentStyle`.
 - **O `tokens_test`** confere 4,5:1 nos pares novos e 3:1 no contorno e na cor da marca sobre a superfície (WCAG 1.4.11) nos temas modernos.
 
+**Emenda (05/12/2026, a Etapa 8, D-104):** o `QuillFont` ganhou o `group` (o rótulo de um grupo: 13 e peso 600) e os tamanhos que estavam escritos à mão nos widgets: `ruler` (9), `badge` (10), `sample` (15), `glyph` (20) e `stylePreview` (13). O `WLabel` troca o `small` por um papel (`WLabelRole`), e o `tokens_test` recusa um tamanho de letra literal fora dos temas.
+
 ## D-043 · A casca do editor da Fase 2B (Etapa 2)
 
 - **A fileira de abas** fica sobre o `surfaceContainer`: o Arquivo preenchido (a cor da marca), as abas Início, Inserir, Layout, **Estilos** (nova), Revisão e Exibir em pílula, as de contexto (Tabela, Imagem) no terciário. Na ponta direita: salvar, desfazer, refazer, o tema escuro, a pesquisa (abre a paleta Ctrl+K) e o **Recolher** (Ctrl+F1, guardado nas preferências). Numa janela com menos de 1100 px a pesquisa vira só o ícone, e as abas rolam em vez de estourar.
@@ -587,6 +589,8 @@ O `lok_two_docs` (D-051, passo 9 da Etapa 7) abriu dois capítulos de 30 página
 
 **O teste:** `fase2b_panels_test` (em 1366 e 1920 px: cada fileira de cores numa linha, e as três ações com a mesma largura).
 
+**Emenda (05/12/2026, a Etapa 8, D-104):** a largura de cada painel deixou de ser fixa. A de hoje (280) é o padrão de quem nunca arrastou.
+
 ## D-058 · Rodapé office profissional e equilíbrio dos painéis
 
 **O retorno.** As melhorias de espaçamento no rodapé precisavam fechar tanto em tela pequena (sem estourar ou truncar campos) quanto em tela maximizada (com o controle deslizante de zoom ativo nos tamanhos padrão de laptop e desktop). Os painéis laterais precisavam de respiro simétrico e larguras proporcionais para não cortar ações e títulos.
@@ -604,6 +608,8 @@ O `lok_two_docs` (D-051, passo 9 da Etapa 7) abriu dois capítulos de 30 página
   - O `WDropdown` de estilos no Formatar acompanha a largura total via `LayoutBuilder`, alinhando-se perfeitamente com os botões `PanelAction`.
 
 **Os testes:** `fase2b_space_test` (testes de rodapé em 800×600, 1024×768, 1366×768, 1920×1080 e 2560×1440, mais cliques nos campos) e `fase2b_panels_test` (largura de 280 px dos painéis e alinhamento de ações e dropdown).
+
+**Emenda (05/12/2026, a Etapa 8, D-104):** o `SidePanel` não diz mais a própria largura: quem a dá é a moldura (`ResizableSide`). O respiro fica como está.
 
 ## D-057b · O respiro dos painéis
 
@@ -657,6 +663,8 @@ O passo 5 da Etapa 7, a partir das capturas do OnlyOffice (D-049).
 - **O Localizar é um painel à esquerda** (`FindPanel`), no lugar da barra em cima da página. Os campos e as opções ficam em cima, e a lista de ocorrências embaixo, com a página e o trecho. O clique leva à ocorrência e o painel continua aberto. A lista sai da cópia da busca única (D-050), com até 50 linhas, e só as visíveis são construídas (`ListView.builder`). O painel abre por cima do painel da esquerda que estiver aberto, e esse volta quando ele fecha.
 - **A cópia se renova quando o texto muda:** a busca única é modal e uma cópia bastava, mas o painel fica aberto enquanto se escreve. O `searchText(fresh: true)` refaz a cópia se a contagem de palavras e caracteres mudou desde ela. Usar a `statusRevision` refazia a cópia também ao rolar e ao saltar a uma ocorrência, o que o teste mostrou. Quem esperava uma cópia descartada recebe "sem resultado", em vez de esperar para sempre.
 - **Limite conhecido:** a lista é a busca simples do texto. Diferenciar maiúsculas, palavra inteira e expressão regular valem para as setas, "Todas" e substituir, que vão pelo motor, mas não para a lista.
+
+**Emenda (05/12/2026, a Etapa 8, D-104):** o Localizar (320) e o Formatar (300) também arrastam, cada um com a sua largura guardada. O Localizar fecha, e o painel de baixo volta com a dele. Abaixo de 280, os três recuos quebram em duas linhas.
 
 ## D-063 · A barra de status clicável: o idioma, as estatísticas e o zoom
 
@@ -740,6 +748,8 @@ A Etapa 9 da Fase 2B.
 - **Emenda (01/12/2026, a Etapa 7, B3): as variantes das teclas e a interface pelo teclado.**
   - **`variantsOf`** (pura): o Ctrl+= é também o Ctrl+Shift+=, o Ctrl+`add` (o "+" do ABNT2 chega do GTK como `add`) e o Ctrl+numpadAdd; o "-" e o "0" têm o teclado numérico. Valem enquanto o atalho é o do jogo (um escolhido pela pessoa as tira), e o `match` e o `commandWithShortcut` as veem, então o conflito com uma variante aparece.
   - **O Ctrl++ e o Ctrl+− são da página; o Ctrl+Alt++ e o Ctrl+Alt+− são da interface**, em passos de 10 % entre 80 % e 200 % (`uiScaleSteps`, `nextUiScale`). "Interface no tamanho normal" fica sem atalho (o Ctrl+Alt+0 é o "Corpo de texto"). O `uiScale` ganhou limite (`clampUiScale`, no setter e na leitura do JSON), e as Preferências mostram um menu com os 13 passos, sempre com o valor de agora.
+
+**Emenda (05/12/2026, a Etapa 8, D-104):** as larguras dos painéis são lógicas, dentro do `UiZoom`: a 200 %, um painel de 240 tem 480 pixels da tela, e os limites contam a largura lógica da janela. A 200 %, as Preferências (o Acesso rápido e os Atalhos) e as Informações dos bastidores deixaram de estourar.
 
 ## D-068 · Abrir: o "854 ms" era o dicionário da ortografia, e o trabalho de abrir espera o primeiro ladrilho
 
@@ -1205,6 +1215,8 @@ A Etapa 8 da Fase 3: as fichas do livro (personagens, lugares, facções, termos
   - unidade, `notes_test`: o cabeçalho de ida e volta (e sem cabeçalho), criar e gravar com o nome repetido, a ordem sem acento, a lixeira, as ligações e os trechos, a nota pelo apelido, as menções, a busca e os eventos da linha do tempo;
   - widget, `fase3_notes_test`: pelo trilho, a nota nova com o nome da busca, gravar sozinho, o Ctrl+Z que fica no campo, criar pela ligação, as menções, abrir o capítulo pela ligação, o filtro e a busca pelo apelido; a linha do tempo, mandar para a lixeira e o menu Livro do Clássico 97.
   - A integração não ganhou passo: as notas não passam pelo motor.
+
+**Emenda (05/12/2026, a Etapa 8, D-104):** a nota aberta tem as abas Texto, Ligações (n) e, nas de linha do tempo, Linha do tempo, no lugar da caixa de 160 px embaixo do texto e da escolha de duas vistas. **A nota sempre abre em Texto**, também a linha do tempo com eventos, e a aba escolhida não é guardada.
 
 ## D-083 · As metas do livro
 
@@ -1820,3 +1832,23 @@ Achado ao consertar o CI (03/12/2026): o `revision_and_paste_test` falhava às v
   - **O custo** (`lok_script`, capítulo de 30 páginas, 25 trocas): a macro, ~2,5 ms de mediana e 3,5 ms de p95 na fila do kit, uma vez por troca (logo depois de abrir, a primeira leva ~14 ms). A digitação corrida não muda.
   - **A memória e a latência** (`tool/ab.py b6162a3`, a build de release, 3 rodadas alternadas, a mediana, 05/12): memória anônima +1,4 MB com o capítulo, −0,8 depois de rolar e +1,1 depois de digitar (ruído: nada novo fica na memória além de um `bool`); a latência da tecla até o ladrilho (p95) foi de 12,0 para 12,2 ms, e o fps de rolar ficou em 59,5. O bench só digita letras, então não passa pela espera.
 - **Os testes:** a unidade `key_order_test` e o cenário da rajada no `revision_and_paste_test` (cinco vezes, com uma cópia ocupando o kit: Backspaces, letras, setas, Delete, End e Enter de uma vez, e o texto tem de sair na ordem). Sem o conserto, ele falha.
+
+## D-104 · A largura dos painéis arrasta, e o texto tem papéis
+
+A Etapa 8 dos ajustes de uso (B1 e B2) e as abas da nota. O plano e o inventário estão no `AJUSTES-ETAPA8.md`.
+
+- **A largura é de uma moldura, não do painel** (`ResizableSide`, o padrão Decorator). O painel memoizado (D-037) tem de ser o mesmo widget durante o arrastar: a largura não entra na chave do memo, e só o layout é refeito. O `SidePanel` perdeu o `width`.
+- **Grava uma vez, no fim** (o padrão State). Durante o arrastar, a largura vive na moldura; o `Settings` (que grava o disco e avisa a tela a cada mudança) só a recebe ao soltar. Pelo teclado, grava a cada tecla. Um passo ou um arrasto que não muda nada na tela (uma janela sem espaço) não grava: a largura que a pessoa tinha continua lá. As teclas com Ctrl, Alt ou Super são dos atalhos.
+- **Os limites** são funções puras (`panel_widths.dart`): de 240 a 480, deixando 360 para a página; numa janela apertada, o mínimo do painel ganha do da página. O da esquerda é ajustado primeiro, guardando 240 para o Formatar, que fica com o que sobrar. A largura pedida continua guardada: a janela cresce, e ela volta.
+- **Cada painel guarda a sua** em `larguraPaineis` (o `PanelId`), só a de quem mudou. Quem nunca arrastou continua em 280, 300 (Formatar) ou 320 (Notas e Localizar). Não depende do "Guardar recentes".
+- **A alça** fica na borda do lado da página, com o cursor de redimensionar. Pelo teclado: ← e → de 16 em 16 (64 com o Shift) na direção da borda, Home e End nos extremos, Enter ou o duplo clique no padrão. Para o leitor de tela, é um controle deslizante com o nome ("Largura do painel Fichário"), o valor, aumentar e diminuir. Na ordem do Tab, que é a de leitura, a alça de um painel da esquerda vem depois do conteúdo, e a do Formatar, na borda esquerda dele, antes.
+- **Os campos usam a largura:** nas Notas estreitas, o tipo e os apelidos vão um embaixo do outro (os apelidos tinham 63 px em 240); no Formatar estreito, os recuos quebram em duas linhas (o "-1,25" não cabia); a 200 %, os campos de 320 das Preferências viram o máximo, e os botões das propriedades nas Informações quebram de linha.
+- **O texto dos painéis tem papéis** (B2, Design Tokens). O inventário mostrou que a causa não era "texto demais em 13": o `small` servia a dois papéis diferentes, e os rótulos de grupo não se distinguiam do apoio. O `WLabelRole` substitui o `small`: `text` (14, o body), `meta` (13, apagado: contagens, datas, autores, notas) e `group` (13, peso 600). Dos 96 usos, 65 viraram `meta` e 31, `group`. As cenas do fichário (que usavam o token direto) passaram ao `body`.
+  - **O Clássico 97 continua com os tamanhos dele:** os papéis valem os valores do tema.
+  - **Os cartões de estilo:** a janela dos estilos e a galeria do ▾ mostram o nome em 14. O cartão da faixa continua com o nome em 10 (o token `badge`): "Corpo de texto" em 14 pede 92 px, e o cartão tem 74, e a faixa é medida (D-049). O atalho no cartão passou de 9 para 10.
+  - Os nomes dos grupos da faixa ficaram em 600, e a conta da largura deles (`ribbonTitleWidth`) mede com o mesmo papel: com o texto normal, a faixa estourava 1 px com a fonte de verdade.
+- **Nenhum tamanho de letra literal fora dos temas:** o `tokens_test` confere (havia 8).
+- **As abas da nota** (D-082): um `enum _NoteTab`. A aba Ligações ocupa a altura toda e, vazia, ensina o `[[Nome]]`. Em terços iguais, "Linha do tempo" saía cortada na largura padrão; o `WSegmented` ganhou o `byLabel` (cada aba na proporção do nome), e, quando nem assim cabem (perto de 240), a aba Linha do tempo vira um ícone, com a dica e o nome para o leitor de tela. Os comentários e as alterações já eram painéis separados (D-089).
+- **Um limite que já existia:** com o foco no documento, o Tab é do texto, e nenhum painel (nem a alça) é alcançado por ele. A alça entra na ordem do Tab de quem já está fora do documento, e o leitor de tela a ajusta direto.
+- **A memória** (`tool/ab.py ac82df3`, a build de release, o `capitulo-30p.docx` avulso, 05/12): sem crescimento acima do ruído. Memória anônima com o capítulo: +0,8 MB (3 rodadas) e +0,4 (5 rodadas); depois de rolar: +4,9 e −4,4 (as rodadas das duas builds se cruzam, de 450 a 462 MB de RSS); depois de digitar: +2,0 e −1,0. A latência da tecla (p95) ficou igual (9,0 ms nas duas; 8,6 e 8,5), e o fps de rolar, em 59,5. O bench não abre um livro: o que a etapa acrescenta na tela dele é a moldura do Formatar (um estado e um nó de foco).
+- **Os testes:** `panel_widths_test`, `settings_test` (as larguras), `tokens_test` (o `group` por tema e os literais), `atoms_test` (os papéis), `panels_resize_test`, `panels_text_test` (com as fontes de verdade), `fase3_notes_test` (as abas) e a integração `panels_test` (o arrastar com a tela conferida pelo motor, a largura que volta, o Formatar em 480 a 150 % e o nome da cena). O inventário (`panels_inventory_test`, a tag `inventario`) mede e fica fora do `./test.sh`.

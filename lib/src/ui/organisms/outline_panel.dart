@@ -98,7 +98,6 @@ class _OutlinePanelState extends State<OutlinePanel> {
       closeLabel: l10n.outlineClose,
       onClose: widget.onClose,
       side: AxisDirection.left,
-      width: 280,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

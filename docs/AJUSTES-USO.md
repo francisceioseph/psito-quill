@@ -31,8 +31,8 @@ Uma lista de impressões de uso do Quill (v0.16.1, commit `cb0460f`) conferida c
 | M5 | A régua não reage ao Tab | Resolvido (Etapa 7, D-102) | A régua só mostrava as tabulações, e a janela do parágrafo as lia da margem como se fossem do recuo e regravava a lista inteira (perdia os pontinhos); agora o clique põe, as marcas arrastam, e o Tab no começo recua |
 | M6 | Capitular de 2 ou 3 linhas | Não reproduzido (Etapa 6, nota ao D-075) | Os ladrilhos, o desenho do motor e o cursor estão certos; ficam as esquisitices do LibreOffice com o cursor antes da letra |
 | M7 | Deleção com a mesma cor da adição | Resolvido (Etapa 6, emenda ao D-089) | O perfil não definia as cores da Revisão; agora são os tokens `changeInsert` e `changeDelete`, lidos ao ligar |
-| B1 | Campos de texto estreitos | Confirmado (desenho) | Larguras fixas (`find_panel` 320, painéis 280) |
-| B2 | Texto pequeno nos painéis | Confirmado (desenho) | Os painéis usam o `bodySmall` (13) e o `caption` (12) em 280 px |
+| B1 | Campos de texto estreitos | Resolvido (Etapa 8, D-104) | A largura era fixa dentro de cada painel, e os campos não a seguiam; agora uma moldura arrasta (240 a 480) e os campos apertados quebram de linha |
+| B2 | Texto pequeno nos painéis | Resolvido (Etapa 8, D-104) | O `small` do `WLabel` servia ao apoio e aos rótulos de grupo sem distinção; agora cada texto diz o seu papel nos tokens, e as cenas e os cartões da janela dos estilos têm 14 |
 | B3 | Ctrl++ não amplia a interface | Resolvido (Etapa 7, emenda ao D-067) | O `SingleActivator` exigia o Shift solto, e o GTK entrega o "+" como `add`; agora há variantes por tecla e o Ctrl+Alt++ é da interface |
 | B4 | Menu de contexto da aba | Resolvido (Etapa 7, emenda ao D-054) | Não havia menu; fechar várias passa por um laço só que pergunta (`_confirmTabs`) |
 | B5 | Arrastar abas | Resolvido (Etapa 7, emenda ao D-054) | A ordem só mudava ao abrir; `moveTab` não sobe o `tabRevision`, e o instantâneo volta pela aba de origem |
@@ -263,6 +263,8 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 
 ### B1 e B2 · Os campos estreitos e os painéis com texto pequeno. Confirmado (desenho).
 
+**Resolvido (Etapa 8, D-104; o inventário no `AJUSTES-ETAPA8.md`).** As causas de verdade: a largura era um número dentro de cada painel; quatro lugares não aguentavam a largura que tinham (os apelidos da nota, os recuos do Formatar, as Preferências e a página a 150 % e a 200 %), e um quinto apareceu no inventário (as Informações dos bastidores a 200 %). No texto, nenhum dos 96 `small` era o texto principal do painel: 65 eram apoio e 31, rótulos de grupo sem peso próprio. O texto abaixo é o diagnóstico original.
+
 **O que existe.** Larguras fixas: o Localizar com 320, a Estrutura e os Estilos com 280, o Inspetor com 300. O texto dos painéis usa o `bodySmall` (13) e o `caption` (12).
 
 **O conserto:**
@@ -270,7 +272,7 @@ Não há comando. **O conserto:** um comando `editar.colarSemFormatacao` (Ctrl+S
 1. **A largura dos painéis laterais arrasta** (uma alça na borda, com o teclado também), entre 240 e 480, e a largura fica nas preferências por painel.
 2. **O texto principal dos painéis passa para o `body` (14)**; o `caption` fica para o que é de apoio (as datas, as contagens).
 3. **Os campos** usam a largura do painel (`Expanded`), não uma fixa.
-4. **As abas nos painéis:** onde um painel junta duas coisas (as notas e as ligações; os comentários e as alterações), abas no topo em vez de seções empilhadas. A avaliação é painel a painel; não é uma regra para todos.
+4. **As abas nos painéis:** onde um painel junta duas coisas (as notas e as ligações; os comentários e as alterações), abas no topo em vez de seções empilhadas. A avaliação é painel a painel; não é uma regra para todos. **Na Etapa 8:** só a nota aberta ganhou abas; os comentários e as alterações já eram painéis separados (D-089), e o fichário continua empilhado.
 5. Os tamanhos ficam nos tokens. O `tokens_test` confere.
 
 ### B3 · Ctrl++ não amplia a interface. Confirmado.

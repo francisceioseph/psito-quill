@@ -43,8 +43,7 @@ class _NewFromTemplate extends StatelessWidget {
             if (templates.isEmpty)
               WLabel(
                 l10n.templatesNone(folder.path),
-                small: true,
-                tone: WLabelTone.muted,
+                role: WLabelRole.meta,
                 maxLines: 4,
               )
             else
@@ -142,12 +141,7 @@ class _SaveTemplateState extends State<_SaveTemplate> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            WLabel(
-              l10n.templatesSaveNote,
-              small: true,
-              tone: WLabelTone.muted,
-              maxLines: 3,
-            ),
+            WLabel(l10n.templatesSaveNote, role: WLabelRole.meta, maxLines: 3),
             SizedBox(height: t.space.md),
             WTextField(
               label: l10n.templatesName,
@@ -160,7 +154,7 @@ class _SaveTemplateState extends State<_SaveTemplate> {
               SizedBox(height: t.space.xs),
               WLabel(
                 l10n.templatesExists,
-                small: true,
+                role: WLabelRole.meta,
                 tone: WLabelTone.danger,
               ),
             ],

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/settings/settings.dart';
+import 'package:psito_quill/src/ui/panel_widths.dart';
 
 void main() {
   late Directory dir;
@@ -160,5 +161,52 @@ void main() {
     expect(s.recentCommands.length, 8);
     expect(s.recentFonts.length, 5);
     s.dispose();
+  });
+
+  test('Dado um settings.json com larguraPaineis: {fichario: 600, xyz: 300}, '
+      'quando leio, então o fichário tem 480 e o xyz some', () {
+    final f = File('${dir.path}/preferencias.json')
+      ..writeAsStringSync(
+        '{"larguraPaineis":{"fichario":600,"xyz":300,'
+        '"notas":"larga","formatar":10}}',
+      );
+    final s = Settings(f);
+    expect(s.panelWidth(PanelId.fichario), 480);
+    expect(s.panelWidth(PanelId.formatar), 240);
+    expect(s.panelWidth(PanelId.notas), 320, reason: 'não é um número');
+    s.theme = 'escuro'; // grava
+    final saved = f.readAsStringSync();
+    expect(saved, isNot(contains('xyz')));
+    expect(saved, contains('"fichario": 480'));
+    s.dispose();
+  });
+
+  test('Dado um painel na largura padrão, quando gravo, então o settings.json '
+      'não tem a chave dele', () {
+    final f = File('${dir.path}/preferencias.json');
+    final s = Settings(f)
+      ..setPanelWidth(PanelId.fichario, 360)
+      ..setPanelWidth(PanelId.notas, 400)
+      ..setPanelWidth(PanelId.notas, PanelId.notas.standard);
+    final saved = f.readAsStringSync();
+    expect(saved, contains('"fichario": 360'));
+    expect(saved, isNot(contains('"notas"')));
+    final again = Settings(f);
+    expect(again.panelWidth(PanelId.fichario), 360);
+    expect(again.panelWidth(PanelId.notas), 320);
+    s.dispose();
+    again.dispose();
+  });
+
+  test('Dada a preferência "Guardar recentes" desligada, então as larguras '
+      'continuam a ser gravadas', () {
+    final f = File('${dir.path}/preferencias.json');
+    final s = Settings(f)
+      ..keepRecents = false
+      ..setPanelWidth(PanelId.estilos, 420);
+    final again = Settings(f);
+    expect(again.panelWidth(PanelId.estilos), 420);
+    s.dispose();
+    again.dispose();
   });
 }

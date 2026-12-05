@@ -2,14 +2,15 @@
 //
 // Duas vistas no mesmo painel: a lista (a busca, os tipos e as notas, que
 // monta só as linhas visíveis) e a nota aberta (o nome, o tipo, os apelidos
-// e o texto). O texto é Markdown simples num campo do Flutter, sem o motor:
-// os `[[Nome]]` ficam destacados, e embaixo vêm as ligações (o clique abre a
-// nota ou o capítulo; uma que não existe, cria) e as notas que mencionam
-// esta. Uma linha do tempo mostra também os eventos, em ordem.
+// e as abas dela, D-104). Na aba Texto, o Markdown simples num campo do
+// Flutter, sem o motor, com os `[[Nome]]` em destaque. Na aba Ligações, as
+// ligações (o clique abre a nota ou o capítulo; uma que não existe, cria) e as
+// notas que mencionam esta. Uma linha do tempo tem a aba dos eventos.
 //
 // Grava sozinho, 1 s depois da última tecla, e ao voltar à lista ou fechar
 // o painel. A lista é lida quando o painel abre e solta quando ele fecha.
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -85,6 +86,10 @@ class NoteTextController extends TextEditingController {
   }
 }
 
+/// As abas da nota aberta (D-104). Padrão State: uma escolha só, que vive no
+/// painel e volta ao texto a cada nota aberta; não é guardada em lugar nenhum.
+enum _NoteTab { text, links, timeline }
+
 class NotesPanel extends StatefulWidget {
   const NotesPanel({
     super.key,
@@ -119,7 +124,7 @@ class NotesPanelState extends State<NotesPanel> {
   final _body = NoteTextController();
   final _nameFocus = FocusNode(debugLabel: 'nome da nota');
   NoteKind _kind = NoteKind.character;
-  bool _timelineView = false;
+  _NoteTab _tab = _NoteTab.text;
   Timer? _save;
 
   /// A nota aberta, para os testes.
@@ -192,8 +197,7 @@ class NotesPanelState extends State<NotesPanel> {
       _aliases.text = n.aliases.join(', ');
       _body.text = n.body;
       _kind = n.kind;
-      _timelineView =
-          n.kind == NoteKind.timeline && timelineEvents(n.body).isNotEmpty;
+      _tab = _NoteTab.text;
     });
     if (focusName) {
       _name.selection = TextSelection(
@@ -306,7 +310,6 @@ class NotesPanelState extends State<NotesPanel> {
       closeLabel: widget.closeLabel,
       onClose: widget.onClose,
       side: AxisDirection.left,
-      width: 320,
       child: open == null ? _list(context) : _editor(context, open),
     );
   }
@@ -399,10 +402,9 @@ class NotesPanelState extends State<NotesPanel> {
         aliases: splitAliases(_aliases.text),
       ),
     );
+    // Trocar o tipo com a linha do tempo na tela tira a aba dela.
     final timeline = _kind == NoteKind.timeline;
-    final events = timeline && _timelineView
-        ? timelineEvents(_body.text)
-        : const <TimelineEvent>[];
+    final tab = _tab == _NoteTab.timeline && !timeline ? _NoteTab.text : _tab;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -414,11 +416,7 @@ class NotesPanelState extends State<NotesPanel> {
               onPressed: _back,
             ),
             Expanded(
-              child: WLabel(
-                noteKindLabel(l10n, _kind),
-                tone: WLabelTone.muted,
-                small: true,
-              ),
+              child: WLabel(noteKindLabel(l10n, _kind), role: WLabelRole.meta),
             ),
             WButton(
               icon: Symbols.delete_rounded,
@@ -435,104 +433,91 @@ class NotesPanelState extends State<NotesPanel> {
           onChanged: (_) => _changed(),
         ),
         SizedBox(height: t.space.sm),
-        Row(
-          children: [
-            WDropdown<NoteKind>(
-              label: l10n.noteKind,
-              text: noteKindLabel(l10n, _kind),
-              width: 140,
-              items: [
-                for (final k in NoteKind.values)
-                  WDropdownItem(k, noteKindLabel(l10n, k)),
-              ],
-              onSelected: (k) {
-                setState(() => _kind = k);
-                _changed();
-              },
+        _kindAndAliases(context),
+        SizedBox(height: t.space.sm),
+        WSegmented<_NoteTab>(
+          label: l10n.noteTabs,
+          byLabel: true,
+          segments: [
+            WSegment(_NoteTab.text, l10n.noteText),
+            WSegment(
+              _NoteTab.links,
+              l10n.noteLinksTab(links.length + mentions.length),
             ),
-            SizedBox(width: t.space.sm),
-            Expanded(
-              child: WTextField(
-                label: l10n.noteAliases,
-                hint: l10n.noteAliasesHint,
-                controller: _aliases,
-                onChanged: (_) => _changed(),
+            if (timeline)
+              WSegment(
+                _NoteTab.timeline,
+                l10n.noteKindTimeline,
+                tightIcon: Symbols.timeline_rounded,
               ),
-            ),
           ],
+          selected: tab,
+          onChanged: (v) => setState(() => _tab = v),
         ),
-        if (timeline) ...[
-          SizedBox(height: t.space.sm),
-          WSegmented<bool>(
-            label: l10n.noteKindTimeline,
-            expanded: true,
-            segments: [
-              WSegment(false, l10n.noteText),
-              WSegment(true, l10n.noteKindTimeline),
-            ],
-            selected: _timelineView,
-            onChanged: (v) => setState(() => _timelineView = v),
-          ),
-        ],
         SizedBox(height: t.space.sm),
         Expanded(
-          child: timeline && _timelineView
-              ? _timeline(context, events)
-              : WTextField(
-                  label: l10n.noteText,
-                  hint: l10n.noteTextHint,
-                  controller: _body,
-                  expands: true,
-                  onChanged: (_) {
-                    _changed();
-                    // As ligações embaixo seguem o texto.
-                    setState(() {});
-                  },
-                ),
-        ),
-        if (links.isNotEmpty || mentions.isNotEmpty)
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 160),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (links.isNotEmpty) ...[
-                    SizedBox(height: t.space.md),
-                    WLabel(l10n.noteLinks, small: true, tone: WLabelTone.muted),
-                    SizedBox(height: t.space.xs),
-                    Wrap(
-                      spacing: t.space.xs,
-                      runSpacing: t.space.xs,
-                      children: [for (final l in links) _linkChip(l10n, l)],
-                    ),
-                  ],
-                  if (mentions.isNotEmpty) ...[
-                    SizedBox(height: t.space.md),
-                    WLabel(
-                      l10n.noteMentions,
-                      small: true,
-                      tone: WLabelTone.muted,
-                    ),
-                    SizedBox(height: t.space.xs),
-                    Wrap(
-                      spacing: t.space.xs,
-                      runSpacing: t.space.xs,
-                      children: [
-                        for (final m in mentions)
-                          WChip(
-                            label: m.name,
-                            icon: noteKindIcon(m.kind),
-                            onPressed: () => _show(m),
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
+          child: switch (tab) {
+            _NoteTab.text => WTextField(
+              label: l10n.noteText,
+              hint: l10n.noteTextHint,
+              controller: _body,
+              expands: true,
+              onChanged: (_) {
+                _changed();
+                // O número da aba Ligações segue o texto.
+                setState(() {});
+              },
             ),
-          ),
+            _NoteTab.links => _linksTab(context, links, mentions),
+            _NoteTab.timeline => _timeline(context, timelineEvents(_body.text)),
+          },
+        ),
       ],
+    );
+  }
+
+  /// As ligações da nota e as notas que a mencionam, na altura toda.
+  Widget _linksTab(
+    BuildContext context,
+    List<String> links,
+    List<Note> mentions,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final t = QuillTokens.of(context);
+    Widget group(String title, List<Widget> chips) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WLabel(title, role: WLabelRole.group),
+        SizedBox(height: t.space.xs),
+        Wrap(spacing: t.space.xs, runSpacing: t.space.xs, children: chips),
+        SizedBox(height: t.space.md),
+      ],
+    );
+    if (links.isEmpty && mentions.isEmpty) {
+      return Align(
+        key: const Key('notaLigacoes'),
+        alignment: Alignment.topLeft,
+        child: WLabel(l10n.noteLinksEmpty, role: WLabelRole.meta, maxLines: 5),
+      );
+    }
+    return SingleChildScrollView(
+      key: const Key('notaLigacoes'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (links.isNotEmpty)
+            group(l10n.noteLinks, [for (final l in links) _linkChip(l10n, l)]),
+          if (mentions.isNotEmpty)
+            group(l10n.noteMentions, [
+              for (final m in mentions)
+                WChip(
+                  label: m.name,
+                  icon: noteKindIcon(m.kind),
+                  onPressed: () => _show(m),
+                ),
+            ]),
+        ],
+      ),
     );
   }
 
@@ -558,6 +543,59 @@ class NotesPanelState extends State<NotesPanel> {
       onPressed: () => _follow(link),
     );
   }
+
+  /// O tipo e os apelidos, lado a lado. Num painel estreito, um embaixo do
+  /// outro: ao lado do tipo, os apelidos ficariam com 63 px (B1, D-104).
+  Widget _kindAndAliases(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final gap = QuillTokens.of(context).space.sm;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final stacked = box.maxWidth < _sideBySideMin;
+        final kind = WDropdown<NoteKind>(
+          label: l10n.noteKind,
+          text: noteKindLabel(l10n, _kind),
+          width: stacked
+              ? box.maxWidth
+              : math.min(160, (box.maxWidth - gap) / 2),
+          items: [
+            for (final k in NoteKind.values)
+              WDropdownItem(k, noteKindLabel(l10n, k)),
+          ],
+          onSelected: (k) {
+            setState(() => _kind = k);
+            _changed();
+          },
+        );
+        final aliases = WTextField(
+          label: l10n.noteAliases,
+          hint: l10n.noteAliasesHint,
+          controller: _aliases,
+          onChanged: (_) => _changed(),
+        );
+        return stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  kind,
+                  SizedBox(height: gap),
+                  aliases,
+                ],
+              )
+            : Row(
+                children: [
+                  kind,
+                  SizedBox(width: gap),
+                  Expanded(child: aliases),
+                ],
+              );
+      },
+    );
+  }
+
+  /// A menor largura do conteúdo com o tipo e os apelidos na mesma linha (um
+  /// painel de uns 300 px).
+  static const _sideBySideMin = 267.0;
 
   Widget _timeline(BuildContext context, List<TimelineEvent> events) {
     final l10n = AppLocalizations.of(context);
@@ -598,7 +636,7 @@ class NotesPanelState extends State<NotesPanel> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        WLabel(e.when, small: true, tone: WLabelTone.muted),
+                        WLabel(e.when, role: WLabelRole.meta),
                         WLabel(e.text, maxLines: 4),
                       ],
                     ),
@@ -676,7 +714,7 @@ class _NoteRowState extends State<_NoteRow> {
                       children: [
                         WLabel(n.name),
                         if (aliases.isNotEmpty)
-                          WLabel(aliases, small: true, tone: WLabelTone.muted),
+                          WLabel(aliases, role: WLabelRole.meta),
                       ],
                     ),
                   ),

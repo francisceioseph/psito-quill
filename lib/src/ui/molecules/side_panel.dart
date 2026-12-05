@@ -1,6 +1,7 @@
 // Um painel ao lado da página (Estrutura e Estilos à esquerda, Formatar à
 // direita): o título, o botão de fechar e o conteúdo. O título também é o
-// nome do painel para o leitor de tela.
+// nome do painel para o leitor de tela. A largura não é dele: quem a dá é a
+// moldura em volta (`ResizableSide`, D-104).
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -15,7 +16,6 @@ class SidePanel extends StatelessWidget {
     required this.closeLabel,
     required this.onClose,
     required this.child,
-    this.width = 280,
     this.side = AxisDirection.right,
   });
 
@@ -25,7 +25,6 @@ class SidePanel extends StatelessWidget {
   final String closeLabel;
   final VoidCallback onClose;
   final Widget child;
-  final double width;
 
   /// De que lado da página fica: a divisória é do lado dela (no Clássico 97).
   final AxisDirection side;
@@ -44,7 +43,6 @@ class SidePanel extends StatelessWidget {
       explicitChildNodes: true,
       label: title,
       child: Container(
-        width: width,
         decoration: BoxDecoration(
           color: c.surface,
           border: Border(

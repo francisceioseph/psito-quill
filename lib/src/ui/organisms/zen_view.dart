@@ -149,11 +149,7 @@ class _ZenViewState extends State<ZenView> {
                             onPressed: widget.onPaper,
                           ),
                           SizedBox(width: t.space.md),
-                          WLabel(
-                            l10n.zenExitHint,
-                            small: true,
-                            tone: WLabelTone.muted,
-                          ),
+                          WLabel(l10n.zenExitHint, role: WLabelRole.meta),
                           SizedBox(width: t.space.md),
                         ],
                       ),
@@ -172,8 +168,7 @@ class _ZenViewState extends State<ZenView> {
                   valueListenable: _minutes,
                   builder: (context, minutes, _) => WLabel(
                     [?widget.words, l10n.zenSession(minutes)].join(' · '),
-                    small: true,
-                    tone: WLabelTone.muted,
+                    role: WLabelRole.meta,
                   ),
                 ),
               ),

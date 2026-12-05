@@ -3808,4 +3808,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prefVolumeHigh => 'High';
+
+  @override
+  String panelWidthLabel(String name) {
+    return '$name panel width';
+  }
+
+  @override
+  String panelWidthValue(int n) {
+    return '$n pixels';
+  }
+
+  @override
+  String get noteTabs => 'Note tabs';
+
+  @override
+  String noteLinksTab(int n) {
+    return 'Links ($n)';
+  }
+
+  @override
+  String get noteLinksEmpty =>
+      'No links yet. Type [[Name]] in the text to link another note or a chapter.';
 }

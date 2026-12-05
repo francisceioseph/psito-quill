@@ -43,6 +43,7 @@ import '../organisms/file_panel.dart';
 import '../organisms/find_panel.dart';
 import '../organisms/compile_dialog.dart';
 import '../organisms/goals_dialog.dart';
+import '../molecules/resizable_side.dart';
 import '../organisms/inspector.dart';
 import '../organisms/nav_rail.dart';
 import '../organisms/changes_panel.dart';
@@ -70,6 +71,7 @@ import '../style_labels.dart';
 import '../theme_labels.dart';
 import '../templates/editor_template.dart';
 import '../templates/ui_zoom.dart';
+import '../panel_widths.dart';
 import '../tokens/tokens.dart';
 
 /// A tela do editor: a faixa (ou os menus do tema 97), a barra de
@@ -1260,6 +1262,33 @@ class _EditorPageState extends State<EditorPage>
       );
   }
 
+  /// O painel que ocupa a esquerda agora (o Localizar fica por cima do que
+  /// estiver aberto, com a largura dele).
+  PanelId? get _leftPanelId {
+    if (_find != null && doc.isOpen) return PanelId.localizar;
+    return switch (_left) {
+      null => null,
+      _LeftPanel.binder => PanelId.fichario,
+      _LeftPanel.notes => PanelId.notas,
+      _LeftPanel.outline => PanelId.estrutura,
+      _LeftPanel.find => PanelId.localizar,
+      _LeftPanel.styles => PanelId.estilos,
+      _LeftPanel.comments => PanelId.comentarios,
+      _LeftPanel.changes => PanelId.alteracoes,
+    };
+  }
+
+  String _panelName(AppLocalizations l10n, PanelId id) => switch (id) {
+    PanelId.fichario => l10n.railBinder,
+    PanelId.notas => l10n.railNotes,
+    PanelId.estrutura => l10n.outlineTitle,
+    PanelId.localizar => l10n.railFind,
+    PanelId.estilos => l10n.ribbonStyles,
+    PanelId.comentarios => l10n.railComments,
+    PanelId.alteracoes => l10n.railChanges,
+    PanelId.formatar => l10n.inspectorTitle,
+  };
+
   /// Memoização: a faixa e o painel Formatar só se refazem quando muda o
   /// que eles mostram, e não a cada ladrilho novo ao rolar (D-037).
   final _memo = <String, (Object, Widget)>{};
@@ -1423,6 +1452,49 @@ class _EditorPageState extends State<EditorPage>
           );
           // A barra de status e a Estrutura leem também a página e as palavras.
           final statusKey = (key, doc.statusRevision);
+          // As larguras dos painéis (B1, D-104). Não entram nas chaves do
+          // memo: o painel é o mesmo widget, e quem muda é a moldura.
+          final hasRail =
+              !(classic || _fileOpen || !(doc.isOpen || books.isOpen));
+          final hasRightRail = !(classic || _fileOpen || !doc.isOpen);
+          final rails =
+              (hasRail ? NavRail.width : 0.0) +
+              (hasRightRail ? NavRail.width : 0.0);
+          final window = MediaQuery.sizeOf(context).width;
+          final leftId = _fileOpen ? null : _leftPanelId;
+          final rightId = widget.settings.inspector && doc.isOpen && !_fileOpen
+              ? PanelId.formatar
+              : null;
+          // O da esquerda primeiro, guardando o mínimo para o da direita; o
+          // da direita fica com o que sobrar.
+          final leftWidth = leftId == null
+              ? 0.0
+              : fitPanelWidth(
+                  widget.settings.panelWidth(leftId),
+                  window: window,
+                  others: rails + (rightId == null ? 0 : panelMin),
+                );
+          final rightWidth = rightId == null
+              ? 0.0
+              : fitPanelWidth(
+                  widget.settings.panelWidth(rightId),
+                  window: window,
+                  others: rails + leftWidth,
+                );
+          Widget? sized(PanelId? id, Widget? panel) =>
+              id == null || panel == null
+              ? panel
+              : ResizableSide(
+                  key: ValueKey(id),
+                  panel: id,
+                  name: _panelName(l10n, id),
+                  width: id == rightId ? rightWidth : leftWidth,
+                  window: window,
+                  others: rails + (id == rightId ? leftWidth : rightWidth),
+                  onRight: id == rightId,
+                  onCommit: (w) => widget.settings.setPanelWidth(id, w),
+                  child: panel,
+                );
           return EditorTemplate(
             busy: doc.busy != null,
             top: _memoized(
@@ -1570,131 +1642,139 @@ class _EditorPageState extends State<EditorPage>
                       },
                     ),
                   ),
-            leftPanel:
-                _fileOpen ||
-                    !(doc.isOpen ||
-                        (books.isOpen &&
-                            (_left == _LeftPanel.binder ||
-                                _left == _LeftPanel.notes)))
-                ? null
-                // Localizar e substituir (D-062): por cima do painel da
-                // esquerda que estiver aberto, que volta ao fechar.
-                : _find != null && doc.isOpen
-                ? FindPanel(
-                    key: _findKey,
-                    doc: doc,
-                    closeLabel: l10n.findClose,
-                    initialText: _findSeed ?? doc.search.query?.text ?? '',
-                    initialInBook:
-                        _findSeedInBook ?? widget.settings.findInBook,
-                    onInBookChanged: (v) => widget.settings.findInBook = v,
-                    onClose: _closeFind,
-                    searchBook: books.book != null
-                        ? widget.workspace.searchBook
-                        : null,
-                    onOpenBookHit: widget.workspace.openBookHit,
-                  )
-                : _left == null
-                ? null
-                : _memoized(
-                    'left',
-                    // Os comentários mudam sem o estado do motor (D-088).
-                    (
-                      statusKey,
-                      _left == _LeftPanel.comments || _left == _LeftPanel.binder
-                          ? (doc.commentRevision, doc.canEdit)
+            leftPanel: sized(
+              leftId,
+              _fileOpen ||
+                      !(doc.isOpen ||
+                          (books.isOpen &&
+                              (_left == _LeftPanel.binder ||
+                                  _left == _LeftPanel.notes)))
+                  ? null
+                  // Localizar e substituir (D-062): por cima do painel da
+                  // esquerda que estiver aberto, que volta ao fechar.
+                  : _find != null && doc.isOpen
+                  ? FindPanel(
+                      key: _findKey,
+                      doc: doc,
+                      closeLabel: l10n.findClose,
+                      initialText: _findSeed ?? doc.search.query?.text ?? '',
+                      initialInBook:
+                          _findSeedInBook ?? widget.settings.findInBook,
+                      onInBookChanged: (v) => widget.settings.findInBook = v,
+                      onClose: _closeFind,
+                      searchBook: books.book != null
+                          ? widget.workspace.searchBook
                           : null,
-                      _left == _LeftPanel.changes ? doc.changesRevision : null,
+                      onOpenBookHit: widget.workspace.openBookHit,
+                    )
+                  : _left == null
+                  ? null
+                  : _memoized(
+                      'left',
+                      // Os comentários mudam sem o estado do motor (D-088).
+                      (
+                        statusKey,
+                        _left == _LeftPanel.comments ||
+                                _left == _LeftPanel.binder
+                            ? (doc.commentRevision, doc.canEdit)
+                            : null,
+                        _left == _LeftPanel.changes
+                            ? doc.changesRevision
+                            : null,
+                      ),
+                      () => switch (_left!) {
+                        _LeftPanel.binder => BinderPanel(
+                          books: books,
+                          currentPath: doc.path,
+                          onOpen: (chapter) => _cork
+                              ? _openFromCork(chapter)
+                              : widget.workspace.openChapter(chapter),
+                          scenes: doc.snapshot.scenes,
+                          currentComments: commentThreads(doc.comments)
+                              .where((th) => !th.resolved)
+                              .length,
+                          onOpenScene: (chapter, scene) {
+                            widget.workspace.openChapter(chapter, scene: scene);
+                            _backToDocument();
+                          },
+                          onNewChapter: newChapter,
+                          onNewPart: newPart,
+                          onRename: (id, title) => unawaited(
+                            widget.workspace.renameChapter(id, title),
+                          ),
+                          onRemove: widget.workspace.removeChapter,
+                          onSnapshots: (chapter) =>
+                              unawaited(_showSnapshots(chapter)),
+                          onCorkboard: toggleCorkboard,
+                          onClose: toggleBinder,
+                          closeLabel: l10n.binderClose,
+                        ),
+                        _LeftPanel.notes => NotesPanel(
+                          key: _notesKey,
+                          bookDir: books.dir!,
+                          chapters: () =>
+                              books.book?.chapters.toList() ?? const [],
+                          onOpenChapter: widget.workspace.openChapter,
+                          onClose: toggleNotes,
+                          closeLabel: l10n.notesClose,
+                        ),
+                        _LeftPanel.outline => OutlinePanel(
+                          entries: doc.snapshot.outline,
+                          current: currentHeading(
+                            doc.snapshot.outline,
+                            doc.page?.$1,
+                          ),
+                          onJump: (i) {
+                            doc.goToHeading(doc.snapshot.outline[i]);
+                            _backToDocument();
+                          },
+                          onStart: () {
+                            doc.goToStart();
+                            _backToDocument();
+                          },
+                          onClose: toggleOutline,
+                        ),
+                        _LeftPanel.comments => CommentsPanel(
+                          key: _commentsKey,
+                          doc: doc,
+                          onClose: toggleComments,
+                          closeLabel: l10n.commentsClose,
+                          onRan: _afterCommand,
+                        ),
+                        _LeftPanel.changes => ChangesPanel(
+                          doc: doc,
+                          onClose: toggleChanges,
+                          closeLabel: l10n.changesClose,
+                          onRan: _afterCommand,
+                        ),
+                        _LeftPanel.styles || _LeftPanel.find => StylesPanel(
+                          doc: doc,
+                          commands: commands,
+                          onClose: toggleStylesPanel,
+                          onRan: _afterCommand,
+                        ),
+                      },
                     ),
-                    () => switch (_left!) {
-                      _LeftPanel.binder => BinderPanel(
-                        books: books,
-                        currentPath: doc.path,
-                        onOpen: (chapter) => _cork
-                            ? _openFromCork(chapter)
-                            : widget.workspace.openChapter(chapter),
-                        scenes: doc.snapshot.scenes,
-                        currentComments: commentThreads(doc.comments)
-                            .where((th) => !th.resolved)
-                            .length,
-                        onOpenScene: (chapter, scene) {
-                          widget.workspace.openChapter(chapter, scene: scene);
-                          _backToDocument();
-                        },
-                        onNewChapter: newChapter,
-                        onNewPart: newPart,
-                        onRename: (id, title) => unawaited(
-                          widget.workspace.renameChapter(id, title),
-                        ),
-                        onRemove: widget.workspace.removeChapter,
-                        onSnapshots: (chapter) =>
-                            unawaited(_showSnapshots(chapter)),
-                        onCorkboard: toggleCorkboard,
-                        onClose: toggleBinder,
-                        closeLabel: l10n.binderClose,
-                      ),
-                      _LeftPanel.notes => NotesPanel(
-                        key: _notesKey,
-                        bookDir: books.dir!,
-                        chapters: () =>
-                            books.book?.chapters.toList() ?? const [],
-                        onOpenChapter: widget.workspace.openChapter,
-                        onClose: toggleNotes,
-                        closeLabel: l10n.notesClose,
-                      ),
-                      _LeftPanel.outline => OutlinePanel(
-                        entries: doc.snapshot.outline,
-                        current: currentHeading(
-                          doc.snapshot.outline,
-                          doc.page?.$1,
-                        ),
-                        onJump: (i) {
-                          doc.goToHeading(doc.snapshot.outline[i]);
-                          _backToDocument();
-                        },
-                        onStart: () {
-                          doc.goToStart();
-                          _backToDocument();
-                        },
-                        onClose: toggleOutline,
-                      ),
-                      _LeftPanel.comments => CommentsPanel(
-                        key: _commentsKey,
-                        doc: doc,
-                        onClose: toggleComments,
-                        closeLabel: l10n.commentsClose,
-                        onRan: _afterCommand,
-                      ),
-                      _LeftPanel.changes => ChangesPanel(
-                        doc: doc,
-                        onClose: toggleChanges,
-                        closeLabel: l10n.changesClose,
-                        onRan: _afterCommand,
-                      ),
-                      _LeftPanel.styles || _LeftPanel.find => StylesPanel(
+            ),
+            sidePanel: sized(
+              rightId,
+              widget.settings.inspector && doc.isOpen && !_fileOpen
+                  ? _memoized(
+                      'inspector',
+                      key,
+                      () => Inspector(
                         doc: doc,
                         commands: commands,
-                        onClose: toggleStylesPanel,
+                        reveal: _reveal,
+                        part: _part,
+                        onPart: (p) => setState(() => _part = p),
+                        onClose: toggleInspector,
                         onRan: _afterCommand,
+                        sectionsInRail: !classic,
                       ),
-                    },
-                  ),
-            sidePanel: widget.settings.inspector && doc.isOpen && !_fileOpen
-                ? _memoized(
-                    'inspector',
-                    key,
-                    () => Inspector(
-                      doc: doc,
-                      commands: commands,
-                      reveal: _reveal,
-                      part: _part,
-                      onPart: (p) => setState(() => _part = p),
-                      onClose: toggleInspector,
-                      onRan: _afterCommand,
-                      sectionsInRail: !classic,
-                    ),
-                  )
-                : null,
+                    )
+                  : null,
+            ),
             // As seções do Formatar num trilho, como as do OnlyOffice
             // (D-062): escolher abre o painel nela; a aberta fecha.
             rightRail: classic || _fileOpen || !doc.isOpen

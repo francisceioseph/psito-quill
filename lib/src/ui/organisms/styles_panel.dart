@@ -42,7 +42,6 @@ class StylesPanel extends StatelessWidget {
       closeLabel: l10n.stylesPanelClose,
       onClose: onClose,
       side: AxisDirection.left,
-      width: 280,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

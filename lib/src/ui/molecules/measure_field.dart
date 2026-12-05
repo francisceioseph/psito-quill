@@ -117,7 +117,7 @@ class _MeasureFieldState extends State<MeasureField> {
         widget.onDone?.call();
       },
     );
-    final unit = WLabel(widget.unit, small: true, tone: WLabelTone.muted);
+    final unit = WLabel(widget.unit, role: WLabelRole.meta);
     if (widget.caption case final caption?) {
       // O rótulo em cima, colado no campo (o nome inteiro fica no campo,
       // para o leitor de tela).
@@ -129,12 +129,7 @@ class _MeasureFieldState extends State<MeasureField> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ExcludeSemantics(
-              child: WLabel(
-                caption,
-                small: true,
-                tone: WLabelTone.muted,
-                maxLines: 1,
-              ),
+              child: WLabel(caption, role: WLabelRole.group, maxLines: 1),
             ),
             SizedBox(height: t.space.xs),
             Row(
@@ -150,9 +145,7 @@ class _MeasureFieldState extends State<MeasureField> {
     }
     return Row(
       children: [
-        Expanded(
-          child: WLabel(widget.label, small: true, tone: WLabelTone.muted),
-        ),
+        Expanded(child: WLabel(widget.label, role: WLabelRole.group)),
         field(64),
         SizedBox(width: t.space.sm),
         unit,

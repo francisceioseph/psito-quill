@@ -1119,5 +1119,13 @@
   "prefTypewriterVolume": "Sound volume",
   "prefVolumeLow": "Low",
   "prefVolumeMedium": "Medium",
-  "prefVolumeHigh": "High"
+  "prefVolumeHigh": "High",
+  "panelWidthLabel": "{name} panel width",
+  "@panelWidthLabel": {"placeholders": {"name": {"type": "String"}}},
+  "panelWidthValue": "{n} pixels",
+  "@panelWidthValue": {"placeholders": {"n": {"type": "int"}}},
+  "noteTabs": "Note tabs",
+  "noteLinksTab": "Links ({n})",
+  "@noteLinksTab": {"placeholders": {"n": {"type": "int"}}},
+  "noteLinksEmpty": "No links yet. Type [[Name]] in the text to link another note or a chapter."
 }

@@ -57,7 +57,7 @@ class _WatermarkDialogState extends State<_WatermarkDialog> {
     final t = QuillTokens.of(context);
     Widget caption(String text) => Padding(
       padding: EdgeInsets.only(top: t.space.md, bottom: t.space.xs),
-      child: WLabel(text, small: true, tone: WLabelTone.muted),
+      child: WLabel(text, role: WLabelRole.group),
     );
     return AlertDialog(
       title: Text(l10n.watermarkTitle),
@@ -100,12 +100,7 @@ class _WatermarkDialogState extends State<_WatermarkDialog> {
               onChanged: (v) => setState(() => _diagonal = v),
             ),
             SizedBox(height: t.space.sm),
-            WLabel(
-              l10n.watermarkNote,
-              small: true,
-              tone: WLabelTone.muted,
-              maxLines: 3,
-            ),
+            WLabel(l10n.watermarkNote, role: WLabelRole.meta, maxLines: 3),
           ],
         ),
       ),

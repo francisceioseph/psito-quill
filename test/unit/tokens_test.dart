@@ -108,6 +108,19 @@ void main() {
         );
       });
 
+      test('o group tem o tamanho do bodySmall e peso 600, e o body dos '
+          'temas modernos é 14', () {
+        expect(t.font.group.fontSize, t.font.bodySmall.fontSize);
+        expect(t.font.group.fontWeight, FontWeight.w600);
+        if (t.component == ComponentStyle.modern) {
+          expect(t.font.body.fontSize, 14);
+          expect(t.font.bodySmall.fontSize, 13);
+        } else {
+          // O Clássico 97 continua com os tamanhos dele.
+          expect((t.font.body.fontSize, t.font.bodySmall.fontSize), (12, 11));
+        }
+      });
+
       test('o ThemeData leva os tokens junto', () {
         expect(
           t.toThemeData().extension<Object>(),
@@ -142,6 +155,22 @@ void main() {
           f.path.contains('/l10n/gen/')) {
         continue;
       }
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (literal.hasMatch(lines[i])) offenders.add('${f.path}:${i + 1}');
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
+  test('nenhum tamanho de letra literal fora dos arquivos de tema', () {
+    // O tamanho é um papel do texto (D-104): os widgets leem os tokens.
+    final literal = RegExp(r'fontSize:\s*[0-9]');
+    final offenders = <String>[];
+    for (final f in Directory(
+      'lib/src/ui',
+    ).listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart') || f.path.contains('/tokens/')) continue;
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         if (literal.hasMatch(lines[i])) offenders.add('${f.path}:${i + 1}');

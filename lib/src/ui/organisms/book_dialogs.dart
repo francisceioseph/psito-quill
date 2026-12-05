@@ -78,7 +78,7 @@ class _NewBookDialogState extends State<_NewBookDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            WLabel(l10n.bookTitleLabel, small: true, tone: WLabelTone.muted),
+            WLabel(l10n.bookTitleLabel, role: WLabelRole.group),
             SizedBox(height: t.space.xs),
             WTextField(
               label: l10n.bookTitleLabel,
@@ -130,7 +130,7 @@ class _LocationField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        WLabel(l10n.bookLocationLabel, small: true, tone: WLabelTone.muted),
+        WLabel(l10n.bookLocationLabel, role: WLabelRole.group),
         SizedBox(height: t.space.xs),
         Row(
           children: [
@@ -151,8 +151,7 @@ class _LocationField extends StatelessWidget {
         SizedBox(height: t.space.xs),
         WLabel(
           l10n.bookLocationNote(folder),
-          small: true,
-          tone: WLabelTone.muted,
+          role: WLabelRole.meta,
           maxLines: 3,
         ),
       ],
@@ -308,11 +307,7 @@ class _ImportDialogState extends State<_ImportDialog> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  WLabel(
-                    l10n.bookTitleLabel,
-                    small: true,
-                    tone: WLabelTone.muted,
-                  ),
+                  WLabel(l10n.bookTitleLabel, role: WLabelRole.group),
                   SizedBox(height: t.space.xs),
                   WTextField(
                     label: l10n.bookTitleLabel,
@@ -321,11 +316,7 @@ class _ImportDialogState extends State<_ImportDialog> {
                   ),
                   SizedBox(height: t.space.md),
                   if (m.headingLevels.length > 1) ...[
-                    WLabel(
-                      l10n.importLevel,
-                      small: true,
-                      tone: WLabelTone.muted,
-                    ),
+                    WLabel(l10n.importLevel, role: WLabelRole.group),
                     SizedBox(height: t.space.xs),
                     WSegmented<int>(
                       label: l10n.importLevel,
@@ -345,8 +336,7 @@ class _ImportDialogState extends State<_ImportDialog> {
                       SizedBox(height: t.space.xs),
                       WLabel(
                         l10n.importPartsNote,
-                        small: true,
-                        tone: WLabelTone.muted,
+                        role: WLabelRole.meta,
                         maxLines: 2,
                       ),
                     ],
@@ -354,14 +344,12 @@ class _ImportDialogState extends State<_ImportDialog> {
                   ],
                   WLabel(
                     l10n.importFound(_drafts.length),
-                    small: true,
-                    tone: WLabelTone.muted,
+                    role: WLabelRole.meta,
                   ),
                   if (m.sceneSeparators > 0)
                     WLabel(
                       l10n.importScenes(m.sceneSeparators),
-                      small: true,
-                      tone: WLabelTone.muted,
+                      role: WLabelRole.meta,
                       maxLines: 2,
                     ),
                   SizedBox(height: t.space.xs),
@@ -414,7 +402,8 @@ class _ImportDialogState extends State<_ImportDialog> {
                       liveRegion: true,
                       child: WLabel(
                         l10n.importProgress(done, _drafts.length),
-                        small: true,
+                        role: WLabelRole.meta,
+                        tone: WLabelTone.normal,
                       ),
                     ),
                   ],

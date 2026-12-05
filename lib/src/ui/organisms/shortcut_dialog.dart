@@ -138,8 +138,7 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
                   current == null
                       ? l10n.shortcutNone
                       : l10n.shortcutCurrent(activatorLabel(current)),
-                  small: true,
-                  tone: WLabelTone.muted,
+                  role: WLabelRole.meta,
                 ),
                 SizedBox(height: t.space.md),
                 WLabel(
@@ -152,7 +151,7 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
                   SizedBox(height: t.space.sm),
                   WLabel(
                     l10n.shortcutUnusable,
-                    small: true,
+                    role: WLabelRole.meta,
                     tone: WLabelTone.danger,
                     maxLines: 3,
                   ),
@@ -161,7 +160,7 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
                   SizedBox(height: t.space.sm),
                   WLabel(
                     l10n.shortcutTaken(taken.label),
-                    small: true,
+                    role: WLabelRole.meta,
                     tone: WLabelTone.danger,
                     maxLines: 3,
                   ),

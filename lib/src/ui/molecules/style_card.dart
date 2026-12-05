@@ -44,11 +44,16 @@ class StyleCard extends StatefulWidget {
     this.onPressed,
     this.shortcut,
     this.width = 92,
+    this.compact = false,
   });
 
   /// O atalho do estilo ("Ctrl+Alt+1"), na galeria aberta.
   final String? shortcut;
   final double width;
+
+  /// O cartão estreito da faixa: o nome fica pequeno, porque em 14 "Corpo de
+  /// texto" não cabe nos 92 px, e a faixa tem o layout medido (D-049, D-104).
+  final bool compact;
 
   final String name;
   final StyleSample sample;
@@ -108,8 +113,8 @@ class _StyleCardState extends State<StyleCard> {
                       (enginePaper(t).invert?.apply(s.rgb!) ?? s.rgb!) |
                           _opaque,
                     ),
-              fontSize: 13 * s.scale,
-              height: 1.1,
+              fontSize: t.font.stylePreview.fontSize! * s.scale,
+              height: t.font.stylePreview.height,
               fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
               fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
               fontFamily: s.fontFamily ?? 'serif',
@@ -122,9 +127,8 @@ class _StyleCardState extends State<StyleCard> {
                   widget.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: (widget.compact ? t.font.badge : t.font.body).copyWith(
                     color: c.onSurfaceVariant,
-                    fontSize: 10,
                     fontWeight: FontWeight.w500,
                     fontFamily: t.font.family,
                   ),
@@ -133,9 +137,8 @@ class _StyleCardState extends State<StyleCard> {
               if (widget.shortcut case final k?)
                 Text(
                   k,
-                  style: TextStyle(
+                  style: t.font.badge.copyWith(
                     color: c.onSurfaceVariant,
-                    fontSize: 9,
                     fontFamily: t.font.family,
                   ),
                 ),

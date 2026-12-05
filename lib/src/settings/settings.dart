@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../commands/command_registry.dart';
 import '../commands/palette_recents.dart';
+import '../ui/panel_widths.dart';
 
 class Settings extends ChangeNotifier {
   Settings(this.store) {
@@ -231,6 +232,25 @@ class Settings extends ChangeNotifier {
   set customShortcuts(Map<String, String> v) =>
       _set(() => _customShortcuts = Map.unmodifiable(v));
 
+  /// A largura de cada painel que a pessoa mudou (B1, D-104). Quem nunca
+  /// arrastou não está aqui, e segue o padrão do painel.
+  final _panelWidths = <PanelId, double>{};
+  double panelWidth(PanelId panel) => _panelWidths[panel] ?? panel.standard;
+
+  /// Grava no disco e avisa: quem arrasta chama isto uma vez, ao soltar.
+  void setPanelWidth(PanelId panel, double width) {
+    final w = _panelValue(width);
+    if (w == panelWidth(panel)) return;
+    _set(() => _keepPanelWidth(panel, w));
+  }
+
+  static double _panelValue(num width) =>
+      width.clamp(panelMin, panelMax).roundToDouble();
+
+  void _keepPanelWidth(PanelId panel, double width) => width == panel.standard
+      ? _panelWidths.remove(panel)
+      : _panelWidths[panel] = width;
+
   void _set(void Function() change) {
     change();
     _save();
@@ -293,6 +313,13 @@ class Settings extends ChangeNotifier {
           json['ortografiaSemMaiusculas'] as bool? ?? _spellIgnoreUpper;
       _spellIgnoreDigits =
           json['ortografiaSemNumeros'] as bool? ?? _spellIgnoreDigits;
+      for (final MapEntry(:key, :value)
+          in ((json['larguraPaineis'] as Map?) ?? const {}).entries) {
+        if (PanelId.values.asNameMap()[key] case final panel?
+            when value is num) {
+          _keepPanelWidth(panel, _panelValue(value));
+        }
+      }
       _quickAccess = List.unmodifiable(
         (json['acessoRapido'] as List?)?.whereType<String>().take(12) ??
             _quickAccess,
@@ -352,6 +379,10 @@ class Settings extends ChangeNotifier {
           'ortografiaSemNumeros': _spellIgnoreDigits,
           'acessoRapido': _quickAccess,
           'atalhosProprios': _customShortcuts,
+          'larguraPaineis': {
+            for (final MapEntry(:key, :value) in _panelWidths.entries)
+              key.name: value.round(),
+          },
         }),
       );
     } on FileSystemException {

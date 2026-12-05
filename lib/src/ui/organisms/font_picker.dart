@@ -280,8 +280,7 @@ class _FontPanelState extends State<_FontPanel> {
                                 header: true,
                                 child: WLabel(
                                   item.text,
-                                  small: true,
-                                  tone: WLabelTone.muted,
+                                  role: WLabelRole.group,
                                 ),
                               ),
                             ),
@@ -305,11 +304,10 @@ class _FontPanelState extends State<_FontPanel> {
                               item.text,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: t.font.sample.copyWith(
                                 color: on
                                     ? c.onSecondaryContainer
                                     : c.onSurface,
-                                fontSize: 15,
                                 fontFamily: item.text,
                               ),
                             ),

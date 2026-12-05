@@ -239,7 +239,7 @@ class CommentsPanelState extends State<CommentsPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          WLabel(_byline(context, cm), small: true, tone: WLabelTone.muted),
+          WLabel(_byline(context, cm), role: WLabelRole.meta),
           SizedBox(height: t.space.xs),
           WLabel(cm.text, maxLines: 12),
         ],

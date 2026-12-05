@@ -183,6 +183,15 @@ class RulerLabels {
   final _cache = <String, TextPainter>{};
   Color? _color;
 
+  /// O tipo dos números (o token `ruler`). Trocar o tema limpa o cache.
+  set font(TextStyle style) {
+    if (style == _font) return;
+    clear();
+    _font = style;
+  }
+
+  TextStyle _font = const TextStyle();
+
   /// O número [text] medido, na cor [color] (trocar a cor limpa o cache).
   TextPainter get(String text, Color color) {
     if (color != _color) {
@@ -192,7 +201,7 @@ class RulerLabels {
     return _cache[text] ??= TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(color: color, fontSize: 9),
+        style: _font.copyWith(color: color),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -536,10 +545,11 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
       tabDrag: _tabDrag,
       focusedTab: _focusedTab,
       colors: t.colors,
+      badge: t.font.badge,
       modern: t.component == ComponentStyle.modern,
       unitLabel: l10n.unitCm,
       locale: locale,
-      labels: _labels,
+      labels: _labels..font = t.font.ruler,
     );
     // Sem o corte, o desenho que passa da caixa (as páginas acima da tela na
     // vertical) cobre o menu e as barras do tema Clássico.
@@ -710,6 +720,7 @@ class _HRulerPainter extends CustomPainter {
     required this.tabDrag,
     required this.focusedTab,
     required this.colors,
+    required this.badge,
     required this.modern,
     required this.unitLabel,
     required this.locale,
@@ -735,6 +746,9 @@ class _HRulerPainter extends CustomPainter {
   final ValueListenable<(RulerMark, double)?> drag;
   final ValueListenable<RulerMark?> focused;
   final QuillColors colors;
+
+  /// O tipo da etiqueta da marca arrastada (o token `badge`).
+  final TextStyle badge;
   final bool modern;
   final String unitLabel, locale;
 
@@ -929,9 +943,8 @@ class _HRulerPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(
+        style: badge.copyWith(
           color: colors.onPrimary,
-          fontSize: 10,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -1011,7 +1024,7 @@ class _VerticalRulerState extends State<VerticalRuler> {
               pages: widget.pages,
               margins: widget.margins,
               colors: t.colors,
-              labels: _labels,
+              labels: _labels..font = t.font.ruler,
             ),
             child: const SizedBox.expand(),
           ),

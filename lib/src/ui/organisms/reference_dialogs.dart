@@ -75,7 +75,7 @@ class _BookmarkDialogState extends State<_BookmarkDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.canEdit) ...[
-              WLabel(l10n.bookmarkName, small: true, tone: WLabelTone.muted),
+              WLabel(l10n.bookmarkName, role: WLabelRole.group),
               SizedBox(height: t.space.xs),
               WTextField(
                 label: l10n.bookmarkName,
@@ -92,16 +92,16 @@ class _BookmarkDialogState extends State<_BookmarkDialog> {
                     BookmarkNameProblem.characters => l10n.bookmarkBadName,
                     BookmarkNameProblem.exists => l10n.bookmarkExists,
                   },
-                  small: true,
+                  role: WLabelRole.meta,
                   tone: WLabelTone.danger,
                 ),
               ],
               SizedBox(height: t.space.md),
             ],
-            WLabel(l10n.bookmarkListTitle, small: true, tone: WLabelTone.muted),
+            WLabel(l10n.bookmarkListTitle, role: WLabelRole.group),
             SizedBox(height: t.space.xs),
             if (_list.isEmpty)
-              WLabel(l10n.bookmarkNone, small: true, tone: WLabelTone.muted)
+              WLabel(l10n.bookmarkNone, role: WLabelRole.meta)
             else
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 260),
@@ -283,15 +283,11 @@ class _CrossRefDialogState extends State<_CrossRefDialog> {
               child: items.isEmpty
                   ? Align(
                       alignment: Alignment.topLeft,
-                      child: WLabel(
-                        switch (_kind) {
-                          _RefKind.heading => l10n.crossRefNoHeadings,
-                          _RefKind.bookmark => l10n.bookmarkNone,
-                          _RefKind.caption => l10n.crossRefNoCaptions,
-                        },
-                        small: true,
-                        tone: WLabelTone.muted,
-                      ),
+                      child: WLabel(switch (_kind) {
+                        _RefKind.heading => l10n.crossRefNoHeadings,
+                        _RefKind.bookmark => l10n.bookmarkNone,
+                        _RefKind.caption => l10n.crossRefNoCaptions,
+                      }, role: WLabelRole.meta),
                     )
                   : ListView(
                       children: [
@@ -306,7 +302,7 @@ class _CrossRefDialogState extends State<_CrossRefDialog> {
                     ),
             ),
             SizedBox(height: t.space.md),
-            WLabel(l10n.crossRefInsertAs, small: true, tone: WLabelTone.muted),
+            WLabel(l10n.crossRefInsertAs, role: WLabelRole.group),
             SizedBox(height: t.space.xs),
             WSegmented<RefFormat>(
               label: l10n.crossRefInsertAs,

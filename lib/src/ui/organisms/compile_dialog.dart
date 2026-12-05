@@ -586,8 +586,7 @@ class _CompileDialogState extends State<CompileDialog> {
                 total,
                 m.formatDecimal(words),
               ),
-              small: true,
-              tone: WLabelTone.muted,
+              role: WLabelRole.meta,
             ),
             SizedBox(height: t.space.lg),
             toggle(
@@ -614,11 +613,7 @@ class _CompileDialogState extends State<CompileDialog> {
                   : (v) => setState(() => _index = v),
             ),
             if (_figures || _index)
-              WLabel(
-                l10n.compileReferencesNote,
-                small: true,
-                tone: WLabelTone.muted,
-              ),
+              WLabel(l10n.compileReferencesNote, role: WLabelRole.meta),
             toggle(
               l10n.compilePageBreaks,
               _pageBreaks,
