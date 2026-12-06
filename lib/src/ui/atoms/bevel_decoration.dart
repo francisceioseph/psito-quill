@@ -1,6 +1,7 @@
-// O bisel do Windows 95 (D-110): duas camadas de 1 px. Levantado, por fora
-// claro em cima e à esquerda e escuro embaixo e à direita; por dentro, o
-// claro suave e o cinza. Afundado, o contrário.
+// O bisel do Clássico 97, modernizado (D-110): uma borda fina de 1 px, sem as
+// duas camadas do Windows 95. Levantado, só o contorno; afundado (apertado ou
+// ligado), o contorno mais escuro e uma sombra de 1 px por dentro, em cima e à
+// esquerda. O campo afundado de texto (fundo branco) segue o mesmo desenho.
 import 'package:flutter/widgets.dart';
 
 import '../tokens/tokens.dart';
@@ -35,14 +36,28 @@ class _Painter extends BoxPainter {
     final c = d.colors;
     final r = offset & size;
     canvas.drawRect(r, Paint()..color = d.fill);
-    final outerHi = d.sunken ? c.bevelDark : c.bevelLight;
-    final outerLo = d.sunken ? c.bevelLight : (c.bevelShadow ?? c.bevelDark);
-    final innerHi = d.sunken
-        ? (c.bevelShadow ?? c.bevelDark)
-        : (c.bevelHighlight ?? c.bevelLight);
-    final innerLo = d.sunken ? (c.bevelHighlight ?? c.bevelLight) : c.bevelDark;
-    _layer(canvas, r, outerHi, outerLo);
-    _layer(canvas, r.deflate(1), innerHi, innerLo);
+    // O apertado fica com o contorno escuro; o campo de texto (branco) e o
+    // levantado, com o cinza.
+    final pressed = d.sunken && d.fill != c.surfaceLowest;
+    final edge = pressed ? (c.bevelShadow ?? c.bevelDark) : c.outline;
+    canvas.drawRect(
+      r.deflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = edge,
+    );
+    if (d.sunken) {
+      final inner = Paint()..color = c.outline.withValues(alpha: 0.6);
+      canvas.drawRect(
+        Rect.fromLTWH(r.left + 1, r.top + 1, r.width - 2, 1),
+        inner,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(r.left + 1, r.top + 1, 1, r.height - 2),
+        inner,
+      );
+    }
     if (d.focused) {
       canvas.drawRect(
         r.inflate(0.5),
@@ -52,14 +67,5 @@ class _Painter extends BoxPainter {
           ..color = c.focusRing,
       );
     }
-  }
-
-  // Quatro faixas de 1 px: o claro em cima e à esquerda, o escuro nos outros.
-  void _layer(Canvas canvas, Rect r, Color hi, Color lo) {
-    final h = Paint()..color = hi, l = Paint()..color = lo;
-    canvas.drawRect(Rect.fromLTWH(r.left, r.top, r.width - 1, 1), h);
-    canvas.drawRect(Rect.fromLTWH(r.left, r.top, 1, r.height - 1), h);
-    canvas.drawRect(Rect.fromLTWH(r.left, r.bottom - 1, r.width, 1), l);
-    canvas.drawRect(Rect.fromLTWH(r.right - 1, r.top, 1, r.height), l);
   }
 }

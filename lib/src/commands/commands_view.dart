@@ -4,7 +4,7 @@
 // Command com receptor: o comando só sabe pedir; quem mostra a tela é a
 // página do editor, que implementa [EditorViewActions].
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show SingleActivator;
+import 'package:flutter/widgets.dart' show IconData, SingleActivator;
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/gen/app_localizations.dart';
@@ -52,6 +52,12 @@ abstract final class ViewCommandIds {
   static const rejectChange = 'revisar.rejeitar';
   static const acceptAll = 'revisar.aceitarTodas';
   static const rejectAll = 'revisar.rejeitarTodas';
+  // As seções do painel Formatar (o trilho da direita do moderno).
+  static const inspectorText = 'exibir.formatarTexto';
+  static const inspectorParagraph = 'exibir.formatarParagrafo';
+  static const inspectorPage = 'exibir.formatarPagina';
+  static const inspectorImage = 'exibir.formatarImagem';
+  static const inspectorTable = 'exibir.formatarTabela';
 }
 
 /// Os três modos do documento (D-089): editar, revisar (as alterações
@@ -63,6 +69,11 @@ abstract interface class EditorViewActions {
   void openFind({required bool replace});
   void openPalette();
   void toggleInspector();
+
+  /// Abre o Formatar numa seção: "text", "paragraph", "page", "image" ou
+  /// "table" (o `InspectorPart.name`); [inspectorPart] é a que está na tela.
+  void showInspectorPart(String part);
+  String get inspectorPart;
   void toggleReveal();
   bool get inspectorOpen;
   bool get revealOpen;
@@ -179,6 +190,52 @@ void registerViewCommands(
       isActive: () => view.inspectorOpen,
       shortcuts: both(const SingleActivator(LogicalKeyboardKey.f10)),
     ),
+    for (final (id, part, label, icon, can)
+        in <(String, String, String, IconData, bool Function())>[
+          (
+            ViewCommandIds.inspectorText,
+            'text',
+            l10n.commandInspectorText,
+            Symbols.format_size_rounded,
+            open,
+          ),
+          (
+            ViewCommandIds.inspectorParagraph,
+            'paragraph',
+            l10n.commandInspectorParagraph,
+            Symbols.format_align_left_rounded,
+            open,
+          ),
+          (
+            ViewCommandIds.inspectorPage,
+            'page',
+            l10n.commandInspectorPage,
+            Symbols.description_rounded,
+            open,
+          ),
+          (
+            ViewCommandIds.inspectorImage,
+            'image',
+            l10n.commandInspectorImage,
+            Symbols.image_rounded,
+            () => doc.graphic != null,
+          ),
+          (
+            ViewCommandIds.inspectorTable,
+            'table',
+            l10n.commandInspectorTable,
+            Symbols.table_rounded,
+            () => doc.inTable,
+          ),
+        ])
+      Command(
+        id: id,
+        label: label,
+        icon: icon,
+        run: () => view.showInspectorPart(part),
+        isActive: () => view.inspectorOpen && view.inspectorPart == part,
+        canRun: can,
+      ),
     // Shift+F1, como no Word.
     Command(
       id: ViewCommandIds.reveal,

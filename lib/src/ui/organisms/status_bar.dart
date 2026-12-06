@@ -141,15 +141,14 @@ class _StatusButtonState extends State<_StatusButton> {
 
     Widget content = widget.child;
     if (widget.bevel) {
+      // Todas as células com a mesma altura, tenham ícone ou só texto.
       content = Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: t.space.sm,
-          vertical: t.space.xs,
-        ),
+        height: t.density.statusBar - t.space.xs,
+        alignment: Alignment.center,
+        padding: EdgeInsets.symmetric(horizontal: t.space.sm),
         decoration: BevelDecoration(
           colors: t.colors,
           fill: _focus ? t.colors.surfaceHigh : t.colors.surfaceContainerLow,
-          sunken: true,
         ),
         child: content,
       );
@@ -363,14 +362,18 @@ class StatusBar extends StatelessWidget {
                       ],
                       if (progress case final p?) ...[
                         SizedBox(
-                          width: width >= 1050 ? t.space.lg : t.space.sm,
+                          width: bevel
+                              ? t.space.xs
+                              : (width >= 1050 ? t.space.lg : t.space.sm),
                         ),
                         Flexible(flex: 3, child: p),
                       ]
                       // Depois, a mensagem ("Salvo"), só quando existe.
                       else if (message != null) ...[
                         SizedBox(
-                          width: width >= 1050 ? t.space.lg : t.space.sm,
+                          width: bevel
+                              ? t.space.xs
+                              : (width >= 1050 ? t.space.lg : t.space.sm),
                         ),
                         Flexible(
                           flex: 3,
@@ -388,7 +391,11 @@ class StatusBar extends StatelessWidget {
                   ),
                 ),
                 if (trailing.isNotEmpty)
-                  SizedBox(width: width >= 1050 ? t.space.md : t.space.sm),
+                  SizedBox(
+                    width: bevel
+                        ? t.space.xs
+                        : (width >= 1050 ? t.space.md : t.space.sm),
+                  ),
                 ...trailing,
               ],
             ),

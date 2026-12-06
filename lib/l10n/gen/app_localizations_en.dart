@@ -3579,6 +3579,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageSizeTitle => 'Image size';
 
   @override
+  String get commandInspectorText => 'Format: Text';
+
+  @override
+  String get commandInspectorParagraph => 'Format: Paragraph';
+
+  @override
+  String get commandInspectorPage => 'Format: Page';
+
+  @override
+  String get commandInspectorImage => 'Format: Picture';
+
+  @override
+  String get commandInspectorTable => 'Format: Table';
+
+  @override
+  String get menuFormatPanel => 'Format panel';
+
+  @override
+  String get menuPanels => 'Panels';
+
+  @override
   String get menuZoom => 'Zoom';
 
   @override

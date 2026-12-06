@@ -129,8 +129,8 @@ class ClassicToolbars extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.symmetric(
-          horizontal: t.space.sm,
-          vertical: t.space.xs,
+          horizontal: t.space.md,
+          vertical: t.space.sm,
         ),
         decoration: BoxDecoration(
           color: t.colors.surface,
@@ -141,7 +141,8 @@ class ClassicToolbars extends StatelessWidget {
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(children: children),
+          // O respiro entre os botões (D-110): sem ele, eles se encostam.
+          child: Row(spacing: t.space.xs, children: children),
         ),
       ),
     );

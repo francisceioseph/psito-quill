@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../tokens.dart';
 
-/// Clássico 97: cinza #C0C0C0, bisel 3D, destaque azul-marinho. A fonte é a
+/// Clássico 97: cinza #C0C0C0, bisel 3D, destaque azul (o marinho do 97, clareado: texto
+/// branco passa de 6:1 e o azul como texto, de 4,5:1 sobre a face). A fonte é a
 /// Liberation Sans, livre e instalada junto com o LibreOffice (D-034).
 
 const classico97 = QuillTokens(
@@ -31,23 +32,23 @@ const classico97 = QuillTokens(
     group: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, height: 1.25),
   ),
   density: QuillDensity(
-    control: 26,
-    toolbar: 34,
-    statusBar: 24,
+    control: 28,
+    toolbar: 38,
+    statusBar: 26,
     icon: 20,
-  ), // o 97 continua apertado (D-049)
+  ), // mais respiro que o 97 de 1997 (D-049, D-110)
   colors: QuillColors(
     surface: Color(0xFFC0C0C0),
     surfaceContainerLow: Color(0xFFC0C0C0),
     onSurface: Color(0xFF000000),
     onSurfaceVariant: Color(0xFF3A3A3A),
     outlineVariant: Color(0xFF808080),
-    primary: Color(0xFF000080),
+    primary: Color(0xFF1C4A9E),
     onPrimary: Color(0xFFFFFFFF),
-    // A seleção é o azul-marinho com letra branca, como nos menus do 97 (D-110).
-    secondaryContainer: Color(0xFF000080),
+    // A seleção é o azul com letra branca, como nos menus do 97 (D-110).
+    secondaryContainer: Color(0xFF2A5DB0),
     onSecondaryContainer: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFF000080),
+    primaryContainer: Color(0xFF2A5DB0),
     onPrimaryContainer: Color(0xFFFFFFFF),
     tertiary: Color(0xFF800080),
     tertiaryContainer: Color(0xFFFFFFE1),
@@ -61,7 +62,7 @@ const classico97 = QuillTokens(
     paper: Color(0xFFFFFFFF),
     paperInk: Color(0xFF000000),
     cursor: Color(0xFF000000),
-    selection: Color(0x66000080),
+    selection: Color(0x662A5DB0),
     focusRing: Color(0xFF000000),
     bevelLight: Color(0xFFFFFFFF),
     bevelDark: Color(0xFF808080),

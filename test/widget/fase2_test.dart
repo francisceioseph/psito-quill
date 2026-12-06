@@ -626,6 +626,10 @@ class _NoView implements EditorViewActions {
   @override
   void toggleChanges() {}
   @override
+  void showInspectorPart(String part) {}
+  @override
+  String get inspectorPart => 'text';
+  @override
   void toggleRibbon() {}
   @override
   void about() {}

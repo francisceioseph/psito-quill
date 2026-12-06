@@ -72,7 +72,6 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
   /// O estado dos painéis: o da esquerda, o localizar, o Arquivo e a cortiça.
   late final _panels = PanelsController(onLeftChanged: _onLeftChanged);
   InspectorPart _part = InspectorPart.text;
-
   DocumentController get doc => widget.workspace.doc;
 
   /// Um painel mudou: a página se refaz.
@@ -380,16 +379,22 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
   void openPalette() => _viewFlows.openPalette();
 
   @override
-  void toggleInspector() {
-    widget.settings.inspector = !widget.settings.inspector;
+  void toggleInspector() => widget.settings.inspector = !inspectorOpen;
+
+  @override
+  void showInspectorPart(String part) {
+    setState(() => _part = InspectorPart.values.byName(part));
+    widget.settings.inspector = true;
   }
+
+  @override
+  String get inspectorPart => shownInspectorPart(_part, doc).name;
 
   @override
   void toggleReveal() {
     _panels.toggleReveal();
-    if (_panels.reveal && !widget.settings.inspector) {
-      widget.settings.inspector = true;
-    }
+    final s = widget.settings;
+    if (_panels.reveal && !s.inspector) s.inspector = true;
   }
 
   @override

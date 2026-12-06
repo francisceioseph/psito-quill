@@ -62,9 +62,25 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     ViewCommandIds.replace,
   ]),
   MenuSpec(l10n.menuView, [
-    ViewCommandIds.outline,
-    ViewCommandIds.stylesPanel,
+    // Os painéis do trilho do moderno, à esquerda e à direita (em submenus,
+    // senão o Exibir passa da tela).
+    MenuSpec(l10n.menuPanels, const [
+      BookCommandIds.binder,
+      BookCommandIds.notes,
+      ViewCommandIds.outline,
+      ViewCommandIds.find,
+      ViewCommandIds.stylesPanel,
+      ViewCommandIds.comments,
+      ViewCommandIds.changes,
+    ]),
     ViewCommandIds.inspector,
+    MenuSpec(l10n.menuFormatPanel, const [
+      ViewCommandIds.inspectorText,
+      ViewCommandIds.inspectorParagraph,
+      ViewCommandIds.inspectorPage,
+      ViewCommandIds.inspectorImage,
+      ViewCommandIds.inspectorTable,
+    ]),
     ViewCommandIds.ruler,
     ViewCommandIds.zen,
     BookCommandIds.corkboard,

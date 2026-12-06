@@ -6410,6 +6410,48 @@ abstract class AppLocalizations {
   /// **'Tamanho da imagem'**
   String get imageSizeTitle;
 
+  /// No description provided for @commandInspectorText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatar: Texto'**
+  String get commandInspectorText;
+
+  /// No description provided for @commandInspectorParagraph.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatar: Parágrafo'**
+  String get commandInspectorParagraph;
+
+  /// No description provided for @commandInspectorPage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatar: Página'**
+  String get commandInspectorPage;
+
+  /// No description provided for @commandInspectorImage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatar: Imagem'**
+  String get commandInspectorImage;
+
+  /// No description provided for @commandInspectorTable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatar: Tabela'**
+  String get commandInspectorTable;
+
+  /// No description provided for @menuFormatPanel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Painel Formatar'**
+  String get menuFormatPanel;
+
+  /// No description provided for @menuPanels.
+  ///
+  /// In pt, this message translates to:
+  /// **'Painéis'**
+  String get menuPanels;
+
   /// No description provided for @menuZoom.
   ///
   /// In pt, this message translates to:
