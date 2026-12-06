@@ -660,14 +660,14 @@ Pare e pergunte ao Francisco:
 
 | | Antes | Depois |
 |---|---|---|
-| Testes (unidade + widget + nativo) | 1064 de Dart (+1 pulado, o inventário) e 59 nativos, todos verdes; `flutter analyze` limpo | |
+| Testes (unidade + widget + nativo) | 1064 de Dart (+1 pulado, o inventário) e 59 nativos, todos verdes; `flutter analyze` limpo | 1509 de Dart (2 pulados, a tag `inventario`) e o nativo, todos verdes; `flutter analyze` limpo |
 | Integração | não rodada na Fase 0 (abre janela; só na Fase 8, com o aval) | 10 arquivos verdes (9 de antes e o `themes_test`) |
-| RSS do bench, mediana de 3 | app com o capítulo 455,4 MB; pico 475,0 MB; motor sozinho 289,6 MB | |
-| Clicáveis sem a mão (Claro / Clássico 97) | 112 / 331 (somando as telas) | |
-| Textos fora dos tamanhos do tema (soma dos seis temas) | 436 linhas: 78 títulos de 24, 32 botões de 14 no Clássico, 7 setas de submenu (ícone de 24) e 319 prévias de estilo (de propósito) | |
-| `AlertDialog` / `TextButton` / `FilledButton` fora dos átomos | 21 / 32 / 19 (um primeiro `grep` contou 74 `TextButton` porque pegava também o `WTextButton`) | |
-| `FocusableActionDetector` fora dos átomos e moléculas | 8, em organismos (comments, changes, outline, find, notes, status_bar, nav_rail, ruler) | |
-| Ids só da faixa / controles diretos sem caminho no Clássico | 10 / 2 (cor da página e tamanho da imagem) | |
+| RSS do bench, mediana de 3 | app com o capítulo 455,4 MB; pico 475,0 MB; motor sozinho 289,6 MB | `tool/ab.py 8d4c7a3`, mediana de 3, no mesmo dia: com o capítulo 454,7 MB contra 460,6 (−5,9); motor ligado 273,7 contra 274,6; depois de digitar 467,3 contra 469,6. Anônima com o capítulo 197,8 contra 204,3 MB. Nenhum crescimento além do ruído |
+| Clicáveis sem a mão (Claro / Clássico 97) | 112 / 331 (somando as telas) | 0 / 0 (a varredura de 73 telas fica verde) |
+| Textos fora dos tamanhos do tema (soma dos seis temas) | 436 linhas: 78 títulos de 24, 32 botões de 14 no Clássico, 7 setas de submenu (ícone de 24) e 319 prévias de estilo (de propósito) | 0 fora das prévias (277 de 277 testes de tamanho verdes) |
+| `AlertDialog` / `TextButton` / `FilledButton` fora dos átomos | 21 / 32 / 19 (um primeiro `grep` contou 74 `TextButton` porque pegava também o `WTextButton`) | 0 / 0 / 0 |
+| `FocusableActionDetector` fora dos átomos e moléculas | 8, em organismos (comments, changes, outline, find, notes, status_bar, nav_rail, ruler) | 3 (barra de estado, trilho e régua, que não são linhas) |
+| Ids só da faixa / controles diretos sem caminho no Clássico | 10 / 2 (cor da página e tamanho da imagem) | 0 / 0 |
 
 **A sonda:**
 
@@ -782,7 +782,18 @@ Testes antigos mudados, só no que procuram: `find.widgetWithText(FilledButton o
 - **Os cenários de imagem e de cor da página** chamam `doc.setGraphicSizeCm` e `doc.setPageColor` direto (as mesmas funções dos diálogos, que o teste de widget da Fase 7 cobre), e conferem o estado do motor.
 - **O brilho do sistema** é o `platformBrightnessTestValue`; o tema do sistema da sessão não foi tocado.
 
-**Pendências da revisão cética:**
+**Fase 9 (fechada):** documentos escritos (D-105, D-106, as emendas no D-034, D-067, D-074 e D-104, o `CLAUDE.md`, o `AJUSTES-USO.md` e a tabela do `ARCHITECTURE.md`); memória sem crescimento além do ruído (tabela acima).
+
+**A revisão cética, item por item, com a prova:**
+
+- **A trava da paridade pega mesmo.** Tirei da lista `_ribbonOnly` o `exibir.recolherFaixa` (um id que só a faixa monta): `classic_parity_test` falhou com `Expected: empty Actual: ['exibir.recolherFaixa (Recolher a faixa)']`, e o arquivo voltou ao que era (`git checkout`). Um primeiro teste com um id que nem existe no registro passou, e de propósito: o registro de uso só conta ids registrados.
+- **A migração das preferências** foi provada com o arquivo de verdade (`"tema": "classico97"`, `"zenPapel": "escuro"`) na Fase 5: vira família `classico97`, modo claro, e o zen guarda só a família (a combinação do zen que se perde está no D-105).
+- **O `enginePaper` não usa ids**, e sim a família (`theme_families_test`, para as quatro).
+- **A `WListRow` guarda o hover no próprio estado**, sem `notifyListeners` no painel.
+- **As moléculas a 26 px com a interface a 200 %** passam (800×600 a 100 % e 1500×1000 a 200 %, com as fontes de verdade).
+- **Nenhum cenário sob `vermelho` sobrou.**
+
+**Pendências da revisão cética:** nenhuma. A decisão de produto da Fase 7 (o menu Formatar mais alto que a tela de 1000 px) segue em aberto e está anotada lá.
 
 ## Anexo · A lista da paridade (o executor preenche na Fase 1)
 

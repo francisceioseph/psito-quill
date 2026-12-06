@@ -37,6 +37,12 @@ Uma lista de impressões de uso do Quill (v0.16.1, commit `cb0460f`) conferida c
 | B4 | Menu de contexto da aba | Resolvido (Etapa 7, emenda ao D-054) | Não havia menu; fechar várias passa por um laço só que pergunta (`_confirmTabs`) |
 | B5 | Arrastar abas | Resolvido (Etapa 7, emenda ao D-054) | A ordem só mudava ao abrir; `moveTab` não sobe o `tabRevision`, e o instantâneo volta pela aba de origem |
 | B6 | Recentes na busca | Resolvido (Etapa 7, emenda ao D-050) | A busca não guardava nada; agora só o escolhido, e o "Guardar recentes" vale também para as fontes |
+| C9.1 | Falta coisa no Clássico 97 | Resolvido (Etapa 9, D-106) | Os menus e as barras do Clássico montavam 177 comandos e a faixa 141, mas 10 ids só existiam na faixa e 2 controles (cor da página, tamanho da imagem) não tinham caminho; agora há comandos, moléculas comuns e o `classic_parity_test` como guarda |
+| C9.2 | O texto dos menus é pequeno | Resolvido (Etapa 9, D-106) | O Material usava o `textTheme` dele (título de 24, botão de 14 no Clássico), fora dos tokens; agora o `textTheme` e o `tooltipTheme` vêm dos tokens |
+| C9.3 | Sem a mãozinha | Resolvido (Etapa 9, D-106) | Os botões e itens de menu do Material não tinham o `clickCursor` (112 clicáveis sem a mão no Claro e 331 no Clássico); agora o `toThemeData` o dá |
+| C9.4 | O Clássico 97 escuro | Feito (Etapa 9, D-105) | Nova variante cinza-carvão com bisel e destaque azul-marinho, dentro da janela de contraste |
+| C9.5 | As famílias de tema | Feito (Etapa 9, D-105) | Família e modo (claro, escuro, sistema), com migração das preferências; o Sépia ganha o escuro quente |
+| C9.6 | A componentização | Feito (Etapa 9, D-106) | `WListRow`, `WDialog` e moléculas comuns trocam código copiado em 21 diálogos e 6 painéis; o `ui_rules_test` guarda a regra |
 
 ## Críticas
 

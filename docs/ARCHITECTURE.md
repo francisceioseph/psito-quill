@@ -85,6 +85,7 @@ Enquanto o ladrilho novo não chega, o velho continua na tela, sem quadro em bra
 | Composite | `ThemeFamily` (`families.dart`, D-105): a família agrupa a variante clara e a escura | As preferências guardam a família e o modo; quem desenha só vê um `QuillTokens` |
 | Strategy por função | `resolveTheme` (D-105): o modo (claro, escuro, sistema) escolhe o brilho | A regra do tema é pura e testada sem tela |
 | Observer | O `QuillApp` ouve o brilho do sistema (`didChangePlatformBrightness`) | Seguir o sistema sem consultar nem guardar nada; o papel só vai ao motor se mudou |
+| Command + moléculas comuns | `CommandRegistry` e as moléculas de `ui/molecules` (D-106): a faixa e o Clássico 97 montam os mesmos comandos e os mesmos controles | O que a faixa faz, o Clássico também faz; o `classic_parity_test` falha se um id só da faixa aparece |
 | Facade do livro | `BookController` (no `Workspace.book`) | O fichário, a cortiça, as metas e os comandos mexem no livro por um lugar só, e cada mudança grava o `livro.json` de forma atômica |
 | Memento | Os instantâneos (`snapshots.dart`, D-081): uma cópia do capítulo em `versoes/`, restaurável | Voltar a uma versão sem mudar o documento aberto |
 | Pipeline | O compilar (`compile.dart`, D-086): cada capítulo em FODT pelo motor → um isolate junta (`fodt_join.dart`) → o motor grava o formato | Um passo de cada vez, cancelável entre eles; só o último põe o livro inteiro no motor |

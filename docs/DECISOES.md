@@ -293,6 +293,8 @@ Como o `.uno:ULSpacing` com valores não funciona na 24.2 (D-029), o painel Form
 
 O terceiro tema embutido, com a barra de menus completa e as barras Padrão e Formatação no lugar da faixa. A fonte é a Liberation Sans (vem com o LibreOffice e tem as métricas da Arial), e os controles têm bisel (o `WControlSurface` escolhe o desenho pela estratégia do tema). Os menus saem de `editorMenus` (`lib/src/commands/menus.dart`), só com ids do `CommandRegistry`, e a paleta (Ctrl+K) usa os mesmos menus para mostrar de onde vem cada comando. O papel do motor tem o esquema próprio `PsitoQuillClassico`, registrado no perfil como os outros (D-007).
 
+- **Emenda (Etapa 9, D-105):** o Clássico 97 é uma família com o claro de sempre e um escuro novo (cinza-carvão #2D2D2D, bisel, destaque azul-marinho). O destaque dos menus no bisel usa o `primaryContainer`: no 97 claro passou do cinza #D4D0C8 ao azul claro #A6CAF0. O Clássico passou a fazer tudo o que a faixa faz (D-106).
+
 ## D-035 · O painel Formatar, o menu de contexto e as alças da imagem
 
 - **O painel Formatar** fica à direita e muda com a seleção: imagem, tabela, caractere, parágrafo e página. F10 mostra e esconde, e a escolha fica nas preferências (`painelFormatar`, ligado por padrão). "Revelar formatação" (Shift+F1, como no Word) põe em cima o que vale no cursor, lido dos estados do motor, como no WordPerfect.
@@ -751,6 +753,8 @@ A Etapa 9 da Fase 2B.
 
 **Emenda (05/12/2026, a Etapa 8, D-104):** as larguras dos painéis são lógicas, dentro do `UiZoom`: a 200 %, um painel de 240 tem 480 pixels da tela, e os limites contam a largura lógica da janela. A 200 %, as Preferências (o Acesso rápido e os Atalhos) e as Informações dos bastidores deixaram de estourar.
 
+- **Emenda (Etapa 9, D-105):** o alto contraste deixou de ser dois temas soltos: é uma família com o claro e o escuro, escolhida pelo modo. Os nomes "Alto contraste escuro" e "claro" saíram da interface.
+
 ## D-068 · Abrir: o "854 ms" era o dicionário da ortografia, e o trabalho de abrir espera o primeiro ladrilho
 
 A investigação da lentidão ao abrir que o fecho da Fase 2B achou (369 ms na Fase 2, 854 ms no fim da 2B).
@@ -915,6 +919,8 @@ O Francisco viu, no modo escuro, o texto de um DOCX quase sumir no papel escuro,
   - o ondulado da ortografia vem invertido junto (um vermelho mais claro).
   - **A memória:** nenhuma; a tabela tem 768 bytes. A conta é um laço sobre os 65.536 pixels de cada ladrilho pintado, na thread do kit, depois do `paintTile` do motor (que custa muito mais).
 - **Os testes:** `paper_invert_test.cc` (o papel, a tinta, o cinza, o vermelho, o transparente e o meio transparente), `paper_invert_test.dart` (a mesma conta em Dart e o mapa dos temas) e o `fase2b_a11y_test` (o tema escuro manda o esquema claro e a inversão).
+
+- **Emenda (Etapa 9, D-105):** o `enginePaper` parte da família, sem id escrito à mão: o escuro pede ao motor o esquema do claro da mesma família e inverte a partir do papel dele. O Sépia escuro inverte do papel do Sépia claro, e não do branco. Os esquemas do perfil são oito (`PsitoQuill*`), regravados uma vez cada.
 
 ## D-075 · A página do livro: o cabeçalho, os campos, a hifenização e a capitular, e os estilos mudados pela cópia
 
@@ -1852,3 +1858,34 @@ A Etapa 8 dos ajustes de uso (B1 e B2) e as abas da nota. O plano e o inventári
 - **Um limite que já existia:** com o foco no documento, o Tab é do texto, e nenhum painel (nem a alça) é alcançado por ele. A alça entra na ordem do Tab de quem já está fora do documento, e o leitor de tela a ajusta direto.
 - **A memória** (`tool/ab.py ac82df3`, a build de release, o `capitulo-30p.docx` avulso, 05/12): sem crescimento acima do ruído. Memória anônima com o capítulo: +0,8 MB (3 rodadas) e +0,4 (5 rodadas); depois de rolar: +4,9 e −4,4 (as rodadas das duas builds se cruzam, de 450 a 462 MB de RSS); depois de digitar: +2,0 e −1,0. A latência da tecla (p95) ficou igual (9,0 ms nas duas; 8,6 e 8,5), e o fps de rolar, em 59,5. O bench não abre um livro: o que a etapa acrescenta na tela dele é a moldura do Formatar (um estado e um nó de foco).
 - **Os testes:** `panel_widths_test`, `settings_test` (as larguras), `tokens_test` (o `group` por tema e os literais), `atoms_test` (os papéis), `panels_resize_test`, `panels_text_test` (com as fontes de verdade), `fase3_notes_test` (as abas) e a integração `panels_test` (o arrastar com a tela conferida pelo motor, a largura que volta, o Formatar em 480 a 150 % e o nome da cena). O inventário (`panels_inventory_test`, a tag `inventario`) mede e fica fora do `./test.sh`.
+
+- **Emenda (Etapa 9, D-106):** o título de diálogo e o texto do Material passaram a vir do `textTheme` dos tokens (o título de 24 e o botão de 14 do Clássico saíram). As larguras dos painéis seguem as mesmas; o `ResizableSide` não mudou.
+
+## D-105 · As famílias de tema, o modo e o Clássico 97 escuro
+
+A Etapa 9 dos ajustes (C9.4 e C9.5). O plano, a sonda e os inventários estão no `AJUSTES-ETAPA9.md`.
+
+- **Uma família tem duas variantes** (`ThemeFamily`, `families.dart`, o padrão Composite pequeno): Moderno, Sépia, Alto contraste e Clássico 97, cada uma com o claro e o escuro (oito `QuillTokens`; as duas variantes têm o mesmo `component`, `radius`, `font` e `density`). As preferências guardam a **família** e o **modo** (`temaFamilia`, `temaModo`), não um id de tema.
+- **O modo** tem três escolhas: claro, escuro e sistema. `resolveTheme(família, modo, brilhoDoSistema)` é uma função pura (Strategy por função) e é testada sem tela.
+- **O sistema pelo motor do Flutter** (a sonda da Fase 1, lida sem mexer em nada): o `platformBrightness` vem certo ao abrir e muda ao vivo quando o sistema muda (o portal passou de 1 a 2 e o Flutter seguiu). O plugin não lê o portal. O `QuillApp` é um `WidgetsBindingObserver` (Observer): não guarda nem consulta nada além do brilho na hora.
+- **O papel no motor só é pedido quando o `enginePaper` muda:** o modo claro com o sistema mudando dá zero `.uno:ChangeTheme`; o modo sistema, um por mudança.
+- **A migração:** `tema` vira (família, modo): `claro` e `escuro` são o Moderno nos dois modos; `sepia`, `classico97` e `altoContrasteClaro` vão para o claro; `altoContrasteEscuro`, para o escuro; id desconhecido ou arquivo sem tema, Moderno em sistema. O `zenPapel` vira `zenFamilia`. O arquivo antigo é regravado sem as chaves velhas na primeira mudança. Uma instalação nova segue o sistema.
+- **O zen** escolhe só a família (Sépia → Moderno → Alto contraste); o claro ou o escuro vem do modo do app. **Perde-se a combinação** "app claro com o zen escuro" (e a inversa): quem a usava passa a ter o zen no modo do app. Foi aceito com o Francisco.
+- **O botão escuro** da faixa muda o modo, não o tema: o Sépia claro vira o Sépia escuro (antes caía no Escuro moderno e perdia a família: `Expected: 'sepiaEscuro' Actual: 'escuro'`).
+- **O Clássico 97 escuro** (#2D2D2D, `classico97_escuro.dart`): sobre o #333333 de partida nenhum azul dava 3:1 contra a face e 4,5:1 com o branco; a face foi para #2D2D2D e o `primary` para #466CEB (3,02:1 e 4,56:1). Texto na face 11,03:1, apoio 6,64:1, tinta no papel 12,63:1. Um teste novo vale para todos os temas: o botão cheio aparece na superfície (3:1, WCAG 1.4.11).
+- **O Sépia escuro** é quente (matiz entre 20° e 50°, nenhuma cor da paleta é azul salvo a Revisão e as etiquetas). Texto 11,57:1, `onPrimary` 7,20:1.
+- **O bench fixa o Claro** (`--bench` não lê tema), para a medida não depender de quem mede.
+- **Os testes:** `theme_families_test`, `theme_modes_test`, `settings_test` (a migração), `tokens_test` (os oito temas), `integration_test/themes_test.dart` e a sonda `system_theme_probe_test.dart` (tag `sonda`, fora do `test.sh`).
+- **A memória:** `tool/ab.py 8d4c7a3` (a Etapa 8), mediana de 3: 454,7 MB com o capítulo contra 460,6 (−5,9); a anônima, 197,8 contra 204,3. Sem crescimento além do ruído (D-038).
+
+## D-106 · Os componentes e a regra da casa
+
+A Etapa 9 dos ajustes (C9.1, C9.2, C9.3 e C9.6).
+
+- **A `WListRow`** (Decorator): o clique, o clique direito, o Enter, o foco, o hover, o escolhido e o leitor de tela num lugar só; o conteúdo é de cada painel. Serve a Estrutura, Localizar, Notas, Alterações e Comentários. **Ficam de fora** o fichário (o `FocusNode` de fora, o renomear dentro da linha, a posição do clique direito), a paleta (o foco fica no campo) e a cortiça (um clique foca, o duplo abre, e o cartão arrasta); os três só ganharam o cursor.
+- **O `WDialog`** (Template Method): título, botões, Enter, foco inicial e Esc iguais nos 21 diálogos. A ação que apaga ou descarta é `danger`: tem o destaque da principal, mas nem o Enter nem o foco inicial a alcançam. O Enter roda a principal, salvo se um botão focado ou um campo de várias linhas (ou com `onSubmitted`) for o dono dele. O foco inicial é pedido por último, numa microtarefa, senão um botão tomava o foco do campo.
+- **A regra da casa:** nenhum `AlertDialog`, `TextButton` ou `FilledButton` fora dos átomos e moléculas (`ui_rules_test`, sem exceções; o único `AlertDialog` é o de dentro do `WDialog`).
+- **A mão** (C9.3): o `clickCursor` entrou no `toThemeData` (botões e itens de menu do Material, caixas, rádios, `listTile`) e nos `GestureDetector` que ficaram (a grade da tabela). A varredura mede 73 de 73 telas. Duas suspeitas caíram: a aba do documento e a seta das cenas já mostravam a mão.
+- **O texto** (C9.2): o `textTheme` pela tabela do desenho e o `tooltipTheme` (as cores da dica: o amarelo do 97 no bisel; texto e fundo trocados nos modernos). O título de 24 e os botões de 14 do Clássico saíram; 277 testes de tamanho conferem os oito temas.
+- **A paridade** (C9.1): o que a faixa faz, o Clássico também faz, por um comando nos menus ou por uma molécula comum (`font_fields`, `paragraph_style_field`, `color_buttons`, `image_size_fields`). Ids novos: `layout.tamanhoPagina`, `margens`, `corPagina`, `tamanhoImagem`. A altura das moléculas vem dos tokens e a largura, de quem chama (sem parâmetro `compact`). O `MenuSpec` aceita submenus (Página e Zoom), e a barra de menus do Clássico rola na horizontal a 200 %. O teste de paridade (`classic_parity_test`) é a guarda: um comando só na faixa o faz falhar.
+- **Um achado de passagem:** o `SwatchRow` derrubava o Clássico 97 (`fit.clamp(28, 26)`); o piso passou a ser o menor entre 28 e o controle do tema.
