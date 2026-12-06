@@ -1,5 +1,6 @@
 // Peças de teste: o kit falso montado com o controlador, a área de trabalho,
 // as janelas de arquivo falsas e as preferências na memória.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:psito_quill/src/document/document_controller.dart';
@@ -22,9 +23,14 @@ class FakeFileDialogs implements FileDialogs {
   final opens = <String>[];
   final images = <String>[];
 
+  /// Se posto, a janela da imagem só responde quando ele completa.
+  Completer<String?>? imageGate;
+
   @override
   Future<String?> pickImage({required String label}) async {
     images.add(label);
+    // Uma janela que ainda está aberta: o teste a responde quando quiser.
+    if (imageGate != null) return imageGate!.future;
     return imageAnswer;
   }
 

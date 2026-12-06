@@ -1889,3 +1889,21 @@ A Etapa 9 dos ajustes (C9.1, C9.2, C9.3 e C9.6).
 - **O texto** (C9.2): o `textTheme` pela tabela do desenho e o `tooltipTheme` (as cores da dica: o amarelo do 97 no bisel; texto e fundo trocados nos modernos). O título de 24 e os botões de 14 do Clássico saíram; 277 testes de tamanho conferem os oito temas.
 - **A paridade** (C9.1): o que a faixa faz, o Clássico também faz, por um comando nos menus ou por uma molécula comum (`font_fields`, `paragraph_style_field`, `color_buttons`, `image_size_fields`). Ids novos: `layout.tamanhoPagina`, `margens`, `corPagina`, `tamanhoImagem`. A altura das moléculas vem dos tokens e a largura, de quem chama (sem parâmetro `compact`). O `MenuSpec` aceita submenus (Página e Zoom), e a barra de menus do Clássico rola na horizontal a 200 %. O teste de paridade (`classic_parity_test`) é a guarda: um comando só na faixa o faz falhar.
 - **Um achado de passagem:** o `SwatchRow` derrubava o Clássico 97 (`fit.clamp(28, 26)`); o piso passou a ser o menor entre 28 e o controle do tema.
+
+## D-107 · O editor partido em painéis, fluxos e vagas
+
+A Etapa 10 dos ajustes. O plano e os resultados estão no `AJUSTES-ETAPA10.md`. É um `refactor:`: nada do que se vê mudou.
+
+- **Antes e depois:** o `editor_page.dart` tinha 2418 linhas, 152 métodos e um `build` de 608 linhas. Agora tem 695 linhas, e o `build` cabe em cerca de 45. O resto mora em `lib/src/ui/pages/editor/`, em classes pequenas e sem herança (nem `part`): composição.
+- **Quem ficou com o quê:**
+  - `PanelsController` (Observer): qual painel está aberto, o Localizar por cima, o painel Arquivo e as sementes. A página o ouve e faz o `setState`.
+  - `DocumentFlows`, `BookFlows`, `LayoutFlows` e `ViewFlows` (Extract Class): os fluxos com diálogo. Cada um recebe um `FlowScope` (`context`, `mounted`, `focusDocument`) e confere `mounted` depois de cada `await`.
+  - `PageKeys` (Strategy por função): as regras das teclas do zen, da Leitura e do campo de texto, puras e testadas sem tela.
+  - `EditorSlots` (Template Method, com as vagas do `EditorTemplate`): o topo, o trilho, a esquerda (`LeftSlot`), a direita, o aviso, o corpo e o rodapé (`StatusSlot`, que também tem os menus do rodapé). `EditorScreens` tem o zen, a Leitura, as abas e as réguas.
+  - `SlotsEnv` é o pacote de leituras e funções que as vagas recebem; o `PageActions` junta as cinco interfaces de comando que a página continua implementando.
+  - `registerThemeCommands`, `buildCommandRegistry` e `ViewSync` (zoom, acessibilidade, som): o que a página montava ao ligar.
+- **A chave do memo (D-037) não mudou**, e o `setState` fica na página.
+- **A regra do tamanho** (`page_size_test`): nenhum arquivo de `lib/src/ui/pages/` passa de 700 linhas, e nenhum método, de 120. Uma página que crescer além disso se parte de novo, não ganha exceção.
+- **Um defeito achado e corrigido:** o `_backToDocument` chamava `setState` depois do `dispose` (um fluxo que terminava com a página já fechada). O `PanelsController` agora ignora a notificação depois de descartado (`editor_page_disposal_test`).
+- **Os testes existentes** não mudaram; o `harness.dart` só ganhou o `imageGate`, para o teste de descarte.
+- **A memória:** `tool/ab.py a8eb36e`, mediana de 3: depois de digitar, 468,0 MB contra 467,5 (+0,5); a anônima, 255,5 contra 255,0. Sem crescimento além do ruído.
