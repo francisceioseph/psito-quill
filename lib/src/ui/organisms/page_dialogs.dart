@@ -133,27 +133,15 @@ class _SpecialCharsDialogState extends State<_SpecialCharsDialog> {
     super.dispose();
   }
 
-  /// Sem acento e sem maiúsculas, para "reticencias" achar "reticências".
-  static String _fold(String s) {
-    const from = 'áàâãäéèêëíìîïóòôõöúùûüç';
-    const to = 'aaaaaeeeeiiiiooooouuuuc';
-    final b = StringBuffer();
-    for (final ch in s.toLowerCase().split('')) {
-      final i = from.indexOf(ch);
-      b.write(i < 0 ? ch : to[i]);
-    }
-    return b.toString();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    final q = _fold(_query.text.trim());
+    final q = foldAccents(_query.text.trim());
     final all = specialCharacters(l10n);
     final shown = [
       for (final c in all)
-        if (q.isEmpty || _fold(c.$2).contains(q)) c,
+        if (q.isEmpty || foldAccents(c.$2).contains(q)) c,
     ];
     return WDialog(
       title: l10n.specialCharsTitle,

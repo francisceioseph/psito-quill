@@ -2,6 +2,18 @@
 // Os nomes ficam nos .arb (a busca procura neles).
 import '../../../l10n/gen/app_localizations.dart';
 
+/// Sem acento e sem maiúsculas, para "reticencias" achar "reticências".
+String foldAccents(String s) {
+  const from = 'áàâãäéèêëíìîïóòôõöúùûüç';
+  const to = 'aaaaaeeeeiiiiooooouuuuc';
+  final b = StringBuffer();
+  for (final ch in s.toLowerCase().split('')) {
+    final i = from.indexOf(ch);
+    b.write(i < 0 ? ch : to[i]);
+  }
+  return b.toString();
+}
+
 /// O caractere e o nome dele na língua da interface.
 List<(String, String)> specialCharacters(AppLocalizations l10n) => [
   ('—', l10n.charEmDash),

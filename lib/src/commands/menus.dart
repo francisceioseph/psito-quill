@@ -132,6 +132,7 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     PageCommandIds.openLink,
     PageCommandIds.removeLink,
     PageCommandIds.specialCharacter,
+    PageCommandIds.emoji,
     PageCommandIds.dropCap2,
     PageCommandIds.dropCap3,
     PageCommandIds.removeDropCap,

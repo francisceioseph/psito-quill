@@ -6452,6 +6452,108 @@ abstract class AppLocalizations {
   /// **'Painéis'**
   String get menuPanels;
 
+  /// No description provided for @commandEmoji.
+  ///
+  /// In pt, this message translates to:
+  /// **'Emoji…'**
+  String get commandEmoji;
+
+  /// No description provided for @emojiTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Emoji'**
+  String get emojiTitle;
+
+  /// No description provided for @emojiSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar pelo nome'**
+  String get emojiSearch;
+
+  /// No description provided for @emojiEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum emoji com esse nome.'**
+  String get emojiEmpty;
+
+  /// No description provided for @emojiInsert.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inserir {name}'**
+  String emojiInsert(Object name);
+
+  /// No description provided for @emojiGroupRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usados por último'**
+  String get emojiGroupRecent;
+
+  /// No description provided for @emojiGroupSmileys.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rostos e emoções'**
+  String get emojiGroupSmileys;
+
+  /// No description provided for @emojiGroupPeople.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pessoas e corpo'**
+  String get emojiGroupPeople;
+
+  /// No description provided for @emojiGroupAnimals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Animais e natureza'**
+  String get emojiGroupAnimals;
+
+  /// No description provided for @emojiGroupFood.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comida e bebida'**
+  String get emojiGroupFood;
+
+  /// No description provided for @emojiGroupTravel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Viagens e lugares'**
+  String get emojiGroupTravel;
+
+  /// No description provided for @emojiGroupActivities.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atividades'**
+  String get emojiGroupActivities;
+
+  /// No description provided for @emojiGroupObjects.
+  ///
+  /// In pt, this message translates to:
+  /// **'Objetos'**
+  String get emojiGroupObjects;
+
+  /// No description provided for @emojiGroupSymbols.
+  ///
+  /// In pt, this message translates to:
+  /// **'Símbolos'**
+  String get emojiGroupSymbols;
+
+  /// No description provided for @emojiGroupFlags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bandeiras'**
+  String get emojiGroupFlags;
+
+  /// No description provided for @emojiGroupResults.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resultados'**
+  String get emojiGroupResults;
+
+  /// No description provided for @emojiGroupSkin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tom de pele'**
+  String get emojiGroupSkin;
+
   /// No description provided for @menuZoom.
   ///
   /// In pt, this message translates to:

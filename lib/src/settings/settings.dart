@@ -29,6 +29,8 @@ class Settings extends ChangeNotifier {
   List<String> _recentFonts = const [];
   List<String> _recentSearches = const [];
   List<String> _recentCommands = const [];
+  List<String> _emojiRecents = const [];
+  int _emojiTone = 0;
   bool _ruler = true;
   String _pageLayout = 'uma';
   bool _zen = false;
@@ -114,6 +116,15 @@ class Settings extends ChangeNotifier {
   /// As últimas buscas e os últimos comandos da busca única (B6): no máximo
   /// 8 de cada, o mais recente primeiro. Só o que a pessoa escolheu entra.
   List<String> get recentSearches => _recentSearches;
+
+  /// Os emojis usados por último (no máximo 24) e o tom de pele escolhido
+  /// (0: o amarelo; 1 a 5: do claro ao escuro).
+  List<String> get emojiRecents => _emojiRecents;
+  int get emojiTone => _emojiTone;
+  set emojiTone(int v) => _set(() => _emojiTone = v.clamp(0, 5));
+  void addEmojiRecent(String emoji) =>
+      _set(() => _emojiRecents = pushRecent(_emojiRecents, emoji, max: 24));
+
   List<String> get recentCommands => _recentCommands;
 
   void addRecentSearch(String text) =>
@@ -313,6 +324,10 @@ class Settings extends ChangeNotifier {
       _autoSnapshots =
           json['instantaneosAutomaticos'] as bool? ?? _autoSnapshots;
       _authorName = json['nome'] as String? ?? _authorName;
+      _emojiTone = ((json['emojiTom'] as num?)?.toInt() ?? _emojiTone).clamp(
+        0,
+        5,
+      );
       // Com o "Guardar recentes" desligado, o que sobrou no disco (de antes)
       // não entra: o próximo salvamento o apaga.
       if (_keepRecents) {
@@ -322,6 +337,7 @@ class Settings extends ChangeNotifier {
         _recentFonts = strings('fontesRecentes', 5, _recentFonts);
         _recentSearches = strings('buscasRecentes', 8, _recentSearches);
         _recentCommands = strings('comandosRecentes', 8, _recentCommands);
+        _emojiRecents = strings('emojisRecentes', 24, _emojiRecents);
       }
       _spellIgnoreUpper =
           json['ortografiaSemMaiusculas'] as bool? ?? _spellIgnoreUpper;
@@ -382,7 +398,9 @@ class Settings extends ChangeNotifier {
             'fontesRecentes': _recentFonts,
             'buscasRecentes': _recentSearches,
             'comandosRecentes': _recentCommands,
+            'emojisRecentes': _emojiRecents,
           },
+          'emojiTom': _emojiTone,
           'regua': _ruler,
           'paginas': _pageLayout,
           'zenFoco': _zenFocus,

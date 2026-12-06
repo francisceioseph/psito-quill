@@ -3600,6 +3600,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuPanels => 'Panels';
 
   @override
+  String get commandEmoji => 'Emoji…';
+
+  @override
+  String get emojiTitle => 'Emoji';
+
+  @override
+  String get emojiSearch => 'Search by name';
+
+  @override
+  String get emojiEmpty => 'No emoji with that name.';
+
+  @override
+  String emojiInsert(Object name) {
+    return 'Insert $name';
+  }
+
+  @override
+  String get emojiGroupRecent => 'Frequently used';
+
+  @override
+  String get emojiGroupSmileys => 'Smileys & emotion';
+
+  @override
+  String get emojiGroupPeople => 'People & body';
+
+  @override
+  String get emojiGroupAnimals => 'Animals & nature';
+
+  @override
+  String get emojiGroupFood => 'Food & drink';
+
+  @override
+  String get emojiGroupTravel => 'Travel & places';
+
+  @override
+  String get emojiGroupActivities => 'Activities';
+
+  @override
+  String get emojiGroupObjects => 'Objects';
+
+  @override
+  String get emojiGroupSymbols => 'Symbols';
+
+  @override
+  String get emojiGroupFlags => 'Flags';
+
+  @override
+  String get emojiGroupResults => 'Search results';
+
+  @override
+  String get emojiGroupSkin => 'Skin tone';
+
+  @override
   String get menuZoom => 'Zoom';
 
   @override

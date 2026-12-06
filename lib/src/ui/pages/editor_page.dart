@@ -64,7 +64,6 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
   CommandRegistry? _commands;
   final _docFocus = FocusNode(debugLabel: 'documento');
   RibbonTab _tab = RibbonTab.home;
-
   final _findKey = GlobalKey<FindPanelState>();
   final _notesKey = GlobalKey<NotesPanelState>();
   final _commentsKey = GlobalKey<CommentsPanelState>();
@@ -102,6 +101,7 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
     workspace: widget.workspace,
     scope: _flowScope,
     documentName: _documentName,
+    settings: widget.settings,
   );
   late final _layoutFlows = LayoutFlows(
     workspace: widget.workspace,
@@ -176,7 +176,7 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
   @override
   void saveBookTemplate() => unawaited(_documentFlows.saveBookTemplate());
   @override
-  void specialCharacter() => unawaited(_documentFlows.specialCharacter());
+  void pickSymbol(bool emoji) => unawaited(_documentFlows.pickSymbol(emoji));
 
   @override
   void watermark() => unawaited(_layoutFlows.watermark());

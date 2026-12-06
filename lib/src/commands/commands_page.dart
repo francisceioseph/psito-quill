@@ -49,6 +49,7 @@ abstract final class PageCommandIds {
   static const openLink = 'link.abrir';
   static const removeLink = 'link.remover';
   static const specialCharacter = 'inserir.caractereEspecial';
+  static const emoji = 'inserir.emoji';
   static const paragraph = 'paragrafo.avancado';
 }
 
@@ -62,7 +63,9 @@ abstract interface class PageViewActions {
 
   /// Pergunta antes de abrir: o Quill não abre nada na rede sozinho.
   void openLink(DocLink link);
-  void specialCharacter();
+
+  /// Os caracteres especiais, ou, com [emoji], o seletor de emojis.
+  void pickSymbol(bool emoji);
 
   /// A janela do parágrafo: o fundo, o intervalo, as bordas e as
   /// tabulações (D-091).
@@ -311,7 +314,13 @@ void registerPageCommands(
       PageCommandIds.specialCharacter,
       l10n.commandSpecialCharacter,
       Symbols.special_character_rounded,
-      view.specialCharacter,
+      () => view.pickSymbol(false),
+    ),
+    run(
+      PageCommandIds.emoji,
+      l10n.commandEmoji,
+      Symbols.mood_rounded,
+      () => view.pickSymbol(true),
     ),
     run(
       PageCommandIds.paragraph,

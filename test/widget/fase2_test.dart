@@ -581,7 +581,7 @@ class _NoPageView implements PageViewActions {
   @override
   void openLink(DocLink link) {}
   @override
-  void specialCharacter() {}
+  void pickSymbol(bool emoji) {}
   @override
   void paragraphDialog() {}
 }

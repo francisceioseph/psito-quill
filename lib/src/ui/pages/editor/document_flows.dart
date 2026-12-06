@@ -5,6 +5,8 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../document/document_controller.dart';
 import '../../../document/templates.dart';
 import '../../../document/workspace.dart';
+import '../../../settings/settings.dart';
+import '../../organisms/emoji_dialog.dart';
 import '../../organisms/page_dialogs.dart';
 import '../../organisms/templates_dialog.dart';
 import 'flow_scope.dart';
@@ -17,7 +19,9 @@ class DocumentFlows {
     required this.workspace,
     required this.scope,
     required this.documentName,
+    required this.settings,
   });
+  final Settings settings;
 
   final Workspace workspace;
   final FlowScope scope;
@@ -130,8 +134,11 @@ class DocumentFlows {
     }
   }
 
-  Future<void> specialCharacter() async {
-    final char = await showSpecialCharacters(scope.context());
+  Future<void> pickSymbol(bool emoji) async {
+    final context = scope.context();
+    final char = await (emoji
+        ? showEmojiPicker(context, settings)
+        : showSpecialCharacters(context));
     if (char == null || !scope.mounted()) return;
     _doc.insertText(char);
     scope.focusDocument();

@@ -743,6 +743,7 @@ class _InsertTab extends StatelessWidget {
             last: true,
             firstRow: [
               _big(commands, PageCommandIds.specialCharacter, onRan),
+              _big(commands, PageCommandIds.emoji, onRan),
               menu(l10n.commandDropCap(3), Symbols.format_size_rounded, const [
                 PageCommandIds.dropCap2,
                 PageCommandIds.dropCap3,
