@@ -143,10 +143,7 @@ List<Widget> contextMenuChildren(
 }) {
   final t = QuillTokens.of(context);
   final c = t.colors;
-  final style = t.font.body.copyWith(
-    color: c.onSurface,
-    fontFamily: t.font.family,
-  );
+  final style = t.font.body.copyWith(fontFamily: t.font.family);
   final out = <Widget>[];
   for (final e in entries) {
     switch (e) {
@@ -163,7 +160,6 @@ List<Widget> contextMenuChildren(
                   ? Symbols.spellcheck_rounded
                   : Symbols.visibility_off_rounded,
               size: t.density.icon - 2,
-              color: c.onSurface,
             ),
             onPressed: () => doc.runEngineCommand(command),
             child: Text(
@@ -181,11 +177,7 @@ List<Widget> contextMenuChildren(
         if (children.isEmpty) continue;
         out.add(
           SubmenuButton(
-            leadingIcon: Icon(
-              icon,
-              size: t.density.icon - 2,
-              color: c.onSurface,
-            ),
+            leadingIcon: Icon(icon, size: t.density.icon - 2),
             menuChildren: children,
             child: Text(label, style: style),
           ),

@@ -81,16 +81,13 @@ class ClassicMenuBar extends StatelessWidget {
   ];
 
   Widget _item(BuildContext context, String id) {
-    final t = QuillTokens.of(context);
     final c = commands[id];
     if (c == null) return const SizedBox.shrink();
-    final fg = c.enabled
-        ? t.colors.onSurface
-        : t.colors.onSurface.withValues(alpha: 0.38);
+    // As cores vêm do tema do menu (o item sob o mouse, o desligado).
     return MenuItemButton(
       leadingIcon: c.isActive != null
-          ? Icon(c.active ? Symbols.check_rounded : null, size: 16, color: fg)
-          : Icon(c.icon, size: 16, color: fg),
+          ? Icon(c.active ? Symbols.check_rounded : null, size: 16)
+          : Icon(c.icon, size: 16),
       shortcut: commands.shortcutOf(id),
       onPressed: c.enabled
           ? () {

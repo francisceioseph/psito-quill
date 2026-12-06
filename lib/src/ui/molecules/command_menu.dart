@@ -33,20 +33,17 @@ List<Widget> commandMenuItems(
     if (cmd == null) continue;
     final shortcut = commands.shortcutLabelOf(id);
     final on = cmd.active;
-    final fg = cmd.enabled ? c.onSurface : c.onSurface.withValues(alpha: 0.38);
+    // As cores vêm do tema do menu (o item sob o mouse, o desligado): uma
+    // cor própria aqui deixaria o ícone escuro sobre o azul do 97.
+    final bevel = t.component == ComponentStyle.bevel;
     items.add(
       MenuItemButton(
-        leadingIcon: Icon(
-          cmd.icon,
-          size: t.density.icon - 2,
-          color: fg,
-          fill: on ? 1 : 0,
-        ),
+        leadingIcon: Icon(cmd.icon, size: t.density.icon - 2, fill: on ? 1 : 0),
         trailingIcon: on
             ? Icon(
                 Symbols.check_rounded,
                 size: t.density.icon - 4,
-                color: c.primary,
+                color: bevel ? null : c.primary,
               )
             : shortcut == null
             ? null
@@ -55,9 +52,7 @@ List<Widget> commandMenuItems(
                 child: Text(
                   shortcut,
                   style: t.font.body.copyWith(
-                    color: cmd.enabled
-                        ? c.onSurfaceVariant
-                        : c.onSurface.withValues(alpha: 0.38),
+                    color: cmd.enabled && !bevel ? c.onSurfaceVariant : null,
                     fontFamily: t.font.family,
                   ),
                 ),
@@ -70,7 +65,7 @@ List<Widget> commandMenuItems(
             : null,
         child: Text(
           cmd.label,
-          style: t.font.body.copyWith(color: fg, fontFamily: t.font.family),
+          style: t.font.body.copyWith(fontFamily: t.font.family),
         ),
       ),
     );
@@ -90,18 +85,16 @@ Widget plainMenuItem(
 }) {
   final t = QuillTokens.of(context);
   final c = t.colors;
-  final fg = onPressed != null
-      ? c.onSurface
-      : c.onSurface.withValues(alpha: 0.38);
+  final bevel = t.component == ComponentStyle.bevel;
   return MenuItemButton(
     leadingIcon: icon == null
         ? SizedBox(width: t.density.icon - 2)
-        : Icon(icon, size: t.density.icon - 2, color: fg),
+        : Icon(icon, size: t.density.icon - 2),
     trailingIcon: checked
         ? Icon(
             Symbols.check_rounded,
             size: t.density.icon - 4,
-            color: c.primary,
+            color: bevel ? null : c.primary,
           )
         : null,
     onPressed: onPressed,
@@ -109,7 +102,7 @@ Widget plainMenuItem(
       checked: checked ? true : null,
       child: Text(
         label,
-        style: t.font.body.copyWith(color: fg, fontFamily: t.font.family),
+        style: t.font.body.copyWith(fontFamily: t.font.family),
       ),
     ),
   );

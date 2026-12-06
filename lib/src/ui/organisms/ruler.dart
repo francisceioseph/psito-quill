@@ -67,7 +67,7 @@ class RulerData {
 
 /// O tamanho de uma régua (a horizontal é desta altura; a vertical, desta
 /// largura).
-const double rulerThickness = 24;
+const double rulerThickness = 28;
 
 /// Os twips de um centésimo de milímetro.
 const double _twipsPerMm100 = 1440 / 2540;
@@ -546,7 +546,6 @@ class _HorizontalRulerState extends State<HorizontalRuler> {
       focusedTab: _focusedTab,
       colors: t.colors,
       badge: t.font.badge,
-      modern: t.component == ComponentStyle.modern,
       unitLabel: l10n.unitCm,
       locale: locale,
       labels: _labels..font = t.font.ruler,
@@ -721,7 +720,6 @@ class _HRulerPainter extends CustomPainter {
     required this.focusedTab,
     required this.colors,
     required this.badge,
-    required this.modern,
     required this.unitLabel,
     required this.locale,
     required this.labels,
@@ -749,7 +747,6 @@ class _HRulerPainter extends CustomPainter {
 
   /// O tipo da etiqueta da marca arrastada (o token `badge`).
   final TextStyle badge;
-  final bool modern;
   final String unitLabel, locale;
 
   @override
@@ -759,7 +756,7 @@ class _HRulerPainter extends CustomPainter {
     final v = viewport.value, d = data;
     if (v == null || d == null) return;
     final g = HRulerGeometry(v, d);
-    final band = Rect.fromLTRB(g.pageLeft, 3, g.pageRight, size.height - 3);
+    final band = Rect.fromLTRB(g.pageLeft, 4, g.pageRight, size.height - 8);
     // As margens em cinza, o texto em branco.
     canvas.drawRect(band, Paint()..color = c.surfaceHigh);
     canvas.drawRect(
@@ -800,6 +797,9 @@ class _HRulerPainter extends CustomPainter {
     }
   }
 
+  /// A tinta dos traços e dos números: a do apoio, discreta.
+  Color get _ink => colors.onSurfaceVariant;
+
   /// O passo maior (com número) em cm, e quantas divisões ele tem.
   (double, int, double Function(double)) get _scale => switch (unit) {
     RulerUnit.cm => (1, 4, (cm) => cm),
@@ -818,7 +818,7 @@ class _HRulerPainter extends CustomPainter {
         : (majorPx / 2 >= 5 ? 2 : 1);
     final step = majorPx / div;
     final ink = Paint()
-      ..color = colors.onSurfaceVariant
+      ..color = _ink
       ..strokeWidth = 1;
     final mid = band.center.dy;
     final first = ((g.pageLeft - g.marginLeft) / step).ceil();
@@ -851,7 +851,7 @@ class _HRulerPainter extends CustomPainter {
 
   void _tabs(Canvas canvas, HRulerGeometry g, Rect band) {
     final ink = Paint()
-      ..color = colors.onSurfaceVariant
+      ..color = _ink
       ..strokeWidth = 1;
     final dragging = tabDrag.value;
     final tabs = g.data.info.tabs;
@@ -875,7 +875,7 @@ class _HRulerPainter extends CustomPainter {
         active = true;
       }
       final glyph = Paint()
-        ..color = active ? colors.primary : colors.onSurfaceVariant
+        ..color = active ? colors.primary : _ink
         ..strokeWidth = active ? 2 : 1.5
         ..strokeCap = StrokeCap.round;
       for (final (a, b) in tabGlyphLines(kind, x, band.bottom - 1)) {
@@ -896,28 +896,35 @@ class _HRulerPainter extends CustomPainter {
     Rect band, {
     required bool active,
   }) {
-    const w = _markHalfWidth;
-    final top = band.top - 2, bottom = band.bottom + 2;
+    // Como no Word: a primeira linha (triângulo para baixo) em cima; embaixo,
+    // o triângulo do recuo deslocado e, abaixo da faixa, a caixinha do recuo
+    // esquerdo, que arrasta os dois. Tudo vazado e fino, o contorno do apoio.
+    const w = 6.0;
     final path = Path();
     switch (m) {
       case RulerMark.firstLine:
         path
-          ..moveTo(x - w, top)
-          ..lineTo(x + w, top)
-          ..lineTo(x, top + 8)
+          ..moveTo(x - w, band.top - 2)
+          ..lineTo(x + w, band.top - 2)
+          ..lineTo(x, band.top + 5)
           ..close();
       case RulerMark.left:
         path
-          ..moveTo(x, bottom - 11)
-          ..lineTo(x + w, bottom - 5)
-          ..lineTo(x - w, bottom - 5)
+          ..moveTo(x, band.top + 5)
+          ..lineTo(x + w, band.top + 12)
+          ..lineTo(x - w, band.top + 12)
           ..close()
-          ..addRect(Rect.fromLTRB(x - w, bottom - 5, x + w, bottom));
+          ..addRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTRB(x - w, band.top + 12, x + w, band.top + 19),
+              const Radius.circular(2),
+            ),
+          );
       case RulerMark.right:
         path
-          ..moveTo(x, bottom - 8)
-          ..lineTo(x + w, bottom)
-          ..lineTo(x - w, bottom)
+          ..moveTo(x, band.bottom - 8)
+          ..lineTo(x + w, band.bottom)
+          ..lineTo(x - w, band.bottom)
           ..close();
     }
     canvas.drawPath(
@@ -927,15 +934,15 @@ class _HRulerPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = active ? colors.primary : colors.onSurfaceVariant
+        ..color = active ? colors.primary : _ink
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..strokeJoin = modern ? StrokeJoin.round : StrokeJoin.miter,
+        ..strokeJoin = StrokeJoin.round,
     );
   }
 
   void _number(Canvas canvas, String text, Offset center) {
-    final tp = labels.get(text, colors.onSurfaceVariant);
+    final tp = labels.get(text, _ink);
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 
@@ -957,7 +964,7 @@ class _HRulerPainter extends CustomPainter {
       size.height - 4,
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(r, Radius.circular(modern ? 4 : 0)),
+      RRect.fromRectAndRadius(r, const Radius.circular(4)),
       Paint()..color = colors.primary,
     );
     tp.paint(canvas, Offset(r.left + 4, r.center.dy - tp.height / 2));

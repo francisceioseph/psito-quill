@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../atoms/w_label.dart';
+import '../atoms/bevel_decoration.dart';
 import '../tokens/tokens.dart';
 
 /// Um campo de texto da barra de status.
@@ -145,14 +146,10 @@ class _StatusButtonState extends State<_StatusButton> {
           horizontal: t.space.sm,
           vertical: t.space.xs,
         ),
-        decoration: BoxDecoration(
-          color: _focus ? t.colors.surfaceHigh : null,
-          border: Border(
-            top: BorderSide(color: t.colors.bevelDark),
-            left: BorderSide(color: t.colors.bevelDark),
-            bottom: BorderSide(color: t.colors.bevelLight),
-            right: BorderSide(color: t.colors.bevelLight),
-          ),
+        decoration: BevelDecoration(
+          colors: t.colors,
+          fill: _focus ? t.colors.surfaceHigh : t.colors.surfaceContainerLow,
+          sunken: true,
         ),
         child: content,
       );

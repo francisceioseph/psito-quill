@@ -15,6 +15,7 @@ import '../atoms/w_button.dart';
 import '../atoms/w_chip.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
+import 'w_list_row.dart';
 import '../tokens/tokens.dart';
 
 enum FontFilter { all, serif, sans, mono }
@@ -145,11 +146,17 @@ class FontPicker extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(
-              Symbols.arrow_drop_down_rounded,
-              size: t.density.icon - 2,
-              color: t.colors.onSurfaceVariant,
-            ),
+            if (t.component == ComponentStyle.bevel)
+              WFieldArrow(
+                icon: Symbols.arrow_drop_down_rounded,
+                color: t.colors.onSurface,
+              )
+            else
+              Icon(
+                Symbols.arrow_drop_down_rounded,
+                size: t.density.icon - 2,
+                color: t.colors.onSurfaceVariant,
+              ),
           ],
         ),
       ),
@@ -287,17 +294,12 @@ class _FontPanelState extends State<_FontPanel> {
                           );
                         }
                         final on = item.text == widget.current;
-                        return WControlSurface(
-                          tooltip: null,
+                        return WListRow(
+                          menu: true,
                           selected: on,
+                          semanticLabel: item.text,
                           onPressed: () => _pick(item.text),
-                          semantics: (child) => Semantics(
-                            container: true,
-                            button: true,
-                            selected: on,
-                            label: item.text,
-                            child: child,
-                          ),
+                          padding: EdgeInsets.symmetric(horizontal: t.space.md),
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
@@ -305,9 +307,7 @@ class _FontPanelState extends State<_FontPanel> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: t.font.sample.copyWith(
-                                color: on
-                                    ? c.onSecondaryContainer
-                                    : c.onSurface,
+                                color: on ? c.onSecondaryContainer : null,
                                 fontFamily: item.text,
                               ),
                             ),

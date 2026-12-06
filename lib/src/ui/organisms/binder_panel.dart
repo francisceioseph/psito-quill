@@ -282,6 +282,7 @@ class _BinderPanelState extends State<BinderPanel> {
     final box = Overlay.of(context).context.findRenderObject() as RenderBox;
     final choice = await showMenu<String>(
       context: context,
+      popUpAnimationStyle: QuillTokens.of(context).popupAnimation,
       position: RelativeRect.fromRect(
         at & const Size(1, 1),
         Offset.zero & box.size,
@@ -685,7 +686,7 @@ class _BinderRowViewState extends State<_BinderRowView> {
               '${widget.scenes > 0 ? ', ${l10n.binderScenes(widget.scenes)}' : ''}'
               '${widget.comments > 0 ? ', ${l10n.commentsOpenCount(widget.comments)}' : ''}';
     final text = t.font.body.copyWith(
-      color: widget.open && modern ? c.onSecondaryContainer : c.onSurface,
+      color: widget.open ? c.onSecondaryContainer : c.onSurface,
       fontWeight: n.isPart || widget.open ? FontWeight.w600 : FontWeight.w400,
       fontFamily: t.font.family,
     );
@@ -720,7 +721,9 @@ class _BinderRowViewState extends State<_BinderRowView> {
                             ? Symbols.expand_more_rounded
                             : Symbols.chevron_right_rounded,
                         size: 18,
-                        color: c.onSurfaceVariant,
+                        color: widget.open
+                            ? c.onSecondaryContainer
+                            : c.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -728,7 +731,7 @@ class _BinderRowViewState extends State<_BinderRowView> {
           Icon(
             n.isPart ? Symbols.folder_rounded : Symbols.description_rounded,
             size: 18,
-            color: c.onSurfaceVariant,
+            color: widget.open ? c.onSecondaryContainer : c.onSurfaceVariant,
           ),
           SizedBox(width: t.space.sm),
           Expanded(
@@ -755,12 +758,16 @@ class _BinderRowViewState extends State<_BinderRowView> {
           ],
           if (widget.comments > 0 && renaming == null) ...[
             SizedBox(width: t.space.sm),
-            Icon(Symbols.comment_rounded, size: 14, color: c.tertiary),
+            Icon(
+              Symbols.comment_rounded,
+              size: 14,
+              color: widget.open ? c.onSecondaryContainer : c.tertiary,
+            ),
             const SizedBox(width: 2),
             Text(
               '${widget.comments}',
               style: text.copyWith(
-                color: c.tertiary,
+                color: widget.open ? c.onSecondaryContainer : c.tertiary,
                 fontWeight: FontWeight.w600,
                 fontSize: t.font.bodySmall.fontSize,
               ),
@@ -771,7 +778,9 @@ class _BinderRowViewState extends State<_BinderRowView> {
             Text(
               '${n.words}',
               style: text.copyWith(
-                color: c.onSurfaceVariant,
+                color: widget.open
+                    ? c.onSecondaryContainer
+                    : c.onSurfaceVariant,
                 fontWeight: FontWeight.w400,
                 fontSize: t.font.bodySmall.fontSize,
               ),

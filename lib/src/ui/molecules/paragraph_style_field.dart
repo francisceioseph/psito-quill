@@ -75,10 +75,11 @@ class ParagraphStyleField extends StatelessWidget {
           WDropdownItem(
             s,
             styleLabel(l10n, s),
-            preview: _StylePreview(
+            preview: (highlighted) => _StylePreview(
               name: styleLabel(l10n, s),
               sample: styleSample(l10n, s, doc.snapshot.styles[s]),
               width: width,
+              highlighted: highlighted,
             ),
           ),
       ],
@@ -95,25 +96,35 @@ class _StylePreview extends StatelessWidget {
     required this.name,
     required this.sample,
     required this.width,
+    required this.highlighted,
   });
 
   final String name;
   final StyleSample sample;
   final double width;
 
+  /// No bloco azul do 97 a cor do documento não se lê: a letra vira a do bloco.
+  final bool highlighted;
+
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     return Container(
       width: width,
-      color: t.colors.paper,
+      // No 97 a lista é um menu comum: sem o cartão de papel.
+      color: t.component == ComponentStyle.bevel ? null : t.colors.paper,
       padding: EdgeInsets.symmetric(horizontal: t.space.sm),
       alignment: sample.center ? Alignment.center : Alignment.centerLeft,
       child: Text(
         name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: sampleTextStyle(t, sample),
+        style: highlighted
+            ? sampleTextStyle(
+                t,
+                sample,
+              ).copyWith(color: t.colors.onPrimaryContainer)
+            : sampleTextStyle(t, sample),
       ),
     );
   }

@@ -6,10 +6,10 @@ import 'classico97.dart';
 /// Clássico 97 escuro (C9.4, D-105): o cinza-carvão com os biséis e o
 /// marinho. A forma é a do Clássico 97 claro; só as cores são daqui.
 ///
-/// O azul do botão é o do 97 clareado: ele precisa de 4,5:1 com o branco por
-/// cima e de 3:1 sobre a face. A janela é estreita, e a face é um pouco mais
-/// escura que o #333333 do desenho, onde ela nem existia. O marinho puro fica
-/// no que não é texto nem contorno: o ligado e o item escolhido.
+/// O destaque é um verde-azulado apagado, no lugar do azul-marinho do 97
+/// (que cansava no escuro): o texto claro sobre ele passa de 4,5:1, e ele
+/// marca o ligado, o item escolhido e a seleção. A tinta do papel é um cinza
+/// claro (#C4C4C4), mais suave que o quase branco, para os olhos.
 final classico97Escuro = QuillTokens(
   id: 'classico97Escuro',
   brightness: Brightness.dark,
@@ -26,11 +26,11 @@ final classico97Escuro = QuillTokens(
     outlineVariant: Color(0xFF6E6E6E),
     // Clareado na auditoria (D-109): 4,56:1 sobre o cinza como texto; o texto
     // sobre ele passa a ser escuro (6,9:1).
-    primary: Color(0xFF6F8FF7),
+    primary: Color(0xFF6FC2B8),
     onPrimary: Color(0xFF101010),
-    secondaryContainer: Color(0xFF000080),
+    secondaryContainer: Color(0xFF2B5F5B),
     onSecondaryContainer: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFF000080),
+    primaryContainer: Color(0xFF2B5F5B),
     onPrimaryContainer: Color(0xFFFFFFFF),
     tertiary: Color(0xFFE090E0),
     // A dica: o amarelo do 97, apagado.
@@ -43,12 +43,14 @@ final classico97Escuro = QuillTokens(
     outline: Color(0xFF6E6E6E),
     backdrop: Color(0xFF121212),
     paper: Color(0xFF1E1E1E),
-    paperInk: Color(0xFFE0E0E0),
+    paperInk: Color(0xFFC4C4C4),
     cursor: Color(0xFFE0E0E0),
-    selection: Color(0x885A7BD8),
+    selection: Color(0x884A9A92),
     focusRing: Color(0xFFE6E6E6),
     bevelLight: Color(0xFF5A5A5A),
     bevelDark: Color(0xFF151515),
+    bevelHighlight: Color(0xFF404040),
+    bevelShadow: Color(0xFF000000),
     danger: Color(0xFFFF8080),
     // A Revisão: o azul e o vermelho da paleta de 16 cores, clareados para os
     // ícones; a página usa o par do claro, invertido (D-074).

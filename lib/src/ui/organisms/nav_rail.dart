@@ -101,7 +101,7 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
     final c = t.colors;
     final isModernStyle = t.component == ComponentStyle.modern;
     final isSelected = widget.selected;
-    final foregroundColor = isSelected && isModernStyle
+    final foregroundColor = isSelected
         ? c.onSecondaryContainer
         : c.onSurfaceVariant;
     final icon = Icon(

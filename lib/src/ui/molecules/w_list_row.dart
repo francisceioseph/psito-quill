@@ -20,6 +20,7 @@ class WListRow extends StatefulWidget {
     this.framed = false,
     this.pill = false,
     this.readsChild = false,
+    this.menu = false,
   });
 
   /// O conteúdo, que é do painel.
@@ -49,6 +50,10 @@ class WListRow extends StatefulWidget {
   /// true: o conteúdo tem nós próprios para o leitor de tela (um cartão com
   /// botões dentro). false: o [semanticLabel] diz tudo.
   final bool readsChild;
+
+  /// Uma linha de menu: no 97, plana, com o bloco azul-marinho sob o mouse e
+  /// com o foco, como nos menus comuns. No moderno não muda nada.
+  final bool menu;
 
   /// O fundo do item escolhido: suave no moderno; no bisel, o das listas do 97.
   static Color selectedFill(QuillTokens t) =>
@@ -90,9 +95,16 @@ class _WListRowState extends State<WListRow> {
     );
   }
 
+  bool _blockMenu(QuillTokens t) =>
+      widget.menu && t.component == ComponentStyle.bevel;
+
+  // O bloco cheio: o escolhido, e numa linha de menu do 97 o mouse e o foco.
+  bool _lit(QuillTokens t) =>
+      (widget.selected ?? false) || (_blockMenu(t) && (_hover || _focused));
+
   Widget _content(BuildContext context) {
     Widget content = widget.child;
-    if (widget.selected ?? false) {
+    if (_lit(QuillTokens.of(context))) {
       final ink = WListRow.selectedInk(QuillTokens.of(context));
       content = IconTheme.merge(
         data: IconThemeData(color: ink),
@@ -112,7 +124,7 @@ class _WListRowState extends State<WListRow> {
     return Container(
       padding: widget.padding,
       decoration: BoxDecoration(
-        color: widget.selected ?? false
+        color: _lit(t)
             ? WListRow.selectedFill(t)
             : _hover
             ? c.surfaceHigh
@@ -120,7 +132,7 @@ class _WListRowState extends State<WListRow> {
             ? c.surfaceContainer
             : null,
         borderRadius: BorderRadius.circular(round ? 16 : t.radius.control),
-        border: _focused
+        border: _focused && !_blockMenu(t)
             ? Border.all(color: c.focusRing, width: 2)
             : widget.framed
             ? Border.all(color: c.outlineVariant)

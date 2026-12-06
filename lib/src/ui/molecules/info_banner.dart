@@ -37,9 +37,9 @@ class InfoBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: t.colors.onSurface),
+            Icon(icon, size: 18, color: t.colors.onSecondaryContainer),
             SizedBox(width: t.space.md),
-            Expanded(child: WLabel(text, maxLines: 2)),
+            Expanded(child: OnAccent(child: WLabel(text, maxLines: 2))),
             if (actionLabel case final label?) ...[
               SizedBox(width: t.space.md),
               WTextButton(label: label, onPressed: onAction),

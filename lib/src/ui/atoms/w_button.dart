@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens/tokens.dart';
+import 'bevel_decoration.dart';
 
 class WButton extends StatelessWidget {
   const WButton({
@@ -17,6 +18,7 @@ class WButton extends StatelessWidget {
     this.onPressed,
     this.showLabel = false,
     this.tooltip,
+    this.flat = false,
   });
 
   final IconData icon;
@@ -25,6 +27,10 @@ class WButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool showLabel;
+
+  /// Sem o relevo próprio no bisel: o botão mora dentro de outra peça (o X
+  /// da aba) e só mostra o mouse por cima e o foco.
+  final bool flat;
 
   /// A dica, se for diferente do rótulo ("Salvar (Ctrl+B)").
   final String? tooltip;
@@ -36,6 +42,7 @@ class WButton extends StatelessWidget {
     tooltip: tooltip ?? label,
     onPressed: onPressed,
     selected: false,
+    flat: flat,
     semantics: (child) => Semantics(
       container: true,
       button: true,
@@ -240,6 +247,7 @@ class WControlSurface extends StatefulWidget {
     this.focusNode,
     this.child,
     this.padded = true,
+    this.flat = false,
     this.fontSize,
     required this.tooltip,
     required this.onPressed,
@@ -252,6 +260,9 @@ class WControlSurface extends StatefulWidget {
 
   /// Um conteúdo próprio no lugar do ícone e do texto (a amostra de cor).
   final Widget? child;
+
+  /// No bisel, sem o relevo: só o mouse por cima e o foco (dentro de uma peça).
+  final bool flat;
 
   /// false: sem a margem dos lados (o conteúdo próprio já tem a largura).
   final bool padded;
@@ -346,13 +357,17 @@ class _ControlSurfaceState extends State<WControlSurface> {
               ? Flexible(child: label)
               : Expanded(child: label),
         if (widget.trailingIcon case final trailing?) ...[
-          SizedBox(width: t.space.xs),
-          Icon(trailing, size: t.density.icon - 2, color: fg),
+          if (!(!modern && widget.outlined)) SizedBox(width: t.space.xs),
+          if (!modern && widget.outlined)
+            WFieldArrow(icon: trailing, color: fg, sunken: _pressed)
+          else
+            Icon(trailing, size: t.density.icon - 2, color: fg),
         ],
       ],
     );
 
     final height = widget.height ?? t.density.control;
+    final field = !modern && widget.outlined && widget.trailingIcon != null;
     final radius = widget.pill ? height / 2 : t.radius.control;
     final decoration = switch (t.component) {
       ComponentStyle.modern => BoxDecoration(
@@ -389,22 +404,37 @@ class _ControlSurfaceState extends State<WControlSurface> {
       ),
       // Bisel: claro em cima e à esquerda; afundado (invertido) se ligado ou
       // apertado.
+      ComponentStyle.bevel when widget.flat => BoxDecoration(
+        color: _hover && enabled ? c.surfaceHighest : null,
+        border: _focused ? Border.all(color: c.focusRing) : null,
+      ),
+      // O campo de lista do 97 (o Select do Design System): o texto num campo
+      // afundado e branco; a seta é o botão levantado, ao lado (abaixo).
+      ComponentStyle.bevel when field => BevelDecoration(
+        colors: c,
+        fill: c.surfaceLowest,
+        sunken: true,
+        focused: _focused,
+      ),
+      // O botão só de ícone é plano em repouso, como nas barras do Office 97:
+      // o bisel aparece com o mouse por cima, e afundado se ligado ou apertado.
+      ComponentStyle.bevel
+          when text == null &&
+              !widget.outlined &&
+              widget.trailingIcon == null &&
+              !(_hover && enabled) &&
+              !widget.selected &&
+              !_pressed =>
+        BoxDecoration(border: _focused ? Border.all(color: c.focusRing) : null),
       ComponentStyle.bevel => () {
         final down = widget.selected || _pressed;
-        final hi = BorderSide(
-          color: down ? c.bevelDark : c.bevelLight,
-          width: 1.5,
-        );
-        final lo = BorderSide(
-          color: down ? c.bevelLight : c.bevelDark,
-          width: 1.5,
-        );
-        return BoxDecoration(
-          color: c.surfaceContainerLow,
-          border: Border(top: hi, left: hi, bottom: lo, right: lo),
-          boxShadow: _focused
-              ? [BoxShadow(color: c.focusRing, spreadRadius: 1)]
-              : null,
+        return BevelDecoration(
+          colors: c,
+          // O mouse por cima clareia o botão (D-110): o 97 não tinha, mas a
+          // pessoa precisa ver que ele reage.
+          fill: _hover && enabled ? c.surfaceHighest : c.surfaceContainerLow,
+          sunken: down,
+          focused: _focused,
         );
       }(),
     };
@@ -445,7 +475,8 @@ class _ControlSurfaceState extends State<WControlSurface> {
           duration: t.motion.fast,
           width: widget.width,
           constraints: BoxConstraints(minHeight: height, minWidth: height),
-          padding: EdgeInsets.symmetric(horizontal: padding),
+          // O campo de lista do 97 tem a seta colada na borda de dentro.
+          padding: EdgeInsets.only(left: padding, right: field ? 0 : padding),
           decoration: decoration,
           // Centraliza sem crescer: o tamanho é o do conteúdo (no mínimo
           // o da densidade), mesmo com restrições soltas.
@@ -467,6 +498,37 @@ class _ControlSurfaceState extends State<WControlSurface> {
               waitDuration: const Duration(milliseconds: 600),
               child: surface,
             ),
+    );
+  }
+}
+
+/// A seta de um campo de lista no 97: um botão levantado ao lado do texto.
+class WFieldArrow extends StatelessWidget {
+  const WFieldArrow({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.sunken = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final bool sunken;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = QuillTokens.of(context);
+    final c = t.colors;
+    return DecoratedBox(
+      decoration: BevelDecoration(
+        colors: c,
+        fill: c.surfaceContainerLow,
+        sunken: sunken,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(1),
+        child: Icon(icon, size: t.density.icon - 2, color: color),
+      ),
     );
   }
 }

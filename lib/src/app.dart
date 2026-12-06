@@ -9,6 +9,7 @@ import 'document/workspace.dart';
 import 'files/app_window.dart';
 import 'settings/settings.dart';
 import 'ui/pages/editor_page.dart';
+import 'ui/atoms/bevel_scrollbar.dart';
 import 'ui/templates/ui_zoom.dart';
 import 'ui/tokens/themes/themes.dart';
 import 'ui/tokens/tokens.dart';
@@ -121,6 +122,7 @@ class QuillAppState extends State<QuillApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    scrollBehavior: const QuillScrollBehavior(),
     debugShowCheckedModeBanner: false,
     locale: widget.locale,
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens/tokens.dart';
+import 'bevel_decoration.dart';
 import 'w_label.dart';
 
 class WCheckbox extends StatefulWidget {
@@ -46,14 +47,13 @@ class _WCheckboxState extends State<WCheckbox> {
     final enabled = widget.onChanged != null;
     final Widget box;
     if (t.component == ComponentStyle.bevel) {
-      final hi = BorderSide(color: c.bevelDark, width: 1.5),
-          lo = BorderSide(color: c.bevelLight, width: 1.5);
       box = Container(
         width: 16,
         height: 16,
-        decoration: BoxDecoration(
-          color: c.surfaceLowest,
-          border: Border(top: hi, left: hi, bottom: lo, right: lo),
+        decoration: BevelDecoration(
+          colors: c,
+          fill: c.surfaceLowest,
+          sunken: true,
         ),
         child: on
             ? Icon(

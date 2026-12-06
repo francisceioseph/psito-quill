@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ui/atoms/bevel_decoration.dart';
 import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/ui/atoms/w_dropdown.dart';
 import 'package:psito_quill/src/ui/atoms/w_label.dart';
@@ -249,13 +250,14 @@ void main() {
   testWidgets('bisel ligado inverte as bordas (afundado)', (tester) async {
     final bevel = claro.copyWith(component: ComponentStyle.bevel);
 
-    Border borderOf() {
+    bool sunken() {
       final toggle = find.byType(WToggle);
       final container = tester.widget<AnimatedContainer>(
         find.descendant(of: toggle, matching: find.byType(AnimatedContainer)),
       );
-      final decoration = container.decoration! as BoxDecoration;
-      return decoration.border! as Border;
+      final d = container.decoration!;
+      // Em repouso o botão de ícone do 97 é plano (sem bisel).
+      return d is BevelDecoration && d.sunken;
     }
 
     await tester.pumpWidget(
@@ -271,8 +273,7 @@ void main() {
         bevel,
       ),
     );
-    expect(borderOf().top.color, bevel.colors.bevelLight);
-    expect(borderOf().bottom.color, bevel.colors.bevelDark);
+    expect(sunken(), isFalse);
 
     await tester.pumpWidget(
       themed(
@@ -287,8 +288,7 @@ void main() {
         bevel,
       ),
     );
-    expect(borderOf().top.color, bevel.colors.bevelDark);
-    expect(borderOf().bottom.color, bevel.colors.bevelLight);
+    expect(sunken(), isTrue);
   });
 
   testWidgets('WDropdown mostra o valor atual, abre e escolhe; o menu fecha', (
@@ -371,4 +371,18 @@ void main() {
       );
     },
   );
+
+  testWidgets('OnAccent põe a letra do destaque (branca sobre o azul do 97)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      themed(
+        const Center(child: OnAccent(child: WLabel('escolhida'))),
+        classico97,
+      ),
+    );
+    final text = tester.widget<Text>(find.text('escolhida'));
+    expect(text.style?.color, classico97.colors.onSecondaryContainer);
+    expect(text.style?.color, const Color(0xFFFFFFFF));
+  });
 }

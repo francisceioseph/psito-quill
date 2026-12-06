@@ -576,7 +576,11 @@ class _CommandRow extends StatelessWidget {
       child: ExcludeSemantics(
         child: Row(
           children: [
-            Icon(c.icon, size: t.density.icon - 2, color: t.colors.onSurface),
+            Icon(
+              c.icon,
+              size: t.density.icon - 2,
+              color: OnAccent.ink(context, t.colors.onSurface),
+            ),
             SizedBox(width: t.space.md),
             Expanded(child: WLabel(c.label)),
             if (entry.menu case final m?) ...[
@@ -604,7 +608,7 @@ class _HitRow extends StatelessWidget {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final style = t.font.body.copyWith(
-      color: t.colors.onSurface,
+      color: OnAccent.ink(context, t.colors.onSurface),
       fontFamily: t.font.family,
     );
     final text = '${hit.before}${hit.match}${hit.after}';
@@ -619,7 +623,7 @@ class _HitRow extends StatelessWidget {
             Icon(
               Symbols.description_rounded,
               size: t.density.icon - 2,
-              color: t.colors.onSurfaceVariant,
+              color: OnAccent.ink(context, t.colors.onSurfaceVariant),
             ),
             SizedBox(width: t.space.md),
             Expanded(
@@ -665,7 +669,7 @@ class _RecentRow extends StatelessWidget {
             Icon(
               Symbols.history_rounded,
               size: t.density.icon - 2,
-              color: t.colors.onSurfaceVariant,
+              color: OnAccent.ink(context, t.colors.onSurfaceVariant),
             ),
             SizedBox(width: t.space.md),
             Expanded(child: WLabel(text)),

@@ -55,6 +55,8 @@ class QuillColors {
     required this.focusRing,
     required this.bevelLight,
     required this.bevelDark,
+    this.bevelHighlight,
+    this.bevelShadow,
     required this.danger,
     required this.changeInsert,
     required this.changeDelete,
@@ -102,6 +104,11 @@ class QuillColors {
   final Color paper, paperInk;
   final Color cursor, selection, focusRing;
   final Color bevelLight, bevelDark;
+
+  /// O bisel do Windows 95 tem duas camadas (D-110): por fora, [bevelLight] em
+  /// cima e [bevelShadow] embaixo; por dentro, [bevelHighlight] e [bevelDark].
+  /// Sem elas, a camada de fora e a de dentro usam as duas de sempre.
+  final Color? bevelHighlight, bevelShadow;
 
   /// Erro (error, errorContainer e o texto sobre ele).
   final Color danger, dangerContainer, onDangerContainer;
@@ -166,6 +173,8 @@ class QuillColors {
     focusRing: Color.lerp(focusRing, o.focusRing, t)!,
     bevelLight: Color.lerp(bevelLight, o.bevelLight, t)!,
     bevelDark: Color.lerp(bevelDark, o.bevelDark, t)!,
+    bevelHighlight: Color.lerp(bevelHighlight, o.bevelHighlight, t),
+    bevelShadow: Color.lerp(bevelShadow, o.bevelShadow, t),
     danger: Color.lerp(danger, o.danger, t)!,
     changeInsert: Color.lerp(changeInsert, o.changeInsert, t)!,
     changeDelete: Color.lerp(changeDelete, o.changeDelete, t)!,
@@ -507,10 +516,18 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
       menuButtonTheme: MenuButtonThemeData(
         style: ButtonStyle(
           mouseCursor: clickCursor,
-          backgroundColor: _menuHighlight(colors.primaryContainer),
+          backgroundColor: _menuHighlight(
+            colors.primaryContainer,
+            ground: true,
+          ),
           iconColor: _menuHighlight(colors.onPrimaryContainer),
           // Itens de menu com a altura de um controle, como os do Office (D-049).
-          minimumSize: WidgetStatePropertyAll(Size(0, density.control)),
+          minimumSize: WidgetStatePropertyAll(
+            Size(
+              0,
+              density.control + (component == ComponentStyle.bevel ? 6 : 0),
+            ),
+          ),
           padding: WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: space.lg),
           ),
@@ -539,12 +556,29 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
 
   static final _handButton = ButtonStyle(mouseCursor: clickCursor);
 
+  /// A abertura dos menus que o Flutter anima (`showMenu`): no 97, o desdobrar
+  /// curto e linear do Windows 98; com "reduzir movimento", na hora.
+  AnimationStyle? get popupAnimation {
+    if (component != ComponentStyle.bevel) return null;
+    if (motion.fast == Duration.zero) return AnimationStyle.noAnimation;
+    return const AnimationStyle(
+      duration: Duration(milliseconds: 140),
+      curve: Curves.linear,
+    );
+  }
+
   /// A cor de um item de menu: no bisel, o item sob o mouse ou com o foco usa
   /// [highlight], o bloco cheio do 97; fora disso, e no moderno, [rest]
   /// (null: o padrão do Material).
-  WidgetStateProperty<Color?>? _menuHighlight(Color highlight, {Color? rest}) {
+  /// Com [ground], é o fundo: o item desligado fica no cinza do menu (a cor
+  /// do texto desligado nunca é fundo).
+  WidgetStateProperty<Color?>? _menuHighlight(
+    Color highlight, {
+    Color? rest,
+    bool ground = false,
+  }) {
     // Item desligado: mais claro, em qualquer tema.
-    final off = colors.onSurface.withValues(alpha: 0.38);
+    final off = ground ? null : colors.onSurface.withValues(alpha: 0.38);
     if (component != ComponentStyle.bevel) {
       return WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled) ? off : rest,

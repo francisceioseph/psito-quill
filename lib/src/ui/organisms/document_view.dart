@@ -32,6 +32,7 @@ import '../../document/indent_keys.dart' show IndentKey;
 import '../../document/typewriter_sound.dart';
 import '../../kit/lok/vcl_keys.dart';
 import '../../kit/quill_kit.dart';
+import '../atoms/bevel_scrollbar.dart';
 import '../molecules/w_paste_options.dart';
 import '../tokens/tokens.dart';
 import 'click_counter.dart';
@@ -1077,10 +1078,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
               color: t.colors.backdrop,
               // Rolagem nas duas direções: com zoom alto, a página fica mais
               // larga que a janela.
-              child: Scrollbar(
+              child: WScrollbar(
                 controller: _scroll,
                 notificationPredicate: (n) => n.depth == 0,
-                child: Scrollbar(
+                child: WScrollbar(
                   controller: _hscroll,
                   notificationPredicate: (n) => n.depth == 1,
                   child: SingleChildScrollView(

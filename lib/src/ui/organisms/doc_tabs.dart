@@ -21,6 +21,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
 import '../../document/document_controller.dart';
+import '../atoms/bevel_decoration.dart';
 import '../atoms/w_button.dart';
 import '../tokens/tokens.dart';
 
@@ -176,6 +177,7 @@ class _TabState extends State<_Tab> {
     final box = Overlay.of(context).context.findRenderObject() as RenderBox;
     final choice = await showMenu<TabMenuChoice>(
       context: context,
+      popUpAnimationStyle: QuillTokens.of(context).popupAnimation,
       position: RelativeRect.fromRect(
         at & const Size(1, 1),
         Offset.zero & box.size,
@@ -254,7 +256,9 @@ class _TabState extends State<_Tab> {
         ? (current ? c.onSecondaryContainer : c.onSurfaceVariant)
         : c.onSurface;
     // No moderno, o fundo da aba vai por baixo do nome e do X juntos: o X
-    // fica dentro da aba, e não ao lado dela. No bisel, são dois botões.
+    // fica dentro da aba, e não ao lado dela. No bisel, a peça é um bisel só
+    // (levantado; a aba da frente, mais clara e afundada) e os dois botões de
+    // dentro são planos (D-110).
     final back = !modern
         ? null
         : current
@@ -277,10 +281,16 @@ class _TabState extends State<_Tab> {
             onExit: (_) => setState(() => _hover = false),
             child: AnimatedContainer(
               duration: t.motion.fast,
-              decoration: BoxDecoration(
-                color: back,
-                borderRadius: BorderRadius.circular(t.radius.control),
-              ),
+              decoration: modern
+                  ? BoxDecoration(
+                      color: back,
+                      borderRadius: BorderRadius.circular(t.radius.control),
+                    )
+                  : BevelDecoration(
+                      colors: c,
+                      fill: current ? c.surfaceLowest : c.surfaceContainerLow,
+                      sunken: current,
+                    ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -289,6 +299,7 @@ class _TabState extends State<_Tab> {
                     child: WControlSurface(
                       tooltip: path ?? title,
                       onPressed: onSelect,
+                      flat: true,
                       selected: current,
                       semantics: (child) => Semantics(
                         container: true,
@@ -356,6 +367,7 @@ class _TabState extends State<_Tab> {
                     icon: Symbols.close_rounded,
                     label: l10n.tabCloseNamed(title),
                     onPressed: onClose,
+                    flat: true,
                   ),
                 ],
               ),

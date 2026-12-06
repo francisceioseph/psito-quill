@@ -4,6 +4,22 @@ import '../tokens/tokens.dart';
 
 enum WLabelTone { normal, muted, danger }
 
+/// Sobre o fundo de destaque (a linha escolhida, o aviso): o texto e o ícone
+/// usam a cor `onSecondaryContainer`, que no Clássico é o branco sobre o
+/// azul-marinho (D-110).
+class OnAccent extends InheritedWidget {
+  const OnAccent({super.key, required super.child});
+
+  /// A cor do texto ou do ícone aqui: [normal] fora do destaque.
+  static Color ink(BuildContext context, Color normal) =>
+      context.getInheritedWidgetOfExactType<OnAccent>() == null
+      ? normal
+      : QuillTokens.of(context).colors.onSecondaryContainer;
+
+  @override
+  bool updateShouldNotify(OnAccent old) => false;
+}
+
 /// O papel do texto (Design Tokens, D-104): quem escreve diz o que o texto é,
 /// e o tema diz o tamanho. Assim um papel muda sem arrastar os outros.
 enum WLabelRole {
@@ -47,8 +63,8 @@ class WLabel extends StatelessWidget {
         ? WLabelTone.normal
         : WLabelTone.muted;
     final color = switch (tone ?? byRole) {
-      WLabelTone.normal => t.colors.onSurface,
-      WLabelTone.muted => t.colors.onSurfaceVariant,
+      WLabelTone.normal => OnAccent.ink(context, t.colors.onSurface),
+      WLabelTone.muted => OnAccent.ink(context, t.colors.onSurfaceVariant),
       WLabelTone.danger => t.colors.danger,
     };
 

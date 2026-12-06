@@ -14,8 +14,9 @@ class WDropdownItem<T> {
   final String label;
 
   /// O item desenhado de outro jeito (o estilo no próprio estilo); null: o
-  /// [label] na letra da interface.
-  final Widget? preview;
+  /// [label] na letra da interface. Recebe se o item está em destaque (o
+  /// bloco azul do 97), para a letra trocar de cor.
+  final Widget Function(bool highlighted)? preview;
 }
 
 class WDropdown<T> extends StatelessWidget {
@@ -47,16 +48,19 @@ class WDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final c = t.colors;
-    final style = t.font.body.copyWith(
-      color: c.onSurface,
-      fontFamily: t.font.family,
-    );
+    final style = t.font.body.copyWith(fontFamily: t.font.family);
+    final bevel = t.component == ComponentStyle.bevel;
+    // No 97 a lista é um menu comum: linhas planas, sem a margem do Material
+    // e o azul-marinho sob o mouse.
     return MenuAnchor(
       onClose: onClosed,
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(c.surfaceContainer),
         surfaceTintColor: WidgetStatePropertyAll(c.surfaceContainer),
-        side: WidgetStatePropertyAll(BorderSide(color: c.outlineVariant)),
+        padding: bevel ? const WidgetStatePropertyAll(EdgeInsets.zero) : null,
+        side: WidgetStatePropertyAll(
+          BorderSide(color: bevel ? c.onSurface : c.outlineVariant),
+        ),
         maximumSize: const WidgetStatePropertyAll(Size(double.infinity, 420)),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
@@ -68,18 +72,13 @@ class WDropdown<T> extends StatelessWidget {
       ),
       menuChildren: [
         for (final item in items)
-          MenuItemButton(
+          _DropdownRow(
             onPressed: onSelected == null
                 ? null
                 : () => onSelected!(item.value),
-            style: ButtonStyle(
-              foregroundColor: WidgetStatePropertyAll(c.onSurface),
-              overlayColor: WidgetStatePropertyAll(c.surfaceHigh),
-              minimumSize: WidgetStatePropertyAll(
-                Size(width, t.density.control),
-              ),
-            ),
-            child: item.preview ?? Text(item.label, style: style),
+            minimum: Size(width, t.density.control),
+            preview: item.preview,
+            label: Text(item.label, style: style),
           ),
       ],
       builder: (context, controller, _) => WControlSurface(
@@ -101,6 +100,60 @@ class WDropdown<T> extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+}
+
+/// Uma linha da lista. Com uma [preview], ela sabe quando a linha está em
+/// destaque (o mouse ou o foco): o [MenuItemButton] diz pelos estados.
+class _DropdownRow extends StatefulWidget {
+  const _DropdownRow({
+    required this.onPressed,
+    required this.minimum,
+    required this.label,
+    this.preview,
+  });
+
+  final VoidCallback? onPressed;
+  final Size minimum;
+  final Widget label;
+  final Widget Function(bool highlighted)? preview;
+
+  @override
+  State<_DropdownRow> createState() => _DropdownRowState();
+}
+
+class _DropdownRowState extends State<_DropdownRow> {
+  final _states = WidgetStatesController();
+
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = widget.preview;
+    return MenuItemButton(
+      onPressed: widget.onPressed,
+      statesController: _states,
+      style: ButtonStyle(minimumSize: WidgetStatePropertyAll(widget.minimum)),
+      child: preview == null
+          ? widget.label
+          : ListenableBuilder(
+              listenable: _states,
+              builder: (context, _) => preview(
+                QuillTokens.of(context).component == ComponentStyle.bevel &&
+                    _states.value.any(
+                      const {
+                        WidgetState.hovered,
+                        WidgetState.focused,
+                        WidgetState.pressed,
+                      }.contains,
+                    ),
+              ),
+            ),
     );
   }
 }

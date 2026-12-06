@@ -103,7 +103,7 @@ class WTextField extends StatelessWidget {
           ),
           contentPadding: EdgeInsets.symmetric(
             horizontal: t.space.md,
-            vertical: t.space.sm + 2,
+            vertical: t.space.sm + (bevel ? 5 : 2),
           ),
           enabledBorder: border(edge, 1),
           focusedBorder: border(error ? c.danger : c.focusRing, 2),
