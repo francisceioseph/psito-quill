@@ -1907,3 +1907,16 @@ A Etapa 10 dos ajustes. O plano e os resultados estão no `AJUSTES-ETAPA10.md`. 
 - **Um defeito achado e corrigido:** o `_backToDocument` chamava `setState` depois do `dispose` (um fluxo que terminava com a página já fechada). O `PanelsController` agora ignora a notificação depois de descartado (`editor_page_disposal_test`).
 - **Os testes existentes** não mudaram; o `harness.dart` só ganhou o `imageGate`, para o teste de descarte.
 - **A memória:** `tool/ab.py a8eb36e`, mediana de 3: depois de digitar, 468,0 MB contra 467,5 (+0,5); a anônima, 255,5 contra 255,0. Sem crescimento além do ruído.
+
+## D-108 · A janelinha de inicialização, nativa
+
+A Etapa 11 dos ajustes. O plano e os resultados estão no `AJUSTES-ETAPA11.md`.
+
+- **A medição decidiu a forma** (release, mediana de 5 arranques): do `exec` ao `main()` do Dart uns 430 ms; ao primeiro quadro uns 630 ms; ao `KitReady` uns 720 ms. O motor liga em só uns 70 a 200 ms depois do primeiro quadro, então um splash dentro do Flutter cobriria quase nada. A espera está antes do Flutter.
+- **A forma A:** uma `GtkWindow` sem borda, no `activate` (`linux/runner/splash.cc`), com o ícone do Quill e o nome, desenhada com cairo. Aparece uns 210 ms depois do `exec` e fecha no `first_frame_cb`, quando a janela principal aparece.
+- **A arte é neutra e escura**, sem família de tema: o tema é do Dart e as preferências ainda não carregaram. As cores ficam em C, fora de `tokens/`, de propósito (é a casca nativa). O ícone é o `assets/icon/org.psito.quill-128.png`, lido do bundle por `/proc/self/exe`; sem ele, não há janelinha (`splash_asset_test`).
+- **Sem texto de interface:** só o nome do produto, então nada vai para os `.arb`.
+- **Sem animação:** não há o que reduzir. Não toma o foco (`accept_focus` e `focus_on_map` falsos, `SPLASHSCREEN`, fora da barra de tarefas).
+- **Não aparece** no `--bench` nem com o `PSITO_QUILL_TESTE_SEM_FOCO=1` (os testes de integração).
+- **Fica de fora:** o trecho de 70 a 200 ms entre o primeiro quadro e o `KitReady` segue com a tela inicial, como antes. Não valia uma ponte entre o Dart e o GTK.
+- **A memória:** o RSS a 6 s do arranque, mediana de 3: 394,8 MB contra 394,6 (+0,2 MB). A janelinha e a imagem são destruídas no primeiro quadro.

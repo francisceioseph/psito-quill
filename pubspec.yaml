@@ -33,3 +33,5 @@ flutter:
     - plugins/ola/
     # Os sons da máquina de escrever (D-095), CC0: os créditos no LEIA-ME.md.
     - assets/sons/
+    # A janelinha de inicialização nativa (D-108) lê este ícone.
+    - assets/icon/org.psito.quill-128.png
