@@ -203,8 +203,13 @@ Future<Map<String, ChapterCount>> countChapterWords(List<String> files) {
     final out = <String, ChapterCount>{};
     for (final path in files) {
       final f = File(path);
-      if (!f.existsSync()) continue;
-      final stamp = f.lastModifiedSync().millisecondsSinceEpoch;
+      // O arquivo pode sumir (renomeado, apagado) entre o teste e a leitura.
+      final int stamp;
+      try {
+        stamp = f.lastModifiedSync().millisecondsSinceEpoch;
+      } on FileSystemException {
+        continue;
+      }
       final xml = readOdtContent(path);
       if (xml == null) continue;
       final open = xml.indexOf('<office:text');
