@@ -1,6 +1,8 @@
 // Uma fileira de amostras de cor que cabe na largura que tem (D-056): cada
 // botão encolhe até 28 px para todas caberem numa linha. Abaixo disso, quebra
 // a linha como antes.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../atoms/w_color_swatch.dart';
@@ -32,7 +34,12 @@ class SwatchRow extends StatelessWidget {
         final fit = n == 0
             ? t.density.control
             : (box.maxWidth - gap * (n - 1)) / n;
-        final size = fit.clamp(minSize, t.density.control);
+        // Num tema denso (o Clássico 97) o controle é menor que o mínimo: o
+        // piso é o menor dos dois, senão o clamp não tem intervalo.
+        final size = fit.clamp(
+          math.min<double>(minSize, t.density.control),
+          t.density.control,
+        );
         return Wrap(
           spacing: gap,
           runSpacing: gap,

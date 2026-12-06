@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/ui/atoms/w_dropdown.dart';
 import 'package:psito_quill/src/ui/atoms/w_label.dart';
+import 'package:psito_quill/src/ui/molecules/swatch_row.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 import 'package:psito_quill/src/ui/tokens/tokens.dart';
 
@@ -17,6 +18,25 @@ final themes = [
 ];
 
 void main() {
+  testWidgets('No Clássico 97, a SwatchRow monta sem derrubar a tela', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      themed(
+        SizedBox(
+          width: 240,
+          child: SwatchRow(
+            swatches: [
+              (rgb: 0x336699, label: 'azul', selected: false, onPressed: () {}),
+            ],
+          ),
+        ),
+        themeById('classico97'),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   for (final t in builtInThemes) {
     testWidgets('WLabel: meta usa o bodySmall na cor apagada, group usa o '
         'group, text usa o body (${t.id})', (tester) async {
