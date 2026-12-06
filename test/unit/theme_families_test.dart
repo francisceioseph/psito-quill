@@ -1,10 +1,8 @@
 // As famílias de tema e o modo (Etapa 9 dos ajustes, C9.5 e C9.4).
-@Tags(['vermelho'])
 library;
 
 import 'package:flutter/material.dart' show Brightness, HSLColor, Color;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:psito_quill/src/ui/tokens/themes/families.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 import 'package:psito_quill/src/ui/tokens/tokens.dart';
 
@@ -109,7 +107,7 @@ void main() {
         if (_isBlue(color)) what,
     ];
     expect(blue, isEmpty);
-  });
+  }, tags: 'vermelho');
 }
 
 bool _isBlue(Color color) {

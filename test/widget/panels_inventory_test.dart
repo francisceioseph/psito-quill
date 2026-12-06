@@ -132,7 +132,7 @@ void main() {
     final h = Harness();
     addTearDown(h.dispose);
     h.settings
-      ..theme = theme
+      ..useTheme(theme)
       ..uiScale = scale
       ..inspector = false;
     h.kit.bodyParagraphs = ['O gato.', 'O cachorro.'];

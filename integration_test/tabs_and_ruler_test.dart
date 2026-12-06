@@ -59,7 +59,7 @@ void main() {
     final kit = LokQuillKit(profile: profile);
     // A área de verdade (o "Copiar o caminho" a escreve).
     final doc = DocumentController(kit, deferOpenWork: true);
-    final settings = Settings(null);
+    final settings = Settings(null)..useTheme('claro');
     final workspace = Workspace(
       doc: doc,
       recents: RecentFiles(File('${tmp.path}/recentes.json')),

@@ -23,7 +23,6 @@ class ZenView extends StatefulWidget {
     required this.words,
     required this.focus,
     required this.typewriter,
-    required this.paper,
     required this.onFocus,
     required this.onTypewriter,
     required this.onPaper,
@@ -38,8 +37,6 @@ class ZenView extends StatefulWidget {
   final String? words;
   final bool focus, typewriter;
 
-  /// "sepia", "claro" ou "escuro".
-  final String paper;
   final VoidCallback onFocus, onTypewriter, onPaper;
 
   /// Os sons da máquina de escrever (D-095), que só valem com ela ligada.

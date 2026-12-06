@@ -134,7 +134,7 @@ void main() {
         final h = await pumpApp(
           tester,
           book: false,
-          configure: (s) => s.theme = theme,
+          configure: (s) => s.useTheme(theme),
         );
         QuillTokens tokens() =>
             QuillTokens.of(tester.element(find.byType(DocumentView)));
@@ -177,7 +177,7 @@ void main() {
     await pumpApp(
       tester,
       book: false,
-      configure: (s) => s.theme = 'classico97',
+      configure: (s) => s.useTheme('classico97'),
     );
     final context = tester.element(find.byType(DocumentView));
     final t = QuillTokens.of(context);

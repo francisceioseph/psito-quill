@@ -364,7 +364,7 @@ void main() {
 
     testWidgets('Dado o Clássico 97, então a alça existe e funciona pelo '
         'teclado', (tester) async {
-      await pumpApp(tester, configure: (s) => s.theme = 'classico97');
+      await pumpApp(tester, configure: (s) => s.useTheme('classico97'));
       expect(handle('Fichário'), findsOneWidget);
       await tabTo(tester, PanelId.fichario);
       await press(tester, LogicalKeyboardKey.arrowRight);

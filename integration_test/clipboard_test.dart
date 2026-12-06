@@ -234,7 +234,7 @@ void main() {
     await tester.pumpWidget(
       QuillApp(
         workspace: workspace,
-        settings: Settings(null),
+        settings: Settings(null)..useTheme('claro'),
         window: FakeAppWindow(),
         showMemory: false,
       ),

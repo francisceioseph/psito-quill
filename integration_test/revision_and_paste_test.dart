@@ -104,7 +104,7 @@ void main() {
       clipboard: _ForeignHtmlClipboard(html, text),
       deferOpenWork: true,
     )..author = 'Sonda';
-    final settings = Settings(null);
+    final settings = Settings(null)..useTheme('claro');
     final workspace = Workspace(
       doc: doc,
       recents: RecentFiles(File('${tmp.path}/recentes.json')),
@@ -326,7 +326,7 @@ void main() {
     await scenario(
       'O mesmo no papel escuro, contra as cores depois do PaperInvert.apply',
       () async {
-        settings.theme = 'escuro';
+        settings.useTheme('escuro');
         await tester.pump();
         final invert = enginePaper(escuro).invert!;
         final c = claro.colors;
@@ -336,7 +336,7 @@ void main() {
         );
         expect(n.insert, greaterThan(50), reason: 'a inserção: $n');
         expect(n.delete, greaterThan(50), reason: 'a deleção: $n');
-        settings.theme = 'claro';
+        settings.useTheme('claro');
         await tester.pump();
         await closeAll();
       },

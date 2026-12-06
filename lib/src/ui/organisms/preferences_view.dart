@@ -16,6 +16,7 @@ import '../atoms/w_segmented.dart';
 import '../atoms/w_switch.dart';
 import '../atoms/w_text_field.dart';
 import '../theme_labels.dart';
+import '../tokens/themes/families.dart';
 import '../tokens/tokens.dart';
 import 'shortcut_dialog.dart';
 
@@ -202,13 +203,25 @@ class _PreferencesViewState extends State<PreferencesView> {
         spacing: QuillTokens.of(context).space.sm,
         runSpacing: QuillTokens.of(context).space.sm,
         children: [
-          for (final (id, label) in themeChoices(l10n))
+          for (final (id, label) in themeFamilyChoices(l10n))
             WTextButton(
               label: label,
-              selected: s.theme == id,
-              onPressed: () => s.theme = id,
+              selected: s.themeFamily == id,
+              onPressed: () => s.themeFamily = id,
             ),
         ],
+      ),
+    ),
+    _Row(
+      label: l10n.themeMode,
+      child: WSegmented<QuillThemeMode>(
+        label: l10n.themeMode,
+        segments: [
+          for (final (mode, label) in themeModeChoices(l10n))
+            WSegment(mode, label),
+        ],
+        selected: s.themeMode,
+        onChanged: (m) => s.themeMode = m,
       ),
     ),
   ];

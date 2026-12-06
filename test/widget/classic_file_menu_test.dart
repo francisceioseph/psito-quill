@@ -24,7 +24,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final h = current = Harness();
     h.settings
-      ..theme = 'classico97'
+      ..useTheme('classico97')
       ..inspector = false;
     await tester.pumpWidget(
       QuillApp(

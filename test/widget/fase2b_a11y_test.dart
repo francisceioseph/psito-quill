@@ -54,7 +54,7 @@ void main() {
   group('Temas de alto contraste', () {
     for (final id in ['altoContrasteEscuro', 'altoContrasteClaro']) {
       testWidgets('tema $id ajusta moldura e papel do motor', (tester) async {
-        final h = await pumpApp(tester, before: (h) => h.settings.theme = id);
+        final h = await pumpApp(tester, before: (h) => h.settings.useTheme(id));
         final theme = themeById(id);
 
         final scaffoldColor = Theme.of(tester.element(find.byType(Scaffold)))

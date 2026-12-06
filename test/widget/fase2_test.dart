@@ -47,7 +47,7 @@ void main() {
     final h = current = Harness();
     h.settings
       ..inspector = inspector
-      ..theme = theme;
+      ..useTheme(theme);
 
     await tester.pumpWidget(
       QuillApp(
@@ -518,10 +518,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Tema'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Claro'));
+        await tester.tap(find.text('Moderno'));
         await tester.pumpAndSettle();
 
-        expect(h.settings.theme, 'claro');
+        expect(h.settings.themeFamily, 'moderno');
         expect(find.byType(Ribbon), findsOneWidget);
       },
     );

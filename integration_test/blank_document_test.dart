@@ -54,7 +54,7 @@ void main() {
       deferOpenWork: true,
     );
     final dialogs = FakeFileDialogs();
-    final settings = Settings(null);
+    final settings = Settings(null)..useTheme('claro');
     final workspace = Workspace(
       doc: doc,
       recents: RecentFiles(File('${tmp.path}/recentes.json')),
@@ -292,7 +292,7 @@ void main() {
       'Dado o tema escuro, quando "Novo" e digito, então o texto aparece',
       () async {
         await closeAll();
-        settings.theme = 'escuro';
+        settings.useTheme('escuro');
         await tester.pump();
         await workspace.newDocument();
         await waitScreen('o documento novo no escuro');
@@ -305,7 +305,7 @@ void main() {
       'fundo, então o papel dela é o escuro, e o texto digitado aparece',
       () async {
         await closeAll();
-        settings.theme = 'claro';
+        settings.useTheme('claro');
         await tester.pump();
         await workspace.newDocument();
         await waitScreen('a aba A');
@@ -319,7 +319,7 @@ void main() {
         );
         await workspace.newDocument();
         await waitScreen('a aba B');
-        settings.theme = 'escuro';
+        settings.useTheme('escuro');
         await tester.pump();
         await settle();
         doc.activateTab(doc.tabs.first);
@@ -346,13 +346,13 @@ void main() {
       'fundo, então o papel dela é o sépia',
       () async {
         await closeAll();
-        settings.theme = 'claro';
+        settings.useTheme('claro');
         await tester.pump();
         await workspace.openPath(copia('papel-a'));
         await waitScreen('a aba A');
         await workspace.openPath(copia('papel-b'));
         await waitScreen('a aba B');
-        settings.theme = 'sepia';
+        settings.useTheme('sepia');
         await tester.pump();
         await settle();
         doc.activateTab(doc.tabs.first);
@@ -377,7 +377,7 @@ void main() {
               'o papel da A não é o sépia: tinta contra o sépia '
               '$contraSepia, contra o claro $contraClaro',
         );
-        settings.theme = 'claro';
+        settings.useTheme('claro');
         await tester.pump();
       },
     );
@@ -394,7 +394,7 @@ void main() {
       'arquivo salvo',
       () async {
         await closeAll();
-        settings.theme = 'claro';
+        settings.useTheme('claro');
         await tester.pump();
         await workspace.newDocument();
         await waitScreen('o documento novo intocado');

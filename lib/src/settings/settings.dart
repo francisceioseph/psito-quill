@@ -17,7 +17,8 @@ class Settings extends ChangeNotifier {
   /// null: só na memória (testes).
   final File? store;
 
-  String _theme = 'claro';
+  String _themeFamily = moderno.id;
+  QuillThemeMode _themeMode = QuillThemeMode.sistema;
   ShortcutScheme _shortcuts = ShortcutScheme.wordPt;
   bool _inspector = true;
   bool _keepRecents = true;
@@ -35,7 +36,7 @@ class Settings extends ChangeNotifier {
   bool _zenTypewriter = true;
   bool _typewriterSound = false;
   double _typewriterVolume = 0.6;
-  String _zenPaper = 'sepia';
+  String _zenFamily = 'sepia';
   String _rulerUnit = 'cm';
   bool _startScreen = true;
   bool _statusBar = true;
@@ -51,15 +52,21 @@ class Settings extends ChangeNotifier {
   bool _autoSnapshots = true;
   String _authorName = '';
 
-  /// O id do tema (os de `builtInThemes`).
-  String get theme => _theme;
-  set theme(String v) => _set(() => _theme = v);
+  /// A família do tema e o modo dela (`families.dart`, D-105). O que a tela
+  /// mostra sai do `resolveTheme`, com o brilho do sistema na hora.
+  String get themeFamily => _themeFamily;
+  set themeFamily(String v) => _set(() => _themeFamily = v);
+  QuillThemeMode get themeMode => _themeMode;
+  set themeMode(QuillThemeMode v) => _set(() => _themeMode = v);
 
-  // ESQUELETO da Fase 2 da Etapa 9: a Fase 5 grava e lê estes três.
-  String themeFamily = '';
-  QuillThemeMode themeMode = QuillThemeMode.claro;
-  String zenFamily = '';
-  void useTheme(String variantId) => theme = variantId;
+  /// Fixa a família e o modo de uma variante (o bench e os testes).
+  void useTheme(String variantId) => _set(() => _keepTheme(variantId));
+
+  void _keepTheme(String variantId) {
+    final t = migrateThemeId(variantId);
+    _themeFamily = t.family;
+    _themeMode = t.mode;
+  }
 
   ShortcutScheme get shortcuts => _shortcuts;
   set shortcuts(ShortcutScheme v) => _set(() => _shortcuts = v);
@@ -136,8 +143,7 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// No modo zen: o foco no parágrafo, a máquina de escrever e o papel
-  /// ("sepia", "claro" ou "escuro").
+  /// No modo zen: o foco no parágrafo e a máquina de escrever.
   bool get zenFocus => _zenFocus;
   set zenFocus(bool v) => _set(() => _zenFocus = v);
   bool get zenTypewriter => _zenTypewriter;
@@ -151,8 +157,10 @@ class Settings extends ChangeNotifier {
   double get typewriterVolume => _typewriterVolume;
   set typewriterVolume(double v) =>
       _set(() => _typewriterVolume = v.clamp(0, 1));
-  String get zenPaper => _zenPaper;
-  set zenPaper(String v) => _set(() => _zenPaper = v);
+
+  /// A família do papel do modo zen; o claro ou o escuro é o do modo.
+  String get zenFamily => _zenFamily;
+  set zenFamily(String v) => _set(() => _zenFamily = v);
 
   /// "cm", "mm", "inch" ou "pt".
   String get rulerUnit => _rulerUnit;
@@ -269,7 +277,7 @@ class Settings extends ChangeNotifier {
     if (f == null) return;
     try {
       final json = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
-      _theme = json['tema'] as String? ?? _theme;
+      _loadTheme(json);
       _shortcuts =
           ShortcutScheme.values.asNameMap()[json['atalhos']] ?? _shortcuts;
       _inspector = json['painelFormatar'] as bool? ?? _inspector;
@@ -287,7 +295,6 @@ class Settings extends ChangeNotifier {
       _typewriterVolume =
           ((json['volumeMaquina'] as num?)?.toDouble() ?? _typewriterVolume)
               .clamp(0, 1);
-      _zenPaper = json['zenPapel'] as String? ?? _zenPaper;
       _rulerUnit = json['unidadeRegua'] as String? ?? _rulerUnit;
       _startScreen = json['telaInicial'] as bool? ?? _startScreen;
       _statusBar = json['barraStatus'] as bool? ?? _statusBar;
@@ -341,6 +348,20 @@ class Settings extends ChangeNotifier {
     }
   }
 
+  /// As chaves de hoje; sem elas, o 'tema' e o 'zenPapel' de até a Etapa 8,
+  /// que são só lidos. Os nomes são outros porque "sepia" e "classico97" são
+  /// ao mesmo tempo uma variante e uma família.
+  void _loadTheme(Map<String, dynamic> json) {
+    if (json['tema'] case final String old) _keepTheme(old);
+    if (json['zenPapel'] case final String old) {
+      _zenFamily = migrateThemeId(old).family;
+    }
+    _themeFamily = json['temaFamilia'] as String? ?? _themeFamily;
+    _themeMode =
+        QuillThemeMode.values.asNameMap()[json['temaModo']] ?? _themeMode;
+    _zenFamily = json['zenFamilia'] as String? ?? _zenFamily;
+  }
+
   void _save() {
     final f = store;
     if (f == null) return;
@@ -348,7 +369,8 @@ class Settings extends ChangeNotifier {
       f.parent.createSync(recursive: true);
       f.writeAsStringSync(
         const JsonEncoder.withIndent('  ').convert({
-          'tema': _theme,
+          'temaFamilia': _themeFamily,
+          'temaModo': _themeMode.name,
           'atalhos': _shortcuts.name,
           'painelFormatar': _inspector,
           'guardarRecentes': _keepRecents,
@@ -367,7 +389,7 @@ class Settings extends ChangeNotifier {
           'zenMaquina': _zenTypewriter,
           'somMaquina': _typewriterSound,
           'volumeMaquina': _typewriterVolume,
-          'zenPapel': _zenPaper,
+          'zenFamilia': _zenFamily,
           'unidadeRegua': _rulerUnit,
           'telaInicial': _startScreen,
           'barraStatus': _statusBar,

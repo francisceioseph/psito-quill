@@ -77,7 +77,7 @@ void main() {
 
       final initialFocus = h.settings.zenFocus;
       final initialTypewriter = h.settings.zenTypewriter;
-      final initialPaper = h.settings.zenPaper;
+      final initialPaper = h.settings.zenFamily;
 
       await tester.tap(find.text('Foco no parágrafo'));
       await tester.pump();
@@ -88,7 +88,7 @@ void main() {
 
       expect(h.settings.zenFocus, !initialFocus);
       expect(h.settings.zenTypewriter, !initialTypewriter);
-      expect(h.settings.zenPaper, isNot(initialPaper));
+      expect(h.settings.zenFamily, isNot(initialPaper));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump(const Duration(seconds: 3));

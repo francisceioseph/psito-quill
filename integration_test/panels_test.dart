@@ -102,7 +102,7 @@ void main() {
       deferOpenWork: true,
     );
     final preferences = File('${tmp.path}/preferencias.json');
-    var settings = Settings(preferences);
+    var settings = Settings(preferences)..useTheme('claro');
     final workspace = Workspace(
       doc: doc,
       recents: RecentFiles(File('${tmp.path}/recentes.json')),

@@ -82,6 +82,9 @@ Enquanto o ladrilho novo não chega, o velho continua na tela, sem quadro em bra
 | Atomic design + tokens | `lib/src/ui/` (atoms → molecules → organisms → templates → pages) e `QuillTokens` | Nenhuma cor literal fora de `tokens/themes/` (o `tokens_test` confere) |
 | Decorator | `WListRow` (molécula): envolve o conteúdo de uma linha de painel | O clique, o clique direito, o Enter, o foco, o hover, o escolhido e o leitor de tela num lugar só; o conteúdo é de cada painel |
 | Template Method | `WDialog` (molécula): o esqueleto é fixo, cada diálogo dá o conteúdo e as ações (`WDialogAction`) | O título, o Enter, o foco inicial e os botões iguais nos 21 diálogos; a ação que apaga (`danger`) nunca é alcançada pelo Enter |
+| Composite | `ThemeFamily` (`families.dart`, D-105): a família agrupa a variante clara e a escura | As preferências guardam a família e o modo; quem desenha só vê um `QuillTokens` |
+| Strategy por função | `resolveTheme` (D-105): o modo (claro, escuro, sistema) escolhe o brilho | A regra do tema é pura e testada sem tela |
+| Observer | O `QuillApp` ouve o brilho do sistema (`didChangePlatformBrightness`) | Seguir o sistema sem consultar nem guardar nada; o papel só vai ao motor se mudou |
 | Facade do livro | `BookController` (no `Workspace.book`) | O fichário, a cortiça, as metas e os comandos mexem no livro por um lugar só, e cada mudança grava o `livro.json` de forma atômica |
 | Memento | Os instantâneos (`snapshots.dart`, D-081): uma cópia do capítulo em `versoes/`, restaurável | Voltar a uma versão sem mudar o documento aberto |
 | Pipeline | O compilar (`compile.dart`, D-086): cada capítulo em FODT pelo motor → um isolate junta (`fodt_join.dart`) → o motor grava o formato | Um passo de cada vez, cancelável entre eles; só o último põe o livro inteiro no motor |

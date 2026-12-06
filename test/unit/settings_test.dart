@@ -12,9 +12,13 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('quill-pref-'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test('os padrões: tema Claro e atalhos do Word em português', () {
+  test('os padrões: o Moderno seguindo o sistema e atalhos do Word em '
+      'português', () {
     final s = Settings(null);
-    expect((s.theme, s.shortcuts), ('claro', ShortcutScheme.wordPt));
+    expect(
+      (s.themeFamily, s.themeMode, s.zenFamily, s.shortcuts),
+      ('moderno', QuillThemeMode.sistema, 'sepia', ShortcutScheme.wordPt),
+    );
     s.dispose();
   });
 
@@ -39,7 +43,6 @@ void main() {
       expect(saved.keys, isNot(anyOf(contains('tema'), contains('zenPapel'))));
       s.dispose();
     },
-    tags: 'vermelho',
   );
 
   test('Dado um settings.json sem tema nenhum, então a família é o Moderno e o '
@@ -48,16 +51,20 @@ void main() {
     final s = Settings(f);
     expect((s.themeFamily, s.themeMode), ('moderno', QuillThemeMode.sistema));
     s.dispose();
-  }, tags: 'vermelho');
+  });
 
   test('guarda e lê de volta', () {
     final f = File('${dir.path}/preferencias.json');
     Settings(f)
-      ..theme = 'escuro'
+      ..useTheme('sepia')
+      ..zenFamily = 'altoContraste'
       ..shortcuts = ShortcutScheme.wordEn
       ..dispose();
     final again = Settings(f);
-    expect((again.theme, again.shortcuts), ('escuro', ShortcutScheme.wordEn));
+    expect(
+      (again.themeFamily, again.themeMode, again.zenFamily, again.shortcuts),
+      ('sepia', QuillThemeMode.claro, 'altoContraste', ShortcutScheme.wordEn),
+    );
     again.dispose();
   });
 
@@ -80,7 +87,7 @@ void main() {
     final s = Settings(f);
     expect(s.shortcuts, ShortcutScheme.wordPt);
     f.writeAsStringSync('lixo');
-    expect(Settings(f).theme, 'claro');
+    expect(Settings(f).themeFamily, 'moderno');
     s.dispose();
   });
 
@@ -208,7 +215,7 @@ void main() {
     expect(s.panelWidth(PanelId.fichario), 480);
     expect(s.panelWidth(PanelId.formatar), 240);
     expect(s.panelWidth(PanelId.notas), 320, reason: 'não é um número');
-    s.theme = 'escuro'; // grava
+    s.useTheme('escuro'); // grava
     final saved = f.readAsStringSync();
     expect(saved, isNot(contains('xyz')));
     expect(saved, contains('"fichario": 480'));

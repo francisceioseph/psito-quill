@@ -493,7 +493,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(h.kit.unoCommands, ['.uno:ChangeTheme']);
-    expect(h.settings.theme, 'escuro');
+    expect(
+      (h.settings.themeFamily, h.settings.themeMode),
+      ('moderno', QuillThemeMode.escuro),
+    );
     final scaffold = Theme.of(tester.element(find.byType(Scaffold)));
     expect(scaffold.scaffoldBackgroundColor, escuro.colors.surface);
   });
@@ -555,7 +558,7 @@ void main() {
       'Estilo Título 1',
       'Localizar',
       'Inserir',
-      'Tema escuro',
+      'Modo escuro',
       'Documento',
       'Arquivo',
       'Aumentar o zoom',

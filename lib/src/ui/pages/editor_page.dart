@@ -69,6 +69,7 @@ import '../organisms/unsaved_dialog.dart';
 import '../organisms/zen_view.dart';
 import '../style_labels.dart';
 import '../theme_labels.dart';
+import '../tokens/themes/families.dart';
 import '../templates/editor_template.dart';
 import '../templates/ui_zoom.dart';
 import '../panel_widths.dart';
@@ -105,7 +106,8 @@ class EditorPage extends StatefulWidget {
 enum _LeftPanel { binder, notes, outline, find, styles, comments, changes }
 
 /// Os temas como comandos (a paleta e o menu Exibir do tema 97 os mostram).
-const themeCommandPrefix = 'tema.';
+const themeFamilyPrefix = 'tema.familia.';
+const themeModePrefix = 'tema.modo.';
 
 class _EditorPageState extends State<EditorPage>
     implements
@@ -1225,17 +1227,7 @@ class _EditorPageState extends State<EditorPage>
       registerPageCommands(registry, doc: doc, view: this, l10n: l10n);
       registerReferenceCommands(registry, doc: doc, view: this, l10n: l10n);
       registerLayoutCommands(registry, doc: doc, view: this, l10n: l10n);
-      for (final (id, label) in themeChoices(l10n)) {
-        registry.register(
-          Command(
-            id: '$themeCommandPrefix$id',
-            label: label,
-            icon: Symbols.palette_rounded,
-            run: () => widget.settings.theme = id,
-            isActive: () => widget.settings.theme == id,
-          ),
-        );
-      }
+      _registerThemeCommands(registry, l10n);
       _commands = registry;
     }
     widget.workspace
@@ -1287,6 +1279,70 @@ class _EditorPageState extends State<EditorPage>
     PanelId.alteracoes => l10n.railChanges,
     PanelId.formatar => l10n.inspectorTitle,
   };
+
+  /// Os temas na paleta e nos atalhos: uma família ou um modo por comando
+  /// (D-105).
+  void _registerThemeCommands(CommandRegistry registry, AppLocalizations l10n) {
+    final s = widget.settings;
+    void add(
+      String id,
+      String label, {
+      required VoidCallback run,
+      required bool Function() isActive,
+    }) => registry.register(
+      Command(
+        id: id,
+        label: label,
+        icon: Symbols.palette_rounded,
+        run: run,
+        isActive: isActive,
+      ),
+    );
+    for (final (id, label) in themeFamilyChoices(l10n)) {
+      add(
+        '$themeFamilyPrefix$id',
+        label,
+        run: () => s.themeFamily = id,
+        isActive: () => s.themeFamily == id,
+      );
+    }
+    for (final (mode, label) in [
+      (QuillThemeMode.claro, l10n.commandLightMode),
+      (QuillThemeMode.escuro, l10n.commandDarkMode),
+      (QuillThemeMode.sistema, l10n.themeSystem),
+    ]) {
+      add(
+        '$themeModePrefix${mode.name}',
+        label,
+        run: () => s.themeMode = mode,
+        isActive: () => s.themeMode == mode,
+      );
+    }
+  }
+
+  /// O Exibir › Tema do Clássico: as famílias e, abaixo, os modos, com os
+  /// nomes curtos (o submenu já diz que são do tema).
+  Widget _themeMenu(CommandRegistry commands, AppLocalizations l10n) {
+    MenuItemButton item(String id, String label) {
+      final c = commands.all.firstWhere((c) => c.id == id);
+      return MenuItemButton(
+        leadingIcon: Icon(c.active ? Symbols.check_rounded : null, size: 16),
+        onPressed: c.run,
+        child: Text(label),
+      );
+    }
+
+    return SubmenuButton(
+      menuChildren: [
+        for (final (id, label) in themeFamilyChoices(l10n))
+          item('$themeFamilyPrefix$id', label),
+        const Divider(),
+        for (final (mode, label) in themeModeChoices(l10n))
+          item('$themeModePrefix${mode.name}', label),
+      ],
+      child: Text(l10n.menuTheme),
+    );
+  }
 
   /// Memoização: a faixa e o painel Formatar só se refazem quando muda o
   /// que eles mostram, e não a cada ladrilho novo ao rolar (D-037).
@@ -1431,6 +1487,9 @@ class _EditorPageState extends State<EditorPage>
             books.revision, // o fichário e o título do capítulo
             widget.settings.shortcuts,
             t.id, // o tema aplicado (as preferências mudam antes)
+            // As marcas do menu Tema: a escolha muda sem mudar o aplicado.
+            widget.settings.themeFamily,
+            widget.settings.themeMode,
             _tab,
             _fileOpen,
             _cork,
@@ -1507,24 +1566,7 @@ class _EditorPageState extends State<EditorPage>
                           ClassicMenuBar(
                             commands: commands,
                             onRan: _afterCommand,
-                            extraMenus: [
-                              SubmenuButton(
-                                menuChildren: [
-                                  for (final c in commands.all.where(
-                                    (c) => c.id.startsWith(themeCommandPrefix),
-                                  ))
-                                    MenuItemButton(
-                                      leadingIcon: Icon(
-                                        c.active ? Symbols.check_rounded : null,
-                                        size: 16,
-                                      ),
-                                      onPressed: c.run,
-                                      child: Text(c.label),
-                                    ),
-                                ],
-                                child: Text(l10n.menuTheme),
-                              ),
-                            ],
+                            extraMenus: [_themeMenu(commands, l10n)],
                           ),
                           ClassicToolbars(
                             commands: commands,
@@ -1564,12 +1606,13 @@ class _EditorPageState extends State<EditorPage>
                         trailing: [
                           WToggle(
                             icon: Symbols.dark_mode_rounded,
-                            label: l10n.commandDarkPaper,
+                            label: l10n.commandDarkMode,
                             value: t.brightness == Brightness.dark,
-                            onPressed: () => widget.settings.theme =
+                            // Sai do "sistema": quem aperta, escolhe.
+                            onPressed: () => widget.settings.themeMode =
                                 t.brightness == Brightness.dark
-                                ? 'claro'
-                                : 'escuro',
+                                ? QuillThemeMode.claro
+                                : QuillThemeMode.escuro,
                           ),
                         ],
                       ),
@@ -2203,16 +2246,11 @@ class _EditorPageState extends State<EditorPage>
       },
       focus: s.zenFocus,
       typewriter: s.zenTypewriter,
-      paper: s.zenPaper,
       onFocus: () => s.zenFocus = !s.zenFocus,
       onTypewriter: () => s.zenTypewriter = !s.zenTypewriter,
       sound: s.typewriterSound,
       onSound: () => s.typewriterSound = !s.typewriterSound,
-      onPaper: () => s.zenPaper = switch (s.zenPaper) {
-        'sepia' => 'claro',
-        'claro' => 'escuro',
-        _ => 'sepia',
-      },
+      onPaper: () => s.zenFamily = nextZenFamily(s.zenFamily),
       child: DocumentView(
         doc: doc,
         commands: _commands!,

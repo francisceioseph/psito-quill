@@ -37,16 +37,21 @@ class QuillApp extends StatefulWidget {
   State<QuillApp> createState() => QuillAppState();
 }
 
-class QuillAppState extends State<QuillApp> {
+class QuillAppState extends State<QuillApp> with WidgetsBindingObserver {
   late final AppLifecycleListener _lifecycle;
 
   DocumentController get doc => widget.workspace.doc;
 
-  /// O tema da interface; no modo zen, o do papel escolhido para ele (a
-  /// janela inteira fica da cor do papel).
+  /// O tema da interface; no modo zen, a família do papel escolhido para ele
+  /// (a janela inteira fica da cor do papel). O brilho do sistema é lido na
+  /// hora: nada dele é guardado.
   QuillTokens get theme {
     final s = widget.settings;
-    final t = themeById(s.zen ? s.zenPaper : s.theme);
+    final t = resolveTheme(
+      s.zen ? s.zenFamily : s.themeFamily,
+      s.themeMode,
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    );
     // Acessibilidade (D-067): os botões maiores e sem animação.
     return t.copyWith(
       density: s.comfortable ? QuillDensity.comfortable : null,
@@ -57,6 +62,7 @@ class QuillAppState extends State<QuillApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _applyPaper();
     doc.pasteKeepsFormat = widget.settings.pasteKeepsFormat;
     doc.tabIndents = widget.settings.tabIndents;
@@ -75,6 +81,7 @@ class QuillAppState extends State<QuillApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _lifecycle.dispose();
     widget.settings.removeListener(_onSettings);
     super.dispose();
@@ -91,14 +98,26 @@ class QuillAppState extends State<QuillApp> {
   }
 
   void _onSettings() {
-    setState(() {});
     doc.pasteKeepsFormat = widget.settings.pasteKeepsFormat;
     doc.tabIndents = widget.settings.tabIndents;
+    _retheme();
+  }
+
+  /// O sistema trocou entre claro e escuro (Observer): só interessa a quem
+  /// escolheu segui-lo.
+  @override
+  void didChangePlatformBrightness() {
+    if (widget.settings.themeMode == QuillThemeMode.sistema) _retheme();
+  }
+
+  /// Redesenha e, só se o papel mudou, o manda ao motor.
+  void _retheme() {
+    setState(() {});
     if (enginePaper(theme) != _paper) _applyPaper();
   }
 
-  /// Troca o tema (e o papel). O bench usa.
-  void setTheme(QuillTokens t) => widget.settings.theme = t.id;
+  /// Fixa o tema (e o papel). O bench usa.
+  void setTheme(QuillTokens t) => widget.settings.useTheme(t.id);
 
   @override
   Widget build(BuildContext context) => MaterialApp(

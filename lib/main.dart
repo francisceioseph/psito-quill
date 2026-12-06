@@ -30,10 +30,18 @@ void main(List<String> args) {
   final settings = Settings(
     bench ? null : File('${config.path}/preferencias.json'),
   );
+  // As medições são sempre no Claro, para comparar entre máquinas e dias.
+  if (bench) settings.useTheme(claro.id);
   final profile = LoProfile.standard()
     ..ensureSettings(
       paperSchemes(builtInThemes, spell: spellMarkColors[settings.spellColor]),
-      current: enginePaper(themeById(settings.theme)).scheme,
+      current: enginePaper(
+        resolveTheme(
+          settings.themeFamily,
+          settings.themeMode,
+          PlatformDispatcher.instance.platformBrightness,
+        ),
+      ).scheme,
       spellUpperCase: !settings.spellIgnoreUpper,
       spellWithDigits: !settings.spellIgnoreDigits,
     );

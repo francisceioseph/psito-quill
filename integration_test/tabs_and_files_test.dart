@@ -55,7 +55,7 @@ void main() {
       clipboard: EngineMemoryClipboard(kit),
       deferOpenWork: true,
     );
-    final settings = Settings(null);
+    final settings = Settings(null)..useTheme('claro');
     final workspace = Workspace(
       doc: doc,
       recents: RecentFiles(File('${tmp.path}/recentes.json')),

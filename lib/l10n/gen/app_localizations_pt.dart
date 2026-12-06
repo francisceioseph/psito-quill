@@ -19,7 +19,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commandSave => 'Salvar';
 
   @override
-  String get commandDarkPaper => 'Tema escuro';
+  String get commandLightMode => 'Modo claro';
+
+  @override
+  String get commandDarkMode => 'Modo escuro';
 
   @override
   String get documentArea => 'Documento';
@@ -1516,10 +1519,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get busyWorking => 'Trabalhando…';
 
   @override
-  String get themeHighContrastDark => 'Alto contraste escuro';
+  String get themeModern => 'Moderno';
 
   @override
-  String get themeHighContrastLight => 'Alto contraste claro';
+  String get themeHighContrast => 'Alto contraste';
+
+  @override
+  String get themeMode => 'Modo';
+
+  @override
+  String get themeSystem => 'Seguir o sistema';
 
   @override
   String get prefGeneral => 'Geral';

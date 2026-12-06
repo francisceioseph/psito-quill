@@ -690,11 +690,11 @@ Pare e pergunte ao Francisco:
 
 | Item | Vermelho antes? (mensagem) | Verde depois de |
 |---|---|---|
-| C9.5 · as famílias e a migração | Sim: `Expected: [moderno, sepia, altoContraste, classico97] Actual: [moderno]`; variantes 6 em vez de 8; `migrateThemeId` devolve família vazia; settings antigo e sem tema devolvem família `''` | |
-| C9.5 · o botão escuro que perdia o tema | Sim: `Expected: 'sepiaEscuro' Actual: 'escuro'` | |
-| C9.5 · o `enginePaper` pela família | Sim: 1 família em vez de 4 | |
-| C9.5 · seguir o sistema | Sim: `Expected: 'escuro' Actual: 'claro'`; menu sem `MenuItemButton` "Moderno"; paleta sem `tema.familia.*`. Guarda que passou: modo claro ignora o sistema | |
-| C9.5 · o zen pela família | Sim: `Actual: [sepia, sepia, sepia]` | |
+| C9.5 · as famílias e a migração | Sim: `Expected: [moderno, sepia, altoContraste, classico97] Actual: [moderno]`; variantes 6 em vez de 8; `migrateThemeId` devolve família vazia; settings antigo e sem tema devolvem família `''` || Fase 5 |
+| C9.5 · o botão escuro que perdia o tema | Sim: `Expected: 'sepiaEscuro' Actual: 'escuro'` || Fase 5 |
+| C9.5 · o `enginePaper` pela família | Sim: 1 família em vez de 4 || Fase 5 |
+| C9.5 · seguir o sistema | Sim: `Expected: 'escuro' Actual: 'claro'`; menu sem `MenuItemButton` "Moderno"; paleta sem `tema.familia.*`. Guarda que passou: modo claro ignora o sistema || Fase 5 |
+| C9.5 · o zen pela família | Sim: `Actual: [sepia, sepia, sepia]` || Fase 5 |
 | C9.4 · o Clássico 97 escuro | Sim: `Expected: 'classico97Escuro' Actual: 'claro'` (bisel, item marinho) | |
 | C9.4 · o Sépia escuro | Sim: `Expected: 'sepiaEscuro' Actual: 'claro'` | |
 | C9.4 · o branco do 97 no bisel (suspeita) | Não: o inventário do bisel deu zero | caiu (a Fase 6 confere com a variante de verdade) |
@@ -735,6 +735,17 @@ Testes antigos mudados, só no que procuram: `find.widgetWithText(FilledButton o
 - **No `toThemeData`:** o `clickCursor` nos temas do `menuButton`, `textButton`, `filledButton`, `iconButton`, `popupMenu`, `checkbox`, `radio`, `switch` e `listTile`; o `textTheme` pela tabela do desenho; o `tooltipTheme` com o `bodySmall`. Dos `GestureDetector`, só a grade da tabela precisou do cursor.
 - **As cores da dica** (o desenho dizia só "dos tokens"): no bisel, o `tertiaryContainer` com contorno, o amarelo do 97; no moderno, o texto e o fundo trocados (`onSurface` e `surface`), que têm o mesmo contraste do texto. O `tertiaryContainer` dos temas modernos é a cor das abas de contexto, e não de dica.
 - **As varreduras no `./test.sh`:** sem a tag `vermelho`. Cada teste leva menos de 1 s; cada arquivo, sozinho, cerca de 1 min (63 s a mão, 74 s os tamanhos). Na suíte de Dart com 6 processos, somam uns 41 s (171 s com elas, 130 s sem; uma medição de cada).
+
+**Fase 5 (fechada):** `flutter analyze` limpo e `./test.sh` verde (1486 de Dart, 7 pulados sob a tag `vermelho` ou `inventario`, e o nativo). Os cenários do C9.5 saíram da tag; dos testes de famílias, só o do Sépia escuro quente espera a Fase 6. A varredura dos tamanhos cresceu de 207 para 277 testes, porque percorre o `builtInThemes`, agora com oito temas.
+
+- **As variantes novas são provisórias:** o `sepiaEscuro` e o `classico97Escuro` têm a forma do irmão claro e as cores do `escuro`. A Fase 6 dá as cores.
+- **O ciclo do zen** é uma lista própria (`nextZenFamily`: Sépia → Moderno → Alto contraste), porque não é a ordem das famílias no menu. O campo `zen` do desenho não entrou.
+- **Achado:** do "claro" ao "sistema", com o sistema claro, o tema aplicado não muda, e a marca do menu Tema do Clássico ficava velha pelo memo (D-037). O teste ficou vermelho em `expect(checked(), isTrue)`; a família e o modo entraram na chave.
+- **Os textos:** na paleta, os modos são "Modo claro", "Modo escuro" e "Seguir o sistema"; no submenu e nas Preferências, "Claro", "Escuro" e "Seguir o sistema". "Sépia escuro" e "Clássico 97 escuro" não viraram chaves nos `.arb`: nenhuma tela mostra o nome de uma variante. Saíram o `commandDarkPaper` e os dois nomes do alto contraste.
+- **O `--bench`** não aceita tema pela linha de comando. Ele fixa o Claro, para a medição não depender do sistema de quem mede.
+- **Os testes de integração** também partem do Claro fixo. Eles passaram só pelo `flutter analyze`; rodam na Fase 8.
+- **Quem não tem preferências gravadas** passa a seguir o sistema; num sistema escuro, o app abre escuro.
+- **O papel no motor** só é pedido quando o `enginePaper` muda: o modo claro com o sistema mudando dá zero `.uno:ChangeTheme`, e o modo sistema dá um.
 
 **As cores ajustadas** (o ponto de partida, a cor final e o contraste que pediu):
 

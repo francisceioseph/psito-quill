@@ -116,11 +116,17 @@ abstract class AppLocalizations {
   /// **'Salvar'**
   String get commandSave;
 
-  /// No description provided for @commandDarkPaper.
+  /// No description provided for @commandLightMode.
   ///
   /// In pt, this message translates to:
-  /// **'Tema escuro'**
-  String get commandDarkPaper;
+  /// **'Modo claro'**
+  String get commandLightMode;
+
+  /// No description provided for @commandDarkMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo escuro'**
+  String get commandDarkMode;
 
   /// No description provided for @documentArea.
   ///
@@ -2828,17 +2834,29 @@ abstract class AppLocalizations {
   /// **'Trabalhando…'**
   String get busyWorking;
 
-  /// No description provided for @themeHighContrastDark.
+  /// No description provided for @themeModern.
   ///
   /// In pt, this message translates to:
-  /// **'Alto contraste escuro'**
-  String get themeHighContrastDark;
+  /// **'Moderno'**
+  String get themeModern;
 
-  /// No description provided for @themeHighContrastLight.
+  /// No description provided for @themeHighContrast.
   ///
   /// In pt, this message translates to:
-  /// **'Alto contraste claro'**
-  String get themeHighContrastLight;
+  /// **'Alto contraste'**
+  String get themeHighContrast;
+
+  /// No description provided for @themeMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo'**
+  String get themeMode;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seguir o sistema'**
+  String get themeSystem;
 
   /// No description provided for @prefGeneral.
   ///

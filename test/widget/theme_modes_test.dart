@@ -1,6 +1,5 @@
 // As famílias e o modo na tela (C9.5, D-105): o sistema, o botão escuro, o zen
 // e as escolhas do menu.
-@Tags(['vermelho'])
 library;
 
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/settings/settings.dart';
 import 'package:psito_quill/src/ui/atoms/w_button.dart';
+import 'package:psito_quill/src/ui/organisms/classic_bars.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
 import 'package:psito_quill/src/ui/pages/editor_page.dart';
 import 'package:psito_quill/src/ui/tokens/themes/families.dart';
@@ -161,6 +161,27 @@ void main() {
       if (mark.evaluate().isNotEmpty) checked.add(label);
     }
     expect(checked, ['Clássico 97', 'Claro']);
+  });
+
+  // Achado na Fase 5: o id do tema não muda do "claro" ao "sistema" com o
+  // sistema claro, e a faixa é memoizada (D-037).
+  testWidgets('Dado o menu Tema já visto, quando o modo passa a "sistema" e a '
+      'tela não muda, então a marca acompanha', (tester) async {
+    final h = await pumpApp(tester, choose: (s) => s.useTheme('classico97'));
+    bool checked() {
+      final menu = tester.widget<ClassicMenuBar>(find.byType(ClassicMenuBar));
+      final theme = menu.extraMenus.single as SubmenuButton;
+      final item = theme.menuChildren.whereType<MenuItemButton>().last;
+      return (item.leadingIcon! as Icon).icon == Symbols.check_rounded;
+    }
+
+    expect(checked(), isFalse);
+
+    h.settings.themeMode = QuillThemeMode.sistema;
+    await tester.pumpAndSettle();
+
+    expect(themeOnScreen(tester), 'classico97');
+    expect(checked(), isTrue);
   });
 
   testWidgets('A paleta acha "Modo escuro" e "Seguir o sistema"', (

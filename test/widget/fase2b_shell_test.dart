@@ -40,7 +40,7 @@ void main() {
     kit = h.kit;
     h.settings
       ..inspector = inspector
-      ..theme = theme;
+      ..useTheme(theme);
 
     await tester.pumpWidget(
       QuillApp(
