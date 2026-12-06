@@ -510,7 +510,7 @@ class _CorkCardState extends State<_CorkCard> {
           if (v) widget.onFocus();
         },
         child: MouseRegion(
-          cursor: SystemMouseCursors.click,
+          cursor: cursorFor(enabled: true),
           onEnter: (_) => setState(() => _hover = true),
           onExit: (_) => setState(() => _hover = false),
           child: GestureDetector(

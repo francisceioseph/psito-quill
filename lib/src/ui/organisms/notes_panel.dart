@@ -26,7 +26,9 @@ import '../atoms/w_label.dart';
 import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
 import '../molecules/side_panel.dart';
+import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
+import '../molecules/w_dialog.dart';
 
 String noteKindLabel(AppLocalizations l10n, NoteKind k) => switch (k) {
   NoteKind.character => l10n.noteKindCharacter,
@@ -248,22 +250,18 @@ class NotesPanelState extends State<NotesPanel> {
     final open = _open;
     if (open == null) return;
     final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.noteDeleteTitle),
-        content: SizedBox(
-          width: 420,
-          child: Text(l10n.noteDeleteBody(open.name)),
-        ),
+    final ok = await showWDialog<bool>(
+      context,
+      builder: (context) => WDialog(
+        title: l10n.noteDeleteTitle,
+        width: 420,
+        content: Text(l10n.noteDeleteBody(open.name)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.dialogCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.binderDelete),
+          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
+          WDialogAction(
+            l10n.binderDelete,
+            () => Navigator.pop(context, true),
+            kind: WDialogActionKind.danger,
           ),
         ],
       ),
@@ -651,78 +649,41 @@ class NotesPanelState extends State<NotesPanel> {
   }
 }
 
-class _NoteRow extends StatefulWidget {
+class _NoteRow extends StatelessWidget {
   const _NoteRow({required this.note, required this.onTap});
   final Note note;
   final VoidCallback onTap;
 
   @override
-  State<_NoteRow> createState() => _NoteRowState();
-}
-
-class _NoteRowState extends State<_NoteRow> {
-  bool _hover = false, _focused = false;
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    final c = t.colors;
-    final n = widget.note;
+    final n = note;
     final aliases = n.aliases.join(', ');
-    return Semantics(
-      container: true,
-      button: true,
-      label:
+    return WListRow(
+      semanticLabel:
           '${n.name}, ${noteKindLabel(l10n, n.kind)}${aliases.isEmpty ? '' : ', $aliases'}',
-      child: FocusableActionDetector(
-        mouseCursor: SystemMouseCursors.click,
-        onShowHoverHighlight: (v) => setState(() => _hover = v),
-        onShowFocusHighlight: (v) => setState(() => _focused = v),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onTap();
-              return null;
-            },
+      onPressed: onTap,
+      padding: EdgeInsets.symmetric(horizontal: t.space.sm),
+      child: Row(
+        children: [
+          Icon(
+            noteKindIcon(n.kind),
+            size: t.density.icon,
+            color: t.colors.onSurfaceVariant,
           ),
-        },
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: ExcludeSemantics(
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: t.space.sm),
-              decoration: BoxDecoration(
-                color: _hover ? c.surfaceHigh : null,
-                borderRadius: BorderRadius.circular(t.radius.control),
-                border: _focused
-                    ? Border.all(color: c.focusRing, width: 2)
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    noteKindIcon(n.kind),
-                    size: t.density.icon,
-                    color: c.onSurfaceVariant,
-                  ),
-                  SizedBox(width: t.space.sm),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        WLabel(n.name),
-                        if (aliases.isNotEmpty)
-                          WLabel(aliases, role: WLabelRole.meta),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+          SizedBox(width: t.space.sm),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WLabel(n.name),
+                if (aliases.isNotEmpty) WLabel(aliases, role: WLabelRole.meta),
+              ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }

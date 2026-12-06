@@ -10,13 +10,14 @@ import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
 import '../molecules/swatch_row.dart';
 import '../tokens/tokens.dart';
+import '../molecules/w_dialog.dart';
 
 /// [current]: o texto da marca d'água de agora (null: sem ela).
 Future<WatermarkSpec?> showWatermarkDialog(
   BuildContext context, {
   String? current,
-}) => showDialog<WatermarkSpec>(
-  context: context,
+}) => showWDialog<WatermarkSpec>(
+  context,
   builder: (_) => _WatermarkDialog(current: current),
 );
 
@@ -59,59 +60,55 @@ class _WatermarkDialogState extends State<_WatermarkDialog> {
       padding: EdgeInsets.only(top: t.space.md, bottom: t.space.xs),
       child: WLabel(text, role: WLabelRole.group),
     );
-    return AlertDialog(
-      title: Text(l10n.watermarkTitle),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            caption(l10n.watermarkText),
-            WTextField(
-              label: l10n.watermarkText,
-              hint: l10n.watermarkHint,
-              controller: _text,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _apply(),
-            ),
-            caption(l10n.watermarkColor),
-            SwatchRow(
-              swatches: [
-                for (final (i, rgb) in watermarkColorValues.indexed)
-                  (
-                    rgb: rgb,
-                    label: l10n.watermarkColorN(i + 1),
-                    selected: _color == rgb,
-                    onPressed: () => setState(() => _color = rgb),
-                  ),
-              ],
-            ),
-            caption(l10n.watermarkLayout),
-            WSegmented<bool>(
-              label: l10n.watermarkLayout,
-              expanded: true,
-              segments: [
-                WSegment(true, l10n.watermarkDiagonal),
-                WSegment(false, l10n.watermarkHorizontal),
-              ],
-              selected: _diagonal,
-              onChanged: (v) => setState(() => _diagonal = v),
-            ),
-            SizedBox(height: t.space.sm),
-            WLabel(l10n.watermarkNote, role: WLabelRole.meta, maxLines: 3),
-          ],
-        ),
+    return WDialog(
+      title: l10n.watermarkTitle,
+      width: 420,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          caption(l10n.watermarkText),
+          WTextField(
+            label: l10n.watermarkText,
+            hint: l10n.watermarkHint,
+            controller: _text,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _apply(),
+          ),
+          caption(l10n.watermarkColor),
+          SwatchRow(
+            swatches: [
+              for (final (i, rgb) in watermarkColorValues.indexed)
+                (
+                  rgb: rgb,
+                  label: l10n.watermarkColorN(i + 1),
+                  selected: _color == rgb,
+                  onPressed: () => setState(() => _color = rgb),
+                ),
+            ],
+          ),
+          caption(l10n.watermarkLayout),
+          WSegmented<bool>(
+            label: l10n.watermarkLayout,
+            expanded: true,
+            segments: [
+              WSegment(true, l10n.watermarkDiagonal),
+              WSegment(false, l10n.watermarkHorizontal),
+            ],
+            selected: _diagonal,
+            onChanged: (v) => setState(() => _diagonal = v),
+          ),
+          SizedBox(height: t.space.sm),
+          WLabel(l10n.watermarkNote, role: WLabelRole.meta, maxLines: 3),
+        ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-        FilledButton(
-          onPressed: _text.text.trim().isEmpty ? null : _apply,
-          child: Text(l10n.watermarkApply),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(
+          l10n.watermarkApply,
+          _text.text.trim().isEmpty ? null : _apply,
+          kind: WDialogActionKind.primary,
         ),
       ],
     );

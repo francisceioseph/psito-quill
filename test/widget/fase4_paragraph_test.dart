@@ -4,6 +4,7 @@
 // propriedades editáveis.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/document/paragraph_format.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart';
@@ -130,10 +131,10 @@ void main() {
         expect(find.text('Parágrafo'), findsWidgets);
 
         final applyButton = inDialog(
-          find.widgetWithText(FilledButton, 'Aplicar'),
+          find.widgetWithText(WTextButton, 'Aplicar'),
         );
         expect(
-          tester.widget<FilledButton>(applyButton).onPressed,
+          tester.widget<WTextButton>(applyButton).onPressed,
           isNull,
           reason: 'sem mudança, nada a aplicar',
         );
@@ -158,9 +159,7 @@ void main() {
         await tester.tap(inDialog(find.text('Em volta')));
         await tester.tap(inDialog(find.bySemanticsLabel('Média')));
         await tester.pump();
-        await tester.tap(
-          inDialog(find.widgetWithText(FilledButton, 'Aplicar')),
-        );
+        await tester.tap(inDialog(find.widgetWithText(WTextButton, 'Aplicar')));
         await tester.pumpAndSettle();
 
         expect(
@@ -198,9 +197,7 @@ void main() {
         await tester.pump();
         await tester.tap(inDialog(find.text('Adicionar')));
         await tester.pump();
-        await tester.tap(
-          inDialog(find.widgetWithText(FilledButton, 'Aplicar')),
-        );
+        await tester.tap(inDialog(find.widgetWithText(WTextButton, 'Aplicar')));
         await tester.pumpAndSettle();
 
         expect(

@@ -33,6 +33,7 @@ import '../atoms/w_label.dart';
 import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
 import '../molecules/side_panel.dart';
+import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
 
 class FindPanel extends StatefulWidget {
@@ -573,7 +574,7 @@ class FindPanelState extends State<FindPanel> {
 }
 
 /// Uma ocorrência: a página em cima e o trecho com o achado em negrito.
-class _HitTile extends StatefulWidget {
+class _HitTile extends StatelessWidget {
   const _HitTile({
     required this.hit,
     required this.label,
@@ -589,91 +590,45 @@ class _HitTile extends StatefulWidget {
   final VoidCallback onPressed;
 
   @override
-  State<_HitTile> createState() => _HitTileState();
-}
-
-class _HitTileState extends State<_HitTile> {
-  bool _hover = false, _focused = false;
-
-  @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final c = t.colors;
-    final hit = widget.hit;
-    final modern = t.component == ComponentStyle.modern;
-    final fg = widget.selected && modern ? c.onSecondaryContainer : c.onSurface;
     final style = t.font.body.copyWith(
-      color: fg,
+      color: selected ? WListRow.selectedInk(t) : t.colors.onSurface,
       fontFamily: t.font.family,
       height: 1.35,
     );
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      label: widget.label,
-      child: FocusableActionDetector(
-        mouseCursor: SystemMouseCursors.click,
-        onShowHoverHighlight: (v) => setState(() => _hover = v),
-        onShowFocusHighlight: (v) => setState(() => _focused = v),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onPressed();
-              return null;
-            },
-          ),
-        },
-        child: GestureDetector(
-          onTap: widget.onPressed,
-          child: ExcludeSemantics(
-            child: Container(
-              margin: EdgeInsets.only(bottom: t.space.xs),
-              padding: EdgeInsets.symmetric(
-                horizontal: t.space.md,
-                vertical: t.space.sm,
-              ),
-              decoration: BoxDecoration(
-                color: widget.selected
-                    ? c.secondaryContainer
-                    : _hover
-                    ? c.surfaceHigh
-                    : null,
-                borderRadius: BorderRadius.circular(
-                  modern ? t.radius.control : 0,
-                ),
-                border: _focused
-                    ? Border.all(color: c.focusRing, width: 2)
-                    : null,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.space.xs),
+      child: WListRow(
+        semanticLabel: label,
+        selected: selected,
+        onPressed: onPressed,
+        padding: EdgeInsets.symmetric(
+          horizontal: t.space.md,
+          vertical: t.space.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            WLabel(l10n.searchPage(hit.page), role: WLabelRole.meta),
+            SizedBox(height: t.space.xs),
+            Text.rich(
+              TextSpan(
+                style: style,
                 children: [
-                  WLabel(l10n.searchPage(hit.page), role: WLabelRole.meta),
-                  SizedBox(height: t.space.xs),
-                  Text.rich(
-                    TextSpan(
-                      style: style,
-                      children: [
-                        TextSpan(
-                          text: hit.before.isEmpty ? '' : '…${hit.before}',
-                        ),
-                        TextSpan(
-                          text: hit.match,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        TextSpan(
-                          text: hit.after.isEmpty ? '' : '${hit.after}…',
-                        ),
-                      ],
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  TextSpan(text: hit.before.isEmpty ? '' : '…${hit.before}'),
+                  TextSpan(
+                    text: hit.match,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
+                  TextSpan(text: hit.after.isEmpty ? '' : '${hit.after}…'),
                 ],
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
+          ],
         ),
       ),
     );

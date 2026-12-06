@@ -12,6 +12,7 @@ import '../atoms/w_checkbox.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_switch.dart';
 import '../molecules/side_panel.dart';
+import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
 import 'snapshots_dialog.dart' show snapshotWhen;
 
@@ -168,7 +169,7 @@ class ChangesPanel extends StatelessWidget {
   }
 }
 
-class _ChangeCard extends StatefulWidget {
+class _ChangeCard extends StatelessWidget {
   const _ChangeCard({
     required this.change,
     required this.editable,
@@ -182,18 +183,10 @@ class _ChangeCard extends StatefulWidget {
   final VoidCallback onTap, onAccept, onReject;
 
   @override
-  State<_ChangeCard> createState() => _ChangeCardState();
-}
-
-class _ChangeCardState extends State<_ChangeCard> {
-  bool _hover = false, _focused = false;
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    final c = t.colors;
-    final ch = widget.change;
+    final ch = change;
     final kind = changeKindLabel(l10n, ch.kind);
     final who = ch.author.isEmpty ? l10n.commentsNoAuthor : ch.author;
     final byline = [
@@ -201,98 +194,58 @@ class _ChangeCardState extends State<_ChangeCard> {
       who,
       if (ch.date case final d?) snapshotWhen(context, d),
     ].join(' · ');
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      child: Container(
-        padding: EdgeInsets.all(t.space.sm),
-        decoration: BoxDecoration(
-          color: _hover ? c.surfaceHigh : c.surfaceContainer,
-          borderRadius: BorderRadius.circular(t.radius.control),
-          border: Border.all(
-            color: _focused ? c.focusRing : c.outlineVariant,
-            width: _focused ? 2 : 1,
+    return WListRow(
+      semanticLabel: '$byline. ${ch.description}',
+      onPressed: onTap,
+      framed: true,
+      padding: EdgeInsets.all(t.space.sm),
+      footer: editable ? _decisions(l10n) : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // A cor da marca na página (M7): a pessoa liga o cartão ao trecho.
+          // O texto fica na cor de sempre, pelo contraste.
+          Icon(
+            changeKindIcon(ch.kind),
+            size: t.density.icon,
+            color: changeKindColor(t.colors, ch.kind),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              button: true,
-              label: '$byline. ${ch.description}',
-              child: FocusableActionDetector(
-                mouseCursor: SystemMouseCursors.click,
-                onShowHoverHighlight: (v) => setState(() => _hover = v),
-                onShowFocusHighlight: (v) => setState(() => _focused = v),
-                actions: {
-                  ActivateIntent: CallbackAction<ActivateIntent>(
-                    onInvoke: (_) {
-                      widget.onTap();
-                      return null;
-                    },
+          SizedBox(width: t.space.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WLabel(byline, role: WLabelRole.meta, maxLines: 2),
+                SizedBox(height: t.space.xs),
+                WLabel(ch.description, maxLines: 6),
+                if (ch.comment.isNotEmpty)
+                  WLabel(
+                    ch.comment,
+                    role: WLabelRole.meta,
+                    tone: WLabelTone.normal,
+                    maxLines: 4,
                   ),
-                },
-                child: GestureDetector(
-                  onTap: widget.onTap,
-                  child: ExcludeSemantics(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // A cor da marca na página (M7): a pessoa liga o
-                        // cartão ao trecho. O texto fica na cor de sempre,
-                        // pelo contraste.
-                        Icon(
-                          changeKindIcon(ch.kind),
-                          size: t.density.icon,
-                          color: changeKindColor(c, ch.kind),
-                        ),
-                        SizedBox(width: t.space.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              WLabel(
-                                byline,
-                                role: WLabelRole.meta,
-                                maxLines: 2,
-                              ),
-                              SizedBox(height: t.space.xs),
-                              WLabel(ch.description, maxLines: 6),
-                              if (ch.comment.isNotEmpty)
-                                WLabel(
-                                  ch.comment,
-                                  role: WLabelRole.meta,
-                                  tone: WLabelTone.normal,
-                                  maxLines: 4,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              ],
             ),
-            if (widget.editable)
-              Wrap(
-                alignment: WrapAlignment.end,
-                children: [
-                  WButton(
-                    icon: Symbols.check_rounded,
-                    label: l10n.changesAccept,
-                    onPressed: widget.onAccept,
-                  ),
-                  WButton(
-                    icon: Symbols.close_rounded,
-                    label: l10n.changesReject,
-                    onPressed: widget.onReject,
-                  ),
-                ],
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _decisions(AppLocalizations l10n) => Wrap(
+    alignment: WrapAlignment.end,
+    children: [
+      WButton(
+        icon: Symbols.check_rounded,
+        label: l10n.changesAccept,
+        onPressed: onAccept,
+      ),
+      WButton(
+        icon: Symbols.close_rounded,
+        label: l10n.changesReject,
+        onPressed: onReject,
+      ),
+    ],
+  );
 }

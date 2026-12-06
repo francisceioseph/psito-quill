@@ -19,6 +19,8 @@ import '../atoms/w_label.dart';
 import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
+import '../atoms/w_button.dart';
+import '../molecules/w_dialog.dart';
 
 /// Onde o livro fica por padrão: a pasta Documentos, se existe; senão a casa.
 String defaultBookLocation() {
@@ -33,8 +35,8 @@ String defaultBookLocation() {
 Future<(String title, String dir)?> showNewBookDialog(
   BuildContext context,
   FileDialogs dialogs,
-) => showDialog<(String, String)>(
-  context: context,
+) => showWDialog<(String, String)>(
+  context,
   builder: (_) => _NewBookDialog(dialogs: dialogs),
 );
 
@@ -70,41 +72,37 @@ class _NewBookDialogState extends State<_NewBookDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    return AlertDialog(
-      title: Text(l10n.newBookTitle),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WLabel(l10n.bookTitleLabel, role: WLabelRole.group),
-            SizedBox(height: t.space.xs),
-            WTextField(
-              label: l10n.bookTitleLabel,
-              controller: _title,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _create(),
-            ),
-            SizedBox(height: t.space.md),
-            _LocationField(
-              location: _location,
-              folder: bookFolderName(_title.text),
-              dialogs: widget.dialogs,
-              onChanged: (v) => setState(() => _location = v),
-            ),
-          ],
-        ),
+    return WDialog(
+      title: l10n.newBookTitle,
+      width: 420,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WLabel(l10n.bookTitleLabel, role: WLabelRole.group),
+          SizedBox(height: t.space.xs),
+          WTextField(
+            label: l10n.bookTitleLabel,
+            controller: _title,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _create(),
+          ),
+          SizedBox(height: t.space.md),
+          _LocationField(
+            location: _location,
+            folder: bookFolderName(_title.text),
+            dialogs: widget.dialogs,
+            onChanged: (v) => setState(() => _location = v),
+          ),
+        ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-        FilledButton(
-          onPressed: _ready ? _create : null,
-          child: Text(l10n.createButton),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(
+          l10n.createButton,
+          _ready ? _create : null,
+          kind: WDialogActionKind.primary,
         ),
       ],
     );
@@ -136,7 +134,8 @@ class _LocationField extends StatelessWidget {
           children: [
             Expanded(child: WLabel(location, maxLines: 2)),
             SizedBox(width: t.space.sm),
-            TextButton(
+            WTextButton(
+              label: l10n.chooseFolder,
               onPressed: () async {
                 final picked = await dialogs.pickDirectory(
                   label: l10n.chooseFolderButton,
@@ -144,7 +143,6 @@ class _LocationField extends StatelessWidget {
                 );
                 if (picked != null) onChanged(picked);
               },
-              child: Text(l10n.chooseFolder),
             ),
           ],
         ),
@@ -166,8 +164,8 @@ Future<(String dir, Book book)?> showImportDialog(
   required String manuscript,
   required DocxImporter importer,
   required FileDialogs dialogs,
-}) => showDialog<(String, Book)>(
-  context: context,
+}) => showWDialog<(String, Book)>(
+  context,
   barrierDismissible: false,
   builder: (_) => _ImportDialog(
     manuscript: manuscript,
@@ -279,8 +277,8 @@ class _ImportDialogState extends State<_ImportDialog> {
     final m = _m;
     final done = _done;
     final busy = done != null;
-    return AlertDialog(
-      title: Text(l10n.importTitle),
+    return WDialog(
+      title: l10n.importTitle,
       content: SizedBox(
         width: 480,
         height: 460,
@@ -415,16 +413,16 @@ class _ImportDialogState extends State<_ImportDialog> {
               ),
       ),
       actions: [
-        TextButton(
-          onPressed: busy ? null : () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
+        WDialogAction(
+          l10n.dialogCancel,
+          busy ? null : () => Navigator.pop(context),
         ),
-        FilledButton(
-          onPressed:
-              m == null || busy || _drafts.isEmpty || _title.text.trim().isEmpty
+        WDialogAction(
+          l10n.importButton,
+          m == null || busy || _drafts.isEmpty || _title.text.trim().isEmpty
               ? null
               : _import,
-          child: Text(l10n.importButton),
+          kind: WDialogActionKind.primary,
         ),
       ],
     );

@@ -541,7 +541,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     return MouseRegion(
-      cursor: SystemMouseCursors.click,
+      cursor: cursorFor(enabled: true),
       child: GestureDetector(
         onTap: onTap,
         child: Container(

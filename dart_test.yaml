@@ -1,6 +1,12 @@
 # O inventário dos painéis mede e não confere (Etapa 8 dos ajustes): fica
 # fora do ./test.sh. Para refazer a medida:
 #   flutter test --run-skipped --tags inventario
+# A sonda do tema do sistema (Etapa 9) pede a pessoa na frente da tela:
+#   flutter test --run-skipped -d linux integration_test/system_theme_probe_test.dart
 tags:
+  vermelho:
+    skip: "cenário ainda sem código: flutter test --run-skipped --tags vermelho"
+  sonda:
+    skip: "a sonda pede a pessoa: flutter test --run-skipped -d linux"
   inventario:
     skip: "o inventário só mede: flutter test --run-skipped --tags inventario"

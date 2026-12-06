@@ -155,9 +155,7 @@ class _StyleCardState extends State<StyleCard> {
       label: widget.semanticLabel,
       child: FocusableActionDetector(
         enabled: enabled,
-        mouseCursor: enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
+        mouseCursor: cursorFor(enabled: enabled),
         onShowHoverHighlight: (v) => setState(() => _hover = v),
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         actions: {

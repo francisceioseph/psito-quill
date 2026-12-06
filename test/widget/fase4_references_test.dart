@@ -184,7 +184,7 @@ void main() {
 
         await tester.enterText(nameField, 'rio');
         await tester.pump();
-        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.tap(inDialog(find.widgetWithText(WTextButton, 'Inserir')));
         await tester.pumpAndSettle();
 
         expect(
@@ -233,7 +233,7 @@ void main() {
         await tester.tap(find.textContaining('Parte b'));
         await tester.tap(find.bySemanticsLabel('A página'));
         await tester.pump();
-        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.tap(inDialog(find.widgetWithText(WTextButton, 'Inserir')));
         await tester.pumpAndSettle();
 
         final headingMacro = h.kit.unoCommands.last;
@@ -251,7 +251,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('mapa'));
         await tester.pump();
-        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.tap(inDialog(find.widgetWithText(WTextButton, 'Inserir')));
         await tester.pumpAndSettle();
 
         expect(h.kit.unoCommands.last, '.uno:InsertField');
@@ -264,7 +264,7 @@ void main() {
         expect(find.text('Figura e número'), findsOneWidget);
         await tester.tap(find.text('Figura 1: Mapa'));
         await tester.pump();
-        await tester.tap(find.widgetWithText(FilledButton, 'Inserir'));
+        await tester.tap(inDialog(find.widgetWithText(WTextButton, 'Inserir')));
         await tester.pumpAndSettle();
 
         expect(

@@ -73,6 +73,7 @@ import '../templates/editor_template.dart';
 import '../templates/ui_zoom.dart';
 import '../panel_widths.dart';
 import '../tokens/tokens.dart';
+import '../molecules/w_dialog.dart';
 
 /// A tela do editor: a faixa (ou os menus do tema 97), a barra de
 /// localizar, a página, o painel Formatar e a barra de status.
@@ -648,19 +649,17 @@ class _EditorPageState extends State<EditorPage>
       _notice(l10n.joinNoNext);
       return;
     }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.joinConfirmTitle),
+    final ok = await showWDialog<bool>(
+      context,
+      builder: (context) => WDialog(
+        title: l10n.joinConfirmTitle,
         content: Text(l10n.joinConfirmBody(next.title, current.title)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.dialogCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.joinConfirm),
+          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
+          WDialogAction(
+            l10n.joinConfirm,
+            () => Navigator.pop(context, true),
+            kind: WDialogActionKind.danger,
           ),
         ],
       ),

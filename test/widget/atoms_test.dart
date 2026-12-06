@@ -5,9 +5,13 @@ import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/ui/atoms/w_dropdown.dart';
 import 'package:psito_quill/src/ui/atoms/w_label.dart';
 import 'package:psito_quill/src/ui/molecules/swatch_row.dart';
+import 'package:psito_quill/src/ui/molecules/w_list_row.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 import 'package:psito_quill/src/ui/tokens/tokens.dart';
 
+import '../support/bevel_atoms.dart';
+import '../support/classic_sentinel.dart';
+import '../support/real_fonts.dart';
 import 'helpers.dart';
 
 /// Os temas de verdade e um com o estilo bisel (o do 97, que entra na Fase 2),
@@ -18,6 +22,60 @@ final themes = [
 ];
 
 void main() {
+  testWidgets('No Clássico 97 escuro, nenhum átomo de bisel pinta #FFFFFF nem '
+      '#C0C0C0', (tester) async {
+    final dark = themeById('classico97Escuro');
+    expect(dark.id, 'classico97Escuro', reason: 'a variante existe');
+    await loadRealFonts();
+    final theme = withSentinelText(dark);
+    final painted = <String>[];
+    for (final MapEntry(key: name, value: atom) in bevelAtoms().entries) {
+      final n = await classicWhitesOf(tester, atom, theme);
+      if (n.white + n.silver > 0) {
+        painted.add('$name: branco ${n.white}, #C0C0C0 ${n.silver}');
+      }
+    }
+    expect(painted, isEmpty);
+  }, tags: 'vermelho');
+
+  for (final id in ['classico97', 'classico97Escuro']) {
+    testWidgets('No Clássico 97, o item escolhido de um menu e de uma WListRow '
+        'tem o fundo marinho ($id)', (tester) async {
+      final t = themeById(id);
+      expect(t.id, id, reason: 'a variante existe');
+      final menu = t.toThemeData().menuButtonTheme.style!;
+      expect(
+        menu.backgroundColor?.resolve({WidgetState.hovered}),
+        t.colors.primaryContainer,
+        reason: 'o item do menu sob o mouse',
+      );
+      expect(
+        menu.foregroundColor?.resolve({WidgetState.hovered}),
+        t.colors.onPrimaryContainer,
+      );
+      await tester.pumpWidget(
+        themed(
+          const WListRow(
+            semanticLabel: 'linha',
+            selected: true,
+            child: Text('linha'),
+          ),
+          t,
+        ),
+      );
+      final boxes = tester.widgetList<DecoratedBox>(
+        find.ancestor(
+          of: find.text('linha'),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(
+        boxes.map((b) => (b.decoration as BoxDecoration).color),
+        contains(t.colors.primaryContainer),
+      );
+    }, tags: 'vermelho');
+  }
+
   testWidgets('No Clássico 97, a SwatchRow monta sem derrubar a tela', (
     tester,
   ) async {

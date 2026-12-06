@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../commands/command_registry.dart';
 import '../commands/palette_recents.dart';
 import '../ui/panel_widths.dart';
+import '../ui/tokens/themes/families.dart';
 
 class Settings extends ChangeNotifier {
   Settings(this.store) {
@@ -53,6 +54,12 @@ class Settings extends ChangeNotifier {
   /// O id do tema (os de `builtInThemes`).
   String get theme => _theme;
   set theme(String v) => _set(() => _theme = v);
+
+  // ESQUELETO da Fase 2 da Etapa 9: a Fase 5 grava e lê estes três.
+  String themeFamily = '';
+  QuillThemeMode themeMode = QuillThemeMode.claro;
+  String zenFamily = '';
+  void useTheme(String variantId) => theme = variantId;
 
   ShortcutScheme get shortcuts => _shortcuts;
   set shortcuts(ShortcutScheme v) => _set(() => _shortcuts = v);

@@ -86,9 +86,7 @@ class _WSwitchState extends State<WSwitch> {
       label: widget.label,
       child: FocusableActionDetector(
         enabled: enabled,
-        mouseCursor: enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
+        mouseCursor: cursorFor(enabled: enabled),
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(

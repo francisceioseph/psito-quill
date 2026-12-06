@@ -161,7 +161,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.bySemanticsLabel('Na horizontal'));
         await tester.pump();
-        await tester.tap(find.widgetWithText(FilledButton, 'Aplicar'));
+        await tester.tap(find.widgetWithText(WTextButton, 'Aplicar'));
         await tester.pumpAndSettle();
 
         expect(h.kit.unoCommands.last, '.uno:Watermark');

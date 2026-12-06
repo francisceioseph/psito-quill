@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/document/recovery.dart';
 
@@ -107,7 +108,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Descartar a cópia?'), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(FilledButton, 'Descartar'));
+        await tester.tap(find.widgetWithText(WTextButton, 'Descartar'));
         await tester.pumpAndSettle();
 
         expect(find.text('Silicon.odt'), findsNothing);

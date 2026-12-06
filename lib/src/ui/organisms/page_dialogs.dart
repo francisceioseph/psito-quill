@@ -8,14 +8,15 @@ import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
 import 'special_characters.dart';
+import '../molecules/w_dialog.dart';
 
 /// O texto e o endereço do link; null se desistiu.
 Future<(String text, String url)?> showLinkDialog(
   BuildContext context, {
   String text = '',
   String url = '',
-}) => showDialog<(String, String)>(
-  context: context,
+}) => showWDialog<(String, String)>(
+  context,
   builder: (_) => _LinkDialog(text: text, url: url),
 );
 
@@ -51,43 +52,39 @@ class _LinkDialogState extends State<_LinkDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    return AlertDialog(
-      title: Text(l10n.linkDialogTitle),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WLabel(l10n.linkText, role: WLabelRole.group),
-            SizedBox(height: t.space.xs),
-            WTextField(
-              label: l10n.linkText,
-              controller: _text,
-              onSubmitted: (_) => _apply(),
-            ),
-            SizedBox(height: t.space.md),
-            WLabel(l10n.linkUrl, role: WLabelRole.group),
-            SizedBox(height: t.space.xs),
-            WTextField(
-              label: l10n.linkUrl,
-              controller: _url,
-              autofocus: true,
-              hint: 'https://',
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _apply(),
-            ),
-          ],
-        ),
+    return WDialog(
+      title: l10n.linkDialogTitle,
+      width: 420,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WLabel(l10n.linkText, role: WLabelRole.group),
+          SizedBox(height: t.space.xs),
+          WTextField(
+            label: l10n.linkText,
+            controller: _text,
+            onSubmitted: (_) => _apply(),
+          ),
+          SizedBox(height: t.space.md),
+          WLabel(l10n.linkUrl, role: WLabelRole.group),
+          SizedBox(height: t.space.xs),
+          WTextField(
+            label: l10n.linkUrl,
+            controller: _url,
+            autofocus: true,
+            hint: 'https://',
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _apply(),
+          ),
+        ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-        FilledButton(
-          onPressed: _ready ? _apply : null,
-          child: Text(l10n.linkApply),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(
+          l10n.linkApply,
+          _ready ? _apply : null,
+          kind: WDialogActionKind.primary,
         ),
       ],
     );
@@ -97,19 +94,18 @@ class _LinkDialogState extends State<_LinkDialog> {
 /// Pergunta antes de abrir [url]: o Quill não abre nada sozinho.
 Future<bool> confirmOpenLink(BuildContext context, String url) async {
   final l10n = AppLocalizations.of(context);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l10n.openLinkTitle),
-      content: SizedBox(width: 420, child: Text(l10n.openLinkBody(url))),
+  final ok = await showWDialog<bool>(
+    context,
+    builder: (context) => WDialog(
+      title: l10n.openLinkTitle,
+      width: 420,
+      content: Text(l10n.openLinkBody(url)),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l10n.dialogCancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.openLinkButton),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
+        WDialogAction(
+          l10n.openLinkButton,
+          () => Navigator.pop(context, true),
+          kind: WDialogActionKind.primary,
         ),
       ],
     ),
@@ -119,10 +115,7 @@ Future<bool> confirmOpenLink(BuildContext context, String url) async {
 
 /// O caractere escolhido; null se desistiu.
 Future<String?> showSpecialCharacters(BuildContext context) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) => const _SpecialCharsDialog(),
-    );
+    showWDialog<String>(context, builder: (_) => const _SpecialCharsDialog());
 
 class _SpecialCharsDialog extends StatefulWidget {
   const _SpecialCharsDialog();
@@ -162,8 +155,8 @@ class _SpecialCharsDialogState extends State<_SpecialCharsDialog> {
       for (final c in all)
         if (q.isEmpty || _fold(c.$2).contains(q)) c,
     ];
-    return AlertDialog(
-      title: Text(l10n.specialCharsTitle),
+    return WDialog(
+      title: l10n.specialCharsTitle,
       content: SizedBox(
         width: 520,
         height: 380,
@@ -229,12 +222,7 @@ class _SpecialCharsDialogState extends State<_SpecialCharsDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-      ],
+      actions: [WDialogAction(l10n.dialogCancel, () => Navigator.pop(context))],
     );
   }
 }

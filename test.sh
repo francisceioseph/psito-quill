@@ -43,6 +43,8 @@ if [ "$1" = "--integracao" ]; then
     # teclado de quem usa o computador não cai no documento do teste.
     export PSITO_QUILL_TESTE_SEM_FOCO=1
     for f in integration_test/*_test.dart; do
+        # A sonda pede a pessoa na frente da tela: não roda sozinha.
+        [[ $f == *_probe_test.dart ]] && continue
         run "integração: $(basename "$f" .dart) (LibreOffice real)" "${LIMIT[@]}" flutter test --no-pub -d linux "$f"
     done
     run "ponta a ponta (fechar a janela)" "${LIMIT[@]}" tool/fechar-test.sh

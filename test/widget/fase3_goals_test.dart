@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/l10n/gen/app_localizations_pt.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
@@ -167,7 +168,7 @@ void main() {
         );
         expect(find.text('Sessão: 0 de 500'), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
+        await tester.tap(find.widgetWithText(WTextButton, 'Salvar'));
         await tester.pumpAndSettle();
 
         final bookJson = jsonDecode(

@@ -13,6 +13,7 @@ import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
 import 'goals_chart.dart';
+import '../molecules/w_dialog.dart';
 
 /// Mostra as metas do livro aberto. [bookWords] e [today] são as palavras
 /// do livro e as de hoje agora (com o capítulo da tela pelo motor).
@@ -21,8 +22,8 @@ Future<void> showGoalsDialog(
   required BookController books,
   required int bookWords,
   required int today,
-}) => showDialog<void>(
-  context: context,
+}) => showWDialog<void>(
+  context,
   builder: (_) =>
       _GoalsDialog(books: books, bookWords: bookWords, today: today),
 );
@@ -142,88 +143,80 @@ class _GoalsDialogState extends State<_GoalsDialog> {
       ),
     );
 
-    return AlertDialog(
-      title: Text(l10n.goalsTitle(books.book!.title)),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              row(
-                l10n.goalsBook,
-                field(l10n.goalsBook, _book, autofocus: true),
-              ),
-              row(
-                l10n.goalsDeadline,
-                Row(
-                  children: [
-                    WTextButton(
-                      label: _deadline == null
-                          ? l10n.goalsNoDeadline
-                          : m.formatMediumDate(_deadline!),
-                      icon: Symbols.event_rounded,
-                      onPressed: _pickDeadline,
+    return WDialog(
+      title: l10n.goalsTitle(books.book!.title),
+      width: 520,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            row(l10n.goalsBook, field(l10n.goalsBook, _book, autofocus: true)),
+            row(
+              l10n.goalsDeadline,
+              Row(
+                children: [
+                  WTextButton(
+                    label: _deadline == null
+                        ? l10n.goalsNoDeadline
+                        : m.formatMediumDate(_deadline!),
+                    icon: Symbols.event_rounded,
+                    onPressed: _pickDeadline,
+                  ),
+                  if (_deadline != null)
+                    WButton(
+                      icon: Symbols.close_rounded,
+                      label: l10n.goalsClearDeadline,
+                      onPressed: () => setState(() => _deadline = null),
                     ),
-                    if (_deadline != null)
-                      WButton(
-                        icon: Symbols.close_rounded,
-                        label: l10n.goalsClearDeadline,
-                        onPressed: () => setState(() => _deadline = null),
-                      ),
-                  ],
-                ),
+                ],
               ),
-              row(l10n.goalsDaily, field(l10n.goalsDaily, _daily)),
-              row(l10n.goalsSession, field(l10n.goalsSession, _session)),
-              WLabel(l10n.goalsSessionHint, role: WLabelRole.meta, maxLines: 2),
-              SizedBox(height: t.space.lg),
-              const Divider(),
-              SizedBox(height: t.space.md),
+            ),
+            row(l10n.goalsDaily, field(l10n.goalsDaily, _daily)),
+            row(l10n.goalsSession, field(l10n.goalsSession, _session)),
+            WLabel(l10n.goalsSessionHint, role: WLabelRole.meta, maxLines: 2),
+            SizedBox(height: t.space.lg),
+            const Divider(),
+            SizedBox(height: t.space.md),
+            WLabel(
+              goals.book == null
+                  ? l10n.goalsBookWords(n(widget.bookWords))
+                  : l10n.goalsBookProgress(
+                      n(widget.bookWords),
+                      n(goals.book!),
+                      (100 * widget.bookWords / goals.book!).floor(),
+                    ),
+            ),
+            if (pace != null)
               WLabel(
-                goals.book == null
-                    ? l10n.goalsBookWords(n(widget.bookWords))
-                    : l10n.goalsBookProgress(
-                        n(widget.bookWords),
-                        n(goals.book!),
-                        (100 * widget.bookWords / goals.book!).floor(),
-                      ),
+                pace.remaining == 0
+                    ? l10n.goalsReached
+                    : '${l10n.goalsPace(n(pace.remaining), n(pace.perDay))} · ${l10n.goalsDaysLeft(pace.days)}',
+                tone: WLabelTone.muted,
+                maxLines: 2,
               ),
-              if (pace != null)
-                WLabel(
-                  pace.remaining == 0
-                      ? l10n.goalsReached
-                      : '${l10n.goalsPace(n(pace.remaining), n(pace.perDay))} · ${l10n.goalsDaysLeft(pace.days)}',
-                  tone: WLabelTone.muted,
-                  maxLines: 2,
-                ),
-              SizedBox(height: t.space.sm),
-              WLabel(
-                goals.daily == null
-                    ? l10n.goalsTodayWords(n(widget.today))
-                    : l10n.goalsToday(n(widget.today), n(goals.daily!)),
-              ),
-              if (session != null)
-                WLabel(l10n.goalsSessionProgress(n(sessionDone), n(session))),
-              SizedBox(height: t.space.lg),
-              WLabel(l10n.goalsChartTitle, role: WLabelRole.group),
-              SizedBox(height: t.space.sm),
-              GoalsChart(
-                days: days,
-                goal: goals.daily,
-                semanticLabel: l10n.goalsChartLabel(n(total), n(best)),
-              ),
-            ],
-          ),
+            SizedBox(height: t.space.sm),
+            WLabel(
+              goals.daily == null
+                  ? l10n.goalsTodayWords(n(widget.today))
+                  : l10n.goalsToday(n(widget.today), n(goals.daily!)),
+            ),
+            if (session != null)
+              WLabel(l10n.goalsSessionProgress(n(sessionDone), n(session))),
+            SizedBox(height: t.space.lg),
+            WLabel(l10n.goalsChartTitle, role: WLabelRole.group),
+            SizedBox(height: t.space.sm),
+            GoalsChart(
+              days: days,
+              goal: goals.daily,
+              semanticLabel: l10n.goalsChartLabel(n(total), n(best)),
+            ),
+          ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-        FilledButton(onPressed: _save, child: Text(l10n.goalsSave)),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(l10n.goalsSave, _save, kind: WDialogActionKind.primary),
       ],
     );
   }

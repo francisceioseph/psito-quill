@@ -12,14 +12,15 @@ import '../atoms/w_button.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
+import '../molecules/w_dialog.dart';
 
 /// O caminho do modelo escolhido.
 Future<String?> showNewFromTemplateDialog(
   BuildContext context, {
   required List<TemplateEntry> templates,
   required Directory folder,
-}) => showDialog<String>(
-  context: context,
+}) => showWDialog<String>(
+  context,
   builder: (_) => _NewFromTemplate(templates: templates, folder: folder),
 );
 
@@ -32,64 +33,57 @@ class _NewFromTemplate extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    return AlertDialog(
-      title: Text(l10n.templatesNewTitle),
-      content: SizedBox(
-        width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (templates.isEmpty)
-              WLabel(
-                l10n.templatesNone(folder.path),
-                role: WLabelRole.meta,
-                maxLines: 4,
-              )
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 300),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final e in templates)
-                      WTextButton(
-                        label: e.ofBook ? l10n.templatesOfBook : e.name,
-                        icon: e.ofBook
-                            ? Symbols.auto_stories_rounded
-                            : Symbols.description_rounded,
-                        pill: false,
-                        onPressed: () => Navigator.pop(context, e.path),
-                      ),
-                  ],
-                ),
-              ),
-            SizedBox(height: t.space.md),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: WTextButton(
-                label: l10n.templatesOpenFolder,
-                icon: Symbols.folder_open_rounded,
-                pill: false,
-                onPressed: () {
-                  try {
-                    folder.createSync(recursive: true);
-                  } on FileSystemException {
-                    return;
-                  }
-                  openFolder(folder.path);
-                },
+    return WDialog(
+      title: l10n.templatesNewTitle,
+      width: 440,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (templates.isEmpty)
+            WLabel(
+              l10n.templatesNone(folder.path),
+              role: WLabelRole.meta,
+              maxLines: 4,
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 300),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final e in templates)
+                    WTextButton(
+                      label: e.ofBook ? l10n.templatesOfBook : e.name,
+                      icon: e.ofBook
+                          ? Symbols.auto_stories_rounded
+                          : Symbols.description_rounded,
+                      pill: false,
+                      onPressed: () => Navigator.pop(context, e.path),
+                    ),
+                ],
               ),
             ),
-          ],
-        ),
+          SizedBox(height: t.space.md),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: WTextButton(
+              label: l10n.templatesOpenFolder,
+              icon: Symbols.folder_open_rounded,
+              pill: false,
+              onPressed: () {
+                try {
+                  folder.createSync(recursive: true);
+                } on FileSystemException {
+                  return;
+                }
+                openFolder(folder.path);
+              },
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-      ],
+      actions: [WDialogAction(l10n.dialogCancel, () => Navigator.pop(context))],
     );
   }
 }
@@ -98,10 +92,8 @@ class _NewFromTemplate extends StatelessWidget {
 Future<String?> showSaveTemplateDialog(
   BuildContext context, {
   required Directory folder,
-}) => showDialog<String>(
-  context: context,
-  builder: (_) => _SaveTemplate(folder: folder),
-);
+}) =>
+    showWDialog<String>(context, builder: (_) => _SaveTemplate(folder: folder));
 
 class _SaveTemplate extends StatefulWidget {
   const _SaveTemplate({required this.folder});
@@ -133,42 +125,38 @@ class _SaveTemplateState extends State<_SaveTemplate> {
     final t = QuillTokens.of(context);
     final f = _file;
     final exists = f != null && File('${widget.folder.path}/$f').existsSync();
-    return AlertDialog(
-      title: Text(l10n.templatesSaveTitle),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WLabel(l10n.templatesSaveNote, role: WLabelRole.meta, maxLines: 3),
-            SizedBox(height: t.space.md),
-            WTextField(
-              label: l10n.templatesName,
-              controller: _name,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _save(),
+    return WDialog(
+      title: l10n.templatesSaveTitle,
+      width: 420,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WLabel(l10n.templatesSaveNote, role: WLabelRole.meta, maxLines: 3),
+          SizedBox(height: t.space.md),
+          WTextField(
+            label: l10n.templatesName,
+            controller: _name,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _save(),
+          ),
+          if (exists) ...[
+            SizedBox(height: t.space.xs),
+            WLabel(
+              l10n.templatesExists,
+              role: WLabelRole.meta,
+              tone: WLabelTone.danger,
             ),
-            if (exists) ...[
-              SizedBox(height: t.space.xs),
-              WLabel(
-                l10n.templatesExists,
-                role: WLabelRole.meta,
-                tone: WLabelTone.danger,
-              ),
-            ],
           ],
-        ),
+        ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-        FilledButton(
-          onPressed: f == null ? null : _save,
-          child: Text(exists ? l10n.templatesReplace : l10n.templatesSave),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(
+          exists ? l10n.templatesReplace : l10n.templatesSave,
+          f == null ? null : _save,
+          kind: WDialogActionKind.primary,
         ),
       ],
     );

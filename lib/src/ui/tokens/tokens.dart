@@ -10,6 +10,19 @@ import 'package:flutter/material.dart';
 /// - bevel: bisel 3D e cinza (Clássico 97).
 enum ComponentStyle { modern, bevel }
 
+/// A mão em tudo o que clica; a seta no que está desligado (C9.3, D-106).
+/// No Linux, o Material só dá a mão na web.
+final clickCursor = WidgetStateMouseCursor.resolveWith(
+  (states) => states.contains(WidgetState.disabled)
+      ? SystemMouseCursors.basic
+      : SystemMouseCursors.click,
+);
+
+/// A mesma regra para quem não resolve estados (o FocusableActionDetector e o
+/// MouseRegion).
+MouseCursor cursorFor({required bool enabled}) =>
+    clickCursor.resolve({if (!enabled) WidgetState.disabled});
+
 @immutable
 class QuillColors {
   const QuillColors({

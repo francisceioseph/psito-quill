@@ -24,14 +24,16 @@ import '../atoms/w_label.dart';
 import '../atoms/w_switch.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
+import '../atoms/w_button.dart';
+import '../molecules/w_dialog.dart';
 
 /// Abre a janela Compilar do livro aberto. [onNotice] mostra o resultado.
 Future<void> showCompileDialog(
   BuildContext context, {
   required Workspace workspace,
   required ValueChanged<String> onNotice,
-}) => showDialog<void>(
-  context: context,
+}) => showWDialog<void>(
+  context,
   barrierDismissible: false,
   builder: (_) => CompileDialog(workspace: workspace, onNotice: onNotice),
 );
@@ -198,8 +200,8 @@ class _CompileDialogState extends State<CompileDialog> {
     });
   }
 
-  Future<String?> _askName(String title, String initial) => showDialog<String>(
-    context: context,
+  Future<String?> _askName(String title, String initial) => showWDialog<String>(
+    context,
     builder: (_) => _NameDialog(title: title, initial: initial),
   );
 
@@ -527,18 +529,18 @@ class _CompileDialogState extends State<CompileDialog> {
             Wrap(
               alignment: WrapAlignment.end,
               children: [
-                TextButton(
+                WTextButton(
+                  label: l10n.compileModelSave,
                   onPressed: () => unawaited(_saveModel()),
-                  child: Text(l10n.compileModelSave),
                 ),
                 if (ownModel) ...[
-                  TextButton(
+                  WTextButton(
+                    label: l10n.compileModelRename,
                     onPressed: () => unawaited(_renameModel()),
-                    child: Text(l10n.compileModelRename),
                   ),
-                  TextButton(
+                  WTextButton(
+                    label: l10n.compileModelDelete,
                     onPressed: _deleteModel,
-                    child: Text(l10n.compileModelDelete),
                   ),
                 ],
               ],
@@ -552,18 +554,18 @@ class _CompileDialogState extends State<CompileDialog> {
                     child: WLabel(l10n.compileChapters, heading: true),
                   ),
                 ),
-                TextButton(
+                WTextButton(
+                  label: l10n.compileSelectAll,
                   onPressed: () => _select((_) => true),
-                  child: Text(l10n.compileSelectAll),
                 ),
-                TextButton(
+                WTextButton(
+                  label: l10n.compileSelectDone,
                   onPressed: () =>
                       _select((c) => c.status == ChapterStatus.done),
-                  child: Text(l10n.compileSelectDone),
                 ),
-                TextButton(
+                WTextButton(
+                  label: l10n.compileSelectNone,
                   onPressed: () => _select((_) => false),
-                  child: Text(l10n.compileSelectNone),
                 ),
               ],
             ),
@@ -751,16 +753,16 @@ class _CompileDialogState extends State<CompileDialog> {
                     tone: _cover.isEmpty ? WLabelTone.muted : WLabelTone.normal,
                   ),
                 ),
-                TextButton(
+                WTextButton(
+                  label: l10n.compileCoverPick,
                   onPressed: running ? null : () => unawaited(_pickCover()),
-                  child: Text(l10n.compileCoverPick),
                 ),
                 if (_cover.isNotEmpty)
-                  TextButton(
+                  WTextButton(
+                    label: l10n.compileCoverRemove,
                     onPressed: running
                         ? null
                         : () => setState(() => _cover = ''),
-                    child: Text(l10n.compileCoverRemove),
                   ),
               ],
             ),
@@ -771,20 +773,20 @@ class _CompileDialogState extends State<CompileDialog> {
 
     return PopScope(
       canPop: !running,
-      child: AlertDialog(
-        title: Text(l10n.compileTitle(_book.title)),
-        content: SizedBox(width: 560, child: body),
+      child: WDialog(
+        title: l10n.compileTitle(_book.title),
+        width: 560,
+        content: body,
         actions: [
-          TextButton(
-            onPressed: running
-                ? () => _job?.cancel()
-                : () => Navigator.pop(context),
-            child: Text(l10n.dialogCancel),
+          WDialogAction(
+            l10n.dialogCancel,
+            running ? () => _job?.cancel() : () => Navigator.pop(context),
           ),
           if (!running)
-            FilledButton(
-              onPressed: () => unawaited(_run()),
-              child: Text(l10n.compileRun),
+            WDialogAction(
+              l10n.compileRun,
+              () => unawaited(_run()),
+              kind: WDialogActionKind.primary,
             ),
         ],
       ),
@@ -818,23 +820,22 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 360,
-        child: WTextField(
-          label: l10n.compileModelName,
-          controller: _name,
-          autofocus: true,
-          onSubmitted: (_) => _ok(),
-        ),
+    return WDialog(
+      title: widget.title,
+      width: 360,
+      content: WTextField(
+        label: l10n.compileModelName,
+        controller: _name,
+        autofocus: true,
+        onSubmitted: (_) => _ok(),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(
+          l10n.compileModelOk,
+          _ok,
+          kind: WDialogActionKind.primary,
         ),
-        FilledButton(onPressed: _ok, child: Text(l10n.compileModelOk)),
       ],
     );
   }

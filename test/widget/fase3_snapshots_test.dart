@@ -5,7 +5,9 @@ import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
@@ -135,7 +137,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Restaurar o instantâneo?'), findsOneWidget);
 
-        await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
+        await tester.tap(find.widgetWithText(WTextButton, 'Restaurar'));
         await settleUntil(
           tester,
           () => find.text('Instantâneos de A poeira').evaluate().isEmpty,
@@ -163,6 +165,32 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  group('Apagar um instantâneo', () {
+    testWidgets('o Enter na confirmação não apaga', (tester) async {
+      final h = await pumpApp(tester);
+      final dir = makeBook(h);
+      await tester.runAsync(() => h.workspace.openPath(dir));
+      await tester.pump();
+      final poeira = h.workspace.book.book!.find('b')!.$1;
+
+      await openSnapshots(tester, 'A poeira');
+      await tester.tap(find.text('Guardar agora'));
+      await settleUntil(
+        tester,
+        () => h.workspace.snapshotsOf(poeira).isNotEmpty,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Apagar'));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(h.workspace.snapshotsOf(poeira), hasLength(1));
+      await tester.pump(const Duration(seconds: 3));
+    });
   });
 
   group('Comparação ao lado e instantâneo automático diário', () {

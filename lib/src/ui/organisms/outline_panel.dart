@@ -13,6 +13,7 @@ import '../atoms/w_button.dart';
 import '../atoms/w_dropdown.dart';
 import '../atoms/w_label.dart';
 import '../molecules/side_panel.dart';
+import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
 
 class OutlinePanel extends StatefulWidget {
@@ -212,7 +213,7 @@ class _OutlinePanelState extends State<OutlinePanel> {
 
 /// Um item das listas dos painéis (Estrutura, Estilos): uma pílula que fica
 /// tonal quando escolhida, recuada pelo nível.
-class PanelListItem extends StatefulWidget {
+class PanelListItem extends StatelessWidget {
   const PanelListItem({
     super.key,
     required this.text,
@@ -232,76 +233,34 @@ class PanelListItem extends StatefulWidget {
   final bool indent;
 
   @override
-  State<PanelListItem> createState() => _PanelListItemState();
-}
-
-class _PanelListItemState extends State<PanelListItem> {
-  bool _hover = false, _focused = false;
-
-  @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
-    final c = t.colors;
-    final on = widget.selected;
-    final modern = t.component == ComponentStyle.modern;
-    return Semantics(
-      container: true,
-      button: true,
-      selected: on,
-      label: widget.text,
-      enabled: widget.onPressed != null,
-      child: FocusableActionDetector(
-        enabled: widget.onPressed != null,
-        mouseCursor: widget.onPressed != null
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        onShowHoverHighlight: (v) => setState(() => _hover = v),
-        onShowFocusHighlight: (v) => setState(() => _focused = v),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onPressed?.call();
-              return null;
-            },
-          ),
-        },
-        child: GestureDetector(
-          onTap: widget.onPressed,
-          child: Container(
-            margin: EdgeInsets.only(bottom: t.space.xs),
-            padding: EdgeInsets.only(
-              left:
-                  t.space.md +
-                  (widget.indent ? (widget.level - 1).clamp(0, 5) * 14.0 : 0),
-              right: t.space.md,
-            ),
-            alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              color: on
-                  ? c.secondaryContainer
-                  : _hover
-                  ? c.surfaceHigh
-                  : null,
-              borderRadius: BorderRadius.circular(modern ? 16 : 0),
-              border: _focused
-                  ? Border.all(color: c.focusRing, width: 2)
-                  : null,
-            ),
-            child: ExcludeSemantics(
-              child: Text(
-                widget.text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: t.font.body.copyWith(
-                  color: on && modern
-                      ? c.onSecondaryContainer
-                      : c.onSurfaceVariant,
-                  fontWeight: on || widget.level == 1
-                      ? FontWeight.w500
-                      : FontWeight.w400,
-                  fontFamily: t.font.family,
-                ),
-              ),
+    final steps = indent ? (level - 1).clamp(0, 5) : 0;
+    return Padding(
+      padding: EdgeInsets.only(bottom: t.space.xs),
+      child: WListRow(
+        semanticLabel: text,
+        selected: selected,
+        onPressed: onPressed,
+        pill: true,
+        padding: EdgeInsets.only(
+          left: t.space.md + steps * 14.0,
+          right: t.space.md,
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.font.body.copyWith(
+              color: selected
+                  ? WListRow.selectedInk(t)
+                  : t.colors.onSurfaceVariant,
+              fontWeight: selected || level == 1
+                  ? FontWeight.w500
+                  : FontWeight.w400,
+              fontFamily: t.font.family,
             ),
           ),
         ),

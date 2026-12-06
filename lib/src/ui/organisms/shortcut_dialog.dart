@@ -8,6 +8,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../commands/command_registry.dart';
 import '../atoms/w_label.dart';
 import '../tokens/tokens.dart';
+import '../molecules/w_dialog.dart';
 
 /// O que a janela devolve.
 sealed class ShortcutChoice {
@@ -35,8 +36,8 @@ Future<ShortcutChoice?> showShortcutDialog(
   BuildContext context, {
   required CommandRegistry commands,
   required String id,
-}) => showDialog<ShortcutChoice>(
-  context: context,
+}) => showWDialog<ShortcutChoice>(
+  context,
   builder: (_) => _ShortcutDialog(commands: commands, id: id),
 );
 
@@ -120,83 +121,76 @@ class _ShortcutDialogState extends State<_ShortcutDialog> {
     final taken = pressed == null
         ? null
         : widget.commands.commandWithShortcut(pressed, except: widget.id);
-    return AlertDialog(
-      title: Text(l10n.shortcutDialogTitle(c?.label ?? widget.id)),
-      content: SizedBox(
-        width: 420,
-        child: Focus(
-          focusNode: _focus,
-          autofocus: true,
-          onKeyEvent: _onKey,
-          child: Semantics(
-            liveRegion: true,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+    return WDialog(
+      title: l10n.shortcutDialogTitle(c?.label ?? widget.id),
+      width: 420,
+      content: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Semantics(
+          liveRegion: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WLabel(
+                current == null
+                    ? l10n.shortcutNone
+                    : l10n.shortcutCurrent(activatorLabel(current)),
+                role: WLabelRole.meta,
+              ),
+              SizedBox(height: t.space.md),
+              WLabel(
+                pressed == null ? l10n.shortcutPress : activatorLabel(pressed),
+                heading: pressed != null,
+              ),
+              if (_unusable) ...[
+                SizedBox(height: t.space.sm),
                 WLabel(
-                  current == null
-                      ? l10n.shortcutNone
-                      : l10n.shortcutCurrent(activatorLabel(current)),
+                  l10n.shortcutUnusable,
                   role: WLabelRole.meta,
+                  tone: WLabelTone.danger,
+                  maxLines: 3,
                 ),
-                SizedBox(height: t.space.md),
-                WLabel(
-                  pressed == null
-                      ? l10n.shortcutPress
-                      : activatorLabel(pressed),
-                  heading: pressed != null,
-                ),
-                if (_unusable) ...[
-                  SizedBox(height: t.space.sm),
-                  WLabel(
-                    l10n.shortcutUnusable,
-                    role: WLabelRole.meta,
-                    tone: WLabelTone.danger,
-                    maxLines: 3,
-                  ),
-                ],
-                if (taken != null) ...[
-                  SizedBox(height: t.space.sm),
-                  WLabel(
-                    l10n.shortcutTaken(taken.label),
-                    role: WLabelRole.meta,
-                    tone: WLabelTone.danger,
-                    maxLines: 3,
-                  ),
-                ],
               ],
-            ),
+              if (taken != null) ...[
+                SizedBox(height: t.space.sm),
+                WLabel(
+                  l10n.shortcutTaken(taken.label),
+                  role: WLabelRole.meta,
+                  tone: WLabelTone.danger,
+                  maxLines: 3,
+                ),
+              ],
+            ],
           ),
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-        TextButton(
-          onPressed: current == null
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(
+          l10n.shortcutRemove,
+          current == null
               ? null
               : () => Navigator.pop(context, const RemoveShortcut()),
-          child: Text(l10n.shortcutRemove),
         ),
-        TextButton(
-          onPressed:
-              sameActivator(current, standard) ||
+        WDialogAction(
+          l10n.shortcutReset,
+          sameActivator(current, standard) ||
                   (current == null && standard == null)
               ? null
               : () => Navigator.pop(context, const ResetShortcut()),
-          child: Text(l10n.shortcutReset),
         ),
-        FilledButton(
-          onPressed: pressed == null
+        WDialogAction(
+          l10n.shortcutAssign,
+          pressed == null
               ? null
               : () => Navigator.pop(
                   context,
                   AssignShortcut(pressed, takenFrom: taken?.id),
                 ),
-          child: Text(l10n.shortcutAssign),
+          kind: WDialogActionKind.primary,
         ),
       ],
     );

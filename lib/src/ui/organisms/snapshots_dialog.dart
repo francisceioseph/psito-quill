@@ -15,6 +15,7 @@ import '../atoms/w_button.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
+import '../molecules/w_dialog.dart';
 
 /// A data e a hora de [s], no idioma da interface.
 String snapshotWhen(BuildContext context, DateTime at) {
@@ -32,8 +33,8 @@ Future<SnapshotCompareRequest?> showSnapshotsDialog(
   required Workspace workspace,
   required BookNode chapter,
   required void Function(String text) onNotice,
-}) => showDialog<SnapshotCompareRequest>(
-  context: context,
+}) => showWDialog<SnapshotCompareRequest>(
+  context,
   builder: (_) => _SnapshotsDialog(
     workspace: workspace,
     chapter: chapter,
@@ -87,22 +88,29 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
     _reload();
   }
 
-  Future<bool> _confirm(String title, String body, String action) async =>
-      await showDialog<bool>(
-        context: context,
+  Future<bool> _confirm(
+    String title,
+    String body,
+    String action, {
+    WDialogActionKind kind = WDialogActionKind.primary,
+  }) async =>
+      await showWDialog<bool>(
+        context,
         builder: (context) {
           final l10n = AppLocalizations.of(context);
-          return AlertDialog(
-            title: Text(title),
-            content: SizedBox(width: 420, child: Text(body)),
+          return WDialog(
+            title: title,
+            width: 420,
+            content: Text(body),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l10n.dialogCancel),
+              WDialogAction(
+                l10n.dialogCancel,
+                () => Navigator.pop(context, false),
               ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(action),
+              WDialogAction(
+                action,
+                () => Navigator.pop(context, true),
+                kind: kind,
               ),
             ],
           );
@@ -145,6 +153,7 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
           l10n.snapshotDeleteTitle,
           l10n.snapshotDeleteBody(snapshotWhen(context, s.at)),
           l10n.snapshotDelete,
+          kind: WDialogActionKind.danger,
         ) ||
         !mounted) {
       return;
@@ -157,72 +166,66 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    return AlertDialog(
-      title: Text(l10n.snapshotsTitle(widget.chapter.title)),
-      content: SizedBox(
-        width: 520,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: WTextField(
-                    label: l10n.snapshotName,
-                    controller: _name,
-                    autofocus: true,
-                    onSubmitted: (_) => unawaited(_take()),
-                  ),
-                ),
-                SizedBox(width: t.space.sm),
-                FilledButton.icon(
-                  onPressed: _working ? null : () => unawaited(_take()),
-                  icon: const Icon(Symbols.add_a_photo_rounded, size: 18),
-                  label: Text(l10n.snapshotTake),
-                ),
-              ],
-            ),
-            SizedBox(height: t.space.md),
-            if (_list.isEmpty)
-              WLabel(l10n.snapshotsEmpty, tone: WLabelTone.muted, maxLines: 3)
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 360),
-                child: Semantics(
-                  container: true,
-                  label: l10n.commandSnapshots,
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _list.length,
-                    itemBuilder: (context, i) {
-                      final s = _list[i];
-                      final when = snapshotWhen(context, s.at);
-                      final name = s.name.isNotEmpty
-                          ? s.name
-                          : (s.auto ? l10n.snapshotAuto : l10n.snapshotUnnamed);
-                      return _SnapshotRow(
-                        title: when,
-                        subtitle: '$name · ${l10n.snapshotWords(s.words)}',
-                        enabled: !_working,
-                        onCompare: () =>
-                            Navigator.pop(context, (snapshot: s, when: when)),
-                        onRestore: () => unawaited(_restore(s)),
-                        onDelete: () => unawaited(_delete(s)),
-                      );
-                    },
-                  ),
+    return WDialog(
+      title: l10n.snapshotsTitle(widget.chapter.title),
+      width: 520,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: WTextField(
+                  label: l10n.snapshotName,
+                  controller: _name,
+                  autofocus: true,
+                  onSubmitted: (_) => unawaited(_take()),
                 ),
               ),
-          ],
-        ),
+              SizedBox(width: t.space.sm),
+              WTextButton(
+                label: l10n.snapshotTake,
+                icon: Symbols.add_a_photo_rounded,
+                tone: WTone.filled,
+                onPressed: _working ? null : () => unawaited(_take()),
+              ),
+            ],
+          ),
+          SizedBox(height: t.space.md),
+          if (_list.isEmpty)
+            WLabel(l10n.snapshotsEmpty, tone: WLabelTone.muted, maxLines: 3)
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 360),
+              child: Semantics(
+                container: true,
+                label: l10n.commandSnapshots,
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _list.length,
+                  itemBuilder: (context, i) {
+                    final s = _list[i];
+                    final when = snapshotWhen(context, s.at);
+                    final name = s.name.isNotEmpty
+                        ? s.name
+                        : (s.auto ? l10n.snapshotAuto : l10n.snapshotUnnamed);
+                    return _SnapshotRow(
+                      title: when,
+                      subtitle: '$name · ${l10n.snapshotWords(s.words)}',
+                      enabled: !_working,
+                      onCompare: () =>
+                          Navigator.pop(context, (snapshot: s, when: when)),
+                      onRestore: () => unawaited(_restore(s)),
+                      onDelete: () => unawaited(_delete(s)),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogClose),
-        ),
-      ],
+      actions: [WDialogAction(l10n.dialogClose, () => Navigator.pop(context))],
     );
   }
 }

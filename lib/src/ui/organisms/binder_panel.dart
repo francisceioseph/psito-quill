@@ -29,6 +29,7 @@ import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
 import '../molecules/side_panel.dart';
 import '../tokens/tokens.dart';
+import '../molecules/w_dialog.dart';
 
 /// Os nomes dos rótulos, na ordem dos `labels` do tema.
 List<String> labelNames(AppLocalizations l10n) => [
@@ -251,23 +252,21 @@ class _BinderPanelState extends State<BinderPanel> {
 
   Future<void> _remove(BookNode n) async {
     final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.binderDeleteTitle),
+    final ok = await showWDialog<bool>(
+      context,
+      builder: (context) => WDialog(
+        title: l10n.binderDeleteTitle,
         content: Text(
           n.isPart
               ? l10n.binderDeletePart(n.title)
               : l10n.binderDeleteChapter(n.title),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.dialogCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.binderDelete),
+          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
+          WDialogAction(
+            l10n.binderDelete,
+            () => Navigator.pop(context, true),
+            kind: WDialogActionKind.danger,
           ),
         ],
       ),
@@ -796,7 +795,7 @@ class _BinderRowViewState extends State<_BinderRowView> {
           if (v) widget.onFocus();
         },
         child: MouseRegion(
-          cursor: SystemMouseCursors.click,
+          cursor: cursorFor(enabled: true),
           onEnter: (_) => setState(() => _hover = true),
           onExit: (_) => setState(() => _hover = false),
           child: GestureDetector(
@@ -920,7 +919,7 @@ class _SceneRowViewState extends State<_SceneRowView> {
         onKeyEvent: widget.onKey,
         onFocusChange: (v) => setState(() => _focused = v),
         child: MouseRegion(
-          cursor: SystemMouseCursors.click,
+          cursor: cursorFor(enabled: true),
           onEnter: (_) => setState(() => _hover = true),
           onExit: (_) => setState(() => _hover = false),
           child: GestureDetector(

@@ -137,6 +137,7 @@ class WTextButton extends StatelessWidget {
     this.pill = true,
     this.tone = WTone.normal,
     this.tab = false,
+    this.focusNode,
   });
 
   /// Uma aba da faixa: o texto no tamanho das abas (`font.tab`).
@@ -150,6 +151,7 @@ class WTextButton extends StatelessWidget {
 
   final String label;
   final bool autofocus;
+  final FocusNode? focusNode;
   final VoidCallback? onPressed;
   final bool selected;
   final IconData? icon;
@@ -162,6 +164,7 @@ class WTextButton extends StatelessWidget {
     pill: pill,
     tone: tone,
     autofocus: autofocus,
+    focusNode: focusNode,
     onPressed: onPressed,
     selected: selected,
     fontSize: tab ? QuillTokens.of(context).font.bodySmall.fontSize : null,
@@ -234,6 +237,7 @@ class WControlSurface extends StatefulWidget {
     this.tone = WTone.normal,
     this.height,
     this.autofocus = false,
+    this.focusNode,
     this.child,
     this.fontSize,
     required this.tooltip,
@@ -267,6 +271,9 @@ class WControlSurface extends StatefulWidget {
   /// Altura própria (os chips, 28 px); null: a da densidade.
   final double? height;
   final bool autofocus;
+
+  /// De quem precisa mandar o foco para este controle.
+  final FocusNode? focusNode;
   final String? tooltip;
   final VoidCallback? onPressed;
   final bool selected;
@@ -345,7 +352,9 @@ class _ControlSurfaceState extends State<WControlSurface> {
     final radius = widget.pill ? height / 2 : t.radius.control;
     final decoration = switch (t.component) {
       ComponentStyle.modern => BoxDecoration(
-        color: widget.tone == WTone.filled
+        color: widget.tone == WTone.filled && !enabled
+            ? c.onSurface.withValues(alpha: 0.12)
+            : widget.tone == WTone.filled
             ? (_hover || _pressed
                   ? Color.alphaBlend(
                       c.onPrimary.withValues(alpha: 0.12),
@@ -407,9 +416,8 @@ class _ControlSurfaceState extends State<WControlSurface> {
     final surface = FocusableActionDetector(
       enabled: enabled,
       autofocus: widget.autofocus,
-      mouseCursor: enabled
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
+      focusNode: widget.focusNode,
+      mouseCursor: cursorFor(enabled: enabled),
       onShowHoverHighlight: (v) => setState(() => _hover = v),
       onShowFocusHighlight: (v) => setState(() => _focused = v),
       actions: {

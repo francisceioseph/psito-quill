@@ -20,6 +20,7 @@ import '../molecules/measure_field.dart';
 import '../molecules/swatch_row.dart';
 import '../tokens/tokens.dart';
 import 'inspector.dart' show colorName;
+import '../molecules/w_dialog.dart';
 
 /// [borderSides]: os lados com borda que o motor diz (null: não disse).
 Future<ParagraphChanges?> showParagraphDialog(
@@ -27,8 +28,8 @@ Future<ParagraphChanges?> showParagraphDialog(
   required bool noSpaceSameStyle,
   required int? borderSides,
   required List<TabStopSpec> tabs,
-}) => showDialog<ParagraphChanges>(
-  context: context,
+}) => showWDialog<ParagraphChanges>(
+  context,
   builder: (_) => _ParagraphDialog(
     noSpaceSameStyle: noSpaceSameStyle,
     borderSides: borderSides,
@@ -336,40 +337,34 @@ class _ParagraphDialogState extends State<_ParagraphDialog> {
       ],
     };
 
-    return AlertDialog(
-      title: Text(l10n.paragraphDialogTitle),
-      content: SizedBox(
-        width: 460,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            WSegmented<_Part>(
-              label: l10n.paragraphDialogParts,
-              expanded: true,
-              segments: [
-                WSegment(_Part.background, l10n.paragraphPartBackground),
-                WSegment(_Part.spacing, l10n.paragraphPartSpacing),
-                WSegment(_Part.borders, l10n.paragraphPartBorders),
-                WSegment(_Part.tabs, l10n.paragraphPartTabs),
-              ],
-              selected: _part,
-              onChanged: (p) => setState(() => _part = p),
-            ),
-            ...body,
-          ],
-        ),
+    return WDialog(
+      title: l10n.paragraphDialogTitle,
+      width: 460,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WSegmented<_Part>(
+            label: l10n.paragraphDialogParts,
+            expanded: true,
+            segments: [
+              WSegment(_Part.background, l10n.paragraphPartBackground),
+              WSegment(_Part.spacing, l10n.paragraphPartSpacing),
+              WSegment(_Part.borders, l10n.paragraphPartBorders),
+              WSegment(_Part.tabs, l10n.paragraphPartTabs),
+            ],
+            selected: _part,
+            onChanged: (p) => setState(() => _part = p),
+          ),
+          ...body,
+        ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.dialogCancel),
-        ),
-        FilledButton(
-          onPressed: _changes.isEmpty
-              ? null
-              : () => Navigator.pop(context, _changes),
-          child: Text(l10n.paragraphApply),
+        WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+        WDialogAction(
+          l10n.paragraphApply,
+          _changes.isEmpty ? null : () => Navigator.pop(context, _changes),
+          kind: WDialogActionKind.primary,
         ),
       ],
     );

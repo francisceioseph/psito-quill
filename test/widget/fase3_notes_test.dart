@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/l10n/gen/app_localizations_pt.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
@@ -396,7 +397,7 @@ void main() {
         await tester.tap(find.bySemanticsLabel('Mandar a nota para a lixeira'));
         await tester.pumpAndSettle();
         await tester.tap(
-          find.widgetWithText(FilledButton, 'Mandar para a lixeira'),
+          find.widgetWithText(WTextButton, 'Mandar para a lixeira'),
         );
         await tester.pumpAndSettle();
 

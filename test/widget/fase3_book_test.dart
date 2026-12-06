@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
@@ -216,7 +217,7 @@ void main() {
 
         expect(find.text('Mandar para a lixeira?'), findsOneWidget);
         await tester.tap(
-          find.widgetWithText(FilledButton, 'Mandar para a lixeira'),
+          find.widgetWithText(WTextButton, 'Mandar para a lixeira'),
         );
         await tester.pumpAndSettle();
 

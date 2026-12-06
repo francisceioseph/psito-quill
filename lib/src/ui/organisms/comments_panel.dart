@@ -13,6 +13,7 @@ import '../atoms/w_checkbox.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
 import '../molecules/side_panel.dart';
+import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
 import 'snapshots_dialog.dart' show snapshotWhen;
 
@@ -266,7 +267,7 @@ class CommentsPanelState extends State<CommentsPanel> {
 }
 
 /// A conversa: um cartão que leva ao trecho pelo clique ou pelo Enter.
-class _ThreadCard extends StatefulWidget {
+class _ThreadCard extends StatelessWidget {
   const _ThreadCard({
     required this.label,
     required this.resolved,
@@ -280,51 +281,15 @@ class _ThreadCard extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_ThreadCard> createState() => _ThreadCardState();
-}
-
-class _ThreadCardState extends State<_ThreadCard> {
-  bool _hover = false, _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = QuillTokens.of(context);
-    final c = t.colors;
-    return Semantics(
-      container: true,
-      button: true,
-      label: widget.label,
-      child: FocusableActionDetector(
-        mouseCursor: SystemMouseCursors.click,
-        onShowHoverHighlight: (v) => setState(() => _hover = v),
-        onShowFocusHighlight: (v) => setState(() => _focused = v),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onTap();
-              return null;
-            },
-          ),
-        },
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: Opacity(
-            opacity: widget.resolved ? 0.7 : 1,
-            child: Container(
-              padding: EdgeInsets.all(t.space.sm),
-              decoration: BoxDecoration(
-                color: _hover ? c.surfaceHigh : c.surfaceContainer,
-                borderRadius: BorderRadius.circular(t.radius.control),
-                border: Border.all(
-                  color: _focused ? c.focusRing : c.outlineVariant,
-                  width: _focused ? 2 : 1,
-                ),
-              ),
-              child: widget.child,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Opacity(
+    opacity: resolved ? 0.7 : 1,
+    child: WListRow(
+      semanticLabel: label,
+      onPressed: onTap,
+      framed: true,
+      readsChild: true,
+      padding: EdgeInsets.all(QuillTokens.of(context).space.sm),
+      child: child,
+    ),
+  );
 }

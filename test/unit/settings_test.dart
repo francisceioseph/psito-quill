@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/settings/settings.dart';
 import 'package:psito_quill/src/ui/panel_widths.dart';
+import 'package:psito_quill/src/ui/tokens/themes/families.dart';
 
 void main() {
   late Directory dir;
@@ -15,6 +17,38 @@ void main() {
     expect((s.theme, s.shortcuts), ('claro', ShortcutScheme.wordPt));
     s.dispose();
   });
+
+  test(
+    'Dado um settings.json antigo com "tema": "sepia" e "zenPapel": "escuro", '
+    'quando abro, então a família é o Sépia, o modo é claro, a família do zen '
+    'é o Moderno, e ao gravar sai temaFamilia, temaModo e zenFamilia, sem o '
+    'tema e o zenPapel',
+    () {
+      final f = File('${dir.path}/preferencias.json')
+        ..writeAsStringSync('{"tema": "sepia", "zenPapel": "escuro"}');
+      final s = Settings(f);
+      expect(
+        (s.themeFamily, s.themeMode, s.zenFamily),
+        ('sepia', QuillThemeMode.claro, 'moderno'),
+      );
+      s.inspector = false; // qualquer mudança grava
+      final saved = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+      expect(saved['temaFamilia'], 'sepia');
+      expect(saved['temaModo'], 'claro');
+      expect(saved['zenFamilia'], 'moderno');
+      expect(saved.keys, isNot(anyOf(contains('tema'), contains('zenPapel'))));
+      s.dispose();
+    },
+    tags: 'vermelho',
+  );
+
+  test('Dado um settings.json sem tema nenhum, então a família é o Moderno e o '
+      'modo é sistema', () {
+    final f = File('${dir.path}/preferencias.json')..writeAsStringSync('{}');
+    final s = Settings(f);
+    expect((s.themeFamily, s.themeMode), ('moderno', QuillThemeMode.sistema));
+    s.dispose();
+  }, tags: 'vermelho');
 
   test('guarda e lê de volta', () {
     final f = File('${dir.path}/preferencias.json');

@@ -15,6 +15,7 @@ import '../atoms/w_button.dart';
 import '../atoms/w_label.dart';
 import '../tokens/tokens.dart';
 import 'recent_list.dart';
+import '../molecules/w_dialog.dart';
 
 class StartScreen extends StatelessWidget {
   const StartScreen({
@@ -154,19 +155,17 @@ class _RecoveryList extends StatelessWidget {
     String name,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.recoverDiscardTitle),
+    final ok = await showWDialog<bool>(
+      context,
+      builder: (context) => WDialog(
+        title: l10n.recoverDiscardTitle,
         content: Text(l10n.recoverDiscardBody(name)),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.dialogCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.recoverDiscard),
+          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
+          WDialogAction(
+            l10n.recoverDiscard,
+            () => Navigator.pop(context, true),
+            kind: WDialogActionKind.danger,
           ),
         ],
       ),

@@ -113,7 +113,7 @@ void main() {
         );
 
         await tester.tap(
-          inDialog(find.widgetWithText(FilledButton, 'Atribuir')),
+          inDialog(find.widgetWithText(WTextButton, 'Atribuir')),
         );
         await tester.pumpAndSettle();
 
@@ -220,7 +220,7 @@ void main() {
 
         await tester.enterText(inDialog(find.byType(TextField)), 'Carta');
         await tester.pump();
-        await tester.tap(inDialog(find.widgetWithText(FilledButton, 'Salvar')));
+        await tester.tap(inDialog(find.widgetWithText(WTextButton, 'Salvar')));
         await waitAsync(tester);
 
         expect(h.kit.conversions.last.$2, '${models.path}/Carta.ott');

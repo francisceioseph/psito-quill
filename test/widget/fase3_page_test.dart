@@ -181,7 +181,7 @@ void main() {
       await tester.enterText(fields.at(1), 'https://exemplo.org');
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Aplicar'));
+      await tester.tap(find.widgetWithText(WTextButton, 'Aplicar'));
       await tester.pumpAndSettle();
 
       expect(kit.unoCommands.last, '.uno:SetHyperlink');
@@ -212,7 +212,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Abrir o link?'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+      await tester.tap(find.widgetWithText(WTextButton, 'Cancelar'));
       await tester.pumpAndSettle();
       expect(find.text('Abrir o link?'), findsNothing);
 
