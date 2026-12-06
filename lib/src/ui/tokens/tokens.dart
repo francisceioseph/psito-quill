@@ -507,14 +507,23 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
       menuButtonTheme: MenuButtonThemeData(
         style: ButtonStyle(
           mouseCursor: clickCursor,
+          backgroundColor: _menuHighlight(colors.primaryContainer),
+          iconColor: _menuHighlight(colors.onPrimaryContainer),
           // Itens de menu com a altura de um controle, como os do Office (D-049).
           minimumSize: WidgetStatePropertyAll(Size(0, density.control)),
           padding: WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: space.lg),
           ),
           iconSize: WidgetStatePropertyAll(density.icon - 2),
-          foregroundColor: WidgetStatePropertyAll(colors.onSurface),
-          overlayColor: WidgetStatePropertyAll(colors.surfaceHigh),
+          foregroundColor: _menuHighlight(
+            colors.onPrimaryContainer,
+            rest: colors.onSurface,
+          ),
+          overlayColor: WidgetStatePropertyAll(
+            component == ComponentStyle.bevel
+                ? colors.surfaceHigh.withValues(alpha: 0)
+                : colors.surfaceHigh,
+          ),
           textStyle: WidgetStatePropertyAll(
             font.body.copyWith(fontFamily: font.family),
           ),
@@ -529,6 +538,27 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
   }
 
   static final _handButton = ButtonStyle(mouseCursor: clickCursor);
+
+  /// A cor de um item de menu: no bisel, o item sob o mouse ou com o foco usa
+  /// [highlight], o bloco cheio do 97; fora disso, e no moderno, [rest]
+  /// (null: o padrão do Material).
+  WidgetStateProperty<Color?>? _menuHighlight(Color highlight, {Color? rest}) {
+    if (component != ComponentStyle.bevel) {
+      return rest == null ? null : WidgetStatePropertyAll(rest);
+    }
+    return WidgetStateProperty.resolveWith(
+      (states) =>
+          states.any(
+            const {
+              WidgetState.hovered,
+              WidgetState.focused,
+              WidgetState.pressed,
+            }.contains,
+          )
+          ? highlight
+          : rest,
+    );
+  }
 
   /// Os papéis de texto do Material ditos pelos nossos (C9.2): o que o
   /// framework desenha sozinho sai no tamanho e na fonte do tema.

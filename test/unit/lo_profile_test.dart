@@ -94,6 +94,36 @@ void main() {
     );
   });
 
+  test(
+    'Dado o perfil de uma instalação de antes, regravado pelo LibreOffice, '
+    'quando o Quill liga, então os esquemas novos entram e nenhum duplica',
+    () {
+      const added = {'PsitoQuillSepiaEscuro', 'PsitoQuillClassicoEscuro'};
+      final all = paperSchemes(builtInThemes);
+      final before = [
+        for (final s in all)
+          if (!added.contains(s.name)) s,
+      ];
+      expect(before, hasLength(all.length - added.length));
+      final p = LoProfile(dir)..ensureSettings(before);
+      final file = registry();
+      file.writeAsStringSync(
+        file.readAsStringSync().replaceAll(RegExp(r'<!--[^>]*-->\n'), ''),
+      );
+
+      p.ensureSettings(all);
+
+      final text = file.readAsStringSync();
+      for (final s in all) {
+        expect(
+          'oor:name="${s.name}"'.allMatches(text),
+          hasLength(1),
+          reason: s.name,
+        );
+      }
+    },
+  );
+
   test('a URL do perfil é file:// sem barra no fim', () {
     expect(
       LoProfile(Directory('/tmp/a b/perfil')).url,

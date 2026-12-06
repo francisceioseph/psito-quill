@@ -690,17 +690,17 @@ Pare e pergunte ao Francisco:
 
 | Item | Vermelho antes? (mensagem) | Verde depois de |
 |---|---|---|
-| C9.5 · as famílias e a migração | Sim: `Expected: [moderno, sepia, altoContraste, classico97] Actual: [moderno]`; variantes 6 em vez de 8; `migrateThemeId` devolve família vazia; settings antigo e sem tema devolvem família `''` || Fase 5 |
-| C9.5 · o botão escuro que perdia o tema | Sim: `Expected: 'sepiaEscuro' Actual: 'escuro'` || Fase 5 |
-| C9.5 · o `enginePaper` pela família | Sim: 1 família em vez de 4 || Fase 5 |
-| C9.5 · seguir o sistema | Sim: `Expected: 'escuro' Actual: 'claro'`; menu sem `MenuItemButton` "Moderno"; paleta sem `tema.familia.*`. Guarda que passou: modo claro ignora o sistema || Fase 5 |
-| C9.5 · o zen pela família | Sim: `Actual: [sepia, sepia, sepia]` || Fase 5 |
-| C9.4 · o Clássico 97 escuro | Sim: `Expected: 'classico97Escuro' Actual: 'claro'` (bisel, item marinho) | |
-| C9.4 · o Sépia escuro | Sim: `Expected: 'sepiaEscuro' Actual: 'claro'` | |
-| C9.4 · o branco do 97 no bisel (suspeita) | Não: o inventário do bisel deu zero | caiu (a Fase 6 confere com a variante de verdade) |
-| C9.3 · a mão nos menus e botões do Material | Sim: +23 -50 na varredura (`"Cancelar" organisms/page_dialogs.dart:86: basic`); itens de menu `basic` nas 4 variantes || Fase 4 |
-| C9.3 · os `GestureDetector` sem cursor | Sim: só a grade da tabela (`basic`). Aba e seta das cenas deram `click`: suspeitas caídas || Fase 4 |
-| C9.2 · o título de 24 e o `textTheme` | Sim: 85 falhas; `24.0 Roboto organisms/goals_dialog.dart:146`; título `Expected 13 Actual 24.0`; dica `(14.0, true)` || Fase 4 |
+| C9.5 · as famílias e a migração | Sim: `Expected: [moderno, sepia, altoContraste, classico97] Actual: [moderno]`; variantes 6 em vez de 8; `migrateThemeId` devolve família vazia; settings antigo e sem tema devolvem família `''` | Fase 5 |
+| C9.5 · o botão escuro que perdia o tema | Sim: `Expected: 'sepiaEscuro' Actual: 'escuro'` | Fase 5 |
+| C9.5 · o `enginePaper` pela família | Sim: 1 família em vez de 4 | Fase 5 |
+| C9.5 · seguir o sistema | Sim: `Expected: 'escuro' Actual: 'claro'`; menu sem `MenuItemButton` "Moderno"; paleta sem `tema.familia.*`. Guarda que passou: modo claro ignora o sistema | Fase 5 |
+| C9.5 · o zen pela família | Sim: `Actual: [sepia, sepia, sepia]` | Fase 5 |
+| C9.4 · o Clássico 97 escuro | Sim: `Expected: 'classico97Escuro' Actual: 'claro'` (bisel, item marinho) |Fase 6 |
+| C9.4 · o Sépia escuro | Sim: `Expected: 'sepiaEscuro' Actual: 'claro'` |Fase 6 |
+| C9.4 · o branco do 97 no bisel (suspeita) | Não: o inventário do bisel deu zero | caiu (conferido na Fase 6 com a variante de verdade) |
+| C9.3 · a mão nos menus e botões do Material | Sim: +23 -50 na varredura (`"Cancelar" organisms/page_dialogs.dart:86: basic`); itens de menu `basic` nas 4 variantes | Fase 4 |
+| C9.3 · os `GestureDetector` sem cursor | Sim: só a grade da tabela (`basic`). Aba e seta das cenas deram `click`: suspeitas caídas | Fase 4 |
+| C9.2 · o título de 24 e o `textTheme` | Sim: 85 falhas; `24.0 Roboto organisms/goals_dialog.dart:146`; título `Expected 13 Actual 24.0`; dica `(14.0, true)` | Fase 4 |
 | C9.2 · a família da fonte no Material (suspeita) | Não: o inventário dos tamanhos só achou a família do tema | caiu |
 | C9.6 · a `WListRow` | Sim: 7 de 8 (ex.: `Expected: <1> Actual: <0>` no clique). Guarda que passou: desligada mostra a seta | Fase 3 |
 | C9.6 · o `WDialog` e a regra da casa | Sim: 7 de 8 (`Bad state: No element` no título; Enter devolve `null`); `ui_rules_test` com lista não vazia. Guarda que passou: Esc devolve null | Fase 3 |
@@ -747,7 +747,25 @@ Testes antigos mudados, só no que procuram: `find.widgetWithText(FilledButton o
 - **Quem não tem preferências gravadas** passa a seguir o sistema; num sistema escuro, o app abre escuro.
 - **O papel no motor** só é pedido quando o `enginePaper` muda: o modo claro com o sistema mudando dá zero `.uno:ChangeTheme`, e o modo sistema dá um.
 
+**Fase 6 (fechada):** `flutter analyze` limpo e `./test.sh` verde (1499 de Dart, 3 pulados sob a tag `vermelho` ou `inventario`, e o nativo). Os cenários do C9.4 saíram da tag; o que resta sob `vermelho` é a paridade do Clássico (Fase 7).
+
+- **Os vermelhos antes das cores:** o Sépia quente (`Expected: be in range from 20 (inclusive) to 50 (inclusive) Actual: <222.85714285714286> surface`); o item de menu marinho, no `classico97` e no `classico97Escuro`; e o botão cheio na superfície, descrito abaixo.
+- **O teste do bisel estava quebrado:** ele travava (10 min) porque o `loadRealFonts()` dentro de um `testWidgets` nunca termina. Passou para um `setUpAll` num grupo. Com a variante de verdade, ele acusou #C0C0C0 em cinco peças: era a borda das letras claras (#E6E6E6) misturada com o carvão. A sentinela agora limita a cor do texto a #BFBFBF, e o bisel não precisou de conserto.
+- **O destaque dos menus no bisel:** o item sob o mouse ou com o foco usa o `primaryContainer` (o marinho no escuro). **No Clássico 97 claro isso também muda:** o destaque passa do cinza #D4D0C8 ao azul claro #A6CAF0. Os dois menus do `showMenu` (fichário e abas) continuam com o destaque do Material.
+- **O perfil:** um teste novo parte de um registro sem os dois esquemas, regravado sem os comentários, e confere que os oito entram uma vez cada. Passou sem conserto (é uma conferência, e não um defeito).
+- **A conferir:** o `menuButtonTheme` dá o `onSurface` ao texto também no item desligado, que pode parecer ligado. Já era assim antes desta fase; não foi verificado nem mudado.
+
 **As cores ajustadas** (o ponto de partida, a cor final e o contraste que pediu):
+
+| Cor | Partida | Final | Por quê |
+|---|---|---|---|
+| Clássico 97 escuro, a face (`surface`, `surfaceContainerLow`, `surfaceContainer`) | #333333 | #2D2D2D | Sobre #333333 nenhum azul dá ao mesmo tempo 3:1 contra a face e 4,5:1 com o branco: o primeiro pede luminância ≥ 0,199, o segundo ≤ 0,183 |
+| Clássico 97 escuro, o `primary` | perto de #3A5FCD | #466CEB | O #3A5FCD sobre #333333 dá 2,23:1 (o branco nele, 5,68). O par final dá 3,02:1 contra a face e 4,56:1 com o branco |
+
+- **Um teste novo para todos os temas:** o botão cheio aparece na superfície (`primary` contra `surface`, 3:1, WCAG 1.4.11). Antes o `tokens_test` só media isso nos modernos. Vermelho com as cores de partida: `Expected: a value greater than or equal to <3> Actual: <2.225111423827133>`.
+- **Cores que o desenho não dava,** no Clássico 97 escuro: o `surfaceHigh` #404040, o `surfaceHighest` #3C3C3C, o fundo da janela #121212, o foco #E6E6E6.
+- **O Sépia escuro** ficou com os pontos de partida do desenho. Contrastes: texto na superfície 11,57:1, `onPrimary` no `primary` 7,20:1, `primary` na superfície 6,80:1, tinta no papel 10,85:1.
+- **No Clássico 97 escuro:** texto na face 11,03:1, texto de apoio 6,64:1, tinta no papel 12,63:1, branco no marinho 16,01:1.
 
 **Pendências da revisão cética:**
 

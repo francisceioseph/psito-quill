@@ -22,21 +22,26 @@ final themes = [
 ];
 
 void main() {
-  testWidgets('No Clássico 97 escuro, nenhum átomo de bisel pinta #FFFFFF nem '
-      '#C0C0C0', (tester) async {
-    final dark = themeById('classico97Escuro');
-    expect(dark.id, 'classico97Escuro', reason: 'a variante existe');
-    await loadRealFonts();
-    final theme = withSentinelText(dark);
-    final painted = <String>[];
-    for (final MapEntry(key: name, value: atom) in bevelAtoms().entries) {
-      final n = await classicWhitesOf(tester, atom, theme);
-      if (n.white + n.silver > 0) {
-        painted.add('$name: branco ${n.white}, #C0C0C0 ${n.silver}');
+  // As fontes de verdade entram no setUpAll: ler arquivo dentro de um
+  // testWidgets nunca termina (o relógio dele é falso).
+  group('o bisel escuro', () {
+    setUpAll(loadRealFonts);
+
+    testWidgets('No Clássico 97 escuro, nenhum átomo de bisel pinta #FFFFFF '
+        'nem #C0C0C0', (tester) async {
+      final dark = themeById('classico97Escuro');
+      expect(dark.id, 'classico97Escuro', reason: 'a variante existe');
+      final theme = withSentinelText(dark);
+      final painted = <String>[];
+      for (final MapEntry(key: name, value: atom) in bevelAtoms().entries) {
+        final n = await classicWhitesOf(tester, atom, theme);
+        if (n.white + n.silver > 0) {
+          painted.add('$name: branco ${n.white}, #C0C0C0 ${n.silver}');
+        }
       }
-    }
-    expect(painted, isEmpty);
-  }, tags: 'vermelho');
+      expect(painted, isEmpty);
+    });
+  });
 
   for (final id in ['classico97', 'classico97Escuro']) {
     testWidgets('No Clássico 97, o item escolhido de um menu e de uma WListRow '
@@ -73,7 +78,7 @@ void main() {
         boxes.map((b) => (b.decoration as BoxDecoration).color),
         contains(t.colors.primaryContainer),
       );
-    }, tags: 'vermelho');
+    });
   }
 
   testWidgets('No Clássico 97, a SwatchRow monta sem derrubar a tela', (

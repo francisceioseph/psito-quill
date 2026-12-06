@@ -1,13 +1,17 @@
-// O Clássico 97 escuro tem texto branco sobre o marinho, de propósito. Para a
-// conta dos pixels só pegar o branco dos biséis e dos fundos, o texto sai num
-// quase branco (C9.4).
+// O Clássico 97 escuro tem texto claro sobre o carvão e o marinho, de
+// propósito, e a borda de uma letra clara passa por #C0C0C0 na mistura. Para a
+// conta dos pixels só pegar o branco e o cinza dos biséis e dos fundos, o
+// texto nunca passa de #BFBFBF (C9.4).
 import 'dart:ui';
 
 import 'package:psito_quill/src/ui/tokens/tokens.dart';
 
-const _almostWhite = Color(0xFFF1F1F1);
-
-Color _text(Color c) => c == const Color(0xFFFFFFFF) ? _almostWhite : c;
+Color _text(Color c) => Color.from(
+  alpha: c.a,
+  red: c.r.clamp(0, 0xBF / 255),
+  green: c.g.clamp(0, 0xBF / 255),
+  blue: c.b.clamp(0, 0xBF / 255),
+);
 
 QuillTokens withSentinelText(QuillTokens t) {
   final o = t.colors;

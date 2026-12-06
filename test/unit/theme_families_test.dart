@@ -107,7 +107,7 @@ void main() {
         if (_isBlue(color)) what,
     ];
     expect(blue, isEmpty);
-  }, tags: 'vermelho');
+  });
 }
 
 bool _isBlue(Color color) {

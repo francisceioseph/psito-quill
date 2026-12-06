@@ -52,14 +52,18 @@ void main() {
         }
       });
 
+      test('o botão cheio aparece na superfície (WCAG 1.4.11, 3:1)', () {
+        expect(
+          contrast(t.colors.primary, t.colors.surface),
+          greaterThanOrEqualTo(3),
+        );
+      });
+
+      // O bisel desenha o contorno com a luz e a sombra, e não com o outline.
       if (t.component == ComponentStyle.modern) {
         test('o contorno forte aparece na superfície (WCAG 1.4.11, 3:1)', () {
           expect(
             contrast(t.colors.outline, t.colors.surface),
-            greaterThanOrEqualTo(3),
-          );
-          expect(
-            contrast(t.colors.primary, t.colors.surface),
             greaterThanOrEqualTo(3),
           );
         });
