@@ -24,8 +24,10 @@ final classico97Escuro = QuillTokens(
     onSurface: Color(0xFFE6E6E6),
     onSurfaceVariant: Color(0xFFB4B4B4),
     outlineVariant: Color(0xFF6E6E6E),
-    primary: Color(0xFF466CEB),
-    onPrimary: Color(0xFFFFFFFF),
+    // Clareado na auditoria (D-109): 4,56:1 sobre o cinza como texto; o texto
+    // sobre ele passa a ser escuro (6,9:1).
+    primary: Color(0xFF6F8FF7),
+    onPrimary: Color(0xFF101010),
     secondaryContainer: Color(0xFF000080),
     onSecondaryContainer: Color(0xFFFFFFFF),
     primaryContainer: Color(0xFF000080),

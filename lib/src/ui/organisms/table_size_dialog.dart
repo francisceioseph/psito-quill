@@ -83,20 +83,25 @@ class _TableSizeDialogState extends State<TableSizeDialog> {
                             MouseRegion(
                               cursor: cursorFor(enabled: true),
                               onEnter: (_) => _set(r, c),
+                              // A área que clica tem 24 × 24 (WCAG 2.5.8, D-109):
+                              // a margem de 1 px é do alvo, e não do desenho.
                               child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
                                 onTap: () => Navigator.of(context).pop((r, c)),
-                                child: Container(
-                                  width: cell,
-                                  height: cell,
-                                  margin: const EdgeInsets.all(1),
-                                  decoration: BoxDecoration(
-                                    color: r <= _rows && c <= _columns
-                                        ? t.colors.secondaryContainer
-                                        : t.colors.paper,
-                                    border: Border.all(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(1),
+                                  child: Container(
+                                    width: cell,
+                                    height: cell,
+                                    decoration: BoxDecoration(
                                       color: r <= _rows && c <= _columns
-                                          ? t.colors.primary
-                                          : t.colors.outlineVariant,
+                                          ? t.colors.secondaryContainer
+                                          : t.colors.paper,
+                                      border: Border.all(
+                                        color: r <= _rows && c <= _columns
+                                            ? t.colors.primary
+                                            : t.colors.outlineVariant,
+                                      ),
                                     ),
                                   ),
                                 ),

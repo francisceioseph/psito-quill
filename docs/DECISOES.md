@@ -1920,3 +1920,14 @@ A Etapa 11 dos ajustes. O plano e os resultados estão no `AJUSTES-ETAPA11.md`.
 - **Não aparece** no `--bench` nem com o `PSITO_QUILL_TESTE_SEM_FOCO=1` (os testes de integração).
 - **Fica de fora:** o trecho de 70 a 200 ms entre o primeiro quadro e o `KitReady` segue com a tela inicial, como antes. Não valia uma ponte entre o Dart e o GTK.
 - **A memória:** o RSS a 6 s do arranque, mediana de 3: 394,8 MB contra 394,6 (+0,2 MB). A janelinha e a imagem são destruídas no primeiro quadro.
+
+## D-109 · A auditoria de acessibilidade (primeira passada)
+
+A Etapa 12 dos ajustes. O plano está no `AJUSTES-ETAPA12.md`; a tabela, no `ACESSIBILIDADE.md`; o roteiro do Orca, no `ACESSIBILIDADE-ORCA.md`.
+
+- **O critério:** WCAG 2.2 AA para desktop (WCAG2ICT), com o eMAG 3.1 e a NBR 17060. Uma linha por critério, com a prova; "passa" só com teste ou linha citados. O que depende do Orca é "à mão".
+- **Duas regras novas, em teste:** `a11y_contrast_test` (cada par de cor dos tokens, em cada uma das 8 variantes, com 4,5:1 para texto e 3:1 para o que não é texto; as lacunas ficam numa lista com o motivo, e o teste cobra que ela encolha) e `a11y_targets_test` (todo clicável da tela do editor tem nome e 24 × 24, em 4 variantes). Uma tela ou uma cor nova que falhe quebra o teste.
+- **O achado:** os tokens já passam quase tudo. Duas lacunas: o azul do destaque do Clássico 97 escuro (3,0:1 como texto) e o contorno do Clássico (o limite ali é o bisel). **O azul foi clareado** a pedido do Francisco: `primary` `#466CEB` → `#6F8FF7` (4,56:1 como texto e como botão cheio sobre `#2D2D2D`) e `onPrimary` branco → `#101010` (6,9:1). Isso emenda a conta do D-105 (que mirava 3:1 e o branco). Uma correção: a grade do "Inserir tabela" tinha alvos de 22 px e passou a 24.
+- **O desligado é isento** de contraste (1.4.3 não vale para o que está inativo) e fica mais claro de propósito (D-105 e o ajuste dos menus).
+- **Fica para a segunda passada:** o foco de cada diálogo e painel, os alvos e nomes dos painéis abertos, o bisel, e o Orca à mão.
+- **A memória:** sem mudança (só testes, um `Padding` e documentos).

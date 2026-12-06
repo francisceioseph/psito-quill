@@ -115,6 +115,10 @@ Cada conserto fecha uma linha da tabela e um teste.
 - A memória acima de +1 MB.
 - Um teste existente que muda além do necessário.
 
-## Resultados (o executor preenche)
+## Resultados (primeira passada, 06/12/2026)
 
-(vazio)
+- **Contraste (Fase 1):** 21 pares nas 8 variantes. Passa tudo, menos o `primary` como texto no Clássico 97 escuro (3,02:1) e o `outline` do Clássico claro (2,17:1) e escuro (2,70:1). O bisel não foi medido.
+- **Alvos e nomes:** 93 a 94 clicáveis na tela do editor, nas 4 variantes: nenhum menor que 24 px, nenhum sem nome. A busca por `GestureDetector` achou uma só falha real: a grade do "Inserir tabela" (22 px), consertada.
+- **Feito:** `test/unit/a11y_contrast_test.dart`, `test/widget/a11y_targets_test.dart`, `docs/ACESSIBILIDADE.md`, `docs/ACESSIBILIDADE-ORCA.md`, D-109 e a linha do `CLAUDE.md`.
+- **Não feito (segunda passada):** o inventário do foco por diálogo e painel; os alvos e nomes dos painéis e diálogos abertos; o par do bisel; o Orca (à mão, do Francisco).
+- **Decidido pelo Francisco:** clarear o azul do Clássico 97 escuro. `primary` `#6F8FF7` e `onPrimary` `#101010`; a lacuna saiu da lista do `a11y_contrast_test`.
