@@ -239,6 +239,7 @@ class WControlSurface extends StatefulWidget {
     this.autofocus = false,
     this.focusNode,
     this.child,
+    this.padded = true,
     this.fontSize,
     required this.tooltip,
     required this.onPressed,
@@ -251,6 +252,9 @@ class WControlSurface extends StatefulWidget {
 
   /// Um conteúdo próprio no lugar do ícone e do texto (a amostra de cor).
   final Widget? child;
+
+  /// false: sem a margem dos lados (o conteúdo próprio já tem a largura).
+  final bool padded;
 
   final IconData? icon;
   final String? text;
@@ -407,7 +411,7 @@ class _ControlSurfaceState extends State<WControlSurface> {
     // Só ícone: um quadrado da altura do controle, sem margem.
     final iconOnly =
         text == null && widget.child == null && widget.trailingIcon == null;
-    final padding = iconOnly
+    final padding = iconOnly || !widget.padded
         ? 0.0
         : widget.pill
         ? t.space.lg + 2

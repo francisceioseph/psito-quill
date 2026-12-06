@@ -100,11 +100,17 @@ class ColorMenuButton extends StatelessWidget {
           child: child,
         ),
         width: t.density.control,
+        // O botão já tem a largura certa: sem a margem, a barra e o ícone
+        // não são espremidos e ficam centrados.
+        padded: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
+            // O glifo já traz uma barra de cor embaixo, de um lugar e de uma
+            // largura que não são os nossos: corta-se essa parte e desenha-se
+            // a barra da cor atual, centrada.
+            _GlyphWithoutBar(
+              icon: icon,
               size: t.density.icon - 2,
               color: onSelected == null
                   ? c.onSurface.withValues(alpha: 0.38)
@@ -123,4 +129,28 @@ class ColorMenuButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// O ícone sem a barra que o glifo traz no pé (fração do corpo do ícone).
+class _GlyphWithoutBar extends StatelessWidget {
+  const _GlyphWithoutBar({
+    required this.icon,
+    required this.size,
+    required this.color,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color color;
+
+  static const _kept = 0.72;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: Align(
+      alignment: Alignment.topCenter,
+      heightFactor: _kept,
+      child: Icon(icon, size: size, color: color),
+    ),
+  );
 }

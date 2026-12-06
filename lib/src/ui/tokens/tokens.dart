@@ -543,18 +543,23 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
   /// [highlight], o bloco cheio do 97; fora disso, e no moderno, [rest]
   /// (null: o padrão do Material).
   WidgetStateProperty<Color?>? _menuHighlight(Color highlight, {Color? rest}) {
+    // Item desligado: mais claro, em qualquer tema.
+    final off = colors.onSurface.withValues(alpha: 0.38);
     if (component != ComponentStyle.bevel) {
-      return rest == null ? null : WidgetStatePropertyAll(rest);
+      return WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled) ? off : rest,
+      );
     }
     return WidgetStateProperty.resolveWith(
-      (states) =>
-          states.any(
-            const {
-              WidgetState.hovered,
-              WidgetState.focused,
-              WidgetState.pressed,
-            }.contains,
-          )
+      (states) => states.contains(WidgetState.disabled)
+          ? off
+          : states.any(
+              const {
+                WidgetState.hovered,
+                WidgetState.focused,
+                WidgetState.pressed,
+              }.contains,
+            )
           ? highlight
           : rest,
     );

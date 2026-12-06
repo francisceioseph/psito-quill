@@ -55,7 +55,9 @@ List<Widget> commandMenuItems(
                 child: Text(
                   shortcut,
                   style: t.font.body.copyWith(
-                    color: c.onSurfaceVariant,
+                    color: cmd.enabled
+                        ? c.onSurfaceVariant
+                        : c.onSurface.withValues(alpha: 0.38),
                     fontFamily: t.font.family,
                   ),
                 ),
