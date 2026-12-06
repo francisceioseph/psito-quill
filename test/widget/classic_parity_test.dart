@@ -1,6 +1,5 @@
 // A paridade do Clássico 97 (C9.1, D-106): o que a faixa faz, o Clássico também
 // faz, por um comando nos menus e barras ou por uma molécula comum.
-@Tags(['vermelho'])
 library;
 
 import 'package:flutter/material.dart';
@@ -16,6 +15,7 @@ import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
 import '../support/command_usage.dart';
 import '../support/harness.dart';
+import '../support/real_fonts.dart';
 
 /// O que só faz sentido na faixa, com o motivo.
 const _ribbonOnly = {
@@ -43,6 +43,9 @@ Finder _molecule(String name) =>
     find.byWidgetPredicate((w) => w.runtimeType.toString() == name);
 
 void main() {
+  // As larguras da barra de menus e das de ferramentas são as das letras.
+  setUpAll(loadRealFonts);
+
   Harness? current;
   tearDown(() {
     current?.dispose();
@@ -83,10 +86,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// O menu é mais alto que a tela: o item é trazido à vista antes do clique.
+  Future<void> tapItem(WidgetTester tester, Finder item) async {
+    await tester.ensureVisible(item);
+    await tester.pumpAndSettle();
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openMenu(WidgetTester tester, List<String> path) async {
     for (final label in path) {
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
+      await tapItem(tester, find.text(label).last);
     }
   }
 
@@ -130,8 +140,7 @@ void main() {
     h.kit.graphicDrags.clear();
 
     await openMenu(tester, ['Formatar']);
-    await tester.tap(find.textContaining('Tamanho da imagem'));
-    await tester.pumpAndSettle();
+    await tapItem(tester, find.textContaining('Tamanho da imagem'));
     final width = find.descendant(
       of: find.byType(MeasureField).first,
       matching: find.byType(TextField),
@@ -148,6 +157,32 @@ void main() {
       image.bottom.round(),
     ));
     expect(h.kit.graphicDrags.last.$2, (image.left + 5 * cm).round());
+  });
+
+  testWidgets('No Tamanho da imagem, quando escrevo a largura e aperto Fechar '
+      'sem o Enter, então a largura vale', (tester) async {
+    final h = await pumpClassic(tester);
+    await insertImage(tester, h);
+    final image = h.doc.graphic!;
+    h.kit.graphicDrags.clear();
+    await openMenu(tester, ['Formatar']);
+    await tapItem(tester, find.textContaining('Tamanho da imagem'));
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(MeasureField).first,
+        matching: find.byType(TextField),
+      ),
+      '5',
+    );
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MeasureField), findsNothing);
+    expect(
+      h.kit.graphicDrags.map((d) => d.$2),
+      contains((image.left + 5 * 1440 / 2.54).round()),
+    );
   });
 
   testWidgets('No Clássico, sem imagem escolhida, o Formatar › Tamanho da '
@@ -172,8 +207,7 @@ void main() {
     if (find.text('Página').evaluate().isNotEmpty) {
       await openMenu(tester, ['Página']);
     }
-    await tester.tap(find.textContaining('Cor da página'));
-    await tester.pumpAndSettle();
+    await tapItem(tester, find.textContaining('Cor da página'));
     await tester.tap(find.bySemanticsLabel('Creme').last);
     await tester.pumpAndSettle();
 
@@ -210,12 +244,30 @@ void main() {
     );
   }
 
+  testWidgets('Na lista de estilos do Clássico, cada nome vem desenhado no '
+      'próprio estilo', (tester) async {
+    await pumpClassic(tester);
+    await tapItem(tester, _molecule('ParagraphStyleField'));
+
+    FontWeight? weight(String style) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.widgetWithText(MenuItemButton, style),
+            matching: find.text(style),
+          ),
+        )
+        .style
+        ?.fontWeight;
+    expect(weight('Título 1'), FontWeight.w700);
+    expect(weight('Corpo de texto'), FontWeight.w400);
+  });
+
   test('O Exibir do Clássico tem a largura, a página inteira, os três leiautes '
       'e a barra de estado', () async {
     final l10n = await AppLocalizations.delegate.load(const Locale('pt'));
     final view = editorMenus(l10n)
         .firstWhere((m) => m.title == l10n.menuView)
-        .items;
+        .ids;
 
     expect(
       view,

@@ -111,10 +111,7 @@ Future<CommandUsage> readCommandUsage(WidgetTester tester, Harness h) async {
       for (final id in ribbon.asked)
         if (ribbon.all.any((c) => c.id == id)) id,
     },
-    {
-      for (final menu in editorMenus(l10n)) ...menu.items.nonNulls,
-      ...bars.asked,
-    },
+    {for (final menu in editorMenus(l10n)) ...menu.ids, ...bars.asked},
     live,
   );
 }

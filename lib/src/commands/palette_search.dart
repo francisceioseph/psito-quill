@@ -52,7 +52,7 @@ List<PaletteEntry> searchCommands(
 ) {
   final menuOf = <String, String>{};
   for (final m in menus) {
-    for (final id in m.items.whereType<String>()) {
+    for (final id in m.ids) {
       menuOf.putIfAbsent(id, () => m.title);
     }
   }

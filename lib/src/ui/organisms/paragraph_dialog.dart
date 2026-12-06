@@ -19,7 +19,7 @@ import '../atoms/w_text_field.dart';
 import '../molecules/measure_field.dart';
 import '../molecules/swatch_row.dart';
 import '../tokens/tokens.dart';
-import 'inspector.dart' show colorName;
+import '../color_labels.dart';
 import '../molecules/w_dialog.dart';
 
 /// [borderSides]: os lados com borda que o motor diz (null: não disse).

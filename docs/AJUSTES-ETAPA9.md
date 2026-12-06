@@ -661,7 +661,7 @@ Pare e pergunte ao Francisco:
 | | Antes | Depois |
 |---|---|---|
 | Testes (unidade + widget + nativo) | 1064 de Dart (+1 pulado, o inventário) e 59 nativos, todos verdes; `flutter analyze` limpo | |
-| Integração | não rodada na Fase 0 (abre janela; só na Fase 8, com o aval) | |
+| Integração | não rodada na Fase 0 (abre janela; só na Fase 8, com o aval) | 10 arquivos verdes (9 de antes e o `themes_test`) |
 | RSS do bench, mediana de 3 | app com o capítulo 455,4 MB; pico 475,0 MB; motor sozinho 289,6 MB | |
 | Clicáveis sem a mão (Claro / Clássico 97) | 112 / 331 (somando as telas) | |
 | Textos fora dos tamanhos do tema (soma dos seis temas) | 436 linhas: 78 títulos de 24, 32 botões de 14 no Clássico, 7 setas de submenu (ícone de 24) e 319 prévias de estilo (de propósito) | |
@@ -704,9 +704,9 @@ Pare e pergunte ao Francisco:
 | C9.2 · a família da fonte no Material (suspeita) | Não: o inventário dos tamanhos só achou a família do tema | caiu |
 | C9.6 · a `WListRow` | Sim: 7 de 8 (ex.: `Expected: <1> Actual: <0>` no clique). Guarda que passou: desligada mostra a seta | Fase 3 |
 | C9.6 · o `WDialog` e a regra da casa | Sim: 7 de 8 (`Bad state: No element` no título; Enter devolve `null`); `ui_rules_test` com lista não vazia. Guarda que passou: Esc devolve null | Fase 3 |
-| C9.1 · os ids só da faixa | Sim: 9 ids (`exibir.*` 6, `imagem.*` 3); Exibir sem `exibir.ajustarLargura` e mais 5 | |
-| C9.1 · os controles diretos (a imagem, a página, as cores) | Sim: faltam `layout.tamanhoPagina`, `margens`, `corPagina`, `tamanhoImagem`; menu sem "Tamanho da imagem" e "Cor da página" | |
-| C9.1 · os seletores com a prévia | Sim: 0 das 6 moléculas na barra do Clássico | |
+| C9.1 · os ids só da faixa | Sim: 9 ids (`exibir.*` 6, `imagem.*` 3); Exibir sem `exibir.ajustarLargura` e mais 5 |  Fase 7 |
+| C9.1 · os controles diretos (a imagem, a página, as cores) | Sim: faltam `layout.tamanhoPagina`, `margens`, `corPagina`, `tamanhoImagem`; menu sem "Tamanho da imagem" e "Cor da página" |  Fase 7 |
+| C9.1 · os seletores com a prévia | Sim: 0 das 6 moléculas na barra do Clássico |  Fase 7 |
 | **Achado na Fase 1:** o `SwatchRow` derruba o Clássico 97 (`swatch_row.dart:35`: `fit.clamp(28, 26)`, "Invalid argument(s): 28.0") no painel Formatar e nas janelas Parágrafo e Marca d'água, que ainda estouram a largura em ~99 500 px. Entrou no commit `dfb7498` | | Fase 3: o piso do `clamp` é o menor entre 28 e o controle do tema; as janelas também pararam de estourar |
 
 **Fase 2 (fechada):** `flutter analyze` limpo e `./test.sh` verde, com os cenários novos sob a tag `vermelho` (sai conforme as fases implementam; zero até o fim da Fase 7). **A conferir:** no teste da barra de formatação apareceu também um estouro da barra de menus do Clássico (`classic_bars.dart:47`: 528 px em 800×600 e 578 px a 200 %). Pode ser defeito de verdade ou só a fonte larga do teste; não foi verificado.
@@ -766,6 +766,21 @@ Testes antigos mudados, só no que procuram: `find.widgetWithText(FilledButton o
 - **Cores que o desenho não dava,** no Clássico 97 escuro: o `surfaceHigh` #404040, o `surfaceHighest` #3C3C3C, o fundo da janela #121212, o foco #E6E6E6.
 - **O Sépia escuro** ficou com os pontos de partida do desenho. Contrastes: texto na superfície 11,57:1, `onPrimary` no `primary` 7,20:1, `primary` na superfície 6,80:1, tinta no papel 10,85:1.
 - **No Clássico 97 escuro:** texto na face 11,03:1, texto de apoio 6,64:1, tinta no papel 12,63:1, branco no marinho 16,01:1.
+
+**Fase 7 (fechada):** `flutter analyze` limpo e `./test.sh` verde (1509 de Dart, 2 pulados sob a tag `inventario`, e o nativo). Nenhum cenário sob `vermelho` sobrou: a paridade do Clássico passou a rodar no `./test.sh`.
+
+- **Os vermelhos antes do código:** a barra de menus do Clássico estourava a 200 % (`A RenderFlex overflowed by 30 pixels on the right.`, a 750 px de largura, com as fontes de verdade; o estouro de 528 e 578 px da Fase 2 era só a fonte Ahem do teste, e a conferência pendente fecha assim); a lista de estilos do Clássico sem prévia (`Bad state: No element`, procurando o nome no próprio estilo); e os que a Fase 2 já anotou (ids só da faixa, controles diretos, seletores).
+- **Uma suspeita caiu:** "Fechar" no tamanho da imagem sem o Enter perdia a largura. O teste passou sem conserto (a medida vale ao sair do campo), e ficou como guarda.
+- **As moléculas** (`font_fields`, `paragraph_style_field`, `color_buttons`, `image_size_fields`) servem à faixa e ao Clássico; a altura vem dos tokens e a largura, de quem chama (sem parâmetro `compact`). O `font_picker` passou de organismo a molécula (nos testes mudou só a linha do `import`).
+- **Comandos novos:** `layout.tamanhoPagina`, `margens`, `corPagina` e `tamanhoImagem` (este só com imagem), com diálogos em `WDialog` (`layout_dialogs.dart`). Os menus Formatar e Exibir ganharam os submenus Página e Zoom (o `MenuSpec` aceita submenu, e o `ids` o achata).
+- **Achado, sem mudar:** o menu Formatar é mais alto que a tela de 1000 px; reorganizar em mais submenus é decisão de produto.
+- **A conferir na Fase 9:** a revisão cética (o `CommandButton` só na faixa) e as moléculas a 26 px com a interface a 200 %.
+
+**Fase 8 (fechada):** `./test.sh --integracao` verde: dart, nativo, os nove arquivos de antes e o `themes_test.dart` novo (5 cenários, 39 s sozinho, abaixo dos ~60 s).
+
+- **Nenhum vermelho antes:** os cenários testam o que as Fases 5 a 7 já fizeram; passaram na primeira rodada.
+- **Os cenários de imagem e de cor da página** chamam `doc.setGraphicSizeCm` e `doc.setPageColor` direto (as mesmas funções dos diálogos, que o teste de widget da Fase 7 cobre), e conferem o estado do motor.
+- **O brilho do sistema** é o `platformBrightnessTestValue`; o tema do sistema da sessão não foi tocado.
 
 **Pendências da revisão cética:**
 

@@ -143,7 +143,7 @@ void main() {
     );
 
     for (final menu in editorMenus(l10n)) {
-      for (final id in menu.items.whereType<String>()) {
+      for (final id in menu.ids) {
         expect(registry[id], isNotNull, reason: '${menu.title}: $id');
       }
     }
@@ -652,6 +652,14 @@ class _NoView implements EditorViewActions {
 class _NoLayoutView implements LayoutViewActions {
   @override
   void watermark() {}
+  @override
+  void pageSize() {}
+  @override
+  void pageMargins() {}
+  @override
+  void pageColor() {}
+  @override
+  void imageSize() {}
   @override
   void newFromTemplate() {}
   @override

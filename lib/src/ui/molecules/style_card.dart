@@ -34,6 +34,23 @@ class StyleSample {
 
 const _opaque = 0xFF000000;
 
+/// A letra de uma amostra sobre o papel.
+TextStyle sampleTextStyle(QuillTokens t, StyleSample s) {
+  final rgb = s.rgb;
+  return TextStyle(
+    // A cor do documento, menos o preto; no papel escuro, como o motor a
+    // mostra (invertida, D-074).
+    color: rgb == null || rgb == 0
+        ? t.colors.paperInk
+        : Color((enginePaper(t).invert?.apply(rgb) ?? rgb) | _opaque),
+    fontSize: t.font.stylePreview.fontSize! * s.scale,
+    height: t.font.stylePreview.height,
+    fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
+    fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
+    fontFamily: s.fontFamily ?? 'serif',
+  );
+}
+
 class StyleCard extends StatefulWidget {
   const StyleCard({
     super.key,
@@ -104,21 +121,7 @@ class _StyleCardState extends State<StyleCard> {
             overflow: TextOverflow.clip,
             softWrap: false,
             textAlign: s.center ? TextAlign.center : TextAlign.start,
-            style: TextStyle(
-              // A cor do documento, menos o preto; no papel escuro, como o motor
-              // a mostra (invertida, D-074).
-              color: s.rgb == null || s.rgb == 0
-                  ? c.paperInk
-                  : Color(
-                      (enginePaper(t).invert?.apply(s.rgb!) ?? s.rgb!) |
-                          _opaque,
-                    ),
-              fontSize: t.font.stylePreview.fontSize! * s.scale,
-              height: t.font.stylePreview.height,
-              fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
-              fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
-              fontFamily: s.fontFamily ?? 'serif',
-            ),
+            style: sampleTextStyle(t, s),
           ),
           Row(
             children: [

@@ -9,11 +9,24 @@ import 'commands_page.dart';
 import 'commands_references.dart';
 import 'commands_view.dart';
 
-/// Um menu: o título e os ids, com null para o separador.
+/// Um menu: o título e os itens.
 class MenuSpec {
   const MenuSpec(this.title, this.items);
   final String title;
-  final List<String?> items;
+
+  /// Cada item é o id de um comando, um submenu (outro [MenuSpec]) ou null,
+  /// o separador.
+  final List<Object?> items;
+
+  /// Todos os ids, os dos submenus também.
+  Iterable<String> get ids => [
+    for (final item in items)
+      ...switch (item) {
+        final String id => [id],
+        final MenuSpec submenu => submenu.ids,
+        _ => const <String>[],
+      },
+  ];
 }
 
 List<MenuSpec> editorMenus(AppLocalizations l10n) => [
@@ -48,7 +61,7 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     ViewCommandIds.find,
     ViewCommandIds.replace,
   ]),
-  MenuSpec(l10n.menuView, const [
+  MenuSpec(l10n.menuView, [
     ViewCommandIds.outline,
     ViewCommandIds.stylesPanel,
     ViewCommandIds.inspector,
@@ -57,10 +70,22 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     BookCommandIds.corkboard,
     ViewCommandIds.reveal,
     CommandIds.formattingMarks,
+    ViewCommandIds.statusBar,
     null,
-    CommandIds.zoomIn,
-    CommandIds.zoomOut,
-    CommandIds.zoomReset,
+    // Num submenu, como o Zoom do Word 97; soltos, o Exibir passa da tela.
+    MenuSpec(l10n.menuZoom, const [
+      CommandIds.zoomIn,
+      CommandIds.zoomOut,
+      CommandIds.zoomReset,
+      null,
+      ViewCommandIds.fitWidth,
+      ViewCommandIds.fitPage,
+      null,
+      ViewCommandIds.layoutSingle,
+      ViewCommandIds.layoutMulti,
+      ViewCommandIds.layoutBook,
+    ]),
+    null,
     ViewCommandIds.uiBigger,
     ViewCommandIds.uiSmaller,
     ViewCommandIds.uiNormal,
@@ -98,7 +123,7 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     ViewCommandIds.insertImage,
     ViewCommandIds.insertTable,
   ]),
-  MenuSpec(l10n.menuFormat, const [
+  MenuSpec(l10n.menuFormat, [
     CommandIds.bold,
     CommandIds.italic,
     CommandIds.underline,
@@ -138,6 +163,11 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     PageCommandIds.hyphenateParagraph,
     PageCommandIds.noHyphenateParagraph,
     null,
+    MenuSpec(l10n.sectionPage, const [
+      LayoutCommandIds.pageSize,
+      LayoutCommandIds.margins,
+      LayoutCommandIds.pageColor,
+    ]),
     CommandIds.portrait,
     CommandIds.landscape,
     PageCommandIds.firstPageDifferent,
@@ -150,6 +180,10 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     CommandIds.wrapOff,
     CommandIds.wrapIdeal,
     CommandIds.wrapThrough,
+    CommandIds.imageLeft,
+    CommandIds.imageCenter,
+    CommandIds.imageRight,
+    LayoutCommandIds.imageSize,
     ...LayoutCommandIds.arrange,
     null,
     CommandIds.clearFormatting,

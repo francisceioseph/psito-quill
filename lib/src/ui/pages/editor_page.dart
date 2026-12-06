@@ -56,6 +56,7 @@ import '../organisms/outline_panel.dart';
 import '../organisms/page_dialogs.dart';
 import '../organisms/paragraph_dialog.dart';
 import '../organisms/templates_dialog.dart';
+import '../organisms/layout_dialogs.dart';
 import '../organisms/watermark_dialog.dart';
 import '../organisms/reference_dialogs.dart';
 import '../organisms/ruler.dart';
@@ -364,6 +365,44 @@ class _EditorPageState extends State<EditorPage>
     if (!mounted) return;
     if (w != null) doc.setWatermark(w);
     _docFocus.requestFocus();
+  }
+
+  @override
+  void pageSize() => unawaited(
+    _layoutDialog(() async {
+      final size = await showPageSizeDialog(context);
+      if (size != null) doc.setPageSize(size);
+    }),
+  );
+
+  @override
+  void pageMargins() => unawaited(
+    _layoutDialog(() async {
+      final margins = await showMarginsDialog(context);
+      if (margins != null) doc.setPageMargins(margins);
+    }),
+  );
+
+  @override
+  void pageColor() => unawaited(
+    _layoutDialog(() async {
+      final choice = await showPageColorDialog(
+        context,
+        current: doc.snapshot.page.pageColor,
+      );
+      if (choice != null) doc.setPageColor(choice.rgb);
+    }),
+  );
+
+  @override
+  void imageSize() =>
+      unawaited(_layoutDialog(() => showImageSizeDialog(context, doc: doc)));
+
+  /// Uma janela da página ou da imagem (D-106); depois, o foco volta ao texto.
+  Future<void> _layoutDialog(Future<void> Function() open) async {
+    if (!doc.canEdit) return;
+    await open();
+    if (mounted) _docFocus.requestFocus();
   }
 
   @override
@@ -1572,6 +1611,8 @@ class _EditorPageState extends State<EditorPage>
                             commands: commands,
                             doc: doc,
                             onRan: _afterCommand,
+                            recentFonts: widget.settings.recentFonts,
+                            onFontUsed: widget.settings.useFont,
                           ),
                         ],
                       )

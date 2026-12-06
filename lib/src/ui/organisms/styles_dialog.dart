@@ -19,7 +19,7 @@ import '../atoms/w_text_field.dart';
 import '../molecules/style_card.dart';
 import '../style_labels.dart';
 import '../tokens/tokens.dart';
-import 'ribbon.dart' show styleSample;
+import '../molecules/paragraph_style_field.dart';
 
 /// Pede o nome de um estilo novo; null se cancelou.
 Future<String?> showNewStyleDialog(

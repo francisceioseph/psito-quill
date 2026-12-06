@@ -18,11 +18,13 @@ import '../../document/document_controller.dart';
 import '../../document/format_origin.dart';
 import '../../commands/commands_view.dart';
 import '../../commands/commands_page.dart';
+import '../color_labels.dart';
 import '../atoms/w_chip.dart';
 import '../atoms/w_dropdown.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_segmented.dart';
 import '../molecules/command_button.dart';
+import '../molecules/font_fields.dart';
 import '../molecules/inspector_section.dart';
 import '../molecules/measure_field.dart';
 import '../molecules/panel_action.dart';
@@ -30,18 +32,6 @@ import '../molecules/swatch_row.dart';
 import '../molecules/side_panel.dart';
 import '../style_labels.dart';
 import '../tokens/tokens.dart';
-import 'ribbon.dart' show formatPoints;
-
-String colorName(AppLocalizations l10n, DocColorName n) => switch (n) {
-  DocColorName.black => l10n.colorBlack,
-  DocColorName.gray => l10n.colorGray,
-  DocColorName.red => l10n.colorRed,
-  DocColorName.orange => l10n.colorOrange,
-  DocColorName.yellow => l10n.colorYellow,
-  DocColorName.green => l10n.colorGreen,
-  DocColorName.blue => l10n.colorBlue,
-  DocColorName.purple => l10n.colorPurple,
-};
 
 /// As margens prontas da faixa Layout e do painel.
 List<(String, PageMargins)> marginPresets(AppLocalizations l10n) => [

@@ -3564,6 +3564,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commandLineNumbers => 'Números de linha';
 
   @override
+  String get commandPageSize => 'Tamanho da página…';
+
+  @override
+  String get commandMargins => 'Margens…';
+
+  @override
+  String get commandPageColor => 'Cor da página…';
+
+  @override
+  String get commandImageSize => 'Tamanho da imagem…';
+
+  @override
+  String get imageSizeTitle => 'Tamanho da imagem';
+
+  @override
+  String get menuZoom => 'Zoom';
+
+  @override
   String get commandWatermark => 'Marca d\'água…';
 
   @override

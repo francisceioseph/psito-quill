@@ -6380,6 +6380,42 @@ abstract class AppLocalizations {
   /// **'Números de linha'**
   String get commandLineNumbers;
 
+  /// No description provided for @commandPageSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho da página…'**
+  String get commandPageSize;
+
+  /// No description provided for @commandMargins.
+  ///
+  /// In pt, this message translates to:
+  /// **'Margens…'**
+  String get commandMargins;
+
+  /// No description provided for @commandPageColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor da página…'**
+  String get commandPageColor;
+
+  /// No description provided for @commandImageSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho da imagem…'**
+  String get commandImageSize;
+
+  /// No description provided for @imageSizeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho da imagem'**
+  String get imageSizeTitle;
+
+  /// No description provided for @menuZoom.
+  ///
+  /// In pt, this message translates to:
+  /// **'Zoom'**
+  String get menuZoom;
+
   /// No description provided for @commandWatermark.
   ///
   /// In pt, this message translates to:

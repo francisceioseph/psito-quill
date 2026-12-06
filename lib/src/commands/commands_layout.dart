@@ -1,9 +1,9 @@
 // Os comandos da Página Inicial, do Layout e do Inserir que vieram do
 // OnlyOffice (Fase 4, Etapa 7, D-092): o pincel, maiúsculas e minúsculas, as
 // listas de vários níveis, as colunas, os números de linha, a marca d'água,
-// organizar as imagens e a caixa de texto; e os modelos (D-093). A marca
-// d'água e os modelos pedem uma janela, que é da página do editor
-// ([LayoutViewActions]).
+// organizar as imagens e a caixa de texto; os modelos (D-093); e o tamanho, as
+// margens e a cor da página e o tamanho da imagem (D-106). Os que pedem uma
+// janela chamam a página do editor ([LayoutViewActions]).
 import 'package:flutter/widgets.dart' show IconData;
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -31,6 +31,10 @@ abstract final class LayoutCommandIds {
   static const lineNumbers = 'layout.numerosDeLinha';
   static const watermark = 'layout.marcaDagua';
   static const removeWatermark = 'layout.tirarMarcaDagua';
+  static const pageSize = 'layout.tamanhoPagina';
+  static const margins = 'layout.margens';
+  static const pageColor = 'layout.corPagina';
+  static const imageSize = 'layout.tamanhoImagem';
   static const arrangeFront = 'imagem.trazerParaFrente';
   static const arrangeForward = 'imagem.avancar';
   static const arrangeBackward = 'imagem.recuar';
@@ -69,6 +73,12 @@ abstract final class LayoutCommandIds {
 abstract interface class LayoutViewActions {
   /// A janela da marca d'água: o texto, a cor e a direção.
   void watermark();
+
+  /// As janelas da página e da imagem (D-106).
+  void pageSize();
+  void pageMargins();
+  void pageColor();
+  void imageSize();
 
   /// Os modelos (D-093): escolher um para um documento novo, salvar os
   /// estilos como um modelo, e o modelo do livro.
@@ -215,6 +225,31 @@ void registerLayoutCommands(
       Symbols.hide_source_rounded,
       () => doc.setWatermark(null),
       when: () => doc.snapshot.page.watermark != null,
+    ),
+    run(
+      LayoutCommandIds.pageSize,
+      l10n.commandPageSize,
+      Symbols.description_rounded,
+      view.pageSize,
+    ),
+    run(
+      LayoutCommandIds.margins,
+      l10n.commandMargins,
+      Symbols.margin_rounded,
+      view.pageMargins,
+    ),
+    run(
+      LayoutCommandIds.pageColor,
+      l10n.commandPageColor,
+      Symbols.palette_rounded,
+      view.pageColor,
+    ),
+    run(
+      LayoutCommandIds.imageSize,
+      l10n.commandImageSize,
+      Symbols.aspect_ratio_rounded,
+      view.imageSize,
+      when: () => doc.graphicSizeCm != null,
     ),
     run(
       LayoutCommandIds.arrangeFront,

@@ -17,52 +17,27 @@ import '../../commands/commands_layout.dart';
 import '../../commands/commands_page.dart';
 import '../../commands/commands_references.dart';
 import '../../commands/commands_view.dart';
-import '../../document/doc_colors.dart';
 import '../../document/document_controller.dart';
-import '../../document/fodt.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_dropdown.dart';
 import '../atoms/w_chip.dart';
 import '../molecules/adaptive_ribbon.dart';
+import '../color_labels.dart';
+import '../molecules/color_buttons.dart';
 import '../molecules/color_menu_button.dart';
+import '../molecules/font_fields.dart';
+import '../molecules/image_size_fields.dart';
+import '../molecules/paragraph_style_field.dart';
 import '../molecules/command_split_button.dart';
 import '../molecules/command_menu.dart';
 import '../molecules/command_button.dart';
 import '../molecules/command_check.dart';
-import '../molecules/measure_field.dart';
 import '../molecules/ribbon_group.dart';
 import '../molecules/style_card.dart';
 import '../style_labels.dart';
 import '../tokens/tokens.dart';
-import 'font_picker.dart';
-import 'inspector.dart' show colorName, marginPresets, pageSizeLabel;
+import 'inspector.dart' show marginPresets, pageSizeLabel;
 import 'styles_dialog.dart' show showStylesDropdown;
-
-/// Os tamanhos de fonte da lista, como no Word.
-const fontSizes = [
-  8.0,
-  9,
-  10,
-  10.5,
-  11,
-  12,
-  14,
-  16,
-  18,
-  20,
-  22,
-  24,
-  28,
-  32,
-  36,
-  48,
-  72,
-];
-
-String formatPoints(double v, String locale) {
-  final s = v == v.roundToDouble() ? v.toInt().toString() : v.toString();
-  return locale.startsWith('pt') ? s.replaceAll('.', ',') : s;
-}
 
 enum RibbonTab {
   home,
@@ -936,49 +911,6 @@ class _LayoutTab extends StatelessWidget {
   }
 }
 
-/// As cores da página: claras, para o texto continuar legível.
-List<(String, int)> pageColorChoices(AppLocalizations l10n) => [
-  for (final (i, name) in [
-    l10n.pageColorCream,
-    l10n.pageColorGray,
-    l10n.pageColorBlue,
-    l10n.pageColorGreen,
-    l10n.pageColorYellow,
-  ].indexed)
-    (name, pageColorValues[i]),
-];
-
-/// A amostra de um estilo para os cartões: as propriedades da cópia
-/// temporária (D-044), se já chegaram; senão, uma genérica pelo tipo.
-StyleSample styleSample(AppLocalizations l10n, String id, [StyleProps? props]) {
-  final heading = id == 'Title' || id == 'Subtitle' || id.startsWith('Heading');
-  final text = heading
-      ? l10n.styleSampleHeading
-      : id == 'Quotations'
-      ? l10n.styleSampleQuote
-      : l10n.styleSampleBody;
-  if (props != null) {
-    return StyleSample(
-      text: text,
-      scale: ((props.sizePt ?? 12) / 12).clamp(0.75, 1.5),
-      bold: props.bold ?? false,
-      italic: props.italic ?? false,
-      center: props.align == 'center',
-      fontFamily: props.fontName,
-      rgb: props.color,
-    );
-  }
-  return switch (id) {
-    'Title' => StyleSample(text: text, scale: 1.3, bold: true, center: true),
-    'Subtitle' => StyleSample(text: text, scale: 1.1, center: true),
-    'Heading 1' => StyleSample(text: text, scale: 1.25, bold: true),
-    'Heading 2' => StyleSample(text: text, scale: 1.1, bold: true),
-    'Heading 3' => StyleSample(text: text, bold: true),
-    'Quotations' => StyleSample(text: text, italic: true),
-    _ => StyleSample(text: text),
-  };
-}
-
 /// A galeria de estilos: os de um livro e os do autor em cartões, com o
 /// atual marcado. O ▾ ("Mais estilos") desce a galeria inteira, com a busca;
 /// o outro ícone abre o painel Estilos.
@@ -1030,11 +962,7 @@ class StyleGallery extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
     final current = doc.paragraphStyleId;
-    var styles = [
-      for (final s in bookStyles)
-        if (doc.paragraphStyles.isEmpty || doc.paragraphStyles.contains(s)) s,
-      ...doc.customParagraphStyles,
-    ];
+    var styles = galleryStyles(doc);
     if (max case final m? when styles.length > m) {
       styles = styles.take(m).toList();
     }
@@ -1207,62 +1135,15 @@ class _HomeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
     Widget cmd(String id) =>
         CommandButton(commands: commands, id: id, onRan: onRan);
     final editable = doc.canEdit;
     final size = doc.fontSize;
-    final fontColor = doc.fontColor;
-    final highlight = doc.highlightColor;
-    String nameOf(List<(DocColorName, int)> list, int? rgb, String none) =>
-        rgb == null
-        ? none
-        : list
-                  .where((c) => c.$2 == rgb)
-                  .map((c) => colorName(l10n, c.$1))
-                  .firstOrNull ??
-              '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
-
     final t = QuillTokens.of(context);
     final m = RibbonMetrics(t);
-    final colorFont = ColorMenuButton(
-      icon: Symbols.format_color_text_rounded,
-      label: l10n.fieldFontColor,
-      current: fontColor,
-      currentName: nameOf(fontColorChoices, fontColor, l10n.colorAutomatic),
-      noneLabel: l10n.colorAutomatic,
-      choices: [
-        for (final (n, rgb) in fontColorChoices) (colorName(l10n, n), rgb),
-      ],
-      onSelected: editable ? doc.setFontColor : null,
-      onClosed: onRan,
-    );
-    // O fundo do parágrafo (D-091): o motor não diz a cor atual.
-    final colorParagraph = ColorMenuButton(
-      icon: Symbols.format_color_fill_rounded,
-      label: l10n.paragraphBackground,
-      current: null,
-      currentName: '',
-      knowsCurrent: false,
-      noneLabel: l10n.paragraphBackgroundNone,
-      choices: [
-        for (final (n, rgb) in highlightChoices) (colorName(l10n, n), rgb),
-      ],
-      onSelected: editable ? doc.setParagraphBackground : null,
-      onClosed: onRan,
-    );
-    final colorHighlight = ColorMenuButton(
-      icon: Symbols.ink_highlighter_rounded,
-      label: l10n.fieldHighlight,
-      current: highlight,
-      currentName: nameOf(highlightChoices, highlight, l10n.highlightNone),
-      noneLabel: l10n.highlightNone,
-      choices: [
-        for (final (n, rgb) in highlightChoices) (colorName(l10n, n), rgb),
-      ],
-      onSelected: editable ? doc.setHighlight : null,
-      onClosed: onRan,
-    );
+    final colorFont = FontColorButton(doc: doc, onRan: onRan);
+    final colorParagraph = ParagraphBackgroundButton(doc: doc, onRan: onRan);
+    final colorHighlight = HighlightButton(doc: doc, onRan: onRan);
     // A primeira linha do Fonte: a fonte, −, o tamanho e +. A fonte fica com
     // o que sobra da largura do tamanho escolhido.
     const sizeWidth = 64.0;
@@ -1271,20 +1152,12 @@ class _HomeTab extends StatelessWidget {
     Widget fontRow(double width) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FontPicker(
+        FontNameField(
+          doc: doc,
+          onRan: onRan,
           width: width - fixedFontRow,
-          current: doc.fontName,
-          fonts: doc.fonts,
-          inDocument: doc.snapshot.fonts,
           recent: recentFonts,
-          classes: doc.fontClasses,
-          onSelected: editable && doc.fonts.isNotEmpty
-              ? (f) {
-                  doc.setFontName(f);
-                  onFontUsed?.call(f);
-                }
-              : null,
-          onClosed: onRan,
+          onFontUsed: onFontUsed,
         ),
         SizedBox(width: m.gap),
         WButton(
@@ -1298,17 +1171,7 @@ class _HomeTab extends StatelessWidget {
               : null,
         ),
         SizedBox(width: m.gap),
-        WDropdown<double>(
-          label: l10n.fieldFontSize,
-          text: size == null ? '' : formatPoints(size, locale),
-          width: sizeWidth,
-          items: [
-            for (final s in fontSizes)
-              WDropdownItem(s.toDouble(), formatPoints(s.toDouble(), locale)),
-          ],
-          onSelected: editable ? doc.setFontSize : null,
-          onClosed: onRan,
-        ),
+        FontSizeField(doc: doc, onRan: onRan, width: sizeWidth),
         SizedBox(width: m.gap),
         WButton(
           icon: Symbols.add_rounded,
@@ -1625,42 +1488,29 @@ class _ImageSizeGroupState extends State<ImageSizeGroup> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final doc = widget.doc;
-    final size = doc.graphicSizeCm;
-    final editable = doc.canEdit && size != null;
     return RibbonGroup(
       title: l10n.groupSize,
-      leading: WToggle(
-        icon: _lock ? Symbols.lock_rounded : Symbols.lock_open_rounded,
-        label: l10n.keepRatio,
+      leading: KeepRatioToggle(
         value: _lock,
-        onPressed: () => setState(() => _lock = !_lock),
+        onChanged: (v) => setState(() => _lock = v),
       ),
       firstRow: [
         SizedBox(
           width: 150,
-          child: MeasureField(
-            label: l10n.fieldWidth,
-            value: size?.width,
-            unit: l10n.unitCm,
+          child: ImageSizeField.width(
+            doc: widget.doc,
+            keepRatio: _lock,
             onDone: widget.onRan,
-            onChanged: editable
-                ? (v) => doc.setGraphicSizeCm(width: v, keepRatio: _lock)
-                : null,
           ),
         ),
       ],
       secondRow: [
         SizedBox(
           width: 150,
-          child: MeasureField(
-            label: l10n.fieldHeight,
-            value: size?.height,
-            unit: l10n.unitCm,
+          child: ImageSizeField.height(
+            doc: widget.doc,
+            keepRatio: _lock,
             onDone: widget.onRan,
-            onChanged: editable
-                ? (v) => doc.setGraphicSizeCm(height: v, keepRatio: _lock)
-                : null,
           ),
         ),
       ],

@@ -9,9 +9,13 @@ import '../tokens/tokens.dart';
 import 'w_button.dart';
 
 class WDropdownItem<T> {
-  const WDropdownItem(this.value, this.label);
+  const WDropdownItem(this.value, this.label, {this.preview});
   final T value;
   final String label;
+
+  /// O item desenhado de outro jeito (o estilo no próprio estilo); null: o
+  /// [label] na letra da interface.
+  final Widget? preview;
 }
 
 class WDropdown<T> extends StatelessWidget {
@@ -75,7 +79,7 @@ class WDropdown<T> extends StatelessWidget {
                 Size(width, t.density.control),
               ),
             ),
-            child: Text(item.label, style: style),
+            child: item.preview ?? Text(item.label, style: style),
           ),
       ],
       builder: (context, controller, _) => WControlSurface(

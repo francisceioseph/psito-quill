@@ -3564,6 +3564,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commandLineNumbers => 'Line numbers';
 
   @override
+  String get commandPageSize => 'Page size…';
+
+  @override
+  String get commandMargins => 'Margins…';
+
+  @override
+  String get commandPageColor => 'Page color…';
+
+  @override
+  String get commandImageSize => 'Image size…';
+
+  @override
+  String get imageSizeTitle => 'Image size';
+
+  @override
+  String get menuZoom => 'Zoom';
+
+  @override
   String get commandWatermark => 'Watermark…';
 
   @override

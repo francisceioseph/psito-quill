@@ -11,7 +11,7 @@ import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/ui/atoms/w_chip.dart';
 import 'package:psito_quill/src/ui/atoms/w_text_field.dart';
 import 'package:psito_quill/src/ui/molecules/style_card.dart';
-import 'package:psito_quill/src/ui/organisms/font_picker.dart';
+import 'package:psito_quill/src/ui/molecules/font_picker.dart';
 import 'package:psito_quill/src/ui/organisms/styles_dialog.dart';
 
 import '../support/harness.dart';
