@@ -1,7 +1,5 @@
 // A mão em tudo o que clica (C9.3). As telas são as do inventário
 // (test/support/screens.dart).
-@Tags(['vermelho'])
-library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

@@ -698,9 +698,9 @@ Pare e pergunte ao Francisco:
 | C9.4 · o Clássico 97 escuro | Sim: `Expected: 'classico97Escuro' Actual: 'claro'` (bisel, item marinho) | |
 | C9.4 · o Sépia escuro | Sim: `Expected: 'sepiaEscuro' Actual: 'claro'` | |
 | C9.4 · o branco do 97 no bisel (suspeita) | Não: o inventário do bisel deu zero | caiu (a Fase 6 confere com a variante de verdade) |
-| C9.3 · a mão nos menus e botões do Material | Sim: +23 -50 na varredura (`"Cancelar" organisms/page_dialogs.dart:86: basic`); itens de menu `basic` nas 4 variantes | |
-| C9.3 · os `GestureDetector` sem cursor | Sim: só a grade da tabela (`basic`). Aba e seta das cenas deram `click`: suspeitas caídas | |
-| C9.2 · o título de 24 e o `textTheme` | Sim: 85 falhas; `24.0 Roboto organisms/goals_dialog.dart:146`; título `Expected 13 Actual 24.0`; dica `(14.0, true)` | |
+| C9.3 · a mão nos menus e botões do Material | Sim: +23 -50 na varredura (`"Cancelar" organisms/page_dialogs.dart:86: basic`); itens de menu `basic` nas 4 variantes || Fase 4 |
+| C9.3 · os `GestureDetector` sem cursor | Sim: só a grade da tabela (`basic`). Aba e seta das cenas deram `click`: suspeitas caídas || Fase 4 |
+| C9.2 · o título de 24 e o `textTheme` | Sim: 85 falhas; `24.0 Roboto organisms/goals_dialog.dart:146`; título `Expected 13 Actual 24.0`; dica `(14.0, true)` || Fase 4 |
 | C9.2 · a família da fonte no Material (suspeita) | Não: o inventário dos tamanhos só achou a família do tema | caiu |
 | C9.6 · a `WListRow` | Sim: 7 de 8 (ex.: `Expected: <1> Actual: <0>` no clique). Guarda que passou: desligada mostra a seta | Fase 3 |
 | C9.6 · o `WDialog` e a regra da casa | Sim: 7 de 8 (`Bad state: No element` no título; Enter devolve `null`); `ui_rules_test` com lista não vazia. Guarda que passou: Esc devolve null | Fase 3 |
@@ -729,6 +729,12 @@ Decisões e achados da fase:
 - **O botão principal desligado** não é mais pintado com a cor da marca no moderno.
 
 Testes antigos mudados, só no que procuram: `find.widgetWithText(FilledButton ou TextButton, …)` virou `WTextButton` em dez arquivos, porque o botão mudou de classe; no `fase4_references_test`, o "Inserir" passou a ser procurado dentro do diálogo (a aba "Inserir" da faixa também é um `WTextButton`). Nos testes novos: o `w_dialog_test` só compara a família do título quando o tema declara uma.
+
+**Fase 4 (fechada):** `flutter analyze` limpo e `./test.sh` verde (1364 de Dart, 10 pulados sob a tag `vermelho` ou `inventario`, e o nativo). A mão: 73 de 73 na varredura e nos cenários (antes, 24 vermelhos). Os tamanhos: 207 de 207 (antes, 6).
+
+- **No `toThemeData`:** o `clickCursor` nos temas do `menuButton`, `textButton`, `filledButton`, `iconButton`, `popupMenu`, `checkbox`, `radio`, `switch` e `listTile`; o `textTheme` pela tabela do desenho; o `tooltipTheme` com o `bodySmall`. Dos `GestureDetector`, só a grade da tabela precisou do cursor.
+- **As cores da dica** (o desenho dizia só "dos tokens"): no bisel, o `tertiaryContainer` com contorno, o amarelo do 97; no moderno, o texto e o fundo trocados (`onSurface` e `surface`), que têm o mesmo contraste do texto. O `tertiaryContainer` dos temas modernos é a cor das abas de contexto, e não de dica.
+- **As varreduras no `./test.sh`:** sem a tag `vermelho`. Cada teste leva menos de 1 s; cada arquivo, sozinho, cerca de 1 min (63 s a mão, 74 s os tamanhos). Na suíte de Dart com 6 processos, somam uns 41 s (171 s com elas, 130 s sem; uma medição de cada).
 
 **As cores ajustadas** (o ponto de partida, a cor final e o contraste que pediu):
 

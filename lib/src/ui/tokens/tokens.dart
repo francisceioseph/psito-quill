@@ -440,6 +440,16 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
       colorScheme: scheme,
       scaffoldBackgroundColor: colors.surface,
       fontFamily: font.family,
+      textTheme: _textTheme(),
+      tooltipTheme: _tooltipTheme(),
+      // A mão (C9.3): um tema por tipo de controle do Material que clica.
+      textButtonTheme: TextButtonThemeData(style: _handButton),
+      filledButtonTheme: FilledButtonThemeData(style: _handButton),
+      iconButtonTheme: IconButtonThemeData(style: _handButton),
+      checkboxTheme: CheckboxThemeData(mouseCursor: clickCursor),
+      radioTheme: RadioThemeData(mouseCursor: clickCursor),
+      switchTheme: SwitchThemeData(mouseCursor: clickCursor),
+      listTileTheme: ListTileThemeData(mouseCursor: clickCursor),
       scrollbarTheme: ScrollbarThemeData(
         thumbColor: WidgetStatePropertyAll(
           colors.onSurfaceVariant.withValues(alpha: 0.5),
@@ -447,6 +457,7 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
       ),
       // Os menus (de contexto, do tema 97) e os diálogos seguem o tema.
       popupMenuTheme: PopupMenuThemeData(
+        mouseCursor: clickCursor,
         color: colors.surfaceContainer,
         surfaceTintColor: colors.surfaceContainer,
         textStyle: font.body.copyWith(
@@ -495,6 +506,7 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
       ),
       menuButtonTheme: MenuButtonThemeData(
         style: ButtonStyle(
+          mouseCursor: clickCursor,
           // Itens de menu com a altura de um controle, como os do Office (D-049).
           minimumSize: WidgetStatePropertyAll(Size(0, density.control)),
           padding: WidgetStatePropertyAll(
@@ -513,6 +525,50 @@ class QuillTokens extends ThemeExtension<QuillTokens> {
         selectionColor: colors.selection,
       ),
       extensions: [this],
+    );
+  }
+
+  static final _handButton = ButtonStyle(mouseCursor: clickCursor);
+
+  /// Os papéis de texto do Material ditos pelos nossos (C9.2): o que o
+  /// framework desenha sozinho sai no tamanho e na fonte do tema.
+  TextTheme _textTheme() {
+    TextStyle role(TextStyle style, [FontWeight? weight]) =>
+        style.copyWith(fontFamily: font.family, fontWeight: weight);
+    final title = role(font.title);
+    final body = role(font.body);
+    return TextTheme(
+      displayLarge: title,
+      displayMedium: title,
+      displaySmall: title,
+      headlineLarge: title,
+      headlineMedium: title,
+      headlineSmall: title,
+      titleLarge: title,
+      titleMedium: role(font.subtitle),
+      titleSmall: role(font.body, FontWeight.w600),
+      bodyLarge: body,
+      bodyMedium: body,
+      bodySmall: role(font.bodySmall),
+      labelLarge: role(font.body, FontWeight.w500),
+      labelMedium: role(font.bodySmall, FontWeight.w500),
+      labelSmall: role(font.caption),
+    );
+  }
+
+  /// A dica: no bisel, o amarelo com contorno do 97; no moderno, as cores do
+  /// texto e do fundo trocadas.
+  TooltipThemeData _tooltipTheme() {
+    final bevel = component == ComponentStyle.bevel;
+    final background = bevel ? colors.tertiaryContainer : colors.onSurface;
+    final ink = bevel ? colors.onTertiaryContainer : colors.surface;
+    return TooltipThemeData(
+      textStyle: font.bodySmall.copyWith(color: ink, fontFamily: font.family),
+      decoration: BoxDecoration(
+        color: background,
+        border: bevel ? Border.all(color: colors.onTertiaryContainer) : null,
+        borderRadius: BorderRadius.circular(radius.control),
+      ),
     );
   }
 }

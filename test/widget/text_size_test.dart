@@ -1,8 +1,6 @@
 // Todo texto da interface com um tamanho e a fonte do tema (C9.2). As telas
 // são as do inventário (test/support/screens.dart). Ficam de fora os ícones e
 // as amostras dos cartões de estilo, que são o documento.
-@Tags(['vermelho'])
-library;
 
 import 'dart:ui' show PointerDeviceKind;
 

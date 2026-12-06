@@ -81,6 +81,7 @@ class _TableSizeDialogState extends State<TableSizeDialog> {
                         children: [
                           for (var c = 1; c <= _maxColumns; c++)
                             MouseRegion(
+                              cursor: cursorFor(enabled: true),
                               onEnter: (_) => _set(r, c),
                               child: GestureDetector(
                                 onTap: () => Navigator.of(context).pop((r, c)),
