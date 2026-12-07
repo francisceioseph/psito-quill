@@ -13,6 +13,7 @@ import '../book/book.dart';
 import '../book/book_controller.dart';
 import '../book/book_io.dart';
 import '../book/notes.dart';
+import '../book/project_import.dart';
 import '../book/book_search.dart';
 import '../book/chapter_cut.dart';
 import '../book/chapter_files.dart';
@@ -30,6 +31,7 @@ import 'fodt.dart' show TextHit;
 import 'search.dart';
 import 'style_patch.dart' show stylesOnly;
 import 'templates.dart';
+import 'project_importer.dart';
 import 'recovery.dart';
 
 /// Por que dividir ou juntar capítulos não deu (D-079).
@@ -608,6 +610,15 @@ class Workspace extends ChangeNotifier {
     final b = book.book, dir = book.dir;
     if (b == null || dir == null) return const [];
     return searchNotesIn(query, List.of(b.notes), dir);
+  }
+
+  /// Importa um projeto de fora (D-115): o plano [items], que quem importa
+  /// escolheu. Uma Unidade de Trabalho (o `ProjectImporter`): se falha no
+  /// meio, o livro fica como antes.
+  Future<ProjectImportResult> importProject(List<ImportItem> items) async {
+    final r = await ProjectImporter(this).run(items);
+    if (r.ok) unawaited(book.refreshWords());
+    return r;
   }
 
   /// Abre a nota [note] do livro numa aba (D-114): o corpo é um ODT em

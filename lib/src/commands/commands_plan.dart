@@ -23,6 +23,8 @@ abstract final class PlanCommandIds {
   static const demoteChapter = 'livro.paraRascunhos';
   // As notas como documentos (D-114).
   static const insertNoteLink = 'inserir.ligacaoNota';
+  // O importador de projetos (D-115).
+  static const importProject = 'livro.importarProjeto';
 }
 
 /// O que a página sabe abrir para o livro planejado.
@@ -36,6 +38,7 @@ abstract interface class PlanViewActions {
   void promoteDraft();
   void demoteChapter();
   void insertNoteLink();
+  void importProject();
 }
 
 void registerPlanCommands(
@@ -100,6 +103,13 @@ void registerPlanCommands(
       icon: Symbols.link_rounded,
       run: view.insertNoteLink,
       canRun: () => ready() && doc.canEdit,
+    ),
+    Command(
+      id: PlanCommandIds.importProject,
+      label: l10n.commandImportProject,
+      icon: Symbols.drive_folder_upload_rounded,
+      run: view.importProject,
+      canRun: ready,
     ),
   ]) {
     registry.register(c);

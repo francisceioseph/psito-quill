@@ -555,6 +555,8 @@ class _NoPlanView implements PlanViewActions {
   void demoteChapter() {}
   @override
   void insertNoteLink() {}
+  @override
+  void importProject() {}
 }
 
 class _NoBookView implements BookViewActions {

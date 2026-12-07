@@ -7471,6 +7471,156 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Estas notas ficaram em Markdown (o motor não as converteu): {names}'**
   String notesMigrationFailed(String names);
+
+  /// No description provided for @commandImportProject.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar um projeto…'**
+  String get commandImportProject;
+
+  /// No description provided for @importKindReference.
+  ///
+  /// In pt, this message translates to:
+  /// **'Referência'**
+  String get importKindReference;
+
+  /// No description provided for @importKindNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notas, uma por título'**
+  String get importKindNotes;
+
+  /// No description provided for @importKindBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas'**
+  String get importKindBeats;
+
+  /// No description provided for @importKindChapters.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capítulo'**
+  String get importKindChapters;
+
+  /// No description provided for @importKindDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunho'**
+  String get importKindDraft;
+
+  /// No description provided for @importKindOldVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão antiga de…'**
+  String get importKindOldVersion;
+
+  /// No description provided for @importKindSkip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não importar'**
+  String get importKindSkip;
+
+  /// No description provided for @importProjectTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar um projeto · passo {step} de 3'**
+  String importProjectTitle(int step);
+
+  /// No description provided for @importProjectStep1.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que é cada arquivo. A sugestão vem do nome e do conteúdo; troque o que não estiver certo. Os originais não mudam.'**
+  String get importProjectStep1;
+
+  /// No description provided for @importProjectStep2.
+  ///
+  /// In pt, this message translates to:
+  /// **'O tipo de cada título, nos arquivos que viram notas.'**
+  String get importProjectStep2;
+
+  /// No description provided for @importProjectStep3.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conferir. Um capítulo que ganha batidas ganha antes um instantâneo \"antes de importar\". Se algo falhar no meio, o livro fica como estava.'**
+  String get importProjectStep3;
+
+  /// No description provided for @importProjectWhatOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que {name} vira'**
+  String importProjectWhatOf(String name);
+
+  /// No description provided for @importProjectChapterOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'O capítulo de {name}'**
+  String importProjectChapterOf(String name);
+
+  /// No description provided for @importProjectPickChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha o capítulo'**
+  String get importProjectPickChapter;
+
+  /// No description provided for @importProjectKindOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'O tipo de {title}'**
+  String importProjectKindOf(String title);
+
+  /// No description provided for @importProjectBecomes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} → {kind}'**
+  String importProjectBecomes(String name, String kind);
+
+  /// No description provided for @importProjectNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada para importar.'**
+  String get importProjectNothing;
+
+  /// No description provided for @importProjectBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar'**
+  String get importProjectBack;
+
+  /// No description provided for @importProjectNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo'**
+  String get importProjectNext;
+
+  /// No description provided for @importProjectRun.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar'**
+  String get importProjectRun;
+
+  /// No description provided for @importProjectEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum arquivo .md, .docx, .odt ou .txt nesta pasta.'**
+  String get importProjectEmpty;
+
+  /// No description provided for @importProjectDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projeto importado.'**
+  String get importProjectDone;
+
+  /// No description provided for @importProjectNewChapters.
+  ///
+  /// In pt, this message translates to:
+  /// **'Projeto importado. Batidas sem capítulo viraram capítulos novos e vazios: {titles}'**
+  String importProjectNewChapters(String titles);
+
+  /// No description provided for @importProjectFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'A importação parou no meio: o livro ficou como estava, e os arquivos novos foram para a lixeira.'**
+  String get importProjectFailed;
 }
 
 class _AppLocalizationsDelegate

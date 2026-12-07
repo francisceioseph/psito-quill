@@ -5,6 +5,7 @@
 // Só um livro por vez. Os capítulos abrem como abas (D-054) pelo Workspace;
 // o livro não guarda o texto de nenhum deles.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:io';
 
@@ -877,6 +878,56 @@ class BookController extends ChangeNotifier {
     book.notes.add(note);
     _changed();
     return note;
+  }
+
+  /// O motor converte o [fodt] em [target] (o importador de projetos,
+  /// D-115). true: o arquivo existe.
+  Future<bool> convertFodtTo(String fodt, String target) =>
+      _convertFodt(fodt, target);
+
+  /// O motor converte o arquivo [source] (um DOCX, um ODT; só lido) em
+  /// [target], em ODT. [source] vazio: um documento novo (do modelo de
+  /// estilos do livro, se ele tem).
+  Future<bool> convertFileTo(String source, String target) async {
+    final dir = _dir;
+    final template = dir == null ? '' : bookTemplatePath(dir);
+    final from =
+        source.isEmpty && template.isNotEmpty && File(template).existsSync()
+        ? template
+        : source;
+    Directory(target).parent.createSync(recursive: true);
+    return await _convert.convert(from, target, 'odt') &&
+        File(target).existsSync();
+  }
+
+  /// Grava o `livro.json` agora (o fim de uma Unidade de Trabalho que mexeu
+  /// nas listas direto). false: o disco recusou.
+  bool commit() {
+    final book = _book, dir = _dir;
+    if (book == null || dir == null) return false;
+    try {
+      writeBook(dir, book);
+    } on FileSystemException {
+      return false;
+    }
+    _recordGoals();
+    _changed(save: false);
+    return true;
+  }
+
+  /// Volta o livro ao [json] de antes (o desfazer de uma Unidade de
+  /// Trabalho que falhou): a memória e o arquivo.
+  void restore(String json) {
+    final dir = _dir;
+    if (dir == null) return;
+    final book = Book.fromJson(jsonDecode(json) as Map<String, Object?>);
+    _book = book;
+    try {
+      writeBook(dir, book);
+    } on FileSystemException {
+      // O arquivo não mudou se não gravou: ele já era o de antes.
+    }
+    _changed(save: false);
   }
 
   /// O motor converte o [fodt] (gravado ao lado das cópias, e apagado

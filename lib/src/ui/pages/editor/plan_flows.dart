@@ -7,6 +7,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../book/book.dart';
 import '../../../book/book_controller.dart';
 import '../../../book/notes.dart';
+import '../../../book/project_import.dart';
 import '../../../commands/commands_plan.dart';
 import '../../../document/document_controller.dart';
 import '../../../document/workspace.dart';
@@ -15,6 +16,7 @@ import '../../molecules/w_dialog.dart';
 import '../../organisms/binder_sections.dart';
 import '../../organisms/note_link_dialog.dart';
 import '../../organisms/note_links_section.dart';
+import '../../organisms/project_import_dialog.dart';
 import '../../organisms/promote_dialog.dart';
 import 'flow_scope.dart';
 import 'panels_controller.dart';
@@ -171,6 +173,42 @@ class PlanFlows implements PlanViewActions {
         _books.snapshotNodeAt(_doc.path) ?? _books.book?.chapters.firstOrNull;
     if (node != null) unawaited(show(node));
   }
+
+  // ------------------------------- o importador de projetos (D-115) --
+
+  /// "Livro › Importar um projeto…": a pasta, a janela dos três passos, e a
+  /// importação (a Unidade de Trabalho do Workspace).
+  @override
+  void importProject() => unawaited(() async {
+    final book = _books.book;
+    if (book == null) return;
+    final l10n = AppLocalizations.of(scope.context());
+    final folder = await workspace.dialogs.pickDirectory(
+      label: l10n.commandImportProject,
+    );
+    if (folder == null || !scope.mounted()) return;
+    final plan = projectPlanOf(folder, book);
+    if (plan.items.isEmpty) {
+      _notice(l10n.importProjectEmpty);
+      return;
+    }
+    final items = await showProjectImportDialog(
+      scope.context(),
+      book: book,
+      items: plan.items,
+      titles: plan.titles,
+    );
+    if (items == null || !scope.mounted()) return;
+    final r = await workspace.importProject(items);
+    if (!scope.mounted()) return;
+    _notice(
+      !r.ok
+          ? l10n.importProjectFailed
+          : r.newChapters.isEmpty
+          ? l10n.importProjectDone
+          : l10n.importProjectNewChapters(r.newChapters.join(', ')),
+    );
+  }());
 
   /// "Neste capítulo" (D-112): as notas citadas no texto do capítulo da
   /// tela, pela cópia da busca (a mesma do Localizar), num isolate. Pedido

@@ -1961,6 +1961,23 @@ Conferido contra os SVGs do Design System (bordas, botão, menu). Duas diferenç
   - **A régua, em todos os temas** (`ruler.dart`, pedido do Francisco): uma só, no desenho do Word. Faixa fina com uma borda, tracinhos e números na cor do apoio, 28 px de altura; os recuos são três marcas vazadas de contorno fino: a primeira linha (triângulo para baixo), o triângulo do recuo deslocado e, abaixo da faixa, a caixinha arredondada do recuo esquerdo. A régua vertical tem a mesma largura. O bisel do Design System, que ficou pesado, saiu. Os botões só de ícone das barras do 97 ficam planos em repouso (bisel com o mouse por cima e afundado se ligados).
   - **Ainda não conferido:** o espaço entre os componentes, as alturas, a barra de título, o controle deslizante e o rádio.
 
+## D-111 · O livro planejado: as seções e o formato
+
+A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada livro fora do Quill (a Bíblia, os personagens, as batidas, os rascunhos, as versões antigas); a etapa traz as cinco peças para dentro do `.psitobook`, sem rede e sem dependência nova. Decidido com ele, o desenho híbrido: **o texto longo é um ODT numa aba** (a referência, o corpo das notas, os rascunhos), e **o que é estrutura fica no `livro.json`** (as batidas, a ficha das notas).
+
+- **O formato sobe para a versão 2** (`Book.formatVersion`). O plano falava em "versão 2 → 3", mas o `livro.json` de antes era a versão 1. Entram:
+  - `batidas` em cada capítulo (`texto`, `feita`), só quando há;
+  - `rascunhos` e `referencia`: listas de capítulos fora da árvore (o mesmo `BookNode`, sem tipo novo; a referência tem `fixa`);
+  - `notas`: as fichas (`id`, `nome`, `tipo`, `apelidos`, `arquivo`).
+  - Ler um `livro.json` antigo dá as listas vazias; gravar sempre escreve a versão 2.
+- **O manuscrito continua sendo o `Book.chapters`.** O compilar, a busca no livro, as metas e a contagem não mudaram, e os testes provam que não veem rascunho, referência nem nota (`planned_book_format_test`). O que precisava ver todos os documentos ganhou o `findAny` e o `BookController.docAt(path)` (o tipo, o id e o título): o título da aba e da janela ("Rascunho · O fim na torre"), a recuperação ("Livro — Nota"), apagar, renomear, os instantâneos (`snapshotNodeAt`), o ícone da aba e a paleta.
+- **A memória** (`tool/bench.sh`, mediana de 3, contra a worktree do `5dcc36b` no mesmo dia): 453,1 contra 453,5 MB com o capítulo, 467,1 contra 466,8 depois de digitar; a tecla (p95) 8,4 contra 8,5 ms. O livro com a Bíblia fixa (~7 mil palavras) e as batidas, em pares alternados: +1,7 MB com o capítulo e +2,5 depois do `trimMemory` (a Bíblia é uma aba a mais no motor). Dentro dos ~5 MB.
+- **A build anterior abrindo um livro novo:** ela não confere a versão. Lê a árvore, e as batidas, os rascunhos, a referência e as fichas das notas **somem do `livro.json` na primeira gravação dela** (os arquivos ficam nas pastas). Aceito: o Quill é um programa de uma pessoa só, que atualiza tudo junto; não há volta para a build velha prevista.
+- **As seções do fichário:** Manuscrito, Rascunhos, Referência, Notas e Versões antigas (`binder_sections.dart`, embaixo da árvore). No Moderno, cabeçalhos de grupo; no Clássico 97, pastas da árvore. "Versões antigas" abre a janela dos instantâneos, agora com a escolha entre todos os documentos.
+- **A paleta não tinha "Abrir…"** (o plano supunha que tinha): a busca única ganhou a seção "Documentos do livro" (`book_docs.dart`), pelo título e pelos apelidos.
+- **Fica como está** (a mesma classe, de propósito): o nome do arquivo da nota não segue o nome dela (D-082); as notas `.md` de quem não migrar não ficam vivas em dois formatos (a migração é ao abrir, e o `.md` vai para a lixeira).
+- **Os comandos novos** moram no `commands_plan.dart`, com o receptor `PlanFlows` (`pages/editor/plan_flows.dart`): a `EditorPage` estava em 700 linhas. Para caber, os repasses de uma linha aos fluxos de documento e de layout foram para o mixin `FlowDelegates`, e a chave do memo dos painéis virou o `PanelsController.viewKey`.
+
 ## D-112 · As batidas e o Roteiro
 
 - **As regras puras** em `beats.dart`: adicionar, marcar, editar, remover (devolve a batida, para o desfazer), subir e descer, mover entre capítulos numa posição (no mesmo capítulo é reordenar), a contagem ("3/5"; nada numa parte ou sem batidas), o `parseBeats` (os títulos viram capítulos pelo menor nível que tem uma lista embaixo; `- [x]` é feita; o número sai de "Cap 7 – O Poço") e as colunas do Roteiro (`roteiroColumns`).
@@ -1991,3 +2008,11 @@ Conferido contra os SVGs do Design System (bordas, botão, menu). Duas diferenç
 - **As abas Texto, Ligações e Linha do tempo do D-104 saíram** com o editor em Markdown; os testes delas viraram testes da Ficha.
 - **A nota não conta no livro nem na meta**; a barra de estado diz "Nota · N palavras" e "Fora da meta".
 - **A memória** (a sonda e13-nota, o `--bench` num livro de cópia com uma nota de 300 palavras, mediana de 3): a nota aberta numa aba custa menos que o ruído do `trimMemory` (441,3 MB com ela, 450,3 só com o capítulo, 445,3 depois de fechar).
+
+## D-115 · O importador de projetos
+
+- **"Livro › Importar um projeto…"** escolhe uma pasta e lista os `.md`, `.docx`, `.odt` e `.txt` dela (sem subpastas). A janela tem três passos: o que é cada arquivo (a sugestão, que se troca; a versão antiga pede o capítulo), o tipo de cada título dos arquivos que viram notas, e conferir.
+- **As sugestões são uma Strategy** (`importRules` em `project_import.dart`, a primeira que casa): versão antiga ("-v1", "antigo", "old"), rascunho, referência ("biblia", "mundo", "regras", "tom"), notas ("personagens", "elenco", com títulos `##`), batidas ("batidas", "beats", "roteiro", com títulos e listas), capítulo ("cap-NN", "capitulo"), e o resto fica de fora.
+- **A execução é uma Unidade de Trabalho** (`ProjectImporter`, `lib/src/document/project_importer.dart`, chamado pelo `Workspace.importProject`): guarda o `livro.json` de antes e cada arquivo criado; uma falha no meio devolve o livro (`BookController.restore`) e manda os arquivos novos e os instantâneos novos para a lixeira. Os originais só são lidos: o Markdown e o texto viram FODT pelo escritor, e o DOCX e o ODT o motor abre para converter.
+- **As batidas** se ligam aos capítulos pelo título, depois pelo número; as que não acham capítulo viram capítulos novos e vazios, e o aviso os lista. Um capítulo que ganha batidas ganha antes um instantâneo "antes de importar". **A versão antiga** vira um instantâneo do capítulo escolhido, com o nome do arquivo.
+- **Os testes** usam a pasta `test/fixtures/projeto/` (texto original curto), copiada para uma pasta temporária, e conferem que os originais não mudam (o tamanho e a data).

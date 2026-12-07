@@ -4173,4 +4173,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String notesMigrationFailed(String names) {
     return 'These notes stayed in Markdown (the engine did not convert them): $names';
   }
+
+  @override
+  String get commandImportProject => 'Import a project…';
+
+  @override
+  String get importKindReference => 'Reference';
+
+  @override
+  String get importKindNotes => 'Notes, one per heading';
+
+  @override
+  String get importKindBeats => 'Beats';
+
+  @override
+  String get importKindChapters => 'Chapter';
+
+  @override
+  String get importKindDraft => 'Draft';
+
+  @override
+  String get importKindOldVersion => 'Old version of…';
+
+  @override
+  String get importKindSkip => 'Don\'t import';
+
+  @override
+  String importProjectTitle(int step) {
+    return 'Import a project · step $step of 3';
+  }
+
+  @override
+  String get importProjectStep1 =>
+      'What each file is. The suggestion comes from the name and the content; change what is not right. The originals do not change.';
+
+  @override
+  String get importProjectStep2 =>
+      'The kind of each heading, in the files that become notes.';
+
+  @override
+  String get importProjectStep3 =>
+      'Review. A chapter that gets beats first gets an \"antes de importar\" snapshot. If something fails midway, the book stays as it was.';
+
+  @override
+  String importProjectWhatOf(String name) {
+    return 'What $name becomes';
+  }
+
+  @override
+  String importProjectChapterOf(String name) {
+    return 'The chapter of $name';
+  }
+
+  @override
+  String get importProjectPickChapter => 'Pick the chapter';
+
+  @override
+  String importProjectKindOf(String title) {
+    return 'The kind of $title';
+  }
+
+  @override
+  String importProjectBecomes(String name, String kind) {
+    return '$name → $kind';
+  }
+
+  @override
+  String get importProjectNothing => 'Nothing to import.';
+
+  @override
+  String get importProjectBack => 'Back';
+
+  @override
+  String get importProjectNext => 'Next';
+
+  @override
+  String get importProjectRun => 'Import';
+
+  @override
+  String get importProjectEmpty =>
+      'No .md, .docx, .odt or .txt files in this folder.';
+
+  @override
+  String get importProjectDone => 'Project imported.';
+
+  @override
+  String importProjectNewChapters(String titles) {
+    return 'Project imported. Beats without a chapter became new empty chapters: $titles';
+  }
+
+  @override
+  String get importProjectFailed =>
+      'The import stopped midway: the book stayed as it was, and the new files went to the trash.';
 }

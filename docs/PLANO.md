@@ -657,6 +657,8 @@ O que a fase cobre (a lista de 23/11/2026):
 
 **Depois da Fase 4** (25/11/2026), pedidos do Francisco: o X dentro da aba, o item inteiro realçado nos trilhos, o zoom da barra de status sem o controle deslizante (D-094) e os sons da máquina de escrever no zen, com o sino perto da margem (D-095).
 
+**A Etapa 13 dos ajustes, antes da Fase 5: o livro planejado** (07/12/2026, `docs/AJUSTES-ETAPA13.md`, D-111 a D-115). As cinco peças com que o Francisco planeja cada livro entram no `.psitobook`: as batidas de cada capítulo (no `livro.json`, com o painel Batidas e o Roteiro), os rascunhos e a referência (documentos fora do manuscrito, que se promovem a capítulo), as notas como documentos (ODT numa aba, com a Ficha, as ligações `quill:` e a migração dos `.md`), as versões antigas (os instantâneos) e o importador de projetos de fora.
+
 **Fase 5: plugins**
 - A API `psito.*` v1, o gerenciador de plugins com permissões, os 4 plugins de exemplo, e temas vindos de plugins.
 - O assistente de IA local como plugin: desligado por padrão, num processo à parte, sem rede, e o texto só muda quando quem escreve aceita.

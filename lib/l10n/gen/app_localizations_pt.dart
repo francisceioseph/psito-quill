@@ -4174,4 +4174,96 @@ class AppLocalizationsPt extends AppLocalizations {
   String notesMigrationFailed(String names) {
     return 'Estas notas ficaram em Markdown (o motor não as converteu): $names';
   }
+
+  @override
+  String get commandImportProject => 'Importar um projeto…';
+
+  @override
+  String get importKindReference => 'Referência';
+
+  @override
+  String get importKindNotes => 'Notas, uma por título';
+
+  @override
+  String get importKindBeats => 'Batidas';
+
+  @override
+  String get importKindChapters => 'Capítulo';
+
+  @override
+  String get importKindDraft => 'Rascunho';
+
+  @override
+  String get importKindOldVersion => 'Versão antiga de…';
+
+  @override
+  String get importKindSkip => 'Não importar';
+
+  @override
+  String importProjectTitle(int step) {
+    return 'Importar um projeto · passo $step de 3';
+  }
+
+  @override
+  String get importProjectStep1 =>
+      'O que é cada arquivo. A sugestão vem do nome e do conteúdo; troque o que não estiver certo. Os originais não mudam.';
+
+  @override
+  String get importProjectStep2 =>
+      'O tipo de cada título, nos arquivos que viram notas.';
+
+  @override
+  String get importProjectStep3 =>
+      'Conferir. Um capítulo que ganha batidas ganha antes um instantâneo \"antes de importar\". Se algo falhar no meio, o livro fica como estava.';
+
+  @override
+  String importProjectWhatOf(String name) {
+    return 'O que $name vira';
+  }
+
+  @override
+  String importProjectChapterOf(String name) {
+    return 'O capítulo de $name';
+  }
+
+  @override
+  String get importProjectPickChapter => 'Escolha o capítulo';
+
+  @override
+  String importProjectKindOf(String title) {
+    return 'O tipo de $title';
+  }
+
+  @override
+  String importProjectBecomes(String name, String kind) {
+    return '$name → $kind';
+  }
+
+  @override
+  String get importProjectNothing => 'Nada para importar.';
+
+  @override
+  String get importProjectBack => 'Voltar';
+
+  @override
+  String get importProjectNext => 'Próximo';
+
+  @override
+  String get importProjectRun => 'Importar';
+
+  @override
+  String get importProjectEmpty =>
+      'Nenhum arquivo .md, .docx, .odt ou .txt nesta pasta.';
+
+  @override
+  String get importProjectDone => 'Projeto importado.';
+
+  @override
+  String importProjectNewChapters(String titles) {
+    return 'Projeto importado. Batidas sem capítulo viraram capítulos novos e vazios: $titles';
+  }
+
+  @override
+  String get importProjectFailed =>
+      'A importação parou no meio: o livro ficou como estava, e os arquivos novos foram para a lixeira.';
 }

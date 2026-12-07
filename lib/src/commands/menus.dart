@@ -236,6 +236,7 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     BookCommandIds.newBook,
     BookCommandIds.openBook,
     BookCommandIds.importManuscript,
+    PlanCommandIds.importProject,
     null,
     BookCommandIds.newChapter,
     BookCommandIds.newPart,
