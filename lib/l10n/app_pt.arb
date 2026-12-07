@@ -1382,10 +1382,8 @@
   "notesTitle": "Notas",
   "notesClose": "Fechar as notas",
   "notesSearch": "Buscar nas notas",
-  "notesAll": "Todas",
   "notesEmpty": "Nenhuma nota ainda. Personagens, lugares, facções, termos e a linha do tempo ficam aqui, na pasta \"notas\" do livro.",
   "notesNoMatch": "Nenhuma nota com isso.",
-  "notesBack": "Voltar às notas",
   "noteNewName": "Nova nota",
   "noteDelete": "Mandar a nota para a lixeira",
   "noteDeleteTitle": "Mandar a nota para a lixeira?",
@@ -1401,19 +1399,7 @@
   "noteKind": "Tipo",
   "noteAliases": "Apelidos",
   "noteAliasesHint": "Apelidos, separados por vírgula",
-  "noteText": "Texto",
-  "noteTextHint": "Escreva aqui. [[Nome]] liga a outra nota ou a um capítulo.",
   "noteLinks": "Ligações",
-  "noteMentions": "Mencionada em",
-  "noteCreateLink": "Criar {name}",
-  "@noteCreateLink": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "noteTimelineEmpty": "Nenhum evento ainda. Escreva um por linha, no Texto: \"- Ano 3: a Poeira chega\".",
   "noteKindCharacter": "Personagem",
   "noteKindPlace": "Lugar",
   "noteKindFaction": "Facção",
@@ -1877,10 +1863,6 @@
   "@panelWidthLabel": {"placeholders": {"name": {"type": "String"}}},
   "panelWidthValue": "{n} pixels",
   "@panelWidthValue": {"placeholders": {"n": {"type": "int"}}},
-  "noteTabs": "Abas da nota",
-  "noteLinksTab": "Ligações ({n})",
-  "@noteLinksTab": {"placeholders": {"n": {"type": "int"}}},
-  "noteLinksEmpty": "Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo.",
   "beatsTitle": "Batidas",
   "beatsNoChapter": "Abra um capítulo do livro para ver as batidas dele.",
   "beatsNew": "Nova batida",
@@ -1959,5 +1941,19 @@
   "@statusNoteWords": {"placeholders": {"words": {"type": "String"}}},
   "promoteReplaceShort": "No lugar de",
   "searchSectionBookDocs": "Documentos do livro",
-  "snapshotsOf": "Os instantâneos de"
+  "snapshotsOf": "Os instantâneos de",
+  "noteSheetTitle": "Ficha",
+  "noteSheetNone": "Esta nota não está mais no livro.",
+  "noteSheetClose": "Fechar a ficha",
+  "noteTimelineEmptyOdt": "Nenhum evento ainda. Escreva uma lista na nota, um evento por item: \"Ano 3: a Poeira chega\".",
+  "noteAppearsIn": "Aparece em",
+  "noteAppearsInNone": "Nenhum capítulo cita o nome ou um apelido.",
+  "noteCitedBy": "Citada por",
+  "noteCitedByNone": "Nenhuma nota ou referência liga a esta.",
+  "noteLinkMissing": "A nota não existe mais.",
+  "commandInsertNoteLink": "Ligação a uma nota…",
+  "insertNoteLinkTitle": "Ligar a uma nota ou a um capítulo",
+  "insertNoteLinkFilter": "Buscar",
+  "notesMigrationFailed": "Estas notas ficaram em Markdown (o motor não as converteu): {names}",
+  "@notesMigrationFailed": {"placeholders": {"names": {"type": "String"}}}
 }

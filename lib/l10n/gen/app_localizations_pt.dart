@@ -2474,17 +2474,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get notesSearch => 'Buscar nas notas';
 
   @override
-  String get notesAll => 'Todas';
-
-  @override
   String get notesEmpty =>
       'Nenhuma nota ainda. Personagens, lugares, facções, termos e a linha do tempo ficam aqui, na pasta \"notas\" do livro.';
 
   @override
   String get notesNoMatch => 'Nenhuma nota com isso.';
-
-  @override
-  String get notesBack => 'Voltar às notas';
 
   @override
   String get noteNewName => 'Nova nota';
@@ -2513,26 +2507,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get noteAliasesHint => 'Apelidos, separados por vírgula';
 
   @override
-  String get noteText => 'Texto';
-
-  @override
-  String get noteTextHint =>
-      'Escreva aqui. [[Nome]] liga a outra nota ou a um capítulo.';
-
-  @override
   String get noteLinks => 'Ligações';
-
-  @override
-  String get noteMentions => 'Mencionada em';
-
-  @override
-  String noteCreateLink(String name) {
-    return 'Criar $name';
-  }
-
-  @override
-  String get noteTimelineEmpty =>
-      'Nenhum evento ainda. Escreva um por linha, no Texto: \"- Ano 3: a Poeira chega\".';
 
   @override
   String get noteKindCharacter => 'Personagem';
@@ -3921,18 +3896,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get noteTabs => 'Abas da nota';
-
-  @override
-  String noteLinksTab(int n) {
-    return 'Ligações ($n)';
-  }
-
-  @override
-  String get noteLinksEmpty =>
-      'Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo.';
-
-  @override
   String get beatsTitle => 'Batidas';
 
   @override
@@ -4169,4 +4132,46 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get snapshotsOf => 'Os instantâneos de';
+
+  @override
+  String get noteSheetTitle => 'Ficha';
+
+  @override
+  String get noteSheetNone => 'Esta nota não está mais no livro.';
+
+  @override
+  String get noteSheetClose => 'Fechar a ficha';
+
+  @override
+  String get noteTimelineEmptyOdt =>
+      'Nenhum evento ainda. Escreva uma lista na nota, um evento por item: \"Ano 3: a Poeira chega\".';
+
+  @override
+  String get noteAppearsIn => 'Aparece em';
+
+  @override
+  String get noteAppearsInNone => 'Nenhum capítulo cita o nome ou um apelido.';
+
+  @override
+  String get noteCitedBy => 'Citada por';
+
+  @override
+  String get noteCitedByNone => 'Nenhuma nota ou referência liga a esta.';
+
+  @override
+  String get noteLinkMissing => 'A nota não existe mais.';
+
+  @override
+  String get commandInsertNoteLink => 'Ligação a uma nota…';
+
+  @override
+  String get insertNoteLinkTitle => 'Ligar a uma nota ou a um capítulo';
+
+  @override
+  String get insertNoteLinkFilter => 'Buscar';
+
+  @override
+  String notesMigrationFailed(String names) {
+    return 'Estas notas ficaram em Markdown (o motor não as converteu): $names';
+  }
 }

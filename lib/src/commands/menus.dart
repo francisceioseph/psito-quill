@@ -130,6 +130,7 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     PageCommandIds.jumpFootnote,
     null,
     PageCommandIds.link,
+    PlanCommandIds.insertNoteLink,
     PageCommandIds.openLink,
     PageCommandIds.removeLink,
     PageCommandIds.specialCharacter,

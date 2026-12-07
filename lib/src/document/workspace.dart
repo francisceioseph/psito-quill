@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import '../book/book.dart';
 import '../book/book_controller.dart';
 import '../book/book_io.dart';
+import '../book/notes.dart';
 import '../book/book_search.dart';
 import '../book/chapter_cut.dart';
 import '../book/chapter_files.dart';
@@ -280,8 +281,14 @@ class Workspace extends ChangeNotifier {
     final hadDoc = doc.isOpen;
     _openPinned();
     if (!hadDoc) _openFirstChapter(force: true);
+    // As notas em Markdown viram documentos (D-114), uma vez.
+    final failed = await book.migrateNotes();
+    if (failed.isNotEmpty) onNotesMigrated?.call(failed);
     return null;
   }
+
+  /// As notas que ficaram em `.md` na migração (D-114): o aviso diz quais.
+  void Function(List<String> names)? onNotesMigrated;
 
   /// As referências fixas abrem com o livro (D-113), numa aba de fundo: o
   /// capítulo abre depois delas e fica na tela.
@@ -509,6 +516,98 @@ class Workspace extends ChangeNotifier {
     }
 
     return step(0);
+  }
+
+  /// Uma nota nova [name] (D-114), aberta numa aba. null: o motor não
+  /// gravou.
+  Future<BookNote?> newNote(String name, NoteKind kind) async {
+    if (!book.isOpen || name.trim().isEmpty) return null;
+    try {
+      final note = await book.createNote(name, kind);
+      openNote(note);
+      return note;
+    } on BookException {
+      return null;
+    }
+  }
+
+  /// Manda a nota [id] para a lixeira (D-114): a aba fecha antes,
+  /// perguntando se há alterações. false: a pessoa cancelou.
+  Future<bool> removeNote(String id) async {
+    final note = book.noteById(id), dir = book.dir;
+    if (note == null || dir == null) return true;
+    final tab = _tabOf('$dir/${note.file}');
+    if (tab != null && !await closeTab(tab)) return false;
+    book.removeNote(id);
+    return true;
+  }
+
+  /// Uma ligação `quill:` (D-114, o caminho (a) da sonda e13-link): abre a
+  /// nota ou o capítulo numa aba, sem perguntar. false: o link não é do
+  /// Quill, ou o que ele aponta não existe mais (nada abre).
+  bool openQuillLink(String url) {
+    final link = parseQuillLink(url), b = book.book;
+    if (link == null || b == null) return false;
+    if (link.kind == 'nota') {
+      final note = book.noteById(link.id);
+      if (note == null) return false;
+      openNote(note);
+      return true;
+    }
+    final node = b.findAny(link.id);
+    if (node == null || node.isPart) return false;
+    openBookDoc(node);
+    return true;
+  }
+
+  /// De onde ler um documento do livro agora: o da tela pela cópia da
+  /// busca (com o que não foi salvo), uma aba de fundo modificada pela
+  /// cópia de recuperação, o resto pelo arquivo.
+  Future<DocSource> _sourceOf(String path) async {
+    if (doc.isOpen && doc.path == path) {
+      final copy = await doc.searchCopy();
+      if (copy != null) return (path: copy, flat: true);
+    }
+    return (path: doc.backgroundCopyOf(path) ?? path, flat: false);
+  }
+
+  /// "Aparece em" (D-114): os capítulos que citam a nota [id] pelo nome ou
+  /// por um apelido, num isolate, pedido quando a ficha abre.
+  Future<List<BookNode>> appearancesOf(String id) async {
+    final b = book.book, note = book.noteById(id);
+    if (b == null || note == null) return const [];
+    final sources = <String, DocSource>{
+      for (final c in b.chapters)
+        if (book.pathOf(c) case final p?) c.id: await _sourceOf(p),
+    };
+    final ids = await noteAppearances(note, sources);
+    return [
+      for (final c in b.chapters)
+        if (ids.contains(c.id)) c,
+    ];
+  }
+
+  /// "Citada por" (D-114): os ids das notas e das referências que ligam à
+  /// nota [id] por um link `quill:`, num isolate.
+  Future<List<String>> citationsOf(String id) async {
+    final b = book.book, dir = book.dir;
+    if (b == null || dir == null) return const [];
+    final sources = <String, DocSource>{
+      for (final n in b.notes)
+        if (n.id != id) n.id: await _sourceOf('$dir/${n.file}'),
+      for (final r in b.references)
+        if (book.pathOf(r) case final p?) r.id: await _sourceOf(p),
+    };
+    return noteCitations(id, sources);
+  }
+
+  /// A busca nas notas (D-114): pelo nome, pelos apelidos e pelo texto do
+  /// ODT, num isolate. Quem pede usa o `NoteSearchRunner` (a última
+  /// pergunta vale).
+  Future<List<String>> searchNotes(String query) async {
+    final b = book.book, dir = book.dir;
+    if (b == null || dir == null) return const [];
+    return searchNotesIn(query, List.of(b.notes), dir);
   }
 
   /// Abre a nota [note] do livro numa aba (D-114): o corpo é um ODT em

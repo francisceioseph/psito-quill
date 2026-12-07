@@ -9,7 +9,8 @@ import 'dart:typed_data';
 /// Grava em [path] um ODT com um parágrafo por item de [paragraphs].
 void writeOdtStub(String path, List<String> paragraphs) {
   String esc(String v) => v.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-  final content = utf8.encode(
+  writeOdtWithContent(
+    path,
     '<?xml version="1.0" encoding="UTF-8"?>'
     '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
     'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">'
@@ -17,6 +18,23 @@ void writeOdtStub(String path, List<String> paragraphs) {
     '${paragraphs.map((p) => '<text:p>${esc(p)}</text:p>').join()}'
     '</office:text></office:body></office:document-content>',
   );
+}
+
+/// Como o motor converte um FODT em ODT, para o falso (Etapa 13): o XML vai
+/// inteiro como o `content.xml` do zip. Os outros formatos, copiados.
+void fakeConvertToOdt(String source, String target, String format) {
+  if (source.endsWith('.fodt') && format == 'odt') {
+    writeOdtWithContent(target, File(source).readAsStringSync());
+  } else if (source.isEmpty) {
+    File(target).writeAsBytesSync(const []);
+  } else {
+    File(source).copySync(target);
+  }
+}
+
+/// Grava em [path] um ODT cujo `content.xml` é [xml].
+void writeOdtWithContent(String path, String xml) {
+  final content = utf8.encode(xml);
   final name = utf8.encode('content.xml');
   final out = BytesBuilder();
   void u16(int v) => out.add(

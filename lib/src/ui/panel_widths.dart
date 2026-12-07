@@ -22,7 +22,8 @@ enum PanelId {
   comentarios(280),
   alteracoes(280),
   formatar(300),
-  batidas(300);
+  batidas(300),
+  ficha(300);
 
   const PanelId(this.standard);
 

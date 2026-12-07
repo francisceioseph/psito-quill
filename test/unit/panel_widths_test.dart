@@ -37,6 +37,7 @@ void main() {
         'alteracoes': 280,
         'formatar': 300,
         'batidas': 300,
+        'ficha': 300,
       },
     );
   });

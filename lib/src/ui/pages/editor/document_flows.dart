@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../book/notes.dart' show parseQuillLink;
 import '../../../document/document_controller.dart';
 import '../../../document/templates.dart';
 import '../../../document/workspace.dart';
@@ -80,6 +81,14 @@ class DocumentFlows {
   }
 
   Future<void> openLink(DocLink link) async {
+    // Uma ligação do livro (D-114, o caminho (a) da sonda e13-link): abre a
+    // nota ou o capítulo numa aba, sem perguntar; só esse esquema interno.
+    if (parseQuillLink(link.url) != null) {
+      if (!workspace.openQuillLink(link.url)) {
+        _doc.notice(AppLocalizations.of(scope.context()).noteLinkMissing);
+      }
+      return;
+    }
     // Só a web e o e-mail: um `file:` levaria o xdg-open a rodar um script
     // ou um .desktop do disco.
     final scheme = Uri.tryParse(link.url.trim())?.scheme.toLowerCase();

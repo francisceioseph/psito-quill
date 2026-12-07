@@ -300,3 +300,117 @@ Future<Set<String>> notesMentionedInFile(
     return notesMentionedIn(odfBodyTexts(xml), notes);
   });
 }
+
+// ------------------------------- as notas como documentos (D-114) --
+
+/// O link interno de uma ligação (a sonda e13-link, o caminho (a)):
+/// `quill:nota/<id>` ou `quill:capitulo/<id>`. null: outro esquema ou outro
+/// formato. Só estes dois abrem sem perguntar, e só dentro do livro.
+({String kind, String id})? parseQuillLink(String url) {
+  final m = RegExp(r'^quill:(nota|capitulo)/([A-Za-z0-9_-]+)$')
+      .firstMatch(url.trim());
+  return m == null ? null : (kind: m[1]!, id: m[2]!);
+}
+
+/// O link de uma nota e o de um capítulo.
+String quillNoteLink(String id) => 'quill:nota/$id';
+String quillChapterLink(String id) => 'quill:capitulo/$id';
+
+/// De onde ler um documento: um ODT, ou um ODT plano ([flat]: a cópia da
+/// busca do documento da tela).
+typedef DocSource = ({String path, bool flat});
+
+String? _readXml(DocSource s) {
+  try {
+    return s.flat ? File(s.path).readAsStringSync() : readOdtContent(s.path);
+  } on FileSystemException {
+    return null;
+  }
+}
+
+/// "Aparece em" (D-114): os ids de [sources] (os capítulos) cujo texto
+/// cita o nome ou um apelido de [note], na ordem dada, num isolate.
+Future<List<String>> noteAppearances(
+  BookNote note,
+  Map<String, DocSource> sources,
+) {
+  if (sources.isEmpty) return Future.value(const []);
+  return Isolate.run(
+    () => [
+      for (final MapEntry(:key, :value) in sources.entries)
+        if (_readXml(value) case final xml?)
+          if (notesMentionedIn(odfBodyTexts(xml), [note]).isNotEmpty) key,
+    ],
+  );
+}
+
+/// "Citada por" (D-114): os ids de [sources] (as notas e as referências)
+/// que ligam à nota [noteId] por um link `quill:nota/<id>`, num isolate.
+Future<List<String>> noteCitations(
+  String noteId,
+  Map<String, DocSource> sources,
+) {
+  if (sources.isEmpty) return Future.value(const []);
+  final href = 'xlink:href="${quillNoteLink(noteId)}"';
+  return Isolate.run(
+    () => [
+      for (final MapEntry(:key, :value) in sources.entries)
+        if (_readXml(value)?.contains(href) ?? false) key,
+    ],
+  );
+}
+
+final _listItemPara = RegExp(
+  r'<text:list-item[^>]*>\s*<text:(p|h)(?:\s[^>]*)?>([\s\S]*?)</text:\1>',
+);
+final _odfEvent = RegExp(r'^\s*(.+?)\s*(?::|—|–| - )\s*(.+)$');
+
+/// Os eventos de uma nota de linha do tempo em ODT (D-114): os itens de
+/// lista do `content.xml` no formato "quando: o quê" (ou com um travessão),
+/// na ordem em que estão escritos.
+List<TimelineEvent> timelineEventsInOdt(String xml) => [
+  for (final m in _listItemPara.allMatches(xml))
+    if (_odfEvent.firstMatch(
+          odfBodyTexts('<office:text><text:p>${m[2]}</text:p>').first,
+        )
+        case final e?)
+      (when: e[1]!.trim(), text: e[2]!.trim()),
+];
+
+/// A busca nas notas (D-114): os ids de [notes] cujo nome, apelido ou texto
+/// (o `content.xml` do ODT em [dir]) tem [query], sem acento nem
+/// maiúscula, num isolate.
+Future<List<String>> searchNotesIn(
+  String query,
+  List<BookNote> notes,
+  String dir,
+) {
+  final q = foldName(query);
+  if (q.isEmpty) return Future.value([for (final n in notes) n.id]);
+  bool inBody(BookNote n) {
+    final xml = readOdtContent('$dir/${n.file}');
+    return xml != null && odfBodyTexts(xml).any((p) => foldName(p).contains(q));
+  }
+
+  return Isolate.run(
+    () => [
+      for (final n in notes)
+        if (n.names.any((x) => foldName(x).contains(q)) || inBody(n)) n.id,
+    ],
+  );
+}
+
+/// Uma busca nas notas de cada vez, e a última pergunta vale (como o
+/// `BookSearchRunner`): a pergunta velha que termina depois responde null.
+class NoteSearchRunner {
+  NoteSearchRunner(this._search);
+
+  final Future<List<String>> Function(String query) _search;
+  int _asked = 0;
+
+  Future<List<String>?> run(String query) async {
+    final mine = ++_asked;
+    final r = await _search(query);
+    return mine == _asked ? r : null;
+  }
+}

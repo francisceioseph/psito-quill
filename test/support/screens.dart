@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
-import 'package:psito_quill/src/book/notes.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/commands/commands_document.dart';
 import 'package:psito_quill/src/document/outline.dart';
@@ -24,7 +23,6 @@ import 'package:psito_quill/src/ui/organisms/compile_dialog.dart';
 import 'package:psito_quill/src/ui/organisms/document_view.dart';
 import 'package:psito_quill/src/ui/organisms/file_panel.dart';
 import 'package:psito_quill/src/ui/organisms/goals_dialog.dart';
-import 'package:psito_quill/src/ui/organisms/notes_panel.dart';
 import 'package:psito_quill/src/ui/organisms/page_dialogs.dart';
 import 'package:psito_quill/src/ui/organisms/paragraph_dialog.dart';
 import 'package:psito_quill/src/ui/organisms/reference_dialogs.dart';
@@ -39,6 +37,7 @@ import 'package:psito_quill/src/ui/organisms/watermark_dialog.dart';
 import 'package:psito_quill/src/ui/pages/editor_page.dart';
 
 import 'harness.dart';
+import 'odt_stub.dart';
 
 /// Uma tela do inventário: o nome e o que fazer depois de montar o app.
 class Screen {
@@ -106,24 +105,30 @@ String _makeBook(Harness h) {
       ],
     ),
   );
-  writeNote(
+  // As notas são documentos (D-114): a ficha no livro.json, o corpo num ODT.
+  Directory('$dir/notas').createSync(recursive: true);
+  writeOdtStub('$dir/notas/ana.odt', [
+    '- Ano 1: sai de casa, ver [[Abertura]] e [[Bruno]]\n',
+  ]);
+  writeOdtStub('$dir/notas/bruno.odt', ['Amigo de [[Ana]].']);
+  writeBook(
     dir,
-    const Note(
-      file: 'ana.md',
-      name: 'Ana',
-      kind: NoteKind.timeline,
-      aliases: ['A viajante'],
-      body: '- Ano 1: sai de casa, ver [[Abertura]] e [[Bruno]]\n',
-    ),
-  );
-  writeNote(
-    dir,
-    const Note(
-      file: 'bruno.md',
-      name: 'Bruno',
-      kind: NoteKind.character,
-      body: 'Amigo de [[Ana]].',
-    ),
+    readBook(dir)
+      ..notes.addAll([
+        BookNote(
+          id: 'n1',
+          name: 'Ana',
+          kind: NoteKind.timeline,
+          aliases: const ['A viajante'],
+          file: 'notas/ana.odt',
+        ),
+        BookNote(
+          id: 'n2',
+          name: 'Bruno',
+          kind: NoteKind.character,
+          file: 'notas/bruno.odt',
+        ),
+      ]),
   );
   return dir;
 }
@@ -219,7 +224,8 @@ final inventoryScreens = <Screen>[
   _panel('notas', (d) async {
     d.page.toggleNotes();
     await d.settle();
-    d.tester.state<NotesPanelState>(find.byType(NotesPanel)).openByName('Ana');
+    // A nota abre numa aba, com a Ficha ao lado (D-114).
+    d.harness.workspace.openNote(d.harness.workspace.book.noteById('n1')!);
     await d.settle();
   }),
   _panel('estrutura', (d) async {

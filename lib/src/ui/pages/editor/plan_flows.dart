@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -9,7 +10,11 @@ import '../../../book/notes.dart';
 import '../../../commands/commands_plan.dart';
 import '../../../document/document_controller.dart';
 import '../../../document/workspace.dart';
+import '../../atoms/w_label.dart';
+import '../../molecules/w_dialog.dart';
 import '../../organisms/binder_sections.dart';
+import '../../organisms/note_link_dialog.dart';
+import '../../organisms/note_links_section.dart';
 import '../../organisms/promote_dialog.dart';
 import 'flow_scope.dart';
 import 'panels_controller.dart';
@@ -23,7 +28,16 @@ class PlanFlows implements PlanViewActions {
     required this.scope,
     required this.panels,
     required this.backToDocument,
-  });
+  }) {
+    // As notas que ficaram em Markdown na migração (D-114): o aviso diz quais.
+    workspace.onNotesMigrated = (names) {
+      if (!scope.mounted()) return;
+      _notice(
+        AppLocalizations.of(scope.context())
+            .notesMigrationFailed(names.join(', ')),
+      );
+    };
+  }
 
   final Workspace workspace;
   final FlowScope scope;
@@ -173,8 +187,103 @@ class PlanFlows implements PlanViewActions {
     ];
   }
 
-  /// Abre a nota [note] numa aba (o corpo dela é um ODT, D-114).
-  void openNote(BookNote note) => workspace.openNote(note);
+  // --------------------------------- as notas como documentos (D-114) --
+
+  /// Abre a nota [note] numa aba (o corpo dela é um ODT), com a Ficha.
+  void openNote(BookNote note) {
+    if (panels.sheetHidden) panels.toggleSheet();
+    workspace.openNote(note);
+  }
+
+  /// Uma nota nova, aberta numa aba.
+  void newNote(String name, NoteKind kind) => unawaited(() async {
+    final note = await workspace.newNote(name, kind);
+    if (note == null && scope.mounted()) {
+      _notice(AppLocalizations.of(scope.context()).bookErrorWrite);
+    } else if (panels.sheetHidden) {
+      panels.toggleSheet();
+    }
+  }());
+
+  /// O que a Ficha da nota [id] pede: "Aparece em" e "Citada por".
+  NoteLinks linksOf(String id) => NoteLinks(
+    appearances: () => workspace.appearancesOf(id),
+    citations: () async {
+      final ids = await workspace.citationsOf(id);
+      final b = _books.book;
+      if (b == null) return const [];
+      return [
+        for (final i in ids)
+          if (_books.noteById(i) case final n?)
+            (id: i, title: n.name)
+          else if (b.findAny(i) case final r?)
+            (id: i, title: r.title),
+      ];
+    },
+    onOpenChapter: workspace.openChapter,
+    onOpenCitation: (id) {
+      final note = _books.noteById(id);
+      if (note != null) {
+        openNote(note);
+      } else if (_books.book?.findAny(id) case final node?) {
+        workspace.openBookDoc(node);
+      }
+    },
+  );
+
+  /// Os eventos da linha do tempo da nota da tela, pelo texto dela (a cópia
+  /// da busca, com o que ainda não foi salvo).
+  Future<List<TimelineEvent>> timelineOfScreen() async {
+    final copy = await _doc.searchCopy();
+    if (copy == null) return const [];
+    try {
+      return timelineEventsInOdt(await File(copy).readAsString());
+    } on FileSystemException {
+      return const [];
+    }
+  }
+
+  /// "Mandar a nota para a lixeira", com a pergunta.
+  void deleteNote(String id) => unawaited(() async {
+    final note = _books.noteById(id);
+    if (note == null) return;
+    final context = scope.context();
+    final l10n = AppLocalizations.of(context);
+    final ok = await showWDialog<bool>(
+      context,
+      builder: (context) => WDialog(
+        title: l10n.noteDeleteTitle,
+        width: 420,
+        content: WLabel(l10n.noteDeleteBody(note.name), maxLines: 4),
+        actions: [
+          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
+          WDialogAction(
+            l10n.noteDelete,
+            () => Navigator.pop(context, true),
+            kind: WDialogActionKind.danger,
+          ),
+        ],
+      ),
+    );
+    if (ok == true && scope.mounted()) await workspace.removeNote(id);
+  }());
+
+  /// "Inserir › Ligação a uma nota…" (D-114): a seleção (ou o nome) vira um
+  /// link `quill:` para a nota ou o capítulo escolhido.
+  @override
+  void insertNoteLink() => unawaited(() async {
+    final book = _books.book;
+    if (book == null) return;
+    final target = await showNoteLinkDialog(scope.context(), book: book);
+    if (target == null || !scope.mounted()) return;
+    final selected = await _doc.selectedText();
+    if (!scope.mounted()) return;
+    _doc.insertLink(
+      selected == null || selected.trim().isEmpty ? target.title : selected,
+      target.url,
+    );
+    scope.focusDocument();
+  }());
 
   /// Uma batida saiu: o aviso com "Desfazer" (o Ctrl+Z é do motor).
   void beatRemoved(VoidCallback undo) {

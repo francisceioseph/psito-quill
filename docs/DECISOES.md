@@ -1225,6 +1225,7 @@ A Etapa 8 da Fase 3: as fichas do livro (personagens, lugares, facções, termos
   - A integração não ganhou passo: as notas não passam pelo motor.
 
 **Emenda (05/12/2026, a Etapa 8, D-104):** a nota aberta tem as abas Texto, Ligações (n) e, nas de linha do tempo, Linha do tempo, no lugar da caixa de 160 px embaixo do texto e da escolha de duas vistas. **A nota sempre abre em Texto**, também a linha do tempo com eventos, e a aba escolhida não é guardada.
+**Emenda (07/12/2026, a Etapa 13): revisto pelo D-114.** O corpo da nota passou a ser um ODT numa aba, com o motor, e a ficha (nome, tipo, apelidos) foi para o `livro.json`. Os `.md` migram ao abrir o livro e vão para a lixeira. O campo do Flutter, as abas Texto, Ligações e Linha do tempo, e o gravar sozinho saíram.
 
 ## D-083 · As metas do livro
 
@@ -1979,3 +1980,14 @@ Conferido contra os SVGs do Design System (bordas, botão, menu). Duas diferenç
 - **A referência fixa** abre com o livro, numa aba de fundo (ela abre antes, e o primeiro capítulo por último, para ficar na tela: achado na medida, com teste), e o limite de abas não a descarrega (`DocumentController.keepLoaded`). **Pergunta aberta 2 (provisória):** ela conta no limite de oito.
 - **A busca no livro** ganhou "Também rascunhos e referência" no painel Localizar, desligado, e não guardado. **Pergunta aberta 4 (provisória):** por padrão, só o manuscrito.
 - **Emenda ao D-054:** além das abas modificadas, o limite não descarrega a referência fixa. **Emenda ao D-081:** o instantâneo vale para o capítulo, o rascunho, a referência e a nota (pelo id), e a janela troca de documento a partir das "Versões antigas". **Emenda ao D-100:** o acerto pelo número ignora os rascunhos e a referência (não têm número).
+
+## D-114 · As notas como documentos (revê o D-082)
+
+- **O corpo é um ODT** em `notas/`, aberto numa aba, com o motor; a ficha (nome, tipo, apelidos) fica no `livro.json`. **Pergunta aberta 3 (provisória):** a ficha tem só o nome, o tipo e os apelidos.
+- **A migração** (ao abrir um livro com `notas/*.md`, `BookController.migrateNotes`, Unidade de Trabalho): o Dart escreve um FODT por nota (`fodt_writer.dart`, o Builder: títulos, parágrafos, listas, negrito, itálico, e os `[[Nome]]` como links `quill:`; os estilos com nome declarados, pela sonda e13-md), o motor converte (`pqk_convert`), as fichas vão ao `livro.json` de uma vez, e os `.md` vão para a `lixeira/`. Uma nota que não converte fica em `.md`, e o aviso diz o nome; abrir de novo tenta de novo. Se o `livro.json` não grava, nenhum `.md` sai, e os ODT novos vão para a lixeira. As notas não tinham instantâneos: a volta é o `.md` na lixeira.
+- **As ligações pelo caminho (a)** (a sonda e13-link: o motor guarda o `quill:nota/<id>`, o diz no callback 1 e o mantém ao salvar; o Ctrl+clique só manda o callback 7, e o motor não abre nada sozinho): o `document_flows` aceita só `quill:nota/<id>` e `quill:capitulo/<id>`, abre a aba sem perguntar, e um link para o que não existe mais avisa "A nota não existe mais.". Os outros esquemas seguem a regra do D-076. **"Inserir › Ligação a uma nota…"** lista as notas e os capítulos e põe o link na seleção (ou no nome).
+- **A Ficha** (`note_sheet_panel.dart`, `PanelId.ficha`) aparece à direita com uma nota na tela: o nome e os apelidos gravam ao sair do campo ou no Enter (mudar o nome muda a aba e a lista, não o arquivo), o tipo, a linha do tempo (os itens de lista do texto da aba, "quando: o quê", `timelineEventsInOdt`), "Aparece em" (os capítulos que citam o nome ou um apelido) e "Citada por" (as notas e as referências com o link `quill:nota/<id>`), as duas num isolate, pedidas ao abrir a ficha (`note_links_section.dart`, o dono desse estado) e soltas ao fechar.
+- **O painel Notas** virou a lista: agrupada pelo tipo, os filtros, a nota nova (o nome da busca e o tipo do filtro, aberta numa aba) e a busca pelo nome e pelos apelidos na hora e pelo texto dos ODT num isolate, com a última pergunta valendo (`NoteSearchRunner`). O `notes_panel.dart` (690 linhas) se partiu na lista, na ficha e nas ligações.
+- **As abas Texto, Ligações e Linha do tempo do D-104 saíram** com o editor em Markdown; os testes delas viraram testes da Ficha.
+- **A nota não conta no livro nem na meta**; a barra de estado diz "Nota · N palavras" e "Fora da meta".
+- **A memória** (a sonda e13-nota, o `--bench` num livro de cópia com uma nota de 300 palavras, mediana de 3): a nota aberta numa aba custa menos que o ruído do `trimMemory` (441,3 MB com ela, 450,3 só com o capítulo, 445,3 depois de fechar).

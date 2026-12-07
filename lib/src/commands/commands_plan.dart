@@ -21,6 +21,8 @@ abstract final class PlanCommandIds {
   static const newReference = 'livro.novaReferencia';
   static const promoteDraft = 'livro.promover';
   static const demoteChapter = 'livro.paraRascunhos';
+  // As notas como documentos (D-114).
+  static const insertNoteLink = 'inserir.ligacaoNota';
 }
 
 /// O que a página sabe abrir para o livro planejado.
@@ -33,6 +35,7 @@ abstract interface class PlanViewActions {
   void newReference();
   void promoteDraft();
   void demoteChapter();
+  void insertNoteLink();
 }
 
 void registerPlanCommands(
@@ -90,6 +93,13 @@ void registerPlanCommands(
       icon: Symbols.move_down_rounded,
       run: view.demoteChapter,
       canRun: () => ready() && onScreen() == BookDocKind.chapter,
+    ),
+    Command(
+      id: PlanCommandIds.insertNoteLink,
+      label: l10n.commandInsertNoteLink,
+      icon: Symbols.link_rounded,
+      run: view.insertNoteLink,
+      canRun: () => ready() && doc.canEdit,
     ),
   ]) {
     registry.register(c);

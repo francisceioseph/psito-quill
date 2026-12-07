@@ -1,34 +1,28 @@
-// O painel Notas (Fase 3, Etapa 8, D-082): as notas do livro, à esquerda.
+// O painel Notas (D-082, revisto pelo D-114): a lista das notas do livro,
+// agrupada pelo tipo. Cada nota é um documento (um ODT em `notas/`): o
+// clique a abre numa aba, e a Ficha (`note_sheet_panel.dart`) aparece ao
+// lado. A ficha (o nome, o tipo e os apelidos) fica no `livro.json`.
 //
-// Duas vistas no mesmo painel: a lista (a busca, os tipos e as notas, que
-// monta só as linhas visíveis) e a nota aberta (o nome, o tipo, os apelidos
-// e as abas dela, D-104). Na aba Texto, o Markdown simples num campo do
-// Flutter, sem o motor, com os `[[Nome]]` em destaque. Na aba Ligações, as
-// ligações (o clique abre a nota ou o capítulo; uma que não existe, cria) e as
-// notas que mencionam esta. Uma linha do tempo tem a aba dos eventos.
-//
-// Grava sozinho, 1 s depois da última tecla, e ao voltar à lista ou fechar
-// o painel. A lista é lida quando o painel abre e solta quando ele fecha.
+// A busca é pelo nome e pelos apelidos na hora, e pelo texto dos ODT num
+// isolate (`NoteSearchRunner`: uma busca de cada vez, e a última pergunta
+// vale). Nada fica guardado com o painel fechado: o resultado da busca vive
+// no estado do painel.
 import 'dart:async';
-import 'dart:math' as math;
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
 import '../../book/book.dart';
+import '../../book/book_controller.dart';
 import '../../book/notes.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_chip.dart';
-import '../atoms/w_dropdown.dart';
 import '../atoms/w_label.dart';
-import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
 import '../molecules/side_panel.dart';
 import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
-import '../molecules/w_dialog.dart';
 
 String noteKindLabel(AppLocalizations l10n, NoteKind k) => switch (k) {
   NoteKind.character => l10n.noteKindCharacter,
@@ -38,7 +32,7 @@ String noteKindLabel(AppLocalizations l10n, NoteKind k) => switch (k) {
   NoteKind.timeline => l10n.noteKindTimeline,
 };
 
-/// O plural, para os filtros ("Personagens").
+/// O plural, para os filtros e os grupos ("Personagens").
 String noteKindPlural(AppLocalizations l10n, NoteKind k) => switch (k) {
   NoteKind.character => l10n.noteKindCharacters,
   NoteKind.place => l10n.noteKindPlaces,
@@ -55,58 +49,25 @@ IconData noteKindIcon(NoteKind k) => switch (k) {
   NoteKind.timeline => Symbols.timeline_rounded,
 };
 
-/// O campo do texto de uma nota: os `[[...]]` em destaque.
-class NoteTextController extends TextEditingController {
-  NoteTextController();
-
-  TextStyle? linkStyle;
-
-  @override
-  TextSpan buildTextSpan({
-    required BuildContext context,
-    TextStyle? style,
-    required bool withComposing,
-  }) {
-    final link = linkStyle;
-    // Durante a pré-edição do IME, o desenho de sempre (o sublinhado dela).
-    if (link == null || (withComposing && value.isComposingRangeValid)) {
-      return super.buildTextSpan(
-        context: context,
-        style: style,
-        withComposing: withComposing,
-      );
-    }
-    final spans = <TextSpan>[];
-    var at = 0;
-    for (final (s, e) in noteLinkRanges(text)) {
-      if (s > at) spans.add(TextSpan(text: text.substring(at, s)));
-      spans.add(TextSpan(text: text.substring(s, e), style: link));
-      at = e;
-    }
-    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
-    return TextSpan(style: style, children: spans);
-  }
-}
-
-/// As abas da nota aberta (D-104). Padrão State: uma escolha só, que vive no
-/// painel e volta ao texto a cada nota aberta; não é guardada em lugar nenhum.
-enum _NoteTab { text, links, timeline }
-
 class NotesPanel extends StatefulWidget {
   const NotesPanel({
     super.key,
-    required this.bookDir,
-    required this.chapters,
-    required this.onOpenChapter,
+    required this.books,
+    required this.search,
+    required this.onOpen,
+    required this.onNew,
     required this.onClose,
     required this.closeLabel,
   });
 
-  final String bookDir;
+  final BookController books;
 
-  /// Os capítulos do livro: um `[[Título]]` também liga a eles.
-  final List<BookNode> Function() chapters;
-  final ValueChanged<BookNode> onOpenChapter;
+  /// A busca pelo texto dos ODT (o `Workspace.searchNotes`).
+  final Future<List<String>> Function(String query) search;
+  final ValueChanged<BookNote> onOpen;
+
+  /// Uma nota nova com o nome e o tipo.
+  final void Function(String name, NoteKind kind) onNew;
   final VoidCallback onClose;
   final String closeLabel;
 
@@ -115,574 +76,165 @@ class NotesPanel extends StatefulWidget {
 }
 
 class NotesPanelState extends State<NotesPanel> {
-  late List<Note> _notes = listNotes(widget.bookDir);
   final _query = TextEditingController();
+  late final _runner = NoteSearchRunner(widget.search);
   NoteKind? _filter;
 
-  /// A nota aberta (o que está no disco, ou o último gravado).
-  Note? _open;
-  final _name = TextEditingController();
-  final _aliases = TextEditingController();
-  final _body = NoteTextController();
-  final _nameFocus = FocusNode(debugLabel: 'nome da nota');
-  NoteKind _kind = NoteKind.character;
-  _NoteTab _tab = _NoteTab.text;
-  Timer? _save;
-
-  /// A nota aberta, para os testes.
-  Note? get openNote => _open;
-
-  @override
-  void didUpdateWidget(NotesPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.bookDir != widget.bookDir) {
-      _flush();
-      _open = null;
-      _notes = listNotes(widget.bookDir);
-    }
-  }
+  /// Os ids que a busca pelo texto achou; null sem busca (ou esperando).
+  Set<String>? _found;
+  Timer? _debounce;
 
   @override
   void dispose() {
-    _flush();
+    _debounce?.cancel();
     _query.dispose();
-    _name.dispose();
-    _aliases.dispose();
-    _body.dispose();
-    _nameFocus.dispose();
     super.dispose();
   }
 
-  void _changed() {
-    _save?.cancel();
-    _save = Timer(const Duration(seconds: 1), () {
-      _flush();
-      if (mounted) setState(() {});
-    });
-  }
-
-  /// Grava a nota aberta, se mudou.
-  void _flush() {
-    _save?.cancel();
-    _save = null;
-    final open = _open;
-    if (open == null) return;
-    final name = _name.text.trim();
-    final next = open.copyWith(
-      name: name.isEmpty ? open.name : name,
-      kind: _kind,
-      aliases: splitAliases(_aliases.text),
-      body: _body.text,
-    );
-    if (formatNote(next) == formatNote(open)) return;
-    try {
-      writeNote(widget.bookDir, next);
-    } on FileSystemException {
+  void _changed(String q) {
+    _debounce?.cancel();
+    if (q.trim().isEmpty) {
+      setState(() => _found = null);
       return;
     }
-    _open = next;
-    final i = _notes.indexWhere((n) => n.file == next.file);
-    _notes = [..._notes];
-    if (i >= 0) {
-      _notes[i] = next;
-    } else {
-      _notes.add(next);
-    }
-    _notes.sort((a, b) => foldName(a.name).compareTo(foldName(b.name)));
-  }
-
-  void _show(Note n, {bool focusName = false}) {
-    _flush();
-    setState(() {
-      _open = n;
-      _name.text = n.name;
-      _aliases.text = n.aliases.join(', ');
-      _body.text = n.body;
-      _kind = n.kind;
-      _tab = _NoteTab.text;
+    // Pelo nome e pelos apelidos já mostra; o texto vem depois da pausa.
+    setState(() {});
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      final r = await _runner.run(q);
+      if (!mounted || r == null || q != _query.text) return;
+      setState(() => _found = r.toSet());
     });
-    if (focusName) {
-      _name.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _name.text.length,
-      );
-      _nameFocus.requestFocus();
-    }
-  }
-
-  /// Abre a nota chamada [name] (pelo nome ou apelido), se existe.
-  bool openByName(String name) {
-    final n = findNote(_notes, name);
-    if (n == null) return false;
-    _show(n);
-    return true;
-  }
-
-  void _back() {
-    _flush();
-    setState(() => _open = null);
-  }
-
-  void _create(String name, NoteKind kind, {bool focusName = false}) {
-    _flush();
-    final Note n;
-    try {
-      n = createNote(widget.bookDir, name, kind);
-    } on FileSystemException {
-      return;
-    }
-    _notes = listNotes(widget.bookDir);
-    _show(n, focusName: focusName);
   }
 
   /// Uma nota nova: com o nome da busca, ou "Nova nota", e o tipo do filtro.
   void newNote() {
     final l10n = AppLocalizations.of(context);
     final q = _query.text.trim();
-    _create(
+    widget.onNew(
       q.isEmpty ? l10n.noteNewName : q,
       _filter ?? NoteKind.character,
-      focusName: true,
     );
   }
 
-  Future<void> _delete() async {
-    final open = _open;
-    if (open == null) return;
-    final l10n = AppLocalizations.of(context);
-    final ok = await showWDialog<bool>(
-      context,
-      builder: (context) => WDialog(
-        title: l10n.noteDeleteTitle,
-        width: 420,
-        content: Text(l10n.noteDeleteBody(open.name)),
-        actions: [
-          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
-          WDialogAction(
-            l10n.binderDelete,
-            () => Navigator.pop(context, true),
-            kind: WDialogActionKind.danger,
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    _save?.cancel();
-    _save = null;
-    try {
-      removeNote(widget.bookDir, open.file);
-    } on FileSystemException {
-      // Some da lista mesmo assim, na próxima leitura.
-    }
-    setState(() {
-      _open = null;
-      _notes = listNotes(widget.bookDir);
-    });
-  }
-
-  BookNode? _chapterNamed(String name) {
-    final key = foldName(name);
-    for (final c in widget.chapters()) {
-      if (foldName(c.title) == key) return c;
-    }
-    return null;
-  }
-
-  void _follow(String link) {
-    _flush();
-    if (openByName(link)) return;
-    final chapter = _chapterNamed(link);
-    if (chapter != null) {
-      widget.onOpenChapter(chapter);
-      return;
-    }
-    _create(link, NoteKind.character);
+  bool _matches(BookNote n) {
+    if (_filter != null && n.kind != _filter) return false;
+    final q = foldName(_query.text);
+    if (q.isEmpty) return true;
+    return n.names.any((x) => foldName(x).contains(q)) ||
+        (_found?.contains(n.id) ?? false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final open = _open;
+    final t = QuillTokens.of(context);
+    final notes = [...?widget.books.book?.notes.where(_matches)]
+      ..sort((a, b) => foldName(a.name).compareTo(foldName(b.name)));
+    final rows = <Widget>[
+      for (final kind in NoteKind.values)
+        if (notes.any((n) => n.kind == kind)) ...[
+          Padding(
+            padding: EdgeInsets.only(top: t.space.sm, bottom: t.space.xs),
+            child: Semantics(
+              header: true,
+              child: WLabel(noteKindPlural(l10n, kind), role: WLabelRole.group),
+            ),
+          ),
+          for (final n in notes.where((n) => n.kind == kind))
+            _NoteRow(note: n, onOpen: () => widget.onOpen(n)),
+        ],
+    ];
     return SidePanel(
       title: l10n.notesTitle,
       closeLabel: widget.closeLabel,
       onClose: widget.onClose,
       side: AxisDirection.left,
-      child: open == null ? _list(context) : _editor(context, open),
-    );
-  }
-
-  Widget _list(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = QuillTokens.of(context);
-    final q = _query.text;
-    final shown = [
-      for (final n in _notes)
-        if ((_filter == null || n.kind == _filter) && noteMatches(n, q)) n,
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: WTextField(
-                label: l10n.notesSearch,
-                controller: _query,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) {
-                  if (shown.isNotEmpty) _show(shown.first);
-                },
-              ),
-            ),
-            WButton(
-              icon: Symbols.note_stack_add_rounded,
-              label: l10n.commandNewNote,
-              onPressed: newNote,
-            ),
-          ],
-        ),
-        SizedBox(height: t.space.sm),
-        Wrap(
-          spacing: t.space.xs,
-          runSpacing: t.space.xs,
-          children: [
-            WChip(
-              label: l10n.notesAll,
-              selected: _filter == null,
-              onPressed: () => setState(() => _filter = null),
-            ),
-            for (final k in NoteKind.values)
-              WChip(
-                label: noteKindPlural(l10n, k),
-                icon: noteKindIcon(k),
-                selected: _filter == k,
-                onPressed: () =>
-                    setState(() => _filter = _filter == k ? null : k),
-              ),
-          ],
-        ),
-        SizedBox(height: t.space.md),
-        Expanded(
-          child: shown.isEmpty
-              ? WLabel(
-                  _notes.isEmpty ? l10n.notesEmpty : l10n.notesNoMatch,
-                  tone: WLabelTone.muted,
-                  maxLines: 4,
-                )
-              : Semantics(
-                  container: true,
-                  label: l10n.notesTitle,
-                  child: ListView.builder(
-                    itemCount: shown.length,
-                    itemExtent: t.density.control * 1.5 + t.space.xs,
-                    itemBuilder: (context, i) =>
-                        _NoteRow(note: shown[i], onTap: () => _show(shown[i])),
-                  ),
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _editor(BuildContext context, Note open) {
-    final l10n = AppLocalizations.of(context);
-    final t = QuillTokens.of(context);
-    _body.linkStyle = TextStyle(
-      color: t.colors.primary,
-      fontWeight: FontWeight.w600,
-    );
-    final links = noteLinks(_body.text);
-    final mentions = mentionsOf(
-      _notes,
-      open.copyWith(
-        name: _name.text.trim(),
-        aliases: splitAliases(_aliases.text),
-      ),
-    );
-    // Trocar o tipo com a linha do tempo na tela tira a aba dela.
-    final timeline = _kind == NoteKind.timeline;
-    final tab = _tab == _NoteTab.timeline && !timeline ? _NoteTab.text : _tab;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            WButton(
-              icon: Symbols.arrow_back_rounded,
-              label: l10n.notesBack,
-              onPressed: _back,
-            ),
-            Expanded(
-              child: WLabel(noteKindLabel(l10n, _kind), role: WLabelRole.meta),
-            ),
-            WButton(
-              icon: Symbols.delete_rounded,
-              label: l10n.noteDelete,
-              onPressed: () => unawaited(_delete()),
-            ),
-          ],
-        ),
-        SizedBox(height: t.space.sm),
-        WTextField(
-          label: l10n.noteName,
-          controller: _name,
-          focusNode: _nameFocus,
-          onChanged: (_) => _changed(),
-        ),
-        SizedBox(height: t.space.sm),
-        _kindAndAliases(context),
-        SizedBox(height: t.space.sm),
-        WSegmented<_NoteTab>(
-          label: l10n.noteTabs,
-          byLabel: true,
-          segments: [
-            WSegment(_NoteTab.text, l10n.noteText),
-            WSegment(
-              _NoteTab.links,
-              l10n.noteLinksTab(links.length + mentions.length),
-            ),
-            if (timeline)
-              WSegment(
-                _NoteTab.timeline,
-                l10n.noteKindTimeline,
-                tightIcon: Symbols.timeline_rounded,
-              ),
-          ],
-          selected: tab,
-          onChanged: (v) => setState(() => _tab = v),
-        ),
-        SizedBox(height: t.space.sm),
-        Expanded(
-          child: switch (tab) {
-            _NoteTab.text => WTextField(
-              label: l10n.noteText,
-              hint: l10n.noteTextHint,
-              controller: _body,
-              expands: true,
-              onChanged: (_) {
-                _changed();
-                // O número da aba Ligações segue o texto.
-                setState(() {});
-              },
-            ),
-            _NoteTab.links => _linksTab(context, links, mentions),
-            _NoteTab.timeline => _timeline(context, timelineEvents(_body.text)),
-          },
-        ),
-      ],
-    );
-  }
-
-  /// As ligações da nota e as notas que a mencionam, na altura toda.
-  Widget _linksTab(
-    BuildContext context,
-    List<String> links,
-    List<Note> mentions,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    final t = QuillTokens.of(context);
-    Widget group(String title, List<Widget> chips) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        WLabel(title, role: WLabelRole.group),
-        SizedBox(height: t.space.xs),
-        Wrap(spacing: t.space.xs, runSpacing: t.space.xs, children: chips),
-        SizedBox(height: t.space.md),
-      ],
-    );
-    if (links.isEmpty && mentions.isEmpty) {
-      return Align(
-        key: const Key('notaLigacoes'),
-        alignment: Alignment.topLeft,
-        child: WLabel(l10n.noteLinksEmpty, role: WLabelRole.meta, maxLines: 5),
-      );
-    }
-    return SingleChildScrollView(
-      key: const Key('notaLigacoes'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (links.isNotEmpty)
-            group(l10n.noteLinks, [for (final l in links) _linkChip(l10n, l)]),
-          if (mentions.isNotEmpty)
-            group(l10n.noteMentions, [
-              for (final m in mentions)
-                WChip(
-                  label: m.name,
-                  icon: noteKindIcon(m.kind),
-                  onPressed: () => _show(m),
+          Row(
+            children: [
+              Expanded(
+                child: WTextField(
+                  label: l10n.notesSearch,
+                  hint: l10n.notesSearch,
+                  controller: _query,
+                  onChanged: _changed,
                 ),
-            ]),
-        ],
-      ),
-    );
-  }
-
-  Widget _linkChip(AppLocalizations l10n, String link) {
-    final note = findNote(_notes, link);
-    if (note != null) {
-      return WChip(
-        label: link,
-        icon: noteKindIcon(note.kind),
-        onPressed: () => _follow(link),
-      );
-    }
-    if (_chapterNamed(link) != null) {
-      return WChip(
-        label: link,
-        icon: Symbols.article_rounded,
-        onPressed: () => _follow(link),
-      );
-    }
-    return WChip(
-      label: l10n.noteCreateLink(link),
-      icon: Symbols.add_rounded,
-      onPressed: () => _follow(link),
-    );
-  }
-
-  /// O tipo e os apelidos, lado a lado. Num painel estreito, um embaixo do
-  /// outro: ao lado do tipo, os apelidos ficariam com 63 px (B1, D-104).
-  Widget _kindAndAliases(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final gap = QuillTokens.of(context).space.sm;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final stacked = box.maxWidth < _sideBySideMin;
-        final kind = WDropdown<NoteKind>(
-          label: l10n.noteKind,
-          text: noteKindLabel(l10n, _kind),
-          width: stacked
-              ? box.maxWidth
-              : math.min(160, (box.maxWidth - gap) / 2),
-          items: [
-            for (final k in NoteKind.values)
-              WDropdownItem(k, noteKindLabel(l10n, k)),
-          ],
-          onSelected: (k) {
-            setState(() => _kind = k);
-            _changed();
-          },
-        );
-        final aliases = WTextField(
-          label: l10n.noteAliases,
-          hint: l10n.noteAliasesHint,
-          controller: _aliases,
-          onChanged: (_) => _changed(),
-        );
-        return stacked
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  kind,
-                  SizedBox(height: gap),
-                  aliases,
-                ],
-              )
-            : Row(
-                children: [
-                  kind,
-                  SizedBox(width: gap),
-                  Expanded(child: aliases),
-                ],
-              );
-      },
-    );
-  }
-
-  /// A menor largura do conteúdo com o tipo e os apelidos na mesma linha (um
-  /// painel de uns 300 px).
-  static const _sideBySideMin = 267.0;
-
-  Widget _timeline(BuildContext context, List<TimelineEvent> events) {
-    final l10n = AppLocalizations.of(context);
-    final t = QuillTokens.of(context);
-    if (events.isEmpty) {
-      return WLabel(
-        l10n.noteTimelineEmpty,
-        tone: WLabelTone.muted,
-        maxLines: 5,
-      );
-    }
-    return Semantics(
-      container: true,
-      label: l10n.noteKindTimeline,
-      child: ListView.builder(
-        itemCount: events.length,
-        itemBuilder: (context, i) {
-          final e = events[i];
-          return Padding(
-            padding: EdgeInsets.symmetric(vertical: t.space.xs),
-            child: MergeSemantics(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: t.space.xs,
-                      right: t.space.sm,
-                    ),
-                    child: Icon(
-                      Symbols.circle,
-                      size: 10,
-                      fill: 1,
-                      color: t.colors.primary,
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        WLabel(e.when, role: WLabelRole.meta),
-                        WLabel(e.text, maxLines: 4),
-                      ],
-                    ),
-                  ),
-                ],
               ),
-            ),
-          );
-        },
+              WButton(
+                icon: Symbols.note_stack_add_rounded,
+                label: l10n.commandNewNote,
+                onPressed: newNote,
+              ),
+            ],
+          ),
+          SizedBox(height: t.space.sm),
+          Wrap(
+            spacing: t.space.xs,
+            runSpacing: t.space.xs,
+            children: [
+              for (final k in NoteKind.values)
+                WChip(
+                  label: noteKindPlural(l10n, k),
+                  icon: noteKindIcon(k),
+                  selected: _filter == k,
+                  onPressed: () =>
+                      setState(() => _filter = _filter == k ? null : k),
+                ),
+            ],
+          ),
+          SizedBox(height: t.space.sm),
+          Expanded(
+            child: rows.isEmpty
+                ? WLabel(
+                    _query.text.trim().isEmpty && _filter == null
+                        ? l10n.notesEmpty
+                        : l10n.notesNoMatch,
+                    tone: WLabelTone.muted,
+                    maxLines: 3,
+                  )
+                : ListView(children: rows),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _NoteRow extends StatelessWidget {
-  const _NoteRow({required this.note, required this.onTap});
-  final Note note;
-  final VoidCallback onTap;
+  const _NoteRow({required this.note, required this.onOpen});
+
+  final BookNote note;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    final n = note;
-    final aliases = n.aliases.join(', ');
+    final aliases = note.aliases.join(', ');
     return WListRow(
       semanticLabel:
-          '${n.name}, ${noteKindLabel(l10n, n.kind)}${aliases.isEmpty ? '' : ', $aliases'}',
-      onPressed: onTap,
-      padding: EdgeInsets.symmetric(horizontal: t.space.sm),
+          '${note.name}, ${noteKindLabel(l10n, note.kind)}'
+          '${aliases.isEmpty ? '' : ', $aliases'}',
+      onPressed: onOpen,
+      padding: EdgeInsets.symmetric(
+        horizontal: t.space.sm,
+        vertical: t.space.xs,
+      ),
       child: Row(
         children: [
           Icon(
-            noteKindIcon(n.kind),
-            size: t.density.icon,
+            noteKindIcon(note.kind),
+            size: 18,
             color: t.colors.onSurfaceVariant,
           ),
           SizedBox(width: t.space.sm),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                WLabel(n.name),
-                if (aliases.isNotEmpty) WLabel(aliases, role: WLabelRole.meta),
-              ],
+          Expanded(child: WLabel(note.name, maxLines: 1)),
+          if (aliases.isNotEmpty)
+            Flexible(
+              child: WLabel(aliases, role: WLabelRole.meta, maxLines: 1),
             ),
-          ),
         ],
       ),
     );

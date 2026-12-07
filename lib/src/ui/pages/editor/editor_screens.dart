@@ -41,6 +41,7 @@ class EditorScreens {
           canReopen: env.workspace.canReopenClosed,
           chapterTitle: (path) => bookDocTitle(l10n, books.docAt(path)),
           italic: (path) => books.docAt(path)?.kind == BookDocKind.draft,
+          iconOf: (path) => bookDocIcon(books, books.docAt(path)),
         ),
         bars,
       ],

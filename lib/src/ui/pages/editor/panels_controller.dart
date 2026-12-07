@@ -48,6 +48,9 @@ class PanelsController extends ChangeNotifier {
   /// O painel Batidas à direita (D-112), no lugar do Formatar.
   bool beats = false;
 
+  /// A Ficha (D-114) fechada pela pessoa: volta na próxima vez que ela pedir.
+  bool sheetHidden = false;
+
   /// As marcas de parágrafo e de espaço (o Revelar).
   bool reveal = false;
 
@@ -145,14 +148,27 @@ class PanelsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleSheet() {
+    sheetHidden = !sheetHidden;
+    notifyListeners();
+  }
+
   void toggleBeats() {
     beats = !beats;
     notifyListeners();
   }
 
   /// A parte da chave do memo (D-037) que é dos painéis: quem está aberto.
-  Object get viewKey =>
-      (fileOpen, corkboard, roteiro, beats, reveal, find != null, left);
+  Object get viewKey => (
+    fileOpen,
+    corkboard,
+    roteiro,
+    beats,
+    sheetHidden,
+    reveal,
+    find != null,
+    left,
+  );
 
   void closeCorkboard() {
     corkboard = false;

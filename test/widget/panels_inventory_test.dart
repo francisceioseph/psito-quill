@@ -13,7 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
-import 'package:psito_quill/src/book/notes.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
 import 'package:psito_quill/src/ui/atoms/w_dropdown.dart';
 import 'package:psito_quill/src/ui/atoms/w_label.dart';
@@ -37,6 +36,7 @@ import 'package:psito_quill/src/ui/templates/ui_zoom.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
 import '../support/harness.dart';
+import '../support/odt_stub.dart';
 import '../support/real_fonts.dart';
 import 'helpers.dart';
 
@@ -92,24 +92,30 @@ void main() {
         ],
       ),
     );
-    writeNote(
+    // As notas são documentos (D-114): a ficha no livro.json, o corpo num ODT.
+    Directory('$dir/notas').createSync(recursive: true);
+    writeOdtStub('$dir/notas/ana.odt', [
+      '- Ano 1: sai de casa, ver [[Abertura]] e [[Bruno]]\n',
+    ]);
+    writeOdtStub('$dir/notas/bruno.odt', ['Amigo de [[Ana]].']);
+    writeBook(
       dir,
-      const Note(
-        file: 'ana.md',
-        name: 'Ana',
-        kind: NoteKind.timeline,
-        aliases: ['A viajante', 'Aninha'],
-        body: '- Ano 1: sai de casa, ver [[Abertura]] e [[Bruno]]\n',
-      ),
-    );
-    writeNote(
-      dir,
-      const Note(
-        file: 'bruno.md',
-        name: 'Bruno',
-        kind: NoteKind.character,
-        body: 'Amigo de [[Ana]].',
-      ),
+      readBook(dir)
+        ..notes.addAll([
+          BookNote(
+            id: 'n1',
+            name: 'Ana',
+            kind: NoteKind.timeline,
+            aliases: const ['A viajante', 'Aninha'],
+            file: 'notas/ana.odt',
+          ),
+          BookNote(
+            id: 'n2',
+            name: 'Bruno',
+            kind: NoteKind.character,
+            file: 'notas/bruno.odt',
+          ),
+        ]),
     );
     return dir;
   }
@@ -231,9 +237,7 @@ void main() {
       (tester, h) async {
         page(tester).toggleNotes();
         await tester.pumpAndSettle();
-        tester
-            .state<NotesPanelState>(find.byType(NotesPanel))
-            .openByName('Ana');
+        h.workspace.openNote(h.workspace.book.noteById('n1')!);
         await tester.pumpAndSettle();
       },
     ),
@@ -314,9 +318,7 @@ void main() {
           );
           await tester.pump();
           if (name.startsWith('notas')) {
-            tester
-                .state<NotesPanelState>(find.byType(NotesPanel))
-                .openByName('Ana');
+            h.workspace.openNote(h.workspace.book.noteById('n1')!);
             await tester.pump();
           }
           final fields = <String>[];

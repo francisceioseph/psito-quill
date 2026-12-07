@@ -2473,17 +2473,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notesSearch => 'Search the notes';
 
   @override
-  String get notesAll => 'All';
-
-  @override
   String get notesEmpty =>
       'No notes yet. Characters, places, factions, terms and the timeline live here, in the book\'s \"notas\" folder.';
 
   @override
   String get notesNoMatch => 'No note matches.';
-
-  @override
-  String get notesBack => 'Back to the notes';
 
   @override
   String get noteNewName => 'New note';
@@ -2512,26 +2506,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteAliasesHint => 'Aliases, separated by commas';
 
   @override
-  String get noteText => 'Text';
-
-  @override
-  String get noteTextHint =>
-      'Write here. [[Name]] links to another note or to a chapter.';
-
-  @override
   String get noteLinks => 'Links';
-
-  @override
-  String get noteMentions => 'Mentioned in';
-
-  @override
-  String noteCreateLink(String name) {
-    return 'Create $name';
-  }
-
-  @override
-  String get noteTimelineEmpty =>
-      'No events yet. Write one per line, in the Text: \"- Year 3: the Dust arrives\".';
 
   @override
   String get noteKindCharacter => 'Character';
@@ -3921,18 +3896,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noteTabs => 'Note tabs';
-
-  @override
-  String noteLinksTab(int n) {
-    return 'Links ($n)';
-  }
-
-  @override
-  String get noteLinksEmpty =>
-      'No links yet. Type [[Name]] in the text to link another note or a chapter.';
-
-  @override
   String get beatsTitle => 'Beats';
 
   @override
@@ -4168,4 +4131,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get snapshotsOf => 'Snapshots of';
+
+  @override
+  String get noteSheetTitle => 'Sheet';
+
+  @override
+  String get noteSheetNone => 'This note is no longer in the book.';
+
+  @override
+  String get noteSheetClose => 'Close the sheet';
+
+  @override
+  String get noteTimelineEmptyOdt =>
+      'No events yet. Write a list in the note, one event per item: \"Year 3: the Dust arrives\".';
+
+  @override
+  String get noteAppearsIn => 'Appears in';
+
+  @override
+  String get noteAppearsInNone => 'No chapter mentions the name or an alias.';
+
+  @override
+  String get noteCitedBy => 'Cited by';
+
+  @override
+  String get noteCitedByNone => 'No note or reference links here.';
+
+  @override
+  String get noteLinkMissing => 'The note no longer exists.';
+
+  @override
+  String get commandInsertNoteLink => 'Link to a note…';
+
+  @override
+  String get insertNoteLinkTitle => 'Link to a note or a chapter';
+
+  @override
+  String get insertNoteLinkFilter => 'Search';
+
+  @override
+  String notesMigrationFailed(String names) {
+    return 'These notes stayed in Markdown (the engine did not convert them): $names';
+  }
 }

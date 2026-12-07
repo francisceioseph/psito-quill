@@ -142,9 +142,10 @@ class LeftSlot {
 
   Widget _notes(AppLocalizations l10n) => NotesPanel(
     key: env.notesKey,
-    bookDir: env.books.dir!,
-    chapters: () => env.books.book?.chapters.toList() ?? const [],
-    onOpenChapter: env.workspace.openChapter,
+    books: env.books,
+    search: env.workspace.searchNotes,
+    onOpen: env.plan.openNote,
+    onNew: env.plan.newNote,
     onClose: env.actions.toggleNotes,
     closeLabel: l10n.notesClose,
   );

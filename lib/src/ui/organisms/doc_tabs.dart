@@ -45,7 +45,11 @@ class DocTabStrip extends StatelessWidget {
     this.canReopen = false,
     this.chapterTitle,
     this.italic,
+    this.iconOf,
   });
+
+  /// O ícone do tipo do documento do livro (D-113, D-114); null: o comum.
+  final IconData? Function(String path)? iconOf;
 
   /// A aba em itálico: um rascunho do livro (D-113).
   final bool Function(String path)? italic;
@@ -119,6 +123,7 @@ class DocTabStrip extends StatelessWidget {
                   child: _Tab(
                     title: titleOf(doc, tab, l10n, chapter: chapterTitle),
                     italic: italic?.call(doc.tabPath(tab) ?? '') ?? false,
+                    icon: iconOf?.call(doc.tabPath(tab) ?? ''),
                     path: doc.tabPath(tab),
                     modified: doc.tabModified(tab),
                     current: tab == doc.currentTab,
@@ -144,6 +149,7 @@ class _Tab extends StatefulWidget {
   const _Tab({
     required this.title,
     this.italic = false,
+    this.icon,
     required this.path,
     required this.modified,
     required this.current,
@@ -159,6 +165,7 @@ class _Tab extends StatefulWidget {
 
   final String title;
   final bool italic;
+  final IconData? icon;
   final String? path;
   final bool modified, current, first, last, canReopen, many;
   final VoidCallback onSelect, onClose;
@@ -332,7 +339,7 @@ class _TabState extends State<_Tab> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Symbols.description_rounded,
+                            widget.icon ?? Symbols.description_rounded,
                             size: t.density.icon - 4,
                             color: fg,
                             fill: current ? 1 : 0,

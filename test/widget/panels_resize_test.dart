@@ -10,9 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
-import 'package:psito_quill/src/book/notes.dart';
 import 'package:psito_quill/src/settings/settings.dart';
-import 'package:psito_quill/src/ui/atoms/w_segmented.dart';
 import 'package:psito_quill/src/ui/atoms/w_text_field.dart';
 import 'package:psito_quill/src/ui/molecules/measure_field.dart';
 import 'package:psito_quill/src/ui/organisms/binder_panel.dart';
@@ -20,11 +18,13 @@ import 'package:psito_quill/src/ui/organisms/document_view.dart';
 import 'package:psito_quill/src/ui/organisms/file_panel.dart';
 import 'package:psito_quill/src/ui/organisms/find_panel.dart';
 import 'package:psito_quill/src/ui/organisms/inspector.dart';
-import 'package:psito_quill/src/ui/organisms/notes_panel.dart';
+import 'package:psito_quill/src/ui/organisms/note_links_section.dart';
+import 'package:psito_quill/src/ui/organisms/note_sheet_panel.dart';
 import 'package:psito_quill/src/ui/panel_widths.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
 import '../support/harness.dart';
+import '../support/odt_stub.dart';
 import '../support/real_fonts.dart';
 import 'helpers.dart';
 
@@ -60,15 +60,12 @@ void main() {
         ],
       ),
     );
-    writeNote(
-      dir,
-      const Note(
-        file: 'ana.md',
-        name: 'Ana',
-        kind: NoteKind.character,
-        body: 'Mora longe.',
-      ),
-    );
+    // A nota é um documento (D-114): a ficha no livro.json, o corpo num ODT.
+    Directory('$dir/notas').createSync();
+    writeOdtStub('$dir/notas/ana.odt', ['Mora longe.']);
+    final b = readBook(dir)
+      ..notes.add(BookNote(id: 'n1', name: 'Ana', file: 'notas/ana.odt'));
+    writeBook(dir, b);
     return dir;
   }
 
@@ -407,99 +404,36 @@ void main() {
     });
   });
 
-  group('As abas da nota na largura do painel (D-104)', () {
-    Future<void> openTimeline(WidgetTester tester, {double? width}) async {
-      final h = await pumpApp(
-        tester,
-        configure: (s) {
-          if (width != null) s.setPanelWidth(PanelId.notas, width);
-        },
-      );
-      writeNote(
-        h.workspace.book.dir!,
-        const Note(
-          file: 'tempo.md',
-          name: 'Cronologia',
-          kind: NoteKind.timeline,
-          body: '- Ano 1: o poço seca; ver [[Ana]]',
-        ),
-      );
-      await tester.tap(find.text('Notas').first);
-      await tester.pump(const Duration(milliseconds: 400));
-      tester
-          .state<NotesPanelState>(find.byType(NotesPanel))
-          .openByName('Cronologia');
-      await tester.pump();
-    }
-
-    final tabs = find.descendant(
-      of: find.byType(NotesPanel),
-      matching: find.byWidgetPredicate((w) => w is WSegmented),
-    );
-
-    void expectWhole(WidgetTester tester, String label) {
-      final text = find.descendant(of: tabs, matching: find.text(label));
-      expect(text, findsOneWidget, reason: label);
-      final paragraph = tester.renderObject<RenderParagraph>(
-        find.descendant(of: text, matching: find.byType(RichText)),
-      );
-      expect(paragraph.didExceedMaxLines, isFalse, reason: '$label cortado');
-    }
-
-    for (final width in [null, 280.0]) {
-      testWidgets('Dada uma linha do tempo no painel de ${width ?? 320}, então '
-          'as três abas mostram o nome inteiro', (tester) async {
-        await openTimeline(tester, width: width);
-        for (final label in ['Texto', 'Ligações (1)', 'Linha do tempo']) {
-          expectWhole(tester, label);
-        }
-      });
-    }
-
-    testWidgets(
-      'Dada uma linha do tempo no painel de 240, então a aba Linha do '
-      'tempo vira um ícone com o mesmo nome, e as outras ficam inteiras',
-      (tester) async {
-        await openTimeline(tester, width: 240);
-        expectWhole(tester, 'Texto');
-        expectWhole(tester, 'Ligações (1)');
-        expect(
-          find.descendant(of: tabs, matching: find.text('Linha do tempo')),
-          findsNothing,
-        );
-        final icon = find.descendant(
-          of: tabs,
-          matching: find.bySemanticsLabel('Linha do tempo'),
-        );
-        expect(icon, findsOneWidget);
-        await tester.tap(icon);
-        await tester.pump();
-        expect(find.text('Ano 1'), findsOneWidget);
-      },
-    );
-  });
-
   group('B1 · os campos (as suspeitas)', () {
-    testWidgets('Dada uma nota aberta num painel de 240, então o campo dos '
-        'apelidos tem pelo menos 160 px (suspeita 1)', (tester) async {
-      await pumpApp(tester);
-      await tester.tap(find.text('Notas').first);
-      await tester.pump(const Duration(milliseconds: 400));
-      tester.state<NotesPanelState>(find.byType(NotesPanel)).openByName('Ana');
-      await tester.pump();
-      // O painel sozinho, em 240.
-      final panel = tester.widget(find.byType(NotesPanel));
+    testWidgets('Dada a Ficha de uma nota num painel de 240, então o campo dos '
+        'apelidos tem pelo menos 160 px (suspeita 1, agora na Ficha, D-114)', (
+      tester,
+    ) async {
+      final h = await pumpApp(tester);
       await tester.pumpWidget(
         themed(
           Align(
             alignment: Alignment.topLeft,
-            child: SizedBox(width: 240, child: panel),
+            child: SizedBox(
+              width: 240,
+              height: 700,
+              child: NoteSheetPanel(
+                books: h.workspace.book,
+                noteId: 'n1',
+                closeLabel: 'Fechar',
+                onClose: () {},
+                links: NoteLinks(
+                  appearances: () async => const [],
+                  citations: () async => const [],
+                  onOpenChapter: (_) {},
+                  onOpenCitation: (_) {},
+                ),
+              ),
+            ),
           ),
           claro,
         ),
       );
-      await tester.pump();
-      tester.state<NotesPanelState>(find.byType(NotesPanel)).openByName('Ana');
       await tester.pump();
       final aliases = find.byWidgetPredicate(
         (w) => w is WTextField && w.label == 'Apelidos',

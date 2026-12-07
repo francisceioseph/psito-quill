@@ -18,6 +18,7 @@ import '../../organisms/document_view.dart';
 import '../../organisms/file_panel.dart';
 import '../../organisms/inspector.dart';
 import '../../organisms/nav_rail.dart';
+import '../../organisms/note_sheet_panel.dart';
 import '../../organisms/ribbon.dart';
 import '../../organisms/roteiro_view.dart';
 import '../../organisms/start_screen.dart';
@@ -194,6 +195,7 @@ class EditorSlots {
   /// O Formatar à direita, ou as Batidas (D-112) no lugar dele.
   Widget? side(AppLocalizations l10n, PanelFrame frame, Object key) {
     if (frame.rightId == PanelId.batidas) return _beats(l10n, key);
+    if (frame.rightId == PanelId.ficha) return _sheet(l10n, key);
     if (!(env.settings.inspector && doc.isOpen && !env.panels.fileOpen)) {
       return null;
     }
@@ -230,6 +232,25 @@ class EditorSlots {
         mentions: plan.notesInChapter,
         onOpenNote: plan.openNote,
         onRemoved: plan.beatRemoved,
+      ),
+    );
+  }
+
+  /// A Ficha da nota da tela (D-114).
+  Widget _sheet(AppLocalizations l10n, Object key) {
+    final plan = env.plan;
+    final id = books.docAt(doc.path)!.id;
+    return env.memoized(
+      'sheet',
+      (key, id),
+      () => NoteSheetPanel(
+        books: books,
+        noteId: id,
+        closeLabel: l10n.noteSheetClose,
+        onClose: env.panels.toggleSheet,
+        links: plan.linksOf(id),
+        timeline: plan.timelineOfScreen,
+        onDelete: () => plan.deleteNote(id),
       ),
     );
   }

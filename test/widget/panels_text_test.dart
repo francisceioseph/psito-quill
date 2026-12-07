@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
-import 'package:psito_quill/src/book/notes.dart';
 import 'package:psito_quill/src/settings/settings.dart';
 import 'package:psito_quill/src/ui/molecules/style_card.dart';
 import 'package:psito_quill/src/ui/molecules/adaptive_ribbon.dart';
@@ -16,6 +15,7 @@ import 'package:psito_quill/src/ui/organisms/styles_dialog.dart';
 import 'package:psito_quill/src/ui/tokens/tokens.dart';
 
 import '../support/harness.dart';
+import '../support/odt_stub.dart';
 import '../support/real_fonts.dart';
 
 void main() {
@@ -50,14 +50,20 @@ void main() {
         ],
       ),
     );
-    writeNote(
+    // As notas são documentos (D-114): a ficha no livro.json, o corpo num ODT.
+    Directory('$dir/notas').createSync(recursive: true);
+    writeOdtStub('$dir/notas/ana.odt', ['Mora longe.']);
+    writeBook(
       dir,
-      const Note(
-        file: 'ana.md',
-        name: 'Ana',
-        kind: NoteKind.character,
-        body: 'Mora longe.',
-      ),
+      readBook(dir)
+        ..notes.addAll([
+          BookNote(
+            id: 'n1',
+            name: 'Ana',
+            kind: NoteKind.character,
+            file: 'notas/ana.odt',
+          ),
+        ]),
     );
     return dir;
   }

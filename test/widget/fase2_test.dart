@@ -553,6 +553,8 @@ class _NoPlanView implements PlanViewActions {
   void promoteDraft() {}
   @override
   void demoteChapter() {}
+  @override
+  void insertNoteLink() {}
 }
 
 class _NoBookView implements BookViewActions {

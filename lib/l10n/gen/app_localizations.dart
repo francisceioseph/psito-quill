@@ -4436,12 +4436,6 @@ abstract class AppLocalizations {
   /// **'Buscar nas notas'**
   String get notesSearch;
 
-  /// No description provided for @notesAll.
-  ///
-  /// In pt, this message translates to:
-  /// **'Todas'**
-  String get notesAll;
-
   /// No description provided for @notesEmpty.
   ///
   /// In pt, this message translates to:
@@ -4453,12 +4447,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nenhuma nota com isso.'**
   String get notesNoMatch;
-
-  /// No description provided for @notesBack.
-  ///
-  /// In pt, this message translates to:
-  /// **'Voltar às notas'**
-  String get notesBack;
 
   /// No description provided for @noteNewName.
   ///
@@ -4508,41 +4496,11 @@ abstract class AppLocalizations {
   /// **'Apelidos, separados por vírgula'**
   String get noteAliasesHint;
 
-  /// No description provided for @noteText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Texto'**
-  String get noteText;
-
-  /// No description provided for @noteTextHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Escreva aqui. [[Nome]] liga a outra nota ou a um capítulo.'**
-  String get noteTextHint;
-
   /// No description provided for @noteLinks.
   ///
   /// In pt, this message translates to:
   /// **'Ligações'**
   String get noteLinks;
-
-  /// No description provided for @noteMentions.
-  ///
-  /// In pt, this message translates to:
-  /// **'Mencionada em'**
-  String get noteMentions;
-
-  /// No description provided for @noteCreateLink.
-  ///
-  /// In pt, this message translates to:
-  /// **'Criar {name}'**
-  String noteCreateLink(String name);
-
-  /// No description provided for @noteTimelineEmpty.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhum evento ainda. Escreva um por linha, no Texto: \"- Ano 3: a Poeira chega\".'**
-  String get noteTimelineEmpty;
 
   /// No description provided for @noteKindCharacter.
   ///
@@ -7028,24 +6986,6 @@ abstract class AppLocalizations {
   /// **'{n} pixels'**
   String panelWidthValue(int n);
 
-  /// No description provided for @noteTabs.
-  ///
-  /// In pt, this message translates to:
-  /// **'Abas da nota'**
-  String get noteTabs;
-
-  /// No description provided for @noteLinksTab.
-  ///
-  /// In pt, this message translates to:
-  /// **'Ligações ({n})'**
-  String noteLinksTab(int n);
-
-  /// No description provided for @noteLinksEmpty.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo.'**
-  String get noteLinksEmpty;
-
   /// No description provided for @beatsTitle.
   ///
   /// In pt, this message translates to:
@@ -7453,6 +7393,84 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Os instantâneos de'**
   String get snapshotsOf;
+
+  /// No description provided for @noteSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ficha'**
+  String get noteSheetTitle;
+
+  /// No description provided for @noteSheetNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta nota não está mais no livro.'**
+  String get noteSheetNone;
+
+  /// No description provided for @noteSheetClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar a ficha'**
+  String get noteSheetClose;
+
+  /// No description provided for @noteTimelineEmptyOdt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum evento ainda. Escreva uma lista na nota, um evento por item: \"Ano 3: a Poeira chega\".'**
+  String get noteTimelineEmptyOdt;
+
+  /// No description provided for @noteAppearsIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparece em'**
+  String get noteAppearsIn;
+
+  /// No description provided for @noteAppearsInNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum capítulo cita o nome ou um apelido.'**
+  String get noteAppearsInNone;
+
+  /// No description provided for @noteCitedBy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Citada por'**
+  String get noteCitedBy;
+
+  /// No description provided for @noteCitedByNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma nota ou referência liga a esta.'**
+  String get noteCitedByNone;
+
+  /// No description provided for @noteLinkMissing.
+  ///
+  /// In pt, this message translates to:
+  /// **'A nota não existe mais.'**
+  String get noteLinkMissing;
+
+  /// No description provided for @commandInsertNoteLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligação a uma nota…'**
+  String get commandInsertNoteLink;
+
+  /// No description provided for @insertNoteLinkTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligar a uma nota ou a um capítulo'**
+  String get insertNoteLinkTitle;
+
+  /// No description provided for @insertNoteLinkFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar'**
+  String get insertNoteLinkFilter;
+
+  /// No description provided for @notesMigrationFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estas notas ficaram em Markdown (o motor não as converteu): {names}'**
+  String notesMigrationFailed(String names);
 }
 
 class _AppLocalizationsDelegate

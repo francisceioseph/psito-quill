@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../molecules/resizable_side.dart';
 import '../../organisms/nav_rail.dart';
+import '../../../book/book.dart';
 import '../../panel_widths.dart';
 import '../../tokens/tokens.dart';
 import 'slots_env.dart';
@@ -36,9 +37,13 @@ class PanelFrame {
     final leftId = fileOpen
         ? null
         : env.panels.leftPanelId(docOpen: doc.isOpen);
-    // As Batidas (D-112) ficam no lugar do Formatar enquanto abertas.
+    // A Ficha (D-114) com uma nota na tela; as Batidas (D-112) no lugar do
+    // Formatar enquanto abertas.
+    final note = env.books.docAt(doc.path)?.kind == BookDocKind.note;
     final rightId = !doc.isOpen || fileOpen
         ? null
+        : note && !env.panels.sheetHidden
+        ? PanelId.ficha
         : env.panels.beats
         ? PanelId.batidas
         : env.settings.inspector
@@ -117,4 +122,5 @@ String _panelName(AppLocalizations l10n, PanelId id) => switch (id) {
   PanelId.alteracoes => l10n.railChanges,
   PanelId.formatar => l10n.inspectorTitle,
   PanelId.batidas => l10n.beatsTitle,
+  PanelId.ficha => l10n.noteSheetTitle,
 };

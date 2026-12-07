@@ -5,9 +5,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 
+import 'dart:io';
+
+import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/commands/commands_plan.dart';
+import 'package:psito_quill/src/ui/organisms/note_sheet_panel.dart';
 
 import '../support/harness.dart';
+import '../support/odt_stub.dart';
 import 'beats_panel_test.dart' show commandsOf, openChapter, pumpBookApp;
 
 Rect _global(SemanticsNode n) {
@@ -80,6 +85,21 @@ void main() {
         reason: 'Roteiro: alvos menores que 24 × 24',
       );
       expect(roteiro.unnamed, isEmpty, reason: 'Roteiro: clicáveis sem nome');
+      // A Ficha de uma nota (D-114), no lugar do capítulo (uma aba só).
+      commandsOf(tester).run(PlanCommandIds.roteiro);
+      final dir = h.workspace.book.dir!;
+      Directory('$dir/notas').createSync();
+      writeOdtStub('$dir/notas/ana.odt', ['Ana.']);
+      h.workspace.book.book!.notes.add(
+        BookNote(id: 'n1', name: 'Ana', file: 'notas/ana.odt'),
+      );
+      await h.workspace.closeTab();
+      h.workspace.openNote(h.workspace.book.noteById('n1')!);
+      await tester.pumpAndSettle();
+      expect(find.byType(NoteSheetPanel), findsOneWidget);
+      final sheet = _audit(tester);
+      expect(sheet.small, isEmpty, reason: 'Ficha: alvos menores que 24 × 24');
+      expect(sheet.unnamed, isEmpty, reason: 'Ficha: clicáveis sem nome');
       handle.dispose();
     });
   }

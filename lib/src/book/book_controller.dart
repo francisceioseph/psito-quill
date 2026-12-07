@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../document/document_controller.dart';
 import '../document/templates.dart';
 import '../files/lo_lock.dart';
 import '../kit/quill_kit.dart';
@@ -18,7 +19,9 @@ import 'book.dart';
 import 'book_io.dart';
 import 'chapter_files.dart';
 import 'docx_import.dart';
+import 'fodt_writer.dart';
 import 'goals.dart';
+import 'notes.dart';
 
 /// Por que o livro não abriu.
 enum BookError { missing, invalid, newerFormat, exists, writeFailed }
@@ -117,9 +120,17 @@ class BookController extends ChangeNotifier {
   /// ter um instantâneo e batidas (a classe 1 dos instantâneos, D-081).
   BookNode? snapshotNodeAt(String? path) {
     final d = docAt(path);
-    return d == null || d.kind == BookDocKind.note
-        ? null
-        : _book!.findAny(d.id);
+    if (d == null) return null;
+    if (d.kind != BookDocKind.note) return _book!.findAny(d.id);
+    // A nota (D-114): os instantâneos só precisam do id, do título e do
+    // arquivo, que a ficha tem.
+    final n = _book!.notes.firstWhere((n) => n.id == d.id);
+    return BookNode(
+      id: n.id,
+      kind: BookNodeKind.chapter,
+      title: n.name,
+      file: n.file,
+    );
   }
 
   /// A referência fixa (D-113) cujo arquivo é [path]: o limite de abas não
@@ -839,6 +850,197 @@ class BookController extends ChangeNotifier {
     }
     final part = partId == null ? null : book.find(partId)?.$1;
     (part != null && part.isPart ? part.children : book.nodes).add(node);
+  }
+
+  // --------------------------------- as notas como documentos (D-114) --
+
+  /// A ficha [id].
+  BookNote? noteById(String id) =>
+      _book?.notes.where((n) => n.id == id).firstOrNull;
+
+  /// Uma nota nova [name], do tipo [kind]: o corpo é um ODT em `notas/`
+  /// (o motor converte um FODT só com o título), e a ficha vai para o
+  /// `livro.json`. Lança [BookException].
+  Future<BookNote> createNote(String name, NoteKind kind) async {
+    final book = _book!, dir = _dir!;
+    Directory('$dir/$notesDir').createSync(recursive: true);
+    final file = newLooseFile(dir, notesDir, name);
+    if (!await _convertFodt(titledFodt(name.trim()), '$dir/$file')) {
+      throw const BookException(BookError.writeFailed);
+    }
+    final note = BookNote(
+      id: newNodeId(book),
+      name: name.trim(),
+      kind: kind,
+      file: file,
+    );
+    book.notes.add(note);
+    _changed();
+    return note;
+  }
+
+  /// O motor converte o [fodt] (gravado ao lado das cópias, e apagado
+  /// depois) em [target]. O Dart nunca escreve ODT.
+  Future<bool> _convertFodt(String fodt, String target) async {
+    final tmp = File(
+      '${DocumentController.copyDir}/'
+      '${DocumentController.copyPrefixOfThisProcess}nota-${_fodtSerial++}.fodt',
+    );
+    try {
+      tmp.writeAsStringSync(fodt, flush: true);
+      return await _convert.convert(tmp.path, target, 'odt') &&
+          File(target).existsSync();
+    } on FileSystemException {
+      return false;
+    } finally {
+      try {
+        if (tmp.existsSync()) tmp.deleteSync();
+      } on FileSystemException {
+        // Sobra uma cópia na pasta das cópias; a limpeza dela a leva.
+      }
+    }
+  }
+
+  static int _fodtSerial = 0;
+
+  /// O nome da nota [id] muda; o arquivo não (D-082).
+  void renameNote(String id, String name) {
+    final n = noteById(id);
+    if (n == null || name.trim().isEmpty || n.name == name.trim()) return;
+    n.name = name.trim();
+    _changed();
+  }
+
+  void setNoteKind(String id, NoteKind kind) {
+    final n = noteById(id);
+    if (n == null || n.kind == kind) return;
+    n.kind = kind;
+    _changed();
+  }
+
+  void setNoteAliases(String id, List<String> aliases) {
+    final n = noteById(id);
+    final clean = [
+      for (final a in aliases)
+        if (a.trim().isNotEmpty) a.trim(),
+    ];
+    if (n == null || listEquals(n.aliases, clean)) return;
+    n.aliases = clean;
+    _changed();
+  }
+
+  /// Tira a ficha [id] do livro e manda o ODT para a `lixeira/`. Quem chama
+  /// é o Workspace, que fecha a aba antes.
+  void removeNote(String id) {
+    final book = _book, dir = _dir;
+    final n = noteById(id);
+    if (book == null || dir == null || n == null) return;
+    book.notes.remove(n);
+    try {
+      moveToTrash(dir, n.file);
+    } on FileSystemException {
+      // Sai do livro mesmo assim.
+    }
+    _changed();
+  }
+
+  /// A migração das notas em Markdown (D-114, a Unidade de Trabalho): cada
+  /// `notas/*.md` vira um ODT (o FODT do escritor, convertido pelo motor,
+  /// com os `[[Nome]]` como links `quill:`), a ficha vai para o
+  /// `livro.json`, e o `.md` vai para a `lixeira/` (nunca se apaga). Uma
+  /// nota que não converte fica em `.md`. Se o `livro.json` não grava,
+  /// nenhum `.md` sai, e os ODT novos vão para a lixeira. Devolve os nomes
+  /// das que ficaram em `.md`.
+  Future<List<String>> migrateNotes() async {
+    final book = _book, dir = _dir;
+    if (book == null || dir == null) return const [];
+    final folder = Directory('$dir/$notesDir');
+    if (!folder.existsSync()) return const [];
+    final mds = [
+      for (final f in folder.listSync().whereType<File>())
+        if (f.path.endsWith('.md') && !f.uri.pathSegments.last.startsWith('.'))
+          f,
+    ]..sort((a, b) => a.path.compareTo(b.path));
+    if (mds.isEmpty) return const [];
+    // Primeiro os ids e os arquivos de todas: as ligações precisam deles.
+    final planned = <({String md, String text, BookNote note})>[];
+    final ids = <String>{}, files = <String>{};
+    final failed = <String>[];
+    for (final f in mds) {
+      final name = f.uri.pathSegments.last;
+      final Note md;
+      try {
+        md = parseNote(name, f.readAsStringSync());
+      } on Object {
+        failed.add(name);
+        continue;
+      }
+      var id = newNodeId(book);
+      while (!ids.add(id)) {
+        id = newNodeId(book);
+      }
+      final file = newLooseFile(dir, notesDir, md.name, taken: files);
+      files.add(file);
+      planned.add((
+        md: name,
+        text: md.body,
+        note: BookNote(
+          id: id,
+          name: md.name,
+          kind: md.kind,
+          aliases: md.aliases,
+          file: file,
+        ),
+      ));
+    }
+    final everyNote = [...book.notes, for (final p in planned) p.note];
+    String? link(String name) {
+      final key = foldName(name);
+      for (final n in everyNote) {
+        if (n.names.any((x) => foldName(x) == key)) return quillNoteLink(n.id);
+      }
+      for (final c in book.chapters) {
+        if (foldName(c.title) == key) return quillChapterLink(c.id);
+      }
+      return null;
+    }
+
+    final done = <({String md, String text, BookNote note})>[];
+    for (final p in planned) {
+      if (await _convertFodt(
+        markdownToFodt(p.text, link: link),
+        '$dir/${p.note.file}',
+      )) {
+        done.add(p);
+      } else {
+        failed.add(p.note.name);
+      }
+    }
+    if (_disposed || _book != book || done.isEmpty) return failed;
+    book.notes.addAll([for (final d in done) d.note]);
+    try {
+      writeBook(dir, book);
+    } on FileSystemException {
+      for (final d in done) {
+        book.notes.remove(d.note);
+        try {
+          moveToTrash(dir, d.note.file);
+        } on FileSystemException {
+          // Fica em notas/; a próxima migração não o pisa (o nome tem -2).
+        }
+      }
+      return [...failed, for (final d in done) d.note.name];
+    }
+    for (final d in done) {
+      try {
+        moveToTrash(dir, '$notesDir/${d.md}');
+      } on FileSystemException {
+        // O .md fica; abrir de novo o migraria de novo: o nome do ODT ganha
+        // -2, e a ficha repetida aparece na lista.
+      }
+    }
+    _changed(save: false);
+    return failed;
   }
 
   // ------------------------------------------- as batidas (D-112) --
