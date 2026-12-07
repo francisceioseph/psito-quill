@@ -1,10 +1,9 @@
 // As seções do fichário fora do manuscrito (Etapa 13, D-113): os
 // rascunhos, a referência, as notas e as versões antigas, embaixo da árvore
-// dos capítulos.
+// dos capítulos, como seções da sanfona (D-116, `binder_section.dart`).
 //
-// No Moderno são cabeçalhos de grupo; no Clássico 97, nós da árvore (a
-// pasta e o recuo). "Versões antigas" não é lista nova: abre os
-// instantâneos (D-081). As notas mostram a conta e abrem o painel Notas.
+// "Versões antigas" não é lista nova: abre os instantâneos (D-081). As notas
+// mostram a conta e abrem o painel Notas.
 //
 // Os rascunhos e a referência são poucos: a lista monta todos (sem builder).
 // O que se faz com cada um passa pelo Workspace (abrir, promover, apagar),
@@ -21,13 +20,15 @@ import '../atoms/w_button.dart';
 import '../atoms/w_label.dart';
 import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
+import 'binder_section.dart';
 
 /// O que se pode pedir a um rascunho ou a uma referência pelo menu.
 enum LooseAction { open, promote, pin, unpin, rename, delete }
 
-class BinderSections extends StatelessWidget {
+/// As seções de baixo do fichário. Não é widget: dá as [BinderSection] que o
+/// `BinderPanel` põe na sanfona.
+class BinderSections {
   const BinderSections({
-    super.key,
     required this.books,
     required this.currentPath,
     required this.onOpen,
@@ -50,59 +51,88 @@ class BinderSections extends StatelessWidget {
   /// Abre os instantâneos (D-081).
   final VoidCallback? onOldVersions;
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  List<BinderSection> build(AppLocalizations l10n) {
     final book = books.book;
-    if (book == null) return const SizedBox.shrink();
+    if (book == null) return const [];
     final notes = book.notes;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _Header(
-          title: l10n.binderDrafts,
-          hint: l10n.binderDraftsHint,
-          action: WButton(
+    return [
+      BinderSection(
+        id: BinderSectionIds.drafts,
+        title: l10n.binderDrafts,
+        hint: l10n.binderDraftsHint,
+        actions: [
+          WButton(
             icon: Symbols.add_rounded,
             label: l10n.commandNewDraft,
             onPressed: onNewDraft,
           ),
-        ),
-        for (final d in book.drafts) _row(context, d, draft: true),
-        _Header(
-          title: l10n.binderReference,
-          action: WButton(
+        ],
+        rows: book.drafts.length,
+        body: _list([for (final d in book.drafts) _LooseRow(this, d, true)]),
+      ),
+      BinderSection(
+        id: BinderSectionIds.reference,
+        title: l10n.binderReference,
+        actions: [
+          WButton(
             icon: Symbols.add_rounded,
             label: l10n.commandNewReference,
             onPressed: onNewReference,
           ),
-        ),
-        for (final r in book.references) _row(context, r, draft: false),
-        _Header(title: l10n.binderNotes),
-        _SectionLink(
+        ],
+        rows: book.references.length,
+        body: _list([
+          for (final r in book.references) _LooseRow(this, r, false),
+        ]),
+      ),
+      BinderSection(
+        id: BinderSectionIds.notes,
+        title: l10n.binderNotes,
+        rows: 1,
+        body: _SectionLink(
           icon: Symbols.person_rounded,
           text: notes.isEmpty
               ? l10n.binderNotesNone
               : l10n.binderNotesCount(notes.length),
           onPressed: onNotes,
         ),
-        _Header(title: l10n.binderOldVersions),
-        _SectionLink(
+      ),
+      BinderSection(
+        id: BinderSectionIds.oldVersions,
+        title: l10n.binderOldVersions,
+        rows: 1,
+        body: _SectionLink(
           icon: Symbols.history_rounded,
           text: l10n.binderOldVersionsOpen,
           onPressed: onOldVersions,
         ),
-      ],
-    );
+      ),
+    ];
   }
+
+  static Widget _list(List<Widget> rows) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: rows,
+  );
+}
+
+/// Um rascunho ou uma referência.
+class _LooseRow extends StatelessWidget {
+  const _LooseRow(this.sections, this.n, this.draft);
+
+  final BinderSections sections;
+  final BookNode n;
+  final bool draft;
+
+  @override
+  Widget build(BuildContext context) => _row(context, n, draft: draft);
 
   Widget _row(BuildContext context, BookNode n, {required bool draft}) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
     final c = t.colors;
-    final open = books.pathOf(n) == currentPath;
-    final bevel = t.component == ComponentStyle.bevel;
+    final open = sections.books.pathOf(n) == sections.currentPath;
     Future<void> menu() async {
       final box = context.findRenderObject() as RenderBox?;
       final at = box == null
@@ -139,92 +169,69 @@ class BinderSections extends StatelessWidget {
           ),
         ],
       );
-      if (choice != null) onAction(n, choice);
+      if (choice != null) sections.onAction(n, choice);
     }
 
     final kind = draft ? l10n.binderDraftKind : l10n.binderReferenceKind;
     final trailing = draft
         ? l10n.binderWords(n.words)
         : (n.pinned ? l10n.binderPinned : '');
-    return WListRow(
-      semanticLabel:
-          '${n.title}, $kind${trailing.isEmpty ? '' : ', $trailing'}',
-      selected: open,
-      onPressed: () => onOpen(n),
-      onSecondary: () => unawaited(menu()),
-      padding: EdgeInsets.symmetric(
-        horizontal: t.space.sm + (bevel ? 18 : 0),
-        vertical: t.space.xs,
-      ),
-      child: Row(
-        children: [
-          Icon(
-            draft ? Symbols.edit_note_rounded : Symbols.auto_stories_rounded,
-            size: 18,
-            color: draft ? c.onSurfaceVariant : c.tertiary,
-          ),
-          SizedBox(width: t.space.sm),
-          Expanded(
-            child: Text(
-              n.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.font.body.copyWith(
-                fontFamily: t.font.family,
-                color: c.onSurface,
-                fontStyle: draft ? FontStyle.italic : FontStyle.normal,
+    return _fixed(
+      t,
+      WListRow(
+        semanticLabel:
+            '${n.title}, $kind${trailing.isEmpty ? '' : ', $trailing'}',
+        selected: open,
+        onPressed: () => sections.onOpen(n),
+        onSecondary: () => unawaited(menu()),
+        padding: _itemPadding(t),
+        child: _line(
+          t,
+          Row(
+            children: [
+              Icon(
+                draft
+                    ? Symbols.edit_note_rounded
+                    : Symbols.auto_stories_rounded,
+                size: 18,
+                color: draft ? c.onSurfaceVariant : c.tertiary,
               ),
-            ),
+              SizedBox(width: t.space.sm),
+              Expanded(
+                child: Text(
+                  n.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.font.body.copyWith(
+                    fontFamily: t.font.family,
+                    color: c.onSurface,
+                    fontStyle: draft ? FontStyle.italic : FontStyle.normal,
+                  ),
+                ),
+              ),
+              if (trailing.isNotEmpty)
+                WLabel(draft ? '${n.words}' : trailing, role: WLabelRole.meta),
+            ],
           ),
-          if (trailing.isNotEmpty)
-            WLabel(draft ? '${n.words}' : trailing, role: WLabelRole.meta),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// O cabeçalho de uma seção: um grupo no Moderno, uma pasta no Clássico.
-class _Header extends StatelessWidget {
-  const _Header({required this.title, this.hint, this.action});
+/// A margem de um item: a grade da sanfona (a coluna da seta vazia).
+EdgeInsets _itemPadding(QuillTokens t) =>
+    EdgeInsets.only(left: binderItemInset(t) + binderGutter, right: t.space.sm);
 
-  final String title;
-  final String? hint;
-  final Widget? action;
+/// A linha na altura fixa da sanfona ([binderRowExtent]).
+Widget _fixed(QuillTokens t, Widget row) => Padding(
+  padding: EdgeInsets.only(bottom: t.space.xs),
+  child: row,
+);
 
-  @override
-  Widget build(BuildContext context) {
-    final t = QuillTokens.of(context);
-    final bevel = t.component == ComponentStyle.bevel;
-    return Padding(
-      padding: EdgeInsets.only(top: t.space.md),
-      child: Row(
-        children: [
-          if (bevel) ...[
-            Icon(
-              Symbols.folder_rounded,
-              size: 18,
-              color: t.colors.onSurfaceVariant,
-            ),
-            SizedBox(width: t.space.sm),
-          ],
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: WLabel(
-                bevel ? title : title.toUpperCase(),
-                role: WLabelRole.group,
-              ),
-            ),
-          ),
-          if (hint != null)
-            Flexible(child: WLabel(hint!, role: WLabelRole.meta, maxLines: 1)),
-          ?action,
-        ],
-      ),
-    );
-  }
-}
+/// O conteúdo da linha na altura do controle.
+Widget _line(QuillTokens t, Widget row) =>
+    SizedBox(height: t.density.control, child: row);
 
 /// Uma linha que abre outra coisa (o painel Notas, os instantâneos).
 class _SectionLink extends StatelessWidget {
@@ -237,19 +244,22 @@ class _SectionLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
-    return WListRow(
-      semanticLabel: text,
-      onPressed: onPressed,
-      padding: EdgeInsets.symmetric(
-        horizontal: t.space.sm + (t.component == ComponentStyle.bevel ? 18 : 0),
-        vertical: t.space.xs,
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: t.colors.primary),
-          SizedBox(width: t.space.sm),
-          Expanded(child: WLabel(text, maxLines: 1)),
-        ],
+    return _fixed(
+      t,
+      WListRow(
+        semanticLabel: text,
+        onPressed: onPressed,
+        padding: _itemPadding(t),
+        child: _line(
+          t,
+          Row(
+            children: [
+              Icon(icon, size: 18, color: t.colors.primary),
+              SizedBox(width: t.space.sm),
+              Expanded(child: WLabel(text, maxLines: 1)),
+            ],
+          ),
+        ),
       ),
     );
   }

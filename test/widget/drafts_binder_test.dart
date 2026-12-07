@@ -9,7 +9,7 @@ import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/commands/commands_plan.dart';
 import 'package:psito_quill/src/ui/molecules/info_banner.dart';
 import 'package:psito_quill/src/ui/organisms/binder_panel.dart';
-import 'package:psito_quill/src/ui/organisms/binder_sections.dart';
+import 'package:psito_quill/src/ui/organisms/binder_section.dart';
 import 'package:psito_quill/src/ui/organisms/doc_tabs.dart';
 
 import '../support/harness.dart';
@@ -86,14 +86,41 @@ void main() {
       expect(inBinder(find.text('O fim na torre')), findsOneWidget);
       expect(inBinder(find.text('Bíblia')), findsOneWidget);
       expect(inBinder(find.text('1 nota')), findsOneWidget);
-      // No Clássico, cada seção é uma pasta da árvore.
-      final folders = find.descendant(
-        of: find.byType(BinderSections),
-        matching: find.byIcon(Symbols.folder_rounded),
+      // No Clássico, cada seção é uma pasta da árvore (as cinco).
+      expect(
+        inBinder(find.byIcon(Symbols.folder_rounded)),
+        upper ? findsNothing : findsNWidgets(5),
       );
-      expect(folders.evaluate().isEmpty, upper);
     });
   }
+
+  testWidgets('Dada a sanfona do fichário, quando fecho os Rascunhos, então '
+      'a lista some, o leitor de tela diz fechada, e a escolha fica nas '
+      'preferências', (tester) async {
+    final h = current = await pumpBookApp(tester);
+    await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
+    await tester.pumpAndSettle();
+    final header = inBinder(find.text('RASCUNHOS'));
+    expect(
+      tester.getSemantics(header),
+      isSemantics(isHeader: true, hasExpandedState: true, isExpanded: true),
+    );
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(inBinder(find.text('O fim na torre')), findsNothing);
+    expect(inBinder(find.text('Bíblia')), findsOneWidget);
+    expect(h.settings.binderClosed, {BinderSectionIds.drafts});
+    expect(
+      tester.getSemantics(header),
+      isSemantics(isHeader: true, hasExpandedState: true, isExpanded: false),
+    );
+    // O ícone do item fica embaixo do nome da seção (a mesma grade).
+    final iconX = tester
+        .getTopLeft(inBinder(find.byIcon(Symbols.auto_stories_rounded)))
+        .dx;
+    final titleX = tester.getTopLeft(inBinder(find.text('REFERÊNCIA'))).dx;
+    expect(iconX, titleX);
+  });
 
   testWidgets('Quando crio um rascunho, então ele abre numa aba em itálico, '
       'com a faixa', (tester) async {

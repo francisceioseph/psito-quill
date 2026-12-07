@@ -81,6 +81,18 @@ void main() {
     again.dispose();
   });
 
+  test('Dadas as seções do fichário fechadas, quando gravo e abro de novo, '
+      'então elas voltam fechadas, e o padrão é tudo aberto (D-116)', () {
+    final f = File('${dir.path}/preferencias.json');
+    expect(Settings(null).binderClosed, isEmpty);
+    Settings(f)
+      ..binderClosed = {'rascunhos', 'versoes'}
+      ..dispose();
+    final again = Settings(f);
+    expect(again.binderClosed, {'rascunhos', 'versoes'});
+    again.dispose();
+  });
+
   test('arquivo estragado ou com valor desconhecido: os padrões', () {
     final f = File('${dir.path}/preferencias.json')
       ..writeAsStringSync('{"atalhos":"emacs"}');

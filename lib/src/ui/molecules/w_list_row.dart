@@ -21,7 +21,16 @@ class WListRow extends StatefulWidget {
     this.pill = false,
     this.readsChild = false,
     this.menu = false,
+    this.expanded,
+    this.header = false,
   });
+
+  /// Uma linha que abre e fecha o que vem embaixo (a seção da sanfona):
+  /// o leitor de tela diz se está aberta. null: a linha não abre nada.
+  final bool? expanded;
+
+  /// O cabeçalho de um grupo, para o leitor de tela pular de um a outro.
+  final bool header;
 
   /// O conteúdo, que é do painel.
   final Widget child;
@@ -176,6 +185,8 @@ class _WListRowState extends State<WListRow> {
       container: true,
       button: true,
       selected: widget.selected,
+      expanded: widget.expanded,
+      header: widget.header,
       enabled: _enabled,
       label: widget.semanticLabel,
       child: keys.isEmpty ? row : CallbackShortcuts(bindings: keys, child: row),

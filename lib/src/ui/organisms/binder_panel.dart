@@ -13,6 +13,7 @@
 // O painel é memoizado pela `revision` do livro (D-037): ele só se refaz
 // quando o livro muda, nunca a cada tecla no capítulo.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,6 +30,7 @@ import '../atoms/w_label.dart';
 import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
 import '../molecules/side_panel.dart';
+import 'binder_section.dart';
 import '../tokens/tokens.dart';
 import '../molecules/w_dialog.dart';
 
@@ -139,7 +141,9 @@ class BinderPanel extends StatefulWidget {
     this.onSnapshots,
     this.onCorkboard,
     this.onDemote,
-    this.sections,
+    this.sections = const [],
+    this.closed = const {},
+    this.onClosedChanged,
     required this.onClose,
     required this.closeLabel,
   });
@@ -147,9 +151,14 @@ class BinderPanel extends StatefulWidget {
   /// "Mover para rascunhos" (D-113), pelo menu do capítulo.
   final ValueChanged<BookNode>? onDemote;
 
-  /// O que vem embaixo da árvore (D-113): os rascunhos, a referência, as
-  /// notas e as versões antigas (`BinderSections`).
-  final Widget? sections;
+  /// As seções embaixo do manuscrito (D-113, D-116): os rascunhos, a
+  /// referência, as notas e as versões antigas (`BinderSections`).
+  final List<BinderSection> sections;
+
+  /// As seções fechadas ao montar (os ids de `BinderSectionIds`), do
+  /// `Settings`. Depois, o painel guarda as dele e avisa cada troca.
+  final Set<String> closed;
+  final ValueChanged<Set<String>>? onClosedChanged;
 
   final BookController books;
 
@@ -194,6 +203,17 @@ class _BinderPanelState extends State<BinderPanel> {
   Timer? _synopsisSave;
 
   BookController get books => widget.books;
+
+  /// As seções fechadas da sanfona (D-116): do painel, para abrir e fechar
+  /// sem passar pelo memo da página.
+  late final Set<String> _closed = {...widget.closed};
+
+  bool _open(String id) => !_closed.contains(id);
+
+  void _toggleSection(String id) {
+    setState(() => _closed.contains(id) ? _closed.remove(id) : _closed.add(id));
+    widget.onClosedChanged?.call({..._closed});
+  }
 
   /// Os capítulos com as cenas trocadas (abertas ou fechadas) por quem usa:
   /// o da tela começa aberto, os outros fechados.
@@ -429,7 +449,6 @@ class _BinderPanelState extends State<BinderPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final t = QuillTokens.of(context);
     final book = books.book;
     if (book == null) return const SizedBox.shrink();
     final rows = binderRows(
@@ -456,131 +475,184 @@ class _BinderPanelState extends State<BinderPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: WLabel(
-                  l10n.binderWords(book.words),
-                  role: WLabelRole.meta,
-                ),
-              ),
-              WButton(
-                icon: Symbols.note_add_rounded,
-                label: l10n.commandNewChapter,
-                onPressed: widget.onNewChapter,
-              ),
-              WButton(
-                icon: Symbols.create_new_folder_rounded,
-                label: l10n.commandNewPart,
-                onPressed: widget.onNewPart,
-              ),
-              if (widget.onCorkboard != null)
-                WButton(
-                  icon: Symbols.dashboard_rounded,
-                  label: l10n.commandCorkboard,
-                  onPressed: widget.onCorkboard,
-                ),
-            ],
-          ),
-          SizedBox(height: t.space.sm),
-          if (widget.sections != null)
-            Semantics(
-              header: true,
-              child: WLabel(
-                t.component == ComponentStyle.bevel
-                    ? l10n.binderManuscript
-                    : l10n.binderManuscript.toUpperCase(),
-                role: WLabelRole.group,
-              ),
-            ),
+          WLabel(l10n.binderWords(book.words), role: WLabelRole.meta),
+          _manuscriptHeader(l10n, _open(BinderSectionIds.manuscript)),
           Expanded(
-            flex: 3,
-            child: rows.isEmpty
-                ? WLabel(l10n.binderEmpty, tone: WLabelTone.muted, maxLines: 3)
-                : Semantics(
-                    container: true,
-                    label: l10n.binderTitle,
-                    child: ReorderableListView.builder(
-                      buildDefaultDragHandles: false,
-                      itemCount: rows.length,
-                      itemExtent: t.density.control + t.space.xs,
-                      // O índice novo já desconta o item tirado; o binderDrop
-                      // conta antes de tirar.
-                      onReorderItem: (from, after) {
-                        if (rows[from].scene != null) return;
-                        final drop = binderDrop(
-                          book,
-                          rows,
-                          from,
-                          after >= from ? after + 1 : after,
-                        );
-                        books.move(
-                          rows[from].node.id,
-                          partId: drop.partId,
-                          index: drop.index,
-                        );
-                      },
-                      itemBuilder: (context, i) {
-                        final r = rows[i];
-                        final n = r.node;
-                        if (r.scene case final scene?) {
-                          final labels = _sceneLabels(n);
-                          return _SceneRowView(
-                            key: ValueKey(_rowId(r)),
-                            number: scene + 1,
-                            label: scene < labels.length ? labels[scene] : '',
-                            inPart: r.part != null,
-                            focusNode: _focusNodes.putIfAbsent(
-                              _rowId(r),
-                              () => FocusNode(debugLabel: 'cena ${_rowId(r)}'),
-                            ),
-                            onTap: () => widget.onOpenScene(n, scene),
-                            onKey: (node, e) => _onSceneKey(n, scene, node, e),
-                          );
-                        }
-                        final sceneCount = n.isPart
-                            ? 0
-                            : _sceneLabels(n).length;
-                        return ReorderableDragStartListener(
-                          key: ValueKey(n.id),
-                          index: i,
-                          child: _BinderRowView(
-                            node: n,
-                            inPart: r.part != null,
-                            open:
-                                !n.isPart &&
-                                books.pathOf(n) == widget.currentPath,
-                            selected: n.id == _selected,
-                            focusNode: _focusNodes.putIfAbsent(
-                              n.id,
-                              () => FocusNode(debugLabel: 'fichário ${n.id}'),
-                            ),
-                            renaming: n.id == _renaming ? _renameText : null,
-                            onTap: () => _activate(n),
-                            onFocus: () => _select(n),
-                            onMenu: (at) => unawaited(_menu(n, at)),
-                            onKey: (node, e) => _onRowKey(n, node, e),
-                            onRenamed: (keep) => _endRename(keep: keep),
-                            scenes: sceneCount,
-                            comments: n.isPart
-                                ? 0
-                                : (_isCurrent(n)
-                                      ? widget.currentComments
-                                      : n.comments),
-                            expanded: sceneCount > 0 && _expanded(n),
-                            onToggle: () => _toggle(n),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+            child: LayoutBuilder(
+              builder: (context, box) => _accordion(l10n, book, rows, box),
+            ),
           ),
-          // As seções fora do manuscrito (D-113), com a rolagem delas.
-          if (widget.sections case final sections?)
-            Flexible(flex: 2, child: SingleChildScrollView(child: sections)),
           if (selected != null) _details(context, selected),
         ],
       ),
+    );
+  }
+
+  /// O manuscrito e as seções de baixo, na altura [box] (D-116). Com o
+  /// manuscrito aberto, as seções de baixo juntas pedem a altura delas e
+  /// levam o que o manuscrito não usa, ou ao menos 40 %; o resto é do
+  /// manuscrito, que rola sozinho, e as de baixo rolam juntas se faltar
+  /// lugar. Fechado, as seções sobem e rolam juntas.
+  Widget _accordion(
+    AppLocalizations l10n,
+    Book book,
+    List<BinderRow> rows,
+    BoxConstraints box,
+  ) {
+    final t = QuillTokens.of(context);
+    final h = box.maxHeight;
+    final row = binderRowExtent(t);
+    final manuscript = _open(BinderSectionIds.manuscript);
+    final open = [
+      for (final s in widget.sections)
+        if (_open(s.id)) s,
+    ];
+    final headers = widget.sections.length * binderHeaderExtent(t);
+    final tree = math.max(rows.length, 1) * row;
+    final room = math.max(h * 0.4, h - tree);
+    final bodies = manuscript
+        ? binderSectionHeights([
+            for (final s in open) s.rows * row,
+          ], room - headers)
+        : null;
+    final lower = SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final s in widget.sections) ...[
+            BinderSectionHeader(
+              title: s.title,
+              hint: s.hint,
+              open: _open(s.id),
+              onToggle: () => _toggleSection(s.id),
+              actions: s.actions,
+            ),
+            if (_open(s.id))
+              bodies == null
+                  ? s.body
+                  : SizedBox(
+                      height: bodies[open.indexOf(s)],
+                      child: SingleChildScrollView(child: s.body),
+                    ),
+          ],
+        ],
+      ),
+    );
+    if (!manuscript) return lower;
+    final natural = headers + bodies!.fold(0.0, (a, b) => a + b);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _tree(l10n, book, rows),
+        SizedBox(height: math.min(natural, room), child: lower),
+      ],
+    );
+  }
+
+  Widget _manuscriptHeader(AppLocalizations l10n, bool open) =>
+      BinderSectionHeader(
+        title: l10n.binderManuscript,
+        open: open,
+        onToggle: () => _toggleSection(BinderSectionIds.manuscript),
+        actions: [
+          WButton(
+            icon: Symbols.note_add_rounded,
+            label: l10n.commandNewChapter,
+            onPressed: widget.onNewChapter,
+          ),
+          WButton(
+            icon: Symbols.create_new_folder_rounded,
+            label: l10n.commandNewPart,
+            onPressed: widget.onNewPart,
+          ),
+          if (widget.onCorkboard != null)
+            WButton(
+              icon: Symbols.dashboard_rounded,
+              label: l10n.commandCorkboard,
+              onPressed: widget.onCorkboard,
+            ),
+        ],
+      );
+
+  /// A árvore do manuscrito, com a altura que sobra.
+  Widget _tree(AppLocalizations l10n, Book book, List<BinderRow> rows) {
+    final t = QuillTokens.of(context);
+    return Expanded(
+      child: rows.isEmpty
+          ? WLabel(l10n.binderEmpty, tone: WLabelTone.muted, maxLines: 3)
+          : Semantics(
+              container: true,
+              label: l10n.binderTitle,
+              child: ReorderableListView.builder(
+                buildDefaultDragHandles: false,
+                itemCount: rows.length,
+                itemExtent: t.density.control + t.space.xs,
+                // O índice novo já desconta o item tirado; o binderDrop
+                // conta antes de tirar.
+                onReorderItem: (from, after) {
+                  if (rows[from].scene != null) return;
+                  final drop = binderDrop(
+                    book,
+                    rows,
+                    from,
+                    after >= from ? after + 1 : after,
+                  );
+                  books.move(
+                    rows[from].node.id,
+                    partId: drop.partId,
+                    index: drop.index,
+                  );
+                },
+                itemBuilder: (context, i) {
+                  final r = rows[i];
+                  final n = r.node;
+                  if (r.scene case final scene?) {
+                    final labels = _sceneLabels(n);
+                    return _SceneRowView(
+                      key: ValueKey(_rowId(r)),
+                      number: scene + 1,
+                      label: scene < labels.length ? labels[scene] : '',
+                      inPart: r.part != null,
+                      focusNode: _focusNodes.putIfAbsent(
+                        _rowId(r),
+                        () => FocusNode(debugLabel: 'cena ${_rowId(r)}'),
+                      ),
+                      onTap: () => widget.onOpenScene(n, scene),
+                      onKey: (node, e) => _onSceneKey(n, scene, node, e),
+                    );
+                  }
+                  final sceneCount = n.isPart ? 0 : _sceneLabels(n).length;
+                  return ReorderableDragStartListener(
+                    key: ValueKey(n.id),
+                    index: i,
+                    child: _BinderRowView(
+                      node: n,
+                      inPart: r.part != null,
+                      open: !n.isPart && books.pathOf(n) == widget.currentPath,
+                      selected: n.id == _selected,
+                      focusNode: _focusNodes.putIfAbsent(
+                        n.id,
+                        () => FocusNode(debugLabel: 'fichário ${n.id}'),
+                      ),
+                      renaming: n.id == _renaming ? _renameText : null,
+                      onTap: () => _activate(n),
+                      onFocus: () => _select(n),
+                      onMenu: (at) => unawaited(_menu(n, at)),
+                      onKey: (node, e) => _onRowKey(n, node, e),
+                      onRenamed: (keep) => _endRename(keep: keep),
+                      scenes: sceneCount,
+                      comments: n.isPart
+                          ? 0
+                          : (_isCurrent(n)
+                                ? widget.currentComments
+                                : n.comments),
+                      expanded: sceneCount > 0 && _expanded(n),
+                      onToggle: () => _toggle(n),
+                    ),
+                  );
+                },
+              ),
+            ),
     );
   }
 
@@ -724,7 +796,7 @@ class _BinderRowViewState extends State<_BinderRowView> {
     final row = Container(
       margin: EdgeInsets.only(bottom: t.space.xs),
       padding: EdgeInsets.only(
-        left: t.space.sm + (widget.inPart ? 18 : 0),
+        left: binderItemInset(t) + (widget.inPart ? binderGutter : 0),
         right: t.space.sm,
       ),
       decoration: BoxDecoration(
@@ -984,7 +1056,11 @@ class _SceneRowViewState extends State<_SceneRowView> {
               child: Container(
                 margin: EdgeInsets.only(bottom: t.space.xs),
                 padding: EdgeInsets.only(
-                  left: t.space.sm + 18 + 26 + (widget.inPart ? 18 : 0),
+                  left:
+                      binderItemInset(t) +
+                      binderGutter +
+                      26 +
+                      (widget.inPart ? binderGutter : 0),
                   right: t.space.sm,
                 ),
                 decoration: BoxDecoration(

@@ -258,6 +258,13 @@ class Settings extends ChangeNotifier {
   set customShortcuts(Map<String, String> v) =>
       _set(() => _customShortcuts = Map.unmodifiable(v));
 
+  /// As seções do fichário que a pessoa fechou (a sanfona, D-116): os ids
+  /// de `BinderSectionIds`. Todas começam abertas.
+  Set<String> _binderClosed = const {};
+  Set<String> get binderClosed => _binderClosed;
+  set binderClosed(Set<String> v) =>
+      _set(() => _binderClosed = Set.unmodifiable(v));
+
   /// A largura de cada painel que a pessoa mudou (B1, D-104). Quem nunca
   /// arrastou não está aqui, e segue o padrão do painel.
   final _panelWidths = <PanelId, double>{};
@@ -298,6 +305,10 @@ class Settings extends ChangeNotifier {
       _tabIndents = json['tabRecua'] as bool? ?? _tabIndents;
       _findInBook = json['buscaNoLivro'] as bool? ?? _findInBook;
       _ribbonCollapsed = json['faixaRecolhida'] as bool? ?? _ribbonCollapsed;
+      _binderClosed = Set.unmodifiable(
+        (json['ficharioFechadas'] as List<dynamic>? ?? const [])
+            .whereType<String>(),
+      );
       _ruler = json['regua'] as bool? ?? _ruler;
       _pageLayout = json['paginas'] as String? ?? _pageLayout;
       _zenFocus = json['zenFoco'] as bool? ?? _zenFocus;
@@ -394,6 +405,7 @@ class Settings extends ChangeNotifier {
           'tabRecua': _tabIndents,
           'buscaNoLivro': _findInBook,
           'faixaRecolhida': _ribbonCollapsed,
+          'ficharioFechadas': _binderClosed.toList(),
           if (_keepRecents) ...{
             'fontesRecentes': _recentFonts,
             'buscasRecentes': _recentSearches,
