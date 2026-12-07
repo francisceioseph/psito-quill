@@ -7,6 +7,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../commands/commands_document.dart';
 import '../../../commands/commands_view.dart';
 import '../../../document/document_controller.dart';
+import '../../../book/beats.dart';
 import '../../../book/book_controller.dart';
 import '../../atoms/w_label.dart';
 import '../../atoms/w_segmented.dart';
@@ -77,6 +78,14 @@ class StatusSlot {
             priority: 2,
           ),
         ...goalFields(context, l10n),
+        // As batidas do capítulo da tela (D-112); o clique abre o painel.
+        if (beatCountLabel(env.plan.currentPlanNode) case final beats?)
+          StatusField(
+            l10n.statusBeats(beats),
+            tooltip: l10n.statusBeatsTooltip,
+            onTap: env.plan.toggleBeats,
+            priority: 2,
+          ),
         if (doc.language case final lang?)
           StatusField(
             lang.tag == '-' ? l10n.languageNone : lang.name,

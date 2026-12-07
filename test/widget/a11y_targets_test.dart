@@ -5,7 +5,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 
+import 'package:psito_quill/src/commands/commands_plan.dart';
+
 import '../support/harness.dart';
+import 'beats_panel_test.dart' show commandsOf, openChapter, pumpBookApp;
 
 Rect _global(SemanticsNode n) {
   var m = Matrix4.identity();
@@ -15,7 +18,72 @@ Rect _global(SemanticsNode n) {
   return MatrixUtils.transformRect(m, n.rect);
 }
 
+/// Os alvos pequenos e os sem nome da árvore de semântica inteira.
+({int taps, List<String> small, List<String> unnamed}) _audit(
+  WidgetTester tester,
+) {
+  var taps = 0;
+  final small = <String>[], unnamed = <String>[];
+  void walk(SemanticsNode n) {
+    final d = n.getSemanticsData();
+    if (d.hasAction(SemanticsAction.tap)) {
+      taps++;
+      final r = _global(n);
+      final name = d.label.isNotEmpty ? d.label : d.tooltip;
+      if (r.width < 23.5 || r.height < 23.5) {
+        small.add('$name ${r.width.round()}x${r.height.round()}');
+      }
+      if (name.isEmpty && d.value.isEmpty) {
+        unnamed.add('${r.left.round()},${r.top.round()}');
+      }
+    }
+    n.visitChildren((c) {
+      walk(c);
+      return true;
+    });
+  }
+
+  // ignore: deprecated_member_use
+  walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+  return (taps: taps, small: small, unnamed: unnamed);
+}
+
 void main() {
+  // O livro planejado (Etapa 13, D-112): o painel Batidas e o Roteiro.
+  for (final theme in ['claro', 'escuro', 'classico97', 'classico97Escuro']) {
+    testWidgets('$theme: as Batidas e o Roteiro têm nome e 24 × 24', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final h = Harness();
+      addTearDown(h.dispose);
+      h.settings.useTheme(theme);
+      await pumpBookApp(tester, harness: h);
+      // O capítulo 6 é o que o livro abre: uma aba só. Com duas, a fileira
+      // de abas tem um alvo sem nome que já existia (pendência da Etapa 13).
+      await openChapter(tester, h, 'c6');
+      commandsOf(tester).run(PlanCommandIds.beats);
+      await tester.pumpAndSettle();
+      final beats = _audit(tester);
+      expect(
+        beats.small,
+        isEmpty,
+        reason: 'Batidas: alvos menores que 24 × 24',
+      );
+      expect(beats.unnamed, isEmpty, reason: 'Batidas: clicáveis sem nome');
+      commandsOf(tester).run(PlanCommandIds.roteiro);
+      await tester.pumpAndSettle();
+      final roteiro = _audit(tester);
+      expect(
+        roteiro.small,
+        isEmpty,
+        reason: 'Roteiro: alvos menores que 24 × 24',
+      );
+      expect(roteiro.unnamed, isEmpty, reason: 'Roteiro: clicáveis sem nome');
+      handle.dispose();
+    });
+  }
+
   for (final theme in ['claro', 'escuro', 'classico97', 'classico97Escuro']) {
     testWidgets('$theme: todo clicável tem nome e 24 × 24', (tester) async {
       final handle = tester.ensureSemantics();

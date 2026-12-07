@@ -41,6 +41,13 @@ class PanelsController extends ChangeNotifier {
   /// A cortiça no lugar da página (D-084).
   bool corkboard = false;
 
+  /// O Roteiro no lugar da página (D-112), como a cortiça: as batidas de
+  /// todos os capítulos.
+  bool roteiro = false;
+
+  /// O painel Batidas à direita (D-112), no lugar do Formatar.
+  bool beats = false;
+
   /// As marcas de parágrafo e de espaço (o Revelar).
   bool reveal = false;
 
@@ -119,9 +126,33 @@ class PanelsController extends ChangeNotifier {
   void toggleCorkboard({required bool bookOpen}) {
     if (!bookOpen && !corkboard) return;
     fileOpen = false;
+    roteiro = false;
     corkboard = !corkboard;
     notifyListeners();
   }
+
+  /// O Roteiro toma o lugar da página (e da cortiça).
+  void toggleRoteiro({required bool bookOpen}) {
+    if (!bookOpen && !roteiro) return;
+    fileOpen = false;
+    corkboard = false;
+    roteiro = !roteiro;
+    notifyListeners();
+  }
+
+  void closeRoteiro() {
+    roteiro = false;
+    notifyListeners();
+  }
+
+  void toggleBeats() {
+    beats = !beats;
+    notifyListeners();
+  }
+
+  /// A parte da chave do memo (D-037) que é dos painéis: quem está aberto.
+  Object get viewKey =>
+      (fileOpen, corkboard, roteiro, beats, reveal, find != null, left);
 
   void closeCorkboard() {
     corkboard = false;
@@ -136,8 +167,11 @@ class PanelsController extends ChangeNotifier {
   /// O livro abriu: o fichário aparece.
   void bookOpened() => setLeft(LeftPanel.binder);
 
-  /// O livro fechou: a cortiça, o fichário e as notas saem com ele.
+  /// O livro fechou: a cortiça, o Roteiro, as Batidas, o fichário e as
+  /// notas saem com ele.
   void bookClosed() {
+    roteiro = false;
+    beats = false;
     if (corkboard) closeCorkboard();
     if (left == LeftPanel.binder || left == LeftPanel.notes) setLeft(null);
   }

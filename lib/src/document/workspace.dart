@@ -382,6 +382,14 @@ class Workspace extends ChangeNotifier {
     if (scene != null && doc.isOpen && doc.path == path) doc.takePendingScene();
   }
 
+  /// Abre a nota [note] do livro numa aba (D-114): o corpo é um ODT em
+  /// `notas/`, aberto como um capítulo.
+  void openNote(BookNote note) {
+    final dir = book.dir;
+    if (dir == null) return;
+    _open('$dir/${note.file}');
+  }
+
   // -------------------------------------- a busca no livro (Etapa 6) --
 
   /// Acha [q] em todos os capítulos do livro (D-080). O capítulo da tela vale

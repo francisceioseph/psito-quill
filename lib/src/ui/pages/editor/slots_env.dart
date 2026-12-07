@@ -24,6 +24,7 @@ import '../../organisms/ribbon.dart';
 import '../../organisms/file_panel.dart';
 import 'book_flows.dart';
 import 'panels_controller.dart';
+import 'plan_flows.dart';
 
 /// Tudo o que a página oferece às suas telas e vagas (o topo, o trilho, a
 /// esquerda, a direita, o rodapé, o zen, a Leitura).
@@ -42,6 +43,7 @@ class SlotsEnv {
     required this.commands,
     required this.actions,
     required this.bookFlows,
+    required this.plan,
     required this.docFocus,
     required this.viewport,
     required this.findKey,
@@ -75,6 +77,9 @@ class SlotsEnv {
   /// A página, vista pelas interfaces que os comandos já usam.
   final PageActions actions;
   final BookFlows bookFlows;
+
+  /// O livro planejado (Etapa 13): as batidas e o Roteiro.
+  final PlanFlows plan;
   final FocusNode docFocus;
   final ValueNotifier<DocViewport?> viewport;
   final GlobalKey<FindPanelState> findKey;

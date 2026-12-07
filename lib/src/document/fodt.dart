@@ -540,6 +540,17 @@ String _paragraphText(String inner) => _unescape(
       .replaceAll(_tag, ''),
 );
 
+/// O texto de cada parágrafo e título do corpo de [xml] (um `content.xml`
+/// ou um ODT plano), sem as marcas: o "Neste capítulo", o "Aparece em" e a
+/// busca nas notas (Etapa 13).
+Iterable<String> odfBodyTexts(String xml) sync* {
+  final bodyStart = xml.indexOf('<office:text');
+  for (final m in _bodyParas.allMatches(xml, bodyStart < 0 ? 0 : bodyStart)) {
+    final inner = m[4];
+    if (inner != null) yield _paragraphText(inner);
+  }
+}
+
 /// Acha [query] no corpo da cópia, sem diferenciar maiúsculas (a busca
 /// única, D-050). O contexto tem até [context] caracteres de cada lado,
 /// cortado no parágrafo.

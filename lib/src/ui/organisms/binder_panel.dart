@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../book/beats.dart';
 import '../../book/book.dart';
 import '../../book/book_controller.dart';
 import '../../document/outline.dart';
@@ -470,6 +471,7 @@ class _BinderPanelState extends State<BinderPanel> {
           ),
           SizedBox(height: t.space.sm),
           Expanded(
+            flex: 3,
             child: rows.isEmpty
                 ? WLabel(l10n.binderEmpty, tone: WLabelTone.muted, maxLines: 3)
                 : Semantics(
@@ -680,9 +682,11 @@ class _BinderRowViewState extends State<_BinderRowView> {
     final label = n.label == null || n.label! >= c.labels.length
         ? null
         : c.labels[n.label!];
+    final beats = beatCountLabel(n);
     final status = n.isPart
         ? ''
         : ', ${chapterStatusLabel(l10n, n.status)}, ${l10n.binderWords(n.words)}'
+              '${beats == null ? '' : ', ${l10n.statusBeats(beats)}'}'
               '${widget.scenes > 0 ? ', ${l10n.binderScenes(widget.scenes)}' : ''}'
               '${widget.comments > 0 ? ', ${l10n.commentsOpenCount(widget.comments)}' : ''}';
     final text = t.font.body.copyWith(
@@ -769,6 +773,20 @@ class _BinderRowViewState extends State<_BinderRowView> {
               style: text.copyWith(
                 color: widget.open ? c.onSecondaryContainer : c.tertiary,
                 fontWeight: FontWeight.w600,
+                fontSize: t.font.bodySmall.fontSize,
+              ),
+            ),
+          ],
+          // As batidas (D-112): "3/5", antes das palavras.
+          if (beats != null && renaming == null) ...[
+            SizedBox(width: t.space.sm),
+            Text(
+              beats,
+              style: text.copyWith(
+                color: widget.open
+                    ? c.onSecondaryContainer
+                    : c.onSurfaceVariant,
+                fontWeight: FontWeight.w400,
                 fontSize: t.font.bodySmall.fontSize,
               ),
             ),

@@ -9,10 +9,104 @@
 //
 // A ordem é a do `livro.json`; o número no nome do arquivo é só para quem
 // olha a pasta. Só o capítulo da tela (e os das abas) fica no motor.
+//
+// O livro planejado (Etapa 13, D-111): o `livro.json` também guarda o que é
+// estrutura (as batidas de cada capítulo, as fichas das notas) e as listas
+// de documentos fora do manuscrito (os rascunhos em `rascunhos/`, a
+// referência em `referencia/`, o corpo das notas em `notas/`). O
+// `chapters` continua só o manuscrito: o compilar, a busca, as metas e a
+// contagem não mudam. É o Repository do livro: quem lê e grava é o
+// `book_io.dart`, de forma atômica.
 import 'goals.dart';
 
 /// Parte ou capítulo.
 enum BookNodeKind { part, chapter }
+
+/// O tipo de uma nota (D-082). O nome no `livro.json` é o [key].
+enum NoteKind {
+  character('personagem'),
+  place('lugar'),
+  faction('faccao'),
+  term('termo'),
+  timeline('linha-do-tempo');
+
+  const NoteKind(this.key);
+
+  /// Como fica no `livro.json` (e no cabeçalho das notas antigas em `.md`).
+  final String key;
+
+  static NoteKind parse(String? key) => NoteKind.values.firstWhere(
+    (k) => k.key == key?.trim().toLowerCase(),
+    orElse: () => NoteKind.character,
+  );
+}
+
+/// Uma batida de um capítulo (D-112): um item curto do plano, com "feita".
+class Beat {
+  Beat(this.text, {this.done = false});
+
+  String text;
+  bool done;
+
+  Map<String, Object?> toJson() => {'texto': text, 'feita': done};
+
+  static Beat? fromJson(Object? j) {
+    if (j is! Map<String, Object?>) return null;
+    final text = j['texto'];
+    if (text is! String) return null;
+    return Beat(text, done: j['feita'] == true);
+  }
+}
+
+/// A ficha de uma nota (D-114): o nome, o tipo e os apelidos ficam no
+/// `livro.json`; o corpo é um ODT ([file], relativo à pasta do livro).
+class BookNote {
+  BookNote({
+    required this.id,
+    required this.name,
+    this.kind = NoteKind.character,
+    List<String> aliases = const [],
+    required this.file,
+  }) : aliases = List.of(aliases);
+
+  final String id;
+  String name;
+  NoteKind kind;
+  List<String> aliases;
+
+  /// O nome do arquivo não segue o nome da nota (D-082).
+  final String file;
+
+  /// O nome e os apelidos: o que um `[[...]]` e o "Neste capítulo" aceitam.
+  Iterable<String> get names sync* {
+    yield name;
+    yield* aliases;
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'nome': name,
+    'tipo': kind.key,
+    if (aliases.isNotEmpty) 'apelidos': aliases,
+    'arquivo': file,
+  };
+
+  static BookNote? fromJson(Object? j) {
+    if (j is! Map<String, Object?>) return null;
+    final id = j['id'], name = j['nome'], file = j['arquivo'];
+    if (id is! String || name is! String || file is! String) return null;
+    return BookNote(
+      id: id,
+      name: name,
+      kind: NoteKind.parse(j['tipo'] as String?),
+      aliases: [
+        for (final a in (j['apelidos'] as List<Object?>? ?? const []))
+          if (a is String && a.trim().isNotEmpty) a.trim(),
+      ],
+      file: file,
+    );
+  }
+}
 
 /// Onde o capítulo está na escrita.
 enum ChapterStatus { draft, revision, done }
@@ -36,8 +130,11 @@ class BookNode {
     this.wordsStamp = 0,
     this.scenes = const [],
     this.comments = 0,
+    this.pinned = false,
+    List<Beat>? beats,
     List<BookNode>? children,
-  }) : children = children ?? [];
+  }) : beats = beats ?? [],
+       children = children ?? [];
 
   /// Único no livro e estável (o arquivo pode mudar de nome).
   final String id;
@@ -67,6 +164,13 @@ class BookNode {
   /// Os capítulos de uma parte (os capítulos não têm filhos na Etapa 1).
   final List<BookNode> children;
 
+  /// As batidas do capítulo (D-112), na ordem do plano. Uma parte não tem.
+  final List<Beat> beats;
+
+  /// Uma referência fixa (D-113): abre com o livro, e o limite de abas não
+  /// a descarrega. Só vale na lista `references`.
+  bool pinned;
+
   bool get isPart => kind == BookNodeKind.part;
 
   Map<String, Object?> toJson() => {
@@ -82,6 +186,9 @@ class BookNode {
     if (!isPart) 'regraContagem': wordCountRule,
     if (scenes.isNotEmpty) 'cenas': scenes,
     if (!isPart) 'comentarios': comments,
+    if (!isPart && beats.isNotEmpty)
+      'batidas': [for (final b in beats) b.toJson()],
+    if (pinned) 'fixa': true,
     if (isPart) 'filhos': [for (final c in children) c.toJson()],
   };
 
@@ -109,6 +216,12 @@ class BookNode {
         for (final c in (j['cenas'] as List<Object?>? ?? const []))
           if (c is String) c,
       ],
+      pinned: j['fixa'] == true,
+      beats: [
+        if (!part)
+          for (final b in (j['batidas'] as List<Object?>? ?? const []))
+            ?Beat.fromJson(b),
+      ],
       children: [
         if (part)
           for (final c in (j['filhos'] as List<Object?>? ?? const []))
@@ -124,11 +237,18 @@ class Book {
     this.author = '',
     this.goals = const BookGoals(),
     List<BookNode>? nodes,
-  }) : nodes = nodes ?? [];
+    List<BookNode>? drafts,
+    List<BookNode>? references,
+    List<BookNote>? notes,
+  }) : nodes = nodes ?? [],
+       drafts = drafts ?? [],
+       references = references ?? [],
+       notes = notes ?? [];
 
-  /// A versão do formato do `livro.json`. Um livro de versão maior (de um
-  /// Quill mais novo) abre só para leitura no fichário.
-  static const formatVersion = 1;
+  /// A versão do formato do `livro.json`. 1: a árvore; 2 (Etapa 13, D-111):
+  /// as batidas, os rascunhos, a referência e as fichas das notas. Ler uma
+  /// versão menor dá as listas vazias; gravar sempre escreve esta.
+  static const formatVersion = 2;
 
   String title;
   String author;
@@ -138,6 +258,16 @@ class Book {
 
   /// A árvore, no primeiro nível: partes e capítulos fora de partes.
   final List<BookNode> nodes;
+
+  /// Os rascunhos (D-113): capítulos fora do manuscrito, em `rascunhos/`.
+  final List<BookNode> drafts;
+
+  /// A referência (D-113): a Bíblia, as regras do mundo, o tom, em
+  /// `referencia/`.
+  final List<BookNode> references;
+
+  /// As fichas das notas (D-114); o corpo de cada uma é um ODT em `notas/`.
+  final List<BookNote> notes;
 
   /// Todos os capítulos, na ordem do livro.
   Iterable<BookNode> get chapters sync* {
@@ -163,6 +293,20 @@ class Book {
     return null;
   }
 
+  /// O nó [id] em qualquer lugar do livro: a árvore, os rascunhos ou a
+  /// referência (renomear, a sinopse, as batidas de um rascunho).
+  BookNode? findAny(String id) {
+    final inTree = find(id)?.$1;
+    if (inTree != null) return inTree;
+    for (final n in drafts) {
+      if (n.id == id) return n;
+    }
+    for (final n in references) {
+      if (n.id == id) return n;
+    }
+    return null;
+  }
+
   /// A parte que tem [id]; null no primeiro nível.
   BookNode? parentOf(String id) {
     for (final n in nodes) {
@@ -178,6 +322,10 @@ class Book {
     if (author.isNotEmpty) 'autor': author,
     if (!goals.isEmpty) 'metas': goals.toJson(),
     'arvore': [for (final n in nodes) n.toJson()],
+    if (drafts.isNotEmpty) 'rascunhos': [for (final n in drafts) n.toJson()],
+    if (references.isNotEmpty)
+      'referencia': [for (final n in references) n.toJson()],
+    if (notes.isNotEmpty) 'notas': [for (final n in notes) n.toJson()],
   };
 
   /// Lança [FormatException] se não é um `livro.json`.
@@ -193,6 +341,19 @@ class Book {
         for (final n in (j['arvore'] as List<Object?>? ?? const []))
           BookNode.fromJson(n as Map<String, Object?>),
       ],
+      drafts: _chapterList(j['rascunhos']),
+      references: _chapterList(j['referencia']),
+      notes: [
+        for (final n in (j['notas'] as List<Object?>? ?? const []))
+          ?BookNote.fromJson(n),
+      ],
     );
   }
+
+  /// Uma lista de capítulos fora da árvore (sem partes).
+  static List<BookNode> _chapterList(Object? raw) => [
+    for (final n in (raw as List<Object?>? ?? const []))
+      if (n is Map<String, Object?> && n['tipo'] != 'parte')
+        BookNode.fromJson(n),
+  ];
 }

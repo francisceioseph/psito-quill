@@ -6,6 +6,7 @@ import '../../../commands/commands_book.dart';
 import '../../../commands/commands_document.dart';
 import '../../../commands/commands_layout.dart';
 import '../../../commands/commands_page.dart';
+import '../../../commands/commands_plan.dart';
 import '../../../commands/commands_references.dart';
 import '../../../commands/commands_view.dart';
 import '../../../document/workspace.dart';
@@ -29,6 +30,7 @@ CommandRegistry buildCommandRegistry({
   required Workspace workspace,
   required Settings settings,
   required PageActions view,
+  required PlanViewActions plan,
   required AppLocalizations l10n,
 }) {
   final doc = workspace.doc;
@@ -47,6 +49,13 @@ CommandRegistry buildCommandRegistry({
     doc: doc,
     workspace: workspace,
     view: view,
+    l10n: l10n,
+  );
+  registerPlanCommands(
+    registry,
+    doc: doc,
+    workspace: workspace,
+    view: plan,
     l10n: l10n,
   );
   registerPageCommands(registry, doc: doc, view: view, l10n: l10n);

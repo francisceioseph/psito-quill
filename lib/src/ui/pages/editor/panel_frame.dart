@@ -36,7 +36,12 @@ class PanelFrame {
     final leftId = fileOpen
         ? null
         : env.panels.leftPanelId(docOpen: doc.isOpen);
-    final rightId = env.settings.inspector && doc.isOpen && !fileOpen
+    // As Batidas (D-112) ficam no lugar do Formatar enquanto abertas.
+    final rightId = !doc.isOpen || fileOpen
+        ? null
+        : env.panels.beats
+        ? PanelId.batidas
+        : env.settings.inspector
         ? PanelId.formatar
         : null;
     // O da esquerda primeiro, guardando o mínimo para o da direita; o da
@@ -111,4 +116,5 @@ String _panelName(AppLocalizations l10n, PanelId id) => switch (id) {
   PanelId.comentarios => l10n.railComments,
   PanelId.alteracoes => l10n.railChanges,
   PanelId.formatar => l10n.inspectorTitle,
+  PanelId.batidas => l10n.beatsTitle,
 };

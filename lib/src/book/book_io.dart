@@ -171,6 +171,9 @@ String newNodeId(Book book) {
     for (final n in book.nodes) n.id,
     for (final n in book.nodes)
       for (final c in n.children) c.id,
+    for (final n in book.drafts) n.id,
+    for (final n in book.references) n.id,
+    for (final n in book.notes) n.id,
   };
   final r = Random();
   while (true) {

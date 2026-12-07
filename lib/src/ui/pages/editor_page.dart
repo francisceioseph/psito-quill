@@ -30,10 +30,12 @@ import 'editor/page_setup.dart';
 import 'editor/view_flows.dart';
 import 'editor/view_sync.dart';
 import 'editor/document_flows.dart';
+import 'editor/flow_delegates.dart';
 import 'editor/flow_scope.dart';
 import 'editor/layout_flows.dart';
 import 'editor/page_keys.dart';
 import 'editor/panels_controller.dart';
+import 'editor/plan_flows.dart';
 
 /// A tela do editor: a faixa (ou os menus do tema 97), a barra de
 /// localizar, a página, o painel Formatar e a barra de status.
@@ -60,7 +62,9 @@ class EditorPage extends StatefulWidget {
   State<EditorPage> createState() => _EditorPageState();
 }
 
-class _EditorPageState extends State<EditorPage> implements PageActions {
+class _EditorPageState extends State<EditorPage>
+    with FlowDelegates
+    implements PageActions {
   CommandRegistry? _commands;
   final _docFocus = FocusNode(debugLabel: 'documento');
   RibbonTab _tab = RibbonTab.home;
@@ -131,6 +135,7 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
     commands: () => _commands!,
     actions: this,
     bookFlows: _bookFlows,
+    plan: _planFlows,
     docFocus: _docFocus,
     viewport: _viewport,
     findKey: _findKey,
@@ -150,6 +155,12 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
     tabMenu: _viewFlows.tabMenu,
     windowTitle: _windowTitle,
   );
+  late final _planFlows = PlanFlows(
+    workspace: widget.workspace,
+    scope: _flowScope,
+    panels: _panels,
+    backToDocument: _backToDocument,
+  );
   late final _slots = EditorSlots(_env);
   late final _sync = ViewSync(
     doc: doc,
@@ -162,38 +173,9 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
   bool get bookOpen => books.isOpen;
 
   @override
-  void exportPdf() => unawaited(_documentFlows.exportPdf());
+  DocumentFlows get documentFlows => _documentFlows;
   @override
-  void printDocument() => unawaited(_documentFlows.printDocument());
-  @override
-  void editLink() => unawaited(_documentFlows.editLink());
-  @override
-  void openLink(DocLink link) => unawaited(_documentFlows.openLink(link));
-  @override
-  void newFromTemplate() => unawaited(_documentFlows.newFromTemplate());
-  @override
-  void saveAsTemplate() => unawaited(_documentFlows.saveAsTemplate());
-  @override
-  void saveBookTemplate() => unawaited(_documentFlows.saveBookTemplate());
-  @override
-  void pickSymbol(bool emoji) => unawaited(_documentFlows.pickSymbol(emoji));
-
-  @override
-  void watermark() => unawaited(_layoutFlows.watermark());
-  @override
-  void pageSize() => unawaited(_layoutFlows.pageSize());
-  @override
-  void pageMargins() => unawaited(_layoutFlows.pageMargins());
-  @override
-  void pageColor() => unawaited(_layoutFlows.pageColor());
-  @override
-  void imageSize() => unawaited(_layoutFlows.imageSize());
-  @override
-  void paragraphDialog() => unawaited(_layoutFlows.paragraphDialog());
-  @override
-  void bookmarks() => unawaited(_layoutFlows.bookmarks());
-  @override
-  void crossReference() => unawaited(_layoutFlows.crossReference());
+  LayoutFlows get layoutFlows => _layoutFlows;
 
   BookController get books => widget.workspace.book;
 
@@ -518,6 +500,7 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
         workspace: widget.workspace,
         settings: widget.settings,
         view: this,
+        plan: _planFlows,
         l10n: l10n,
       );
     }
@@ -659,7 +642,7 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
               _env,
               l10n,
               frame.rightId,
-              _slots.side(frame, key),
+              _slots.side(l10n, frame, key),
             ),
             rightRail: _slots.rightRail(l10n, frame, key),
             banner: _slots.banner(l10n),
@@ -682,11 +665,7 @@ class _EditorPageState extends State<EditorPage> implements PageActions {
     widget.settings.themeFamily,
     widget.settings.themeMode,
     _tab,
-    _panels.fileOpen,
-    _panels.corkboard,
-    _panels.reveal,
-    _panels.find != null,
-    _panels.left,
+    _panels.viewKey,
     _part,
     widget.settings.inspector, // o trilho da direita marca a seção aberta
     widget.settings.ribbonCollapsed,

@@ -12,6 +12,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../commands/command_registry.dart';
 import '../../commands/commands_book.dart';
+import '../../commands/commands_plan.dart';
 import '../../commands/commands_document.dart';
 import '../../commands/commands_layout.dart';
 import '../../commands/commands_page.dart';
@@ -619,6 +620,8 @@ class _ViewTab extends StatelessWidget {
           firstRow: [
             _big(commands, ViewCommandIds.zen, onRan),
             _big(commands, BookCommandIds.corkboard, onRan),
+            _big(commands, PlanCommandIds.roteiro, onRan),
+            _big(commands, PlanCommandIds.beats, onRan),
           ],
         ),
         RibbonGroup(

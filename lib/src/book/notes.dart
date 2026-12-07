@@ -18,28 +18,17 @@
 // Nada fica na memória com o painel fechado: a lista (com o texto, pequeno)
 // é lida quando o painel abre e solta quando ele fecha.
 import 'dart:io';
+import 'dart:isolate';
 
+import '../document/fodt.dart' show odfBodyTexts;
+import 'odt_zip.dart';
+
+import 'book.dart' show BookNote, NoteKind;
 import 'book_io.dart';
 
+export 'book.dart' show NoteKind;
+
 const notesDir = 'notas';
-
-enum NoteKind {
-  character('personagem'),
-  place('lugar'),
-  faction('faccao'),
-  term('termo'),
-  timeline('linha-do-tempo');
-
-  const NoteKind(this.key);
-
-  /// Como fica no cabeçalho.
-  final String key;
-
-  static NoteKind parse(String? key) => NoteKind.values.firstWhere(
-    (k) => k.key == key?.trim().toLowerCase(),
-    orElse: () => NoteKind.character,
-  );
-}
 
 class Note {
   const Note({
@@ -253,3 +242,61 @@ List<TimelineEvent> timelineEvents(String body) => [
     if (_event.firstMatch(l) case final m?)
       (when: m[1]!.trim(), text: m[2]!.trim()),
 ];
+
+// ------------------------------------ "Neste capítulo" (Etapa 13) --
+
+/// Os ids das notas de [notes] cujo nome ou algum apelido aparece em
+/// [paragraphs] (o texto de um capítulo), sem acento nem maiúscula, pela
+/// palavra inteira ("Teo" não acha "Teodoro"). Calculado quando o painel
+/// abre e solto quando ele fecha: nada fica guardado.
+Set<String> notesMentionedIn(
+  Iterable<String> paragraphs,
+  List<BookNote> notes,
+) {
+  final patterns = [
+    for (final n in notes)
+      (
+        id: n.id,
+        re: [
+          for (final name in n.names)
+            if (foldName(name).isNotEmpty)
+              RegExp(
+                '(?<![\\p{L}\\p{N}_])${RegExp.escape(foldName(name))}'
+                '(?![\\p{L}\\p{N}_])',
+                unicode: true,
+              ),
+        ],
+      ),
+  ];
+  final found = <String>{};
+  for (final p in paragraphs) {
+    final text = foldName(p);
+    for (final n in patterns) {
+      if (found.contains(n.id)) continue;
+      if (n.re.any((r) => r.hasMatch(text))) found.add(n.id);
+    }
+    if (found.length == patterns.length) break;
+  }
+  return found;
+}
+
+/// O [notesMentionedIn] do arquivo [path] (um ODT plano com [flat], senão
+/// um ODT, pelo `content.xml`), num isolate. Um arquivo que não dá para ler
+/// não cita ninguém.
+Future<Set<String>> notesMentionedInFile(
+  String path, {
+  required bool flat,
+  required List<BookNote> notes,
+}) {
+  if (notes.isEmpty) return Future.value(const {});
+  return Isolate.run(() {
+    final String? xml;
+    try {
+      xml = flat ? File(path).readAsStringSync() : readOdtContent(path);
+    } on FileSystemException {
+      return <String>{};
+    }
+    if (xml == null) return <String>{};
+    return notesMentionedIn(odfBodyTexts(xml), notes);
+  });
+}

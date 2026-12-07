@@ -1,0 +1,15 @@
+# E13 (Etapa 13, Fase 1): um link `quill:nota/n1` sobrevive ao FODT → ODT,
+# ao abrir, e ao salvar? O callback 1 (com o
+# LOK_FEATURE_VIEWID_IN_VISCURSOR_INVALIDATION_CALLBACK) traz o `hyperlink`
+# do cursor? O link é o do parágrafo 3 de dados/e13-link.fodt. Filtro: 1,7.
+# Numa cópia: sed "s|SONDA|<pasta>|" e13-link.txt | lok_script <pasta>/trabalho 1,7
+# Depois: unzip -p <pasta>/salvo.odt content.xml | grep -o 'xlink:href="[^"]*"'
+convert SONDA/link.fodt SONDA/link.odt odt
+open SONDA/link.odt
+view 1000 0 0 18000 12000
+wait 1500
+# --- o clique sem Ctrl no meio do texto da ligação (o cursor vai, o link não abre, D-100)
+click 4500 2660 1 1 0
+wait 1000
+save SONDA/salvo.odt odt
+wait 1000

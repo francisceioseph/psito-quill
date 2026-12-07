@@ -36,6 +36,7 @@ void main() {
         'comentarios': 280,
         'alteracoes': 280,
         'formatar': 300,
+        'batidas': 300,
       },
     );
   });

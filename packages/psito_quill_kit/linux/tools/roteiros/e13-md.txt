@@ -1,0 +1,7 @@
+# E13 (Etapa 13, Fase 1): o FODT do escritor (fodt_writer.dart: um título,
+# negrito e itálico, uma lista de 3 itens, aspas curvas, travessão, acentos)
+# convertido pelo motor (pqk_convert) para ODT. Depois, o e13-md.py compara
+# o content.xml do ODT com o FODT.
+# Numa cópia: sed "s|SONDA|<pasta>|" e13-md.txt | lok_script <pasta>/trabalho
+convert SONDA/nota.fodt SONDA/nota.odt odt
+wait 500

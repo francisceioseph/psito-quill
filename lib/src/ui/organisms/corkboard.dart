@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../book/beats.dart';
 import '../../book/book.dart';
 import '../../book/book_controller.dart';
 import '../atoms/w_button.dart';
@@ -403,8 +404,11 @@ class _CorkCardState extends State<_CorkCard> {
         ? null
         : c.labels[n.label!];
     final m = MaterialLocalizations.of(context);
+    // As batidas (D-112) no cartão: "Batidas 3/5".
+    final beats = beatCountLabel(n);
     final status =
-        '${chapterStatusLabel(l10n, n.status)} · ${l10n.corkWords(m.formatDecimal(n.words))}';
+        '${chapterStatusLabel(l10n, n.status)} · ${l10n.corkWords(m.formatDecimal(n.words))}'
+        '${beats == null ? '' : ' · ${l10n.statusBeats(beats)}'}';
     final text = t.font.body.copyWith(
       color: c.onSurface,
       fontFamily: t.font.family,

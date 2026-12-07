@@ -1,0 +1,12 @@
+# E13 (Etapa 13, Fase 1): o Ctrl+clique num link `quill:` manda o callback 7
+# (HYPERLINK_CLICKED)? O motor tenta abrir algo sozinho (um documento novo,
+# um processo filho, um callback de diálogo)? Filtro: vazio (tudo).
+# Numa cópia: sed "s|SONDA|<pasta>|" e13-link-clique.txt | lok_script <pasta>/trabalho
+# Enquanto roda: ps --ppid <pid do lok_script> (um xdg-open seria um bloqueio).
+open SONDA/link.fodt
+view 1000 0 0 18000 12000
+wait 1500
+click 4500 2660 1 1 8192
+wait 3000
+click 4500 2660 1 1 8192
+wait 3000

@@ -3,6 +3,7 @@
 // mesmos menus para dizer de onde vem cada comando.
 import '../../l10n/gen/app_localizations.dart';
 import 'commands_book.dart';
+import 'commands_plan.dart';
 import 'commands_document.dart';
 import 'commands_layout.dart';
 import 'commands_page.dart';
@@ -240,6 +241,8 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     LayoutCommandIds.saveBookTemplate,
     BookCommandIds.binder,
     BookCommandIds.corkboard,
+    PlanCommandIds.beats,
+    PlanCommandIds.roteiro,
     null,
     BookCommandIds.newScene,
     BookCommandIds.splitChapter,

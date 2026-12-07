@@ -7045,6 +7045,180 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo.'**
   String get noteLinksEmpty;
+
+  /// No description provided for @beatsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas'**
+  String get beatsTitle;
+
+  /// No description provided for @beatsNoChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra um capítulo do livro para ver as batidas dele.'**
+  String get beatsNoChapter;
+
+  /// No description provided for @beatsNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova batida'**
+  String get beatsNew;
+
+  /// No description provided for @beatsNewHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova batida (Enter)'**
+  String get beatsNewHint;
+
+  /// No description provided for @beatsProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total}'**
+  String beatsProgress(int done, int total);
+
+  /// No description provided for @beatsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma batida ainda. Escreva o que acontece neste capítulo, uma batida por vez.'**
+  String get beatsEmpty;
+
+  /// No description provided for @beatsInThisChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Neste capítulo'**
+  String get beatsInThisChapter;
+
+  /// No description provided for @beatsInThisChapterWait.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando as notas citadas…'**
+  String get beatsInThisChapterWait;
+
+  /// No description provided for @beatsInThisChapterNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma nota citada no texto.'**
+  String get beatsInThisChapterNone;
+
+  /// No description provided for @beatsEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar a batida'**
+  String get beatsEdit;
+
+  /// No description provided for @beatsEditOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar a batida: {text}'**
+  String beatsEditOf(String text);
+
+  /// No description provided for @beatsRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover a batida'**
+  String get beatsRemove;
+
+  /// No description provided for @beatsRemoveOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover a batida: {text}'**
+  String beatsRemoveOf(String text);
+
+  /// No description provided for @beatsRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batida removida.'**
+  String get beatsRemoved;
+
+  /// No description provided for @commandBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas do capítulo'**
+  String get commandBeats;
+
+  /// No description provided for @commandRoteiro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Roteiro do livro'**
+  String get commandRoteiro;
+
+  /// No description provided for @statusBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas {count}'**
+  String statusBeats(String count);
+
+  /// No description provided for @statusBeatsTooltip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir as batidas do capítulo'**
+  String get statusBeatsTooltip;
+
+  /// No description provided for @beatsClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar as batidas'**
+  String get beatsClose;
+
+  /// No description provided for @roteiroTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Roteiro de {book}'**
+  String roteiroTitle(String book);
+
+  /// No description provided for @roteiroFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar as batidas'**
+  String get roteiroFilter;
+
+  /// No description provided for @roteiroShow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar'**
+  String get roteiroShow;
+
+  /// No description provided for @roteiroAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas'**
+  String get roteiroAll;
+
+  /// No description provided for @roteiroPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por fazer'**
+  String get roteiroPending;
+
+  /// No description provided for @roteiroEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma batida passa no filtro.'**
+  String get roteiroEmpty;
+
+  /// No description provided for @roteiroDropHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solte uma batida aqui.'**
+  String get roteiroDropHere;
+
+  /// No description provided for @roteiroMoveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para o capítulo'**
+  String get roteiroMoveTitle;
+
+  /// No description provided for @roteiroMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para o capítulo…'**
+  String get roteiroMove;
+
+  /// No description provided for @roteiroMoveOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para o capítulo: {text}'**
+  String roteiroMoveOf(String text);
 }
 
 class _AppLocalizationsDelegate

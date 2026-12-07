@@ -3931,4 +3931,105 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get noteLinksEmpty =>
       'Nenhuma ligação ainda. Escreva [[Nome]] no texto para ligar a outra nota ou a um capítulo.';
+
+  @override
+  String get beatsTitle => 'Batidas';
+
+  @override
+  String get beatsNoChapter =>
+      'Abra um capítulo do livro para ver as batidas dele.';
+
+  @override
+  String get beatsNew => 'Nova batida';
+
+  @override
+  String get beatsNewHint => 'Nova batida (Enter)';
+
+  @override
+  String beatsProgress(int done, int total) {
+    return '$done de $total';
+  }
+
+  @override
+  String get beatsEmpty =>
+      'Nenhuma batida ainda. Escreva o que acontece neste capítulo, uma batida por vez.';
+
+  @override
+  String get beatsInThisChapter => 'Neste capítulo';
+
+  @override
+  String get beatsInThisChapterWait => 'Procurando as notas citadas…';
+
+  @override
+  String get beatsInThisChapterNone => 'Nenhuma nota citada no texto.';
+
+  @override
+  String get beatsEdit => 'Editar a batida';
+
+  @override
+  String beatsEditOf(String text) {
+    return 'Editar a batida: $text';
+  }
+
+  @override
+  String get beatsRemove => 'Remover a batida';
+
+  @override
+  String beatsRemoveOf(String text) {
+    return 'Remover a batida: $text';
+  }
+
+  @override
+  String get beatsRemoved => 'Batida removida.';
+
+  @override
+  String get commandBeats => 'Batidas do capítulo';
+
+  @override
+  String get commandRoteiro => 'Roteiro do livro';
+
+  @override
+  String statusBeats(String count) {
+    return 'Batidas $count';
+  }
+
+  @override
+  String get statusBeatsTooltip => 'Abrir as batidas do capítulo';
+
+  @override
+  String get beatsClose => 'Fechar as batidas';
+
+  @override
+  String roteiroTitle(String book) {
+    return 'Roteiro de $book';
+  }
+
+  @override
+  String get roteiroFilter => 'Filtrar as batidas';
+
+  @override
+  String get roteiroShow => 'Mostrar';
+
+  @override
+  String get roteiroAll => 'Todas';
+
+  @override
+  String get roteiroPending => 'Por fazer';
+
+  @override
+  String get roteiroEmpty => 'Nenhuma batida passa no filtro.';
+
+  @override
+  String get roteiroDropHere => 'Solte uma batida aqui.';
+
+  @override
+  String get roteiroMoveTitle => 'Mover para o capítulo';
+
+  @override
+  String get roteiroMove => 'Mover para o capítulo…';
+
+  @override
+  String roteiroMoveOf(String text) {
+    return 'Mover para o capítulo: $text';
+  }
 }

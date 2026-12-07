@@ -10,6 +10,7 @@ import '../../../document/document_controller.dart';
 import '../../atoms/w_label.dart';
 import '../../atoms/w_button.dart';
 import '../../molecules/info_banner.dart';
+import '../../organisms/beats_panel.dart';
 import '../../organisms/classic_bars.dart';
 import '../../organisms/corkboard.dart';
 import '../../organisms/document_view.dart';
@@ -17,7 +18,9 @@ import '../../organisms/file_panel.dart';
 import '../../organisms/inspector.dart';
 import '../../organisms/nav_rail.dart';
 import '../../organisms/ribbon.dart';
+import '../../organisms/roteiro_view.dart';
 import '../../organisms/start_screen.dart';
+import '../../panel_widths.dart';
 import '../../tokens/themes/families.dart';
 import '../../tokens/tokens.dart';
 import 'editor_screens.dart';
@@ -186,8 +189,9 @@ class EditorSlots {
     );
   }
 
-  /// O Formatar à direita.
-  Widget? side(PanelFrame frame, Object key) {
+  /// O Formatar à direita, ou as Batidas (D-112) no lugar dele.
+  Widget? side(AppLocalizations l10n, PanelFrame frame, Object key) {
+    if (frame.rightId == PanelId.batidas) return _beats(l10n, key);
     if (!(env.settings.inspector && doc.isOpen && !env.panels.fileOpen)) {
       return null;
     }
@@ -203,6 +207,27 @@ class EditorSlots {
         onClose: env.actions.toggleInspector,
         onRan: env.afterCommand,
         sectionsInRail: !frame.classic,
+      ),
+    );
+  }
+
+  /// O painel Batidas do capítulo da tela. A chave do memo já tem a
+  /// `revision` do livro (cada batida que muda) e o `stateRevision` (a aba
+  /// que muda); o capítulo vai junto, para o "Neste capítulo" refazer.
+  Widget _beats(AppLocalizations l10n, Object key) {
+    final plan = env.plan;
+    final chapter = plan.currentPlanNode;
+    return env.memoized(
+      'beats',
+      (key, chapter?.id),
+      () => BeatsPanel(
+        books: books,
+        chapterId: chapter?.id,
+        closeLabel: l10n.beatsClose,
+        onClose: plan.toggleBeats,
+        mentions: plan.notesInChapter,
+        onOpenNote: plan.openNote,
+        onRemoved: plan.beatRemoved,
       ),
     );
   }
@@ -279,6 +304,13 @@ class EditorSlots {
         settings: env.settings,
         onClose: env.backToDocument,
         section: env.panels.fileSection,
+      );
+    }
+    if (env.plan.roteiroOpen) {
+      return RoteiroView(
+        books: books,
+        onClose: env.plan.toggleRoteiro,
+        onOpenChapter: env.plan.openFromRoteiro,
       );
     }
     if (env.actions.corkboardOpen) {

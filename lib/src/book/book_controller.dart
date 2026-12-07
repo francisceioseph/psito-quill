@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import '../document/templates.dart';
 import '../files/lo_lock.dart';
 import '../kit/quill_kit.dart';
+import 'beats.dart' as beats;
 import 'book.dart';
 import 'book_io.dart';
 import 'chapter_files.dart';
@@ -545,6 +546,72 @@ class BookController extends ChangeNotifier {
       }
     }
     _changed();
+  }
+
+  // ------------------------------------------- as batidas (D-112) --
+  //
+  // As regras são as do `beats.dart` (puras); aqui cada mudança grava o
+  // `livro.json` uma vez e sobe a `revision` (o fichário, o cartão, o
+  // painel e a barra leem a contagem pela chave do memo, D-037). O campo
+  // "Nova batida" não passa por aqui a cada tecla: só no Enter.
+
+  /// O capítulo (ou rascunho) [id], se pode ter batidas.
+  BookNode? _beatsOf(String id) {
+    final n = _book?.findAny(id);
+    return n == null || n.isPart ? null : n;
+  }
+
+  bool addBeat(String id, String text) {
+    final n = _beatsOf(id);
+    if (n == null || !beats.addBeat(n, text)) return false;
+    _changed();
+    return true;
+  }
+
+  void toggleBeat(String id, int i) {
+    final n = _beatsOf(id);
+    if (n != null && beats.toggleBeat(n, i)) _changed();
+  }
+
+  void editBeat(String id, int i, String text) {
+    final n = _beatsOf(id);
+    if (n != null && beats.editBeat(n, i, text)) _changed();
+  }
+
+  /// Tira a batida [i] e devolve o "Desfazer" (que a põe de volta no mesmo
+  /// lugar); null se nada saiu. O Ctrl+Z é do motor, então o desfazer da
+  /// batida é o botão da barra de aviso.
+  VoidCallback? removeBeat(String id, int i) {
+    final n = _beatsOf(id);
+    final removed = n == null ? null : beats.removeBeat(n, i);
+    if (removed == null) return null;
+    _changed();
+    return () {
+      final back = _beatsOf(id);
+      if (back == null) return;
+      beats.insertBeat(back, i, removed);
+      _changed();
+    };
+  }
+
+  /// Alt+↑/↓: devolve a posição nova.
+  int nudgeBeat(String id, int i, {required bool up}) {
+    final n = _beatsOf(id);
+    if (n == null) return i;
+    final to = beats.nudgeBeat(n, i, up: up);
+    if (to != i) _changed();
+    return to;
+  }
+
+  /// O Roteiro: a batida [from] de [fromId] para a posição [to] de [toId].
+  bool moveBeat(String fromId, int from, String toId, int to) {
+    final book = _book;
+    if (book == null ||
+        !beats.moveBeat(book, fromId: fromId, from: from, toId: toId, to: to)) {
+      return false;
+    }
+    _changed();
+    return true;
   }
 
   void _changed({bool save = true}) {

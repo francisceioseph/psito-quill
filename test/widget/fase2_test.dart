@@ -13,6 +13,7 @@ import 'package:psito_quill/src/commands/commands_book.dart';
 import 'package:psito_quill/src/commands/commands_document.dart';
 import 'package:psito_quill/src/commands/commands_layout.dart';
 import 'package:psito_quill/src/commands/commands_page.dart';
+import 'package:psito_quill/src/commands/commands_plan.dart';
 import 'package:psito_quill/src/commands/commands_references.dart';
 import 'package:psito_quill/src/commands/commands_view.dart';
 import 'package:psito_quill/src/commands/menus.dart';
@@ -121,6 +122,13 @@ void main() {
       doc: harness.doc,
       workspace: harness.workspace,
       view: _NoBookView(),
+      l10n: l10n,
+    );
+    registerPlanCommands(
+      registry,
+      doc: harness.doc,
+      workspace: harness.workspace,
+      view: _NoPlanView(),
       l10n: l10n,
     );
     registerPageCommands(
@@ -526,6 +534,17 @@ void main() {
       },
     );
   });
+}
+
+class _NoPlanView implements PlanViewActions {
+  @override
+  bool beatsOpen = false;
+  @override
+  bool roteiroOpen = false;
+  @override
+  void toggleBeats() {}
+  @override
+  void toggleRoteiro() {}
 }
 
 class _NoBookView implements BookViewActions {

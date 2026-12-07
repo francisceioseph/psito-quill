@@ -3931,4 +3931,104 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noteLinksEmpty =>
       'No links yet. Type [[Name]] in the text to link another note or a chapter.';
+
+  @override
+  String get beatsTitle => 'Beats';
+
+  @override
+  String get beatsNoChapter => 'Open a chapter of the book to see its beats.';
+
+  @override
+  String get beatsNew => 'New beat';
+
+  @override
+  String get beatsNewHint => 'New beat (Enter)';
+
+  @override
+  String beatsProgress(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get beatsEmpty =>
+      'No beats yet. Write what happens in this chapter, one beat at a time.';
+
+  @override
+  String get beatsInThisChapter => 'In this chapter';
+
+  @override
+  String get beatsInThisChapterWait => 'Looking for the notes mentioned…';
+
+  @override
+  String get beatsInThisChapterNone => 'No notes mentioned in the text.';
+
+  @override
+  String get beatsEdit => 'Edit the beat';
+
+  @override
+  String beatsEditOf(String text) {
+    return 'Edit the beat: $text';
+  }
+
+  @override
+  String get beatsRemove => 'Remove the beat';
+
+  @override
+  String beatsRemoveOf(String text) {
+    return 'Remove the beat: $text';
+  }
+
+  @override
+  String get beatsRemoved => 'Beat removed.';
+
+  @override
+  String get commandBeats => 'Chapter beats';
+
+  @override
+  String get commandRoteiro => 'Book outline';
+
+  @override
+  String statusBeats(String count) {
+    return 'Beats $count';
+  }
+
+  @override
+  String get statusBeatsTooltip => 'Open the chapter beats';
+
+  @override
+  String get beatsClose => 'Close the beats';
+
+  @override
+  String roteiroTitle(String book) {
+    return '$book outline';
+  }
+
+  @override
+  String get roteiroFilter => 'Filter the beats';
+
+  @override
+  String get roteiroShow => 'Show';
+
+  @override
+  String get roteiroAll => 'All';
+
+  @override
+  String get roteiroPending => 'To do';
+
+  @override
+  String get roteiroEmpty => 'No beats match the filter.';
+
+  @override
+  String get roteiroDropHere => 'Drop a beat here.';
+
+  @override
+  String get roteiroMoveTitle => 'Move to chapter';
+
+  @override
+  String get roteiroMove => 'Move to chapter…';
+
+  @override
+  String roteiroMoveOf(String text) {
+    return 'Move to chapter: $text';
+  }
 }

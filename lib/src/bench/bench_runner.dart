@@ -120,6 +120,10 @@ class BenchRunner {
     await _idle();
     _out['rss_30p_depois_do_trim_mb'] = _mb(_rss);
 
+    // A nota aberta numa aba (a sonda e13-nota da Etapa 13): só num livro
+    // com um `notas/*.odt`. Abre ao lado do capítulo, mede, fecha e mede.
+    if (ws != null && isBookPath(documentPath)) await _note(ws);
+
     // Rolar até o fim e voltar, medindo os quadros.
     await _until(
       () => scroll.hasClients && scroll.position.maxScrollExtent > 0,
@@ -229,6 +233,38 @@ class BenchRunner {
     doc.kit.trimMemory();
     await _idle();
     _out['rss_final_depois_do_trim_mb'] = _mb(_rss);
+  }
+
+  /// Abre a primeira nota em ODT do livro numa aba nova, com o capítulo
+  /// aberto, e mede o RSS com ela e depois de fechá-la (com o `trimMemory`
+  /// antes de cada leitura, como o IdleTrimmer faz no app).
+  Future<void> _note(Workspace ws) async {
+    final folder = Directory('${ws.book.dir}/notas');
+    if (!folder.existsSync()) return;
+    final notes =
+        folder
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.odt'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    if (notes.isEmpty) return;
+    final chapter = doc.currentTab;
+    await ws.openPath(notes.first.path);
+    await _until(
+      () => doc.docStatus == DocStatus.open && doc.path == notes.first.path,
+    );
+    await _until(() => doc.tiles.isNotEmpty);
+    await _idle();
+    doc.kit.trimMemory();
+    await _idle();
+    _out['rss_nota_aberta_mb'] = _mb(_rss);
+    await ws.closeTab();
+    await _until(() => doc.currentTab == chapter && doc.tiles.isNotEmpty);
+    await _idle();
+    doc.kit.trimMemory();
+    await _idle();
+    _out['rss_nota_fechada_mb'] = _mb(_rss);
   }
 
   static Map<String, Object> _frameStats(
