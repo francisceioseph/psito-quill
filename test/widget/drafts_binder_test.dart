@@ -1,0 +1,138 @@
+// O fichário em seções e o rascunho na tela (Etapa 13, D-113).
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:psito_quill/src/book/book.dart';
+import 'package:psito_quill/src/book/book_io.dart';
+import 'package:psito_quill/src/commands/commands_plan.dart';
+import 'package:psito_quill/src/ui/molecules/info_banner.dart';
+import 'package:psito_quill/src/ui/organisms/binder_panel.dart';
+import 'package:psito_quill/src/ui/organisms/binder_sections.dart';
+import 'package:psito_quill/src/ui/organisms/doc_tabs.dart';
+
+import '../support/harness.dart';
+import 'beats_panel_test.dart' show commandsOf, pumpBookApp;
+
+void main() {
+  Harness? current;
+  tearDown(() {
+    current?.dispose();
+    current = null;
+  });
+
+  String makeBook(Harness h) {
+    final dir = '${h.dir.path}/Dustland.psitobook';
+    createBookDir(dir);
+    Directory('$dir/rascunhos').createSync();
+    Directory('$dir/referencia').createSync();
+    final odt = File('test/fixtures/capitulo-curto.odt');
+    odt.copySync('$dir/capitulos/001-o-poco.odt');
+    odt.copySync('$dir/rascunhos/o-fim-na-torre.odt');
+    odt.copySync('$dir/referencia/biblia.odt');
+    writeBook(
+      dir,
+      Book(
+        title: 'Dustland',
+        nodes: [
+          BookNode(
+            id: 'c1',
+            kind: BookNodeKind.chapter,
+            title: 'O Poço',
+            file: 'capitulos/001-o-poco.odt',
+          ),
+        ],
+        drafts: [
+          BookNode(
+            id: 'r1',
+            kind: BookNodeKind.chapter,
+            title: 'O fim na torre',
+            file: 'rascunhos/o-fim-na-torre.odt',
+          ),
+        ],
+        references: [
+          BookNode(
+            id: 'f1',
+            kind: BookNodeKind.chapter,
+            title: 'Bíblia',
+            file: 'referencia/biblia.odt',
+          ),
+        ],
+        notes: [
+          BookNote(id: 'n1', name: 'Ana Ruiz', file: 'notas/ana-ruiz.odt'),
+        ],
+      ),
+    );
+    return dir;
+  }
+
+  Finder inBinder(Finder f) =>
+      find.descendant(of: find.byType(BinderPanel), matching: f);
+
+  for (final (theme, upper) in [('claro', true), ('classico97', false)]) {
+    testWidgets('Dado o fichário ($theme), então há as seções Manuscrito, '
+        'Rascunhos, Referência e Notas${upper ? '' : ', e no Clássico são nós '
+                  'da árvore'}', (tester) async {
+      final h = Harness()..settings.useTheme(theme);
+      current = h;
+      await pumpBookApp(tester, harness: h);
+      await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
+      await tester.pumpAndSettle();
+      String label(String s) => upper ? s.toUpperCase() : s;
+      for (final s in ['Manuscrito', 'Rascunhos', 'Referência', 'Notas']) {
+        expect(inBinder(find.text(label(s))), findsOneWidget, reason: s);
+      }
+      expect(inBinder(find.text('O fim na torre')), findsOneWidget);
+      expect(inBinder(find.text('Bíblia')), findsOneWidget);
+      expect(inBinder(find.text('1 nota')), findsOneWidget);
+      // No Clássico, cada seção é uma pasta da árvore.
+      final folders = find.descendant(
+        of: find.byType(BinderSections),
+        matching: find.byIcon(Symbols.folder_rounded),
+      );
+      expect(folders.evaluate().isEmpty, upper);
+    });
+  }
+
+  testWidgets('Quando crio um rascunho, então ele abre numa aba em itálico, '
+      'com a faixa', (tester) async {
+    final h = current = await pumpBookApp(tester);
+    final dir = makeBook(h);
+    await tester.runAsync(() => h.workspace.openPath(dir));
+    await tester.pumpAndSettle();
+    commandsOf(tester).run(PlanCommandIds.newDraft);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(readBook(dir).drafts.last.file, 'rascunhos/novo-rascunho.odt');
+    final tab = find.descendant(
+      of: find.byType(DocTabStrip),
+      matching: find.text('Rascunho · Novo rascunho'),
+    );
+    expect(tab, findsOneWidget);
+    expect(tester.widget<Text>(tab).style?.fontStyle, FontStyle.italic);
+    expect(
+      find.descendant(
+        of: find.byType(InfoBanner),
+        matching: find.textContaining('fora do manuscrito'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Fora da meta'), findsOneWidget);
+  });
+
+  testWidgets('Dado o nó "Versões antigas" no fichário, quando o abro, então '
+      'os instantâneos aparecem, com a escolha entre todos os documentos', (
+    tester,
+  ) async {
+    final h = current = await pumpBookApp(tester);
+    await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
+    await tester.pumpAndSettle();
+    await tester.tap(inBinder(find.text('Os instantâneos dos capítulos')));
+    await tester.pumpAndSettle();
+    expect(find.text('Instantâneos de O Poço'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Os instantâneos de')), findsWidgets);
+  });
+}

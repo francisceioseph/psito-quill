@@ -12,6 +12,7 @@ import '../../book/book.dart';
 import '../../book/snapshots.dart';
 import '../../document/workspace.dart';
 import '../atoms/w_button.dart';
+import '../atoms/w_dropdown.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
@@ -24,7 +25,13 @@ String snapshotWhen(BuildContext context, DateTime at) {
 }
 
 /// O que a janela pede à página quando fecha: comparar com um instantâneo.
-typedef SnapshotCompareRequest = ({Snapshot snapshot, String when});
+/// O instantâneo a abrir ao lado, e de quem ele é (com a escolha das
+/// "Versões antigas", pode ser outro que o pedido).
+typedef SnapshotCompareRequest = ({
+  Snapshot snapshot,
+  String when,
+  BookNode chapter,
+});
 
 /// Mostra os instantâneos de [chapter]. Devolve o instantâneo a comparar, se
 /// foi pedido (a página compara depois de fechar a janela).
@@ -33,12 +40,14 @@ Future<SnapshotCompareRequest?> showSnapshotsDialog(
   required Workspace workspace,
   required BookNode chapter,
   required void Function(String text) onNotice,
+  List<BookNode> choices = const [],
 }) => showWDialog<SnapshotCompareRequest>(
   context,
   builder: (_) => _SnapshotsDialog(
     workspace: workspace,
     chapter: chapter,
     onNotice: onNotice,
+    choices: choices,
   ),
 );
 
@@ -47,9 +56,14 @@ class _SnapshotsDialog extends StatefulWidget {
     required this.workspace,
     required this.chapter,
     required this.onNotice,
+    this.choices = const [],
   });
   final Workspace workspace;
   final BookNode chapter;
+
+  /// "Versões antigas" (D-113): os documentos do livro, para trocar de qual
+  /// se veem os instantâneos. Vazio: só o [chapter].
+  final List<BookNode> choices;
   final void Function(String text) onNotice;
 
   @override
@@ -58,7 +72,8 @@ class _SnapshotsDialog extends StatefulWidget {
 
 class _SnapshotsDialogState extends State<_SnapshotsDialog> {
   final _name = TextEditingController();
-  late List<Snapshot> _list = widget.workspace.snapshotsOf(widget.chapter);
+  late BookNode _chapter = widget.chapter;
+  late List<Snapshot> _list = widget.workspace.snapshotsOf(_chapter);
   bool _working = false;
 
   @override
@@ -68,16 +83,13 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
   }
 
   void _reload() =>
-      setState(() => _list = widget.workspace.snapshotsOf(widget.chapter));
+      setState(() => _list = widget.workspace.snapshotsOf(_chapter));
 
   Future<void> _take() async {
     if (_working) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _working = true);
-    final s = await widget.workspace.takeSnapshot(
-      widget.chapter,
-      name: _name.text,
-    );
+    final s = await widget.workspace.takeSnapshot(_chapter, name: _name.text);
     if (!mounted) return;
     _working = false;
     if (s == null) {
@@ -158,7 +170,7 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
         !mounted) {
       return;
     }
-    widget.workspace.deleteSnapshot(widget.chapter, s);
+    widget.workspace.deleteSnapshot(_chapter, s);
     _reload();
   }
 
@@ -167,12 +179,27 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
     return WDialog(
-      title: l10n.snapshotsTitle(widget.chapter.title),
+      title: l10n.snapshotsTitle(_chapter.title),
       width: 520,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.choices.length > 1) ...[
+            WDropdown<BookNode>(
+              label: l10n.snapshotsOf,
+              text: _chapter.title,
+              width: 480,
+              items: [
+                for (final c in widget.choices) WDropdownItem(c, c.title),
+              ],
+              onSelected: (c) => setState(() {
+                _chapter = c;
+                _list = widget.workspace.snapshotsOf(c);
+              }),
+            ),
+            SizedBox(height: t.space.md),
+          ],
           Row(
             children: [
               Expanded(
@@ -214,8 +241,11 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
                       title: when,
                       subtitle: '$name · ${l10n.snapshotWords(s.words)}',
                       enabled: !_working,
-                      onCompare: () =>
-                          Navigator.pop(context, (snapshot: s, when: when)),
+                      onCompare: () => Navigator.pop(context, (
+                        snapshot: s,
+                        when: when,
+                        chapter: _chapter,
+                      )),
                       onRestore: () => unawaited(_restore(s)),
                       onDelete: () => unawaited(_delete(s)),
                     );

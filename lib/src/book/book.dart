@@ -108,6 +108,14 @@ class BookNote {
   }
 }
 
+/// O que um documento aberto é para o livro (D-113): o título da aba, os
+/// instantâneos e a barra de estado dependem disso.
+enum BookDocKind { chapter, draft, reference, note }
+
+/// Um documento do livro achado pelo caminho: o tipo, o id e o título (o
+/// nome, numa nota).
+typedef BookDoc = ({BookDocKind kind, String id, String title});
+
 /// Onde o capítulo está na escrita.
 enum ChapterStatus { draft, revision, done }
 

@@ -7219,6 +7219,240 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Mover para o capítulo: {text}'**
   String roteiroMoveOf(String text);
+
+  /// No description provided for @binderManuscript.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manuscrito'**
+  String get binderManuscript;
+
+  /// No description provided for @binderDrafts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunhos'**
+  String get binderDrafts;
+
+  /// No description provided for @binderDraftsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'fora do livro'**
+  String get binderDraftsHint;
+
+  /// No description provided for @binderReference.
+  ///
+  /// In pt, this message translates to:
+  /// **'Referência'**
+  String get binderReference;
+
+  /// No description provided for @binderNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notas'**
+  String get binderNotes;
+
+  /// No description provided for @binderNotesNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma nota ainda'**
+  String get binderNotesNone;
+
+  /// No description provided for @binderNotesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 nota} other{{count} notas}}'**
+  String binderNotesCount(int count);
+
+  /// No description provided for @binderOldVersions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versões antigas'**
+  String get binderOldVersions;
+
+  /// No description provided for @binderOldVersionsOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os instantâneos dos capítulos'**
+  String get binderOldVersionsOpen;
+
+  /// No description provided for @binderDraftKind.
+  ///
+  /// In pt, this message translates to:
+  /// **'rascunho'**
+  String get binderDraftKind;
+
+  /// No description provided for @binderReferenceKind.
+  ///
+  /// In pt, this message translates to:
+  /// **'referência'**
+  String get binderReferenceKind;
+
+  /// No description provided for @binderPinned.
+  ///
+  /// In pt, this message translates to:
+  /// **'fixa'**
+  String get binderPinned;
+
+  /// No description provided for @binderPin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fixar (abre com o livro)'**
+  String get binderPin;
+
+  /// No description provided for @binderUnpin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desafixar'**
+  String get binderUnpin;
+
+  /// No description provided for @binderDemote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para rascunhos'**
+  String get binderDemote;
+
+  /// No description provided for @commandNewDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo rascunho'**
+  String get commandNewDraft;
+
+  /// No description provided for @commandNewReference.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova referência'**
+  String get commandNewReference;
+
+  /// No description provided for @commandPromoteDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Promover a capítulo…'**
+  String get commandPromoteDraft;
+
+  /// No description provided for @draftTab.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunho · {title}'**
+  String draftTab(String title);
+
+  /// No description provided for @draftBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este rascunho fica fora do manuscrito: não entra no compilar, na busca do livro nem na meta.'**
+  String get draftBanner;
+
+  /// No description provided for @newDraftTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo rascunho'**
+  String get newDraftTitle;
+
+  /// No description provided for @newReferenceTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova referência'**
+  String get newReferenceTitle;
+
+  /// No description provided for @promoteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Promover a capítulo'**
+  String get promoteTitle;
+
+  /// No description provided for @promoteAfter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Depois de'**
+  String get promoteAfter;
+
+  /// No description provided for @promoteEnd.
+  ///
+  /// In pt, this message translates to:
+  /// **'No fim'**
+  String get promoteEnd;
+
+  /// No description provided for @promoteReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'O capítulo escolhido vira rascunho, e o rascunho toma o lugar e o número dele.'**
+  String get promoteReplace;
+
+  /// No description provided for @promoteWhere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Onde'**
+  String get promoteWhere;
+
+  /// No description provided for @promoteChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'O capítulo'**
+  String get promoteChapter;
+
+  /// No description provided for @promoteAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Promover'**
+  String get promoteAccept;
+
+  /// No description provided for @promoteFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para promover o rascunho: o livro ficou como estava.'**
+  String get promoteFailed;
+
+  /// No description provided for @demoteFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para mover o capítulo para os rascunhos: o livro ficou como estava.'**
+  String get demoteFailed;
+
+  /// No description provided for @searchIncludeExtras.
+  ///
+  /// In pt, this message translates to:
+  /// **'Também rascunhos e referência'**
+  String get searchIncludeExtras;
+
+  /// No description provided for @statusOutsideGoal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fora da meta'**
+  String get statusOutsideGoal;
+
+  /// No description provided for @statusDraftWords.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunho · {words}'**
+  String statusDraftWords(String words);
+
+  /// No description provided for @statusReferenceWords.
+  ///
+  /// In pt, this message translates to:
+  /// **'Referência · {words}'**
+  String statusReferenceWords(String words);
+
+  /// No description provided for @statusNoteWords.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota · {words}'**
+  String statusNoteWords(String words);
+
+  /// No description provided for @promoteReplaceShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'No lugar de'**
+  String get promoteReplaceShort;
+
+  /// No description provided for @searchSectionBookDocs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documentos do livro'**
+  String get searchSectionBookDocs;
+
+  /// No description provided for @snapshotsOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os instantâneos de'**
+  String get snapshotsOf;
 }
 
 class _AppLocalizationsDelegate

@@ -22,6 +22,7 @@ import '../organisms/notes_panel.dart';
 import '../organisms/ribbon.dart';
 import '../templates/editor_template.dart';
 import '../tokens/tokens.dart';
+import '../book_doc_labels.dart';
 import 'editor/book_flows.dart';
 import 'editor/editor_slots.dart';
 import 'editor/panel_frame.dart';
@@ -547,9 +548,9 @@ class _EditorPageState extends State<EditorPage>
       return l10n.recoveredName(r.name ?? l10n.untitled);
     }
     final p = doc.path;
-    final chapter = books.chapterAt(p);
-    if (chapter != null) {
-      return l10n.bookChapterName(books.book!.title, chapter.title);
+    // Também um rascunho, uma referência ou uma nota (D-113, a classe 1).
+    if (bookDocTitle(l10n, books.docAt(p)) case final title?) {
+      return l10n.bookChapterName(books.book!.title, title);
     }
     return p == null ? l10n.untitled : File(p).uri.pathSegments.last;
   }

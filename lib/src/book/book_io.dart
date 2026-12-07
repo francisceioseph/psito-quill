@@ -25,6 +25,10 @@ const bookFileName = 'livro.json';
 const chaptersDir = 'capitulos';
 const trashDir = 'lixeira';
 
+/// Os rascunhos e a referência (D-113): fora do manuscrito, sem número.
+const draftsDir = 'rascunhos';
+const referencesDir = 'referencia';
+
 /// [path] é a pasta de um livro (pelo nome ou pelo `livro.json` dentro).
 bool isBookPath(String path) =>
     path.endsWith(bookExtension) ||
@@ -163,6 +167,29 @@ String newChapterFile(
     if (m != null) next = max(next, int.parse(m[1]!) + 1);
   }
   return chapterFileName(next.toString().padLeft(3, '0'), title);
+}
+
+/// Um arquivo novo em [folder] (`rascunhos`, `referencia`, `notas`) para
+/// [title], sem número: o slug, e `-2`, `-3`... se já existe (na pasta ou em
+/// [taken]). [ext] é a extensão, com o ponto.
+String newLooseFile(
+  String dir,
+  String folder,
+  String title, {
+  Set<String> taken = const {},
+  String ext = '.odt',
+}) {
+  final slug = slugOf(title);
+  final base = slug.isEmpty ? 'documento' : slug;
+  var file = '$folder/$base$ext';
+  for (
+    var i = 2;
+    File('$dir/$file').existsSync() || taken.contains(file);
+    i++
+  ) {
+    file = '$folder/$base-$i$ext';
+  }
+  return file;
 }
 
 /// Um id novo, único no livro.

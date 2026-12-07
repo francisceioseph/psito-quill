@@ -84,9 +84,11 @@ class Workspace extends ChangeNotifier {
     recents.normalize(recentEntryFor);
     // A cópia de recuperação de um capítulo guarda "Livro — Capítulo".
     doc.recoveryTitle = (path) {
-      final c = book.chapterAt(path);
+      final c = book.docAt(path);
       return c == null ? null : '${book.book!.title} — ${c.title}';
     };
+    // A referência fixa não descarrega (D-113).
+    doc.keepLoaded = book.isPinned;
   }
 
   // ------------------------------------------- a recuperação (D-073) --
@@ -273,8 +275,25 @@ class Workspace extends ChangeNotifier {
       return e.error;
     }
     recents.add(dir);
-    _openFirstChapter();
+    // A fixa abre antes, e o capítulo por último: a aba que abre ganha a
+    // tela, e a da tela deve ser o capítulo.
+    final hadDoc = doc.isOpen;
+    _openPinned();
+    if (!hadDoc) _openFirstChapter(force: true);
     return null;
+  }
+
+  /// As referências fixas abrem com o livro (D-113), numa aba de fundo: o
+  /// capítulo abre depois delas e fica na tela.
+  void _openPinned() {
+    final b = book.book;
+    if (b == null) return;
+    for (final r in b.references.where((r) => r.pinned)) {
+      final path = book.pathOf(r);
+      if (path != null && File(path).existsSync() && _tabOf(path) == null) {
+        _open(path);
+      }
+    }
   }
 
   /// O livro recém-criado ou importado: entra nos recentes e abre o primeiro
@@ -285,8 +304,8 @@ class Workspace extends ChangeNotifier {
     _openFirstChapter();
   }
 
-  void _openFirstChapter() {
-    if (doc.isOpen) return;
+  void _openFirstChapter({bool force = false}) {
+    if (doc.isOpen && !force) return;
     final first = book.book?.chapters.firstOrNull;
     if (first != null) openChapter(first);
   }
@@ -326,6 +345,7 @@ class Workspace extends ChangeNotifier {
   ///   cima; "agora não" deixa o arquivo para quando a aba fechar.
   Future<void> renameChapter(String id, String title) async {
     book.rename(id, title);
+    // Um rascunho e uma referência não têm número: o arquivo fica (D-113).
     final node = book.book?.find(id)?.$1, dir = book.dir;
     final file = node?.file;
     if (node == null || file == null || dir == null || doc.busy != null) {
@@ -361,7 +381,8 @@ class Workspace extends ChangeNotifier {
   /// ainda nele (salvar a aba criaria um órfão em `capitulos/`). false: a
   /// pessoa cancelou, e nada saiu.
   Future<bool> removeChapter(String id) async {
-    final node = book.book?.find(id)?.$1;
+    // Também um rascunho ou uma referência (a classe 1, D-113).
+    final node = book.book?.findAny(id);
     if (node == null) return true;
     final path = book.pathOf(node);
     final tab = path == null ? null : _tabOf(path);
@@ -382,6 +403,114 @@ class Workspace extends ChangeNotifier {
     if (scene != null && doc.isOpen && doc.path == path) doc.takePendingScene();
   }
 
+  /// Abre um documento do livro (um capítulo, um rascunho ou uma
+  /// referência) numa aba, ou só lhe dá a tela.
+  void openBookDoc(BookNode node) {
+    final path = book.pathOf(node);
+    if (path != null) _open(path);
+  }
+
+  /// Um rascunho novo [title] (D-113), do modelo de estilos do livro, aberto
+  /// numa aba. null: o motor não gravou.
+  Future<BookNode?> newDraft(String title) => _newLoose(book.addDraft, title);
+
+  /// Uma referência nova [title] (D-113), aberta numa aba.
+  Future<BookNode?> newReference(String title) =>
+      _newLoose(book.addReference, title);
+
+  Future<BookNode?> _newLoose(
+    Future<BookNode> Function(String) add,
+    String title,
+  ) async {
+    if (!book.isOpen || title.trim().isEmpty) return null;
+    try {
+      final node = await add(title);
+      openBookDoc(node);
+      return node;
+    } on BookException {
+      return null;
+    }
+  }
+
+  /// Promove o rascunho [draftId] a capítulo (D-113). Facade, como o
+  /// [renameChapter]: as abas do rascunho (e do capítulo trocado, com
+  /// [replaceId]) fecham no motor, os arquivos mudam numa Unidade de
+  /// Trabalho do livro, e as abas reabrem no lugar. Com alterações,
+  /// pergunta ([onUnsaved]): salvar salva antes; cancelar cancela. false:
+  /// nada mudou.
+  Future<bool> promoteDraft(
+    String draftId, {
+    String? afterId,
+    String? partId,
+    String? replaceId,
+  }) async {
+    final dir = book.dir;
+    final plan = book.promotePlan(draftId, replaceId: replaceId);
+    if (dir == null || plan == null || doc.busy != null) return false;
+    final draft = book.book!.findAny(draftId)!;
+    final chapter = replaceId == null ? null : book.book!.find(replaceId)?.$1;
+    final moves = [
+      (from: book.pathOf(draft)!, to: '$dir/${plan.draftTo}'),
+      if (chapter != null)
+        (from: book.pathOf(chapter)!, to: '$dir/${plan.chapterTo}'),
+    ];
+    if (!await _settleTabs([for (final m in moves) m.from])) return false;
+    Future<bool> apply() async => book.promoteDraft(
+      draftId,
+      afterId: afterId,
+      partId: partId,
+      replaceId: replaceId,
+    );
+    return _reloadAll(moves, apply);
+  }
+
+  /// "Mover para rascunhos" (D-113): o capítulo [id] sai da árvore. As
+  /// mesmas abas e a mesma pergunta do [promoteDraft].
+  Future<bool> demoteChapter(String id) async {
+    final dir = book.dir, node = book.book?.find(id)?.$1;
+    final to = book.demotePlan(id);
+    final from = node == null ? null : book.pathOf(node);
+    if (dir == null || to == null || from == null || doc.busy != null) {
+      return false;
+    }
+    if (!await _settleTabs([from])) return false;
+    return _reloadAll([
+      (from: from, to: '$dir/$to'),
+    ], () async => book.demoteChapter(id));
+  }
+
+  /// As abas de [paths] com alterações perguntam: salvar, descartar (a aba
+  /// reabre do arquivo) ou cancelar. false: cancelou ou não salvou.
+  Future<bool> _settleTabs(List<String> paths) async {
+    for (final p in paths) {
+      final tab = _tabOf(p);
+      if (tab == null || !doc.tabModified(tab)) continue;
+      doc.activateTab(tab);
+      final ask = onUnsaved;
+      final choice = ask == null ? UnsavedChoice.save : await ask();
+      if (choice == UnsavedChoice.cancel) return false;
+      if (choice == UnsavedChoice.save && !await save()) return false;
+    }
+    return true;
+  }
+
+  /// Fecha no motor as abas dos [moves] (uma dentro da outra), roda o
+  /// [apply] com os arquivos soltos e as reabre no caminho novo. Se o
+  /// [apply] falha, todas ficam no caminho velho.
+  Future<bool> _reloadAll(
+    List<({String from, String to})> moves,
+    Future<bool> Function() apply,
+  ) {
+    Future<bool> step(int i) {
+      if (i == moves.length) return apply();
+      final tab = _tabOf(moves[i].from);
+      if (tab == null) return step(i + 1);
+      return doc.reloadTab(tab, moves[i].to, between: () => step(i + 1));
+    }
+
+    return step(0);
+  }
+
   /// Abre a nota [note] do livro numa aba (D-114): o corpo é um ODT em
   /// `notas/`, aberto como um capítulo.
   void openNote(BookNote note) {
@@ -400,12 +529,17 @@ class Workspace extends ChangeNotifier {
   Future<BookSearchResult> searchBook(
     SearchQuery q, {
     bool skipCurrent = false,
+    bool includeExtras = false,
   }) async {
     final b = book.book;
     if (b == null || q.text.trim().length < 2) return BookSearchResult.empty;
     final sources = <ChapterSource>[];
     final titles = <String, String>{};
-    for (final node in b.chapters) {
+    // Só o manuscrito; "Também rascunhos e referência" (D-113) os soma.
+    for (final node in [
+      ...b.chapters,
+      if (includeExtras) ...[...b.drafts, ...b.references],
+    ]) {
       final path = book.pathOf(node);
       if (path == null) continue;
       titles[node.id] = node.title;

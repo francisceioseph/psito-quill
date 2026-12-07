@@ -44,7 +44,11 @@ class DocTabStrip extends StatelessWidget {
     required this.onMenu,
     this.canReopen = false,
     this.chapterTitle,
+    this.italic,
   });
+
+  /// A aba em itálico: um rascunho do livro (D-113).
+  final bool Function(String path)? italic;
 
   /// Uma escolha do menu da aba (quem liga ao Workspace é a página).
   final void Function(DocTab tab, TabMenuChoice choice) onMenu;
@@ -114,6 +118,7 @@ class DocTabStrip extends StatelessWidget {
                   padding: EdgeInsets.only(right: t.space.xs),
                   child: _Tab(
                     title: titleOf(doc, tab, l10n, chapter: chapterTitle),
+                    italic: italic?.call(doc.tabPath(tab) ?? '') ?? false,
                     path: doc.tabPath(tab),
                     modified: doc.tabModified(tab),
                     current: tab == doc.currentTab,
@@ -138,6 +143,7 @@ class DocTabStrip extends StatelessWidget {
 class _Tab extends StatefulWidget {
   const _Tab({
     required this.title,
+    this.italic = false,
     required this.path,
     required this.modified,
     required this.current,
@@ -152,6 +158,7 @@ class _Tab extends StatefulWidget {
   });
 
   final String title;
+  final bool italic;
   final String? path;
   final bool modified, current, first, last, canReopen, many;
   final VoidCallback onSelect, onClose;
@@ -342,6 +349,9 @@ class _TabState extends State<_Tab> {
                                 fontWeight: current
                                     ? FontWeight.w600
                                     : FontWeight.w400,
+                                fontStyle: widget.italic
+                                    ? FontStyle.italic
+                                    : FontStyle.normal,
                               ),
                             ),
                           ),

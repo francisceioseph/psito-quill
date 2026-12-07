@@ -29,6 +29,7 @@ import '../../book/book_search.dart';
 import '../../document/fodt.dart' show TextHit, TextSearchResult;
 import '../../document/search.dart';
 import '../atoms/w_button.dart';
+import '../atoms/w_checkbox.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_segmented.dart';
 import '../atoms/w_text_field.dart';
@@ -53,7 +54,9 @@ class FindPanel extends StatefulWidget {
   final VoidCallback onClose;
 
   /// A busca no livro inteiro; null: não há livro aberto (sem "No livro").
-  final Future<BookSearchResult> Function(SearchQuery q)? searchBook;
+  /// [extras]: "Também rascunhos e referência" (D-113), desligado ao abrir.
+  final Future<BookSearchResult> Function(SearchQuery q, {bool extras})?
+  searchBook;
 
   /// Abre o capítulo e seleciona a ocorrência.
   final void Function(String chapterId, TextHit hit)? onOpenBookHit;
@@ -93,7 +96,13 @@ class FindPanelState extends State<FindPanel> {
   late bool _inBook = widget.initialInBook;
 
   /// Uma busca no livro de cada vez, e a última pergunta vale (D-080).
-  late final _books = BookSearchRunner((q) => widget.searchBook!(q));
+  late final _books = BookSearchRunner(
+    (q) => widget.searchBook!(q, extras: _extras),
+  );
+
+  /// "Também rascunhos e referência" (D-113): fica só enquanto o painel
+  /// está aberto.
+  bool _extras = false;
 
   bool get _bookScope => _inBook && widget.searchBook != null;
 
@@ -313,6 +322,14 @@ class FindPanelState extends State<FindPanel> {
                       _list(now: true);
                     },
                   ),
+                  if (_inBook) ...[
+                    SizedBox(height: t.space.xs),
+                    WCheckbox(
+                      value: _extras,
+                      label: l10n.searchIncludeExtras,
+                      onChanged: (v) => _option(() => _extras = v),
+                    ),
+                  ],
                   SizedBox(height: t.space.md),
                 ],
                 WTextField(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../commands/commands_view.dart';
 import '../../../document/document_controller.dart';
+import '../../../book/book.dart';
 import '../../../book/book_controller.dart';
 import '../../organisms/doc_tabs.dart';
 import '../../organisms/document_view.dart';
@@ -13,6 +14,7 @@ import '../../organisms/reading_view.dart';
 import '../../organisms/ruler.dart';
 import '../../organisms/zen_view.dart';
 import '../../tokens/themes/families.dart';
+import '../../book_doc_labels.dart';
 import 'slots_env.dart';
 
 /// As telas inteiras e os enfeites da página: as abas em cima da faixa, o
@@ -26,7 +28,7 @@ class EditorScreens {
   BookController get books => env.books;
 
   /// A fileira das abas em cima da faixa, só com duas abas ou mais (D-054).
-  Widget withTabs(Widget bars) {
+  Widget withTabs(AppLocalizations l10n, Widget bars) {
     if (doc.tabs.length < 2) return bars;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -37,7 +39,8 @@ class EditorScreens {
           onClose: (tab) => unawaited(env.workspace.closeTab(tab)),
           onMenu: env.tabMenu,
           canReopen: env.workspace.canReopenClosed,
-          chapterTitle: (path) => books.chapterAt(path)?.title,
+          chapterTitle: (path) => bookDocTitle(l10n, books.docAt(path)),
+          italic: (path) => books.docAt(path)?.kind == BookDocKind.draft,
         ),
         bars,
       ],

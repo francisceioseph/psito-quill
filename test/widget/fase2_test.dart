@@ -545,6 +545,14 @@ class _NoPlanView implements PlanViewActions {
   void toggleBeats() {}
   @override
   void toggleRoteiro() {}
+  @override
+  void newDraft() {}
+  @override
+  void newReference() {}
+  @override
+  void promoteDraft() {}
+  @override
+  void demoteChapter() {}
 }
 
 class _NoBookView implements BookViewActions {

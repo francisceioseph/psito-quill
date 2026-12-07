@@ -4032,4 +4032,141 @@ class AppLocalizationsPt extends AppLocalizations {
   String roteiroMoveOf(String text) {
     return 'Mover para o capítulo: $text';
   }
+
+  @override
+  String get binderManuscript => 'Manuscrito';
+
+  @override
+  String get binderDrafts => 'Rascunhos';
+
+  @override
+  String get binderDraftsHint => 'fora do livro';
+
+  @override
+  String get binderReference => 'Referência';
+
+  @override
+  String get binderNotes => 'Notas';
+
+  @override
+  String get binderNotesNone => 'Nenhuma nota ainda';
+
+  @override
+  String binderNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas',
+      one: '1 nota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get binderOldVersions => 'Versões antigas';
+
+  @override
+  String get binderOldVersionsOpen => 'Os instantâneos dos capítulos';
+
+  @override
+  String get binderDraftKind => 'rascunho';
+
+  @override
+  String get binderReferenceKind => 'referência';
+
+  @override
+  String get binderPinned => 'fixa';
+
+  @override
+  String get binderPin => 'Fixar (abre com o livro)';
+
+  @override
+  String get binderUnpin => 'Desafixar';
+
+  @override
+  String get binderDemote => 'Mover para rascunhos';
+
+  @override
+  String get commandNewDraft => 'Novo rascunho';
+
+  @override
+  String get commandNewReference => 'Nova referência';
+
+  @override
+  String get commandPromoteDraft => 'Promover a capítulo…';
+
+  @override
+  String draftTab(String title) {
+    return 'Rascunho · $title';
+  }
+
+  @override
+  String get draftBanner =>
+      'Este rascunho fica fora do manuscrito: não entra no compilar, na busca do livro nem na meta.';
+
+  @override
+  String get newDraftTitle => 'Novo rascunho';
+
+  @override
+  String get newReferenceTitle => 'Nova referência';
+
+  @override
+  String get promoteTitle => 'Promover a capítulo';
+
+  @override
+  String get promoteAfter => 'Depois de';
+
+  @override
+  String get promoteEnd => 'No fim';
+
+  @override
+  String get promoteReplace =>
+      'O capítulo escolhido vira rascunho, e o rascunho toma o lugar e o número dele.';
+
+  @override
+  String get promoteWhere => 'Onde';
+
+  @override
+  String get promoteChapter => 'O capítulo';
+
+  @override
+  String get promoteAccept => 'Promover';
+
+  @override
+  String get promoteFailed =>
+      'Não deu para promover o rascunho: o livro ficou como estava.';
+
+  @override
+  String get demoteFailed =>
+      'Não deu para mover o capítulo para os rascunhos: o livro ficou como estava.';
+
+  @override
+  String get searchIncludeExtras => 'Também rascunhos e referência';
+
+  @override
+  String get statusOutsideGoal => 'Fora da meta';
+
+  @override
+  String statusDraftWords(String words) {
+    return 'Rascunho · $words';
+  }
+
+  @override
+  String statusReferenceWords(String words) {
+    return 'Referência · $words';
+  }
+
+  @override
+  String statusNoteWords(String words) {
+    return 'Nota · $words';
+  }
+
+  @override
+  String get promoteReplaceShort => 'No lugar de';
+
+  @override
+  String get searchSectionBookDocs => 'Documentos do livro';
+
+  @override
+  String get snapshotsOf => 'Os instantâneos de';
 }

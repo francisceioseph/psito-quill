@@ -8,6 +8,7 @@ import '../../../commands/commands_document.dart';
 import '../../../commands/commands_view.dart';
 import '../../../document/document_controller.dart';
 import '../../../book/beats.dart';
+import '../../../book/book.dart';
 import '../../../book/book_controller.dart';
 import '../../atoms/w_label.dart';
 import '../../atoms/w_segmented.dart';
@@ -60,7 +61,7 @@ class StatusSlot {
           StatusField(
             w.selection
                 ? l10n.statusWordsSelected(w.words)
-                : l10n.statusWords(w.words),
+                : _ofKind(l10n, l10n.statusWords(w.words)),
             tooltip: l10n.statusWordsTip,
             menu: wordsMenu,
             priority: 1,
@@ -78,6 +79,14 @@ class StatusSlot {
             priority: 2,
           ),
         ...goalFields(context, l10n),
+        // Um rascunho, uma referência ou uma nota não contam no livro nem
+        // na meta (D-113, D-114, o defeito 4).
+        if (_outsideManuscript)
+          StatusField(
+            l10n.statusOutsideGoal,
+            tooltip: l10n.draftBanner,
+            priority: 2,
+          ),
         // As batidas do capítulo da tela (D-112); o clique abre o painel.
         if (beatCountLabel(env.plan.currentPlanNode) case final beats?)
           StatusField(
@@ -215,6 +224,21 @@ class StatusSlot {
       percentLabel: l10n.zoomPercent,
     );
   }
+
+  /// O documento da tela é do livro, mas fora do manuscrito.
+  bool get _outsideManuscript => switch (books.docAt(doc.path)?.kind) {
+    BookDocKind.draft || BookDocKind.reference || BookDocKind.note => true,
+    _ => false,
+  };
+
+  /// As palavras com o tipo do documento: "Nota · 214 palavras".
+  String _ofKind(AppLocalizations l10n, String words) =>
+      switch (books.docAt(doc.path)?.kind) {
+        BookDocKind.draft => l10n.statusDraftWords(words),
+        BookDocKind.reference => l10n.statusReferenceWords(words),
+        BookDocKind.note => l10n.statusNoteWords(words),
+        _ => words,
+      };
 
   /// A meta do dia e a da sessão na barra de status (D-083); o clique abre
   /// as metas.

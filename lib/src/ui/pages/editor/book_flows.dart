@@ -220,9 +220,13 @@ class BookFlows {
 
   // ------------------------------------- os instantâneos (D-081) --
 
+  /// O que pode ter instantâneo na tela: um capítulo, um rascunho ou uma
+  /// referência (D-113, a classe 1 dos instantâneos).
+  BookNode? get _snapshotNode => _books.snapshotNodeAt(_doc.path);
+
   Future<void> takeSnapshot() async {
     final l10n = AppLocalizations.of(scope.context());
-    final current = currentChapter;
+    final current = _snapshotNode;
     if (current == null) return;
     final s = await workspace.takeSnapshot(current);
     if (!scope.mounted()) return;
@@ -233,19 +237,26 @@ class BookFlows {
 
   /// Os instantâneos do capítulo da tela.
   Future<void> showSnapshots() async {
-    final chapter = currentChapter;
+    final chapter = _snapshotNode;
     if (chapter != null) await showSnapshotsOf(chapter);
   }
 
   /// Os instantâneos de um capítulo (o fichário pede o de qualquer um).
-  Future<void> showSnapshotsOf(BookNode chapter) async {
+  /// Com [all] (as "Versões antigas", D-113), a janela troca entre todos os
+  /// documentos do livro com arquivo.
+  Future<void> showSnapshotsOf(BookNode first, {bool all = false}) async {
+    final book = _books.book;
     final request = await showSnapshotsDialog(
       scope.context(),
       workspace: workspace,
-      chapter: chapter,
+      chapter: first,
       onNotice: _notice,
+      choices: all && book != null
+          ? [...book.chapters, ...book.drafts, ...book.references]
+          : const [],
     );
     if (request == null || !scope.mounted()) return;
+    final chapter = request.chapter;
     final l10n = AppLocalizations.of(scope.context());
     if (!workspace.viewSnapshot(
       chapter,

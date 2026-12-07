@@ -9,6 +9,8 @@ import '../../../book/notes.dart';
 import '../../../commands/commands_plan.dart';
 import '../../../document/document_controller.dart';
 import '../../../document/workspace.dart';
+import '../../organisms/binder_sections.dart';
+import '../../organisms/promote_dialog.dart';
 import 'flow_scope.dart';
 import 'panels_controller.dart';
 
@@ -63,6 +65,97 @@ class PlanFlows implements PlanViewActions {
     workspace.openChapter(chapter);
     panels.closeRoteiro();
     WidgetsBinding.instance.addPostFrameCallback((_) => backToDocument());
+  }
+
+  // ------------------------------- os rascunhos e a referência (D-113) --
+
+  @override
+  void newDraft() => unawaited(_newLoose(draft: true));
+
+  @override
+  void newReference() => unawaited(_newLoose(draft: false));
+
+  /// Um rascunho ou uma referência com o título padrão, que a pessoa
+  /// renomeia no fichário (como o capítulo novo).
+  Future<void> _newLoose({required bool draft}) async {
+    final l10n = AppLocalizations.of(scope.context());
+    final node = draft
+        ? await workspace.newDraft(l10n.newDraftTitle)
+        : await workspace.newReference(l10n.newReferenceTitle);
+    if (node == null && scope.mounted()) _notice(l10n.bookErrorWrite);
+  }
+
+  /// O rascunho da tela vira capítulo, pela janela "Promover a capítulo".
+  @override
+  void promoteDraft() {
+    final d = _books.docAt(_doc.path);
+    if (d?.kind == BookDocKind.draft) unawaited(promote(d!.id));
+  }
+
+  Future<void> promote(String draftId) async {
+    final book = _books.book;
+    final draft = book?.findAny(draftId);
+    if (book == null || draft == null) return;
+    final choice = await showPromoteDialog(
+      scope.context(),
+      book: book,
+      draft: draft,
+    );
+    if (choice == null || !scope.mounted()) return;
+    final ok = await workspace.promoteDraft(
+      draftId,
+      afterId: choice.afterId,
+      replaceId: choice.replaceId,
+    );
+    if (!ok && scope.mounted()) {
+      _notice(AppLocalizations.of(scope.context()).promoteFailed);
+    }
+  }
+
+  /// O capítulo da tela vai para os rascunhos.
+  @override
+  void demoteChapter() {
+    final d = _books.docAt(_doc.path);
+    if (d?.kind == BookDocKind.chapter) unawaited(demote(d!.id));
+  }
+
+  Future<void> demote(String id) async {
+    final ok = await workspace.demoteChapter(id);
+    if (!ok && scope.mounted()) {
+      _notice(AppLocalizations.of(scope.context()).demoteFailed);
+    }
+  }
+
+  void _notice(String text) => _doc.notice(text);
+
+  /// O menu de um rascunho ou de uma referência no fichário.
+  void looseAction(BookNode node, LooseAction action) {
+    switch (action) {
+      case LooseAction.open:
+        workspace.openBookDoc(node);
+      case LooseAction.promote:
+        unawaited(promote(node.id));
+      case LooseAction.pin || LooseAction.unpin:
+        _books.setPinned(node.id, action == LooseAction.pin);
+      case LooseAction.rename:
+        unawaited(_rename(node));
+      case LooseAction.delete:
+        unawaited(workspace.removeChapter(node.id));
+    }
+  }
+
+  Future<void> _rename(BookNode node) async {
+    final title = await showRenameLooseDialog(scope.context(), node.title);
+    if (title == null || title.isEmpty || !scope.mounted()) return;
+    await workspace.renameChapter(node.id, title);
+  }
+
+  /// "Versões antigas" no fichário: os instantâneos do documento da tela, ou
+  /// do primeiro capítulo.
+  void oldVersions(Future<void> Function(BookNode) show) {
+    final node =
+        _books.snapshotNodeAt(_doc.path) ?? _books.book?.chapters.firstOrNull;
+    if (node != null) unawaited(show(node));
   }
 
   /// "Neste capítulo" (D-112): as notas citadas no texto do capítulo da

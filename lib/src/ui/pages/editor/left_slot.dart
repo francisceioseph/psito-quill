@@ -7,6 +7,7 @@ import '../../../document/comments.dart' show commentThreads;
 import '../../../document/document_controller.dart';
 import '../../../document/outline.dart';
 import '../../organisms/binder_panel.dart';
+import '../../organisms/binder_sections.dart';
 import '../../organisms/changes_panel.dart';
 import '../../organisms/comments_panel.dart';
 import '../../organisms/find_panel.dart';
@@ -90,7 +91,10 @@ class LeftSlot {
       initialInBook: panels.findSeedInBook ?? env.settings.findInBook,
       onInBookChanged: (v) => env.settings.findInBook = v,
       onClose: env.closeFind,
-      searchBook: env.books.book != null ? env.workspace.searchBook : null,
+      searchBook: env.books.book != null
+          ? (q, {extras = false}) =>
+                env.workspace.searchBook(q, includeExtras: extras)
+          : null,
       onOpenBookHit: env.workspace.openBookHit,
     );
   }
@@ -118,6 +122,19 @@ class LeftSlot {
       onSnapshots: (chapter) =>
           unawaited(env.bookFlows.showSnapshotsOf(chapter)),
       onCorkboard: env.actions.toggleCorkboard,
+      onDemote: (chapter) => unawaited(env.plan.demote(chapter.id)),
+      sections: BinderSections(
+        books: env.books,
+        currentPath: doc.path,
+        onOpen: w.openBookDoc,
+        onAction: env.plan.looseAction,
+        onNewDraft: env.plan.newDraft,
+        onNewReference: env.plan.newReference,
+        onNotes: env.actions.toggleNotes,
+        onOldVersions: () => env.plan.oldVersions(
+          (node) => env.bookFlows.showSnapshotsOf(node, all: true),
+        ),
+      ),
       onClose: env.actions.toggleBinder,
       closeLabel: l10n.binderClose,
     );

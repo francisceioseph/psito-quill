@@ -83,6 +83,50 @@ class BookController extends ChangeNotifier {
     return null;
   }
 
+  /// O documento do livro cujo arquivo é [path]: um capítulo, um rascunho,
+  /// uma referência ou uma nota (D-113, D-114); null fora do livro. É o
+  /// título da aba, a janela e a barra de estado (a classe 1: o livro é mais
+  /// que a árvore).
+  BookDoc? docAt(String? path) {
+    final book = _book;
+    if (path == null || book == null) return null;
+    for (final c in book.chapters) {
+      if (pathOf(c) == path) {
+        return (kind: BookDocKind.chapter, id: c.id, title: c.title);
+      }
+    }
+    for (final d in book.drafts) {
+      if (pathOf(d) == path) {
+        return (kind: BookDocKind.draft, id: d.id, title: d.title);
+      }
+    }
+    for (final r in book.references) {
+      if (pathOf(r) == path) {
+        return (kind: BookDocKind.reference, id: r.id, title: r.title);
+      }
+    }
+    for (final n in book.notes) {
+      if ('$_dir/${n.file}' == path) {
+        return (kind: BookDocKind.note, id: n.id, title: n.name);
+      }
+    }
+    return null;
+  }
+
+  /// O capítulo, rascunho ou referência cujo arquivo é [path]: o que pode
+  /// ter um instantâneo e batidas (a classe 1 dos instantâneos, D-081).
+  BookNode? snapshotNodeAt(String? path) {
+    final d = docAt(path);
+    return d == null || d.kind == BookDocKind.note
+        ? null
+        : _book!.findAny(d.id);
+  }
+
+  /// A referência fixa (D-113) cujo arquivo é [path]: o limite de abas não
+  /// a descarrega.
+  bool isPinned(String path) =>
+      _book?.references.any((r) => r.pinned && pathOf(r) == path) ?? false;
+
   /// Abre o livro em [path] (a pasta ou o `livro.json`). Lança [BookException].
   /// Os arquivos se acertam com os títulos (D-100): primeiro os que sumiram
   /// voltam pelo número, depois os fechados que não batem são renomeados.
@@ -445,7 +489,7 @@ class BookController extends ChangeNotifier {
   }
 
   void rename(String id, String title) {
-    final n = _book?.find(id)?.$1;
+    final n = _book?.findAny(id);
     if (n == null || title.trim().isEmpty || n.title == title.trim()) return;
     n.title = title.trim();
     _changed();
@@ -466,7 +510,7 @@ class BookController extends ChangeNotifier {
   }
 
   void setSynopsis(String id, String synopsis) {
-    final n = _book?.find(id)?.$1;
+    final n = _book?.findAny(id);
     if (n == null || n.synopsis == synopsis) return;
     n.synopsis = synopsis;
     _changed();
@@ -528,11 +572,27 @@ class BookController extends ChangeNotifier {
   }
 
   /// Tira [id] do livro: o arquivo do capítulo vai para a `lixeira/`. Uma
-  /// parte sai sozinha, e os capítulos dela ficam no lugar dela.
+  /// parte sai sozinha, e os capítulos dela ficam no lugar dela. Vale
+  /// também para um rascunho e uma referência (D-113).
   void remove(String id) {
     final book = _book, dir = _dir;
-    final found = book?.find(id);
-    if (book == null || dir == null || found == null) return;
+    if (book == null || dir == null) return;
+    for (final list in [book.drafts, book.references]) {
+      final i = list.indexWhere((n) => n.id == id);
+      if (i < 0) continue;
+      final node = list.removeAt(i);
+      if (node.file != null) {
+        try {
+          moveToTrash(dir, node.file!);
+        } on FileSystemException {
+          // Sai do livro mesmo assim; o arquivo fica onde estava.
+        }
+      }
+      _changed();
+      return;
+    }
+    final found = book.find(id);
+    if (found == null) return;
     final (node, list) = found;
     final i = list.indexOf(node);
     list.removeAt(i);
@@ -546,6 +606,239 @@ class BookController extends ChangeNotifier {
       }
     }
     _changed();
+  }
+
+  // ------------------------------- os rascunhos e a referência (D-113) --
+
+  /// Um rascunho novo e vazio [title], em `rascunhos/` (do modelo de
+  /// estilos do livro, se ele tem, D-093). Lança [BookException].
+  Future<BookNode> addDraft(String title) =>
+      _addLoose(draftsDir, title, _book!.drafts);
+
+  /// Uma referência nova e vazia [title], em `referencia/`.
+  Future<BookNode> addReference(String title) =>
+      _addLoose(referencesDir, title, _book!.references);
+
+  Future<BookNode> _addLoose(
+    String folder,
+    String title,
+    List<BookNode> list,
+  ) async {
+    final book = _book!, dir = _dir!;
+    Directory('$dir/$folder').createSync(recursive: true);
+    final file = newLooseFile(dir, folder, title);
+    final template = bookTemplatePath(dir);
+    if (!await _convert.convert(
+      File(template).existsSync() ? template : '',
+      '$dir/$file',
+      'odt',
+    )) {
+      throw const BookException(BookError.writeFailed);
+    }
+    final node = BookNode(
+      id: newNodeId(book),
+      kind: BookNodeKind.chapter,
+      title: title.trim(),
+      file: file,
+    );
+    list.add(node);
+    _changed();
+    return node;
+  }
+
+  /// Marca ou desmarca a referência [id] como fixa (abre com o livro).
+  void setPinned(String id, bool pinned) {
+    final r = _book?.references.where((r) => r.id == id).firstOrNull;
+    if (r == null || r.pinned == pinned) return;
+    r.pinned = pinned;
+    _changed();
+  }
+
+  /// Os arquivos de [promote] (relativos): de onde, para onde. Não mexe em
+  /// nada; o Workspace os usa para fechar e reabrir as abas.
+  ({String draftTo, String? chapterTo})? promotePlan(
+    String draftId, {
+    String? replaceId,
+  }) {
+    final book = _book, dir = _dir;
+    final draft = book?.drafts.where((d) => d.id == draftId).firstOrNull;
+    if (book == null || dir == null || draft?.file == null) return null;
+    if (replaceId == null) {
+      return (draftTo: newChapterFile(dir, draft!.title), chapterTo: null);
+    }
+    final chapter = book.find(replaceId)?.$1;
+    final file = chapter?.file;
+    if (chapter == null || chapter.isPart || file == null) return null;
+    final number = numberedFile.firstMatch(file.split('/').last)?[1];
+    return (
+      draftTo: number == null
+          ? newChapterFile(dir, draft!.title)
+          : chapterFileName(number, draft!.title),
+      chapterTo: newLooseFile(dir, draftsDir, chapter.title),
+    );
+  }
+
+  /// Promove o rascunho [draftId] a capítulo (D-113, a Unidade de
+  /// Trabalho): o arquivo vai para `capitulos/NNN-slug.odt`, o nó entra na
+  /// árvore depois de [afterId] (ou no fim de [partId], ou do livro) com as
+  /// batidas, e o `livro.json` grava uma vez. Com [replaceId], é a troca: o
+  /// capítulo vira rascunho e o rascunho toma o lugar (e o número) dele. Se
+  /// o `livro.json` não grava, os arquivos e as listas voltam, e devolve
+  /// false. O capítulo novo entra na base das metas com o que já tem (D-083):
+  /// a meta de hoje não pula.
+  bool promoteDraft(
+    String draftId, {
+    String? afterId,
+    String? partId,
+    String? replaceId,
+  }) {
+    final book = _book, dir = _dir;
+    final plan = promotePlan(draftId, replaceId: replaceId);
+    if (book == null || dir == null || plan == null) return false;
+    final draft = book.drafts.firstWhere((d) => d.id == draftId);
+    final draftFrom = draft.file!;
+    final draftIndex = book.drafts.indexOf(draft);
+    final replaced = replaceId == null ? null : book.find(replaceId);
+    final chapterFrom = replaced?.$1.file;
+    final moves = <(String, String)>[];
+    bool move(String from, String to) {
+      if (File('$dir/$to').existsSync()) return false;
+      try {
+        Directory('$dir/$to').parent.createSync(recursive: true);
+        File('$dir/$from').renameSync('$dir/$to');
+      } on FileSystemException {
+        return false;
+      }
+      moves.add((from, to));
+      return true;
+    }
+
+    void undoMoves() {
+      for (final (from, to) in moves.reversed) {
+        try {
+          File('$dir/$to').renameSync('$dir/$from');
+        } on FileSystemException {
+          // Fica no nome novo; o livro.json velho aponta para o velho.
+        }
+      }
+    }
+
+    // O capítulo sai primeiro (a troca), para o rascunho poder entrar.
+    if (replaced != null &&
+        (chapterFrom == null || !move(chapterFrom, plan.chapterTo!))) {
+      undoMoves();
+      return false;
+    }
+    if (!move(draftFrom, plan.draftTo)) {
+      undoMoves();
+      return false;
+    }
+    // As listas.
+    book.drafts.removeAt(draftIndex);
+    draft.file = plan.draftTo;
+    int? replacedAt;
+    if (replaced != null) {
+      final (chapter, list) = replaced;
+      replacedAt = list.indexOf(chapter);
+      list[replacedAt] = draft;
+      chapter.file = plan.chapterTo;
+      book.drafts.insert(draftIndex, chapter);
+    } else {
+      _place(book, draft, afterId: afterId, partId: partId);
+    }
+    try {
+      writeBook(dir, book);
+    } on FileSystemException {
+      // Desfaz as listas e os arquivos: o livro fica como antes.
+      if (replaced != null) {
+        final (chapter, list) = replaced;
+        book.drafts.remove(chapter);
+        chapter.file = chapterFrom;
+        list[replacedAt!] = chapter;
+      } else {
+        book.find(draft.id)?.$2.remove(draft);
+      }
+      draft.file = draftFrom;
+      book.drafts.insert(draftIndex, draft);
+      undoMoves();
+      return false;
+    }
+    for (final (from, to) in moves) {
+      onFileRenamed?.call('$dir/$from', '$dir/$to');
+    }
+    _recordGoals();
+    _changed(save: false);
+    return true;
+  }
+
+  /// "Mover para rascunhos" (D-113): o capítulo [id] sai da árvore (e do
+  /// compilar, da busca e das metas) e vai para `rascunhos/`, sem número. A
+  /// mesma Unidade de Trabalho do [promoteDraft].
+  bool demoteChapter(String id) {
+    final book = _book, dir = _dir;
+    final found = book?.find(id);
+    if (book == null || dir == null || found == null) return false;
+    final (chapter, list) = found;
+    final from = chapter.file;
+    if (chapter.isPart || from == null) return false;
+    final to = demotePlan(id)!;
+    try {
+      Directory('$dir/$draftsDir').createSync(recursive: true);
+      File('$dir/$from').renameSync('$dir/$to');
+    } on FileSystemException {
+      return false;
+    }
+    final at = list.indexOf(chapter);
+    list.removeAt(at);
+    chapter.file = to;
+    book.drafts.add(chapter);
+    try {
+      writeBook(dir, book);
+    } on FileSystemException {
+      book.drafts.remove(chapter);
+      chapter.file = from;
+      list.insert(at, chapter);
+      try {
+        File('$dir/$to').renameSync('$dir/$from');
+      } on FileSystemException {
+        // Fica em rascunhos/; o reparo pelo número não o acha.
+      }
+      return false;
+    }
+    onFileRenamed?.call('$dir/$from', '$dir/$to');
+    _changed(save: false);
+    return true;
+  }
+
+  /// O arquivo do capítulo [id] em `rascunhos/`, se ele for rebaixado.
+  String? demotePlan(String id) {
+    final chapter = _book?.find(id)?.$1;
+    if (chapter == null || _dir == null) return null;
+    return newLooseFile(_dir!, draftsDir, chapter.title);
+  }
+
+  /// Põe [node] na árvore depois de [afterId] (na lista dele), ou no fim de
+  /// [partId], ou no fim do livro. Não grava.
+  static void _place(
+    Book book,
+    BookNode node, {
+    String? afterId,
+    String? partId,
+  }) {
+    if (afterId != null) {
+      final found = book.find(afterId);
+      if (found != null) {
+        final (after, list) = found;
+        if (after.isPart) {
+          book.nodes.insert(book.nodes.indexOf(after) + 1, node);
+        } else {
+          list.insert(list.indexOf(after) + 1, node);
+        }
+        return;
+      }
+    }
+    final part = partId == null ? null : book.find(partId)?.$1;
+    (part != null && part.isPart ? part.children : book.nodes).add(node);
   }
 
   // ------------------------------------------- as batidas (D-112) --

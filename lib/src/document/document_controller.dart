@@ -356,6 +356,10 @@ class DocumentController extends ChangeNotifier {
   /// mais tempo é fechada no motor e reabre ao voltar.
   static const maxLoadedTabs = 8;
 
+  /// O que o limite nunca descarrega, além das abas modificadas: a
+  /// referência fixa do livro (D-113, emenda ao D-054). Ela conta no limite.
+  bool Function(String path)? keepLoaded;
+
   int _tabSerial = 0, _useClock = 0;
 
   /// O motor ainda não confirmou o documento da tela (abrindo ou trocando):
@@ -704,6 +708,7 @@ class DocumentController extends ChangeNotifier {
         if (t != _current &&
             t.path != null &&
             !t.modified &&
+            !(keepLoaded?.call(t.path!) ?? false) &&
             t.status == DocStatus.open)
           t,
     ]..sort((a, b) => a.lastUsed.compareTo(b.lastUsed));

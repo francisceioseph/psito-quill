@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../book/book.dart';
 import '../../../book/book_controller.dart';
 import '../../../commands/commands_view.dart';
 import '../../../document/document_controller.dart';
@@ -58,6 +59,7 @@ class EditorSlots {
     'top',
     key,
     () => screens.withTabs(
+      l10n,
       frame.classic ? _classicBars(l10n) : _ribbon(context, l10n),
     ),
   );
@@ -279,6 +281,15 @@ class EditorSlots {
         text: l10n.readOnlyBanner(doc.lockOwner ?? ''),
         actionLabel: l10n.readOnlySaveCopy,
         onAction: () => unawaited(env.workspace.saveAs()),
+      );
+    }
+    // O rascunho fica fora do manuscrito (D-113): a faixa diz, e promove.
+    if (books.docAt(doc.path)?.kind == BookDocKind.draft) {
+      return InfoBanner(
+        icon: Symbols.edit_note_rounded,
+        text: l10n.draftBanner,
+        actionLabel: l10n.commandPromoteDraft,
+        onAction: env.plan.promoteDraft,
       );
     }
     if (doc.viewing != null) {

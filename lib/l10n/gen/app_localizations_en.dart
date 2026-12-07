@@ -4031,4 +4031,141 @@ class AppLocalizationsEn extends AppLocalizations {
   String roteiroMoveOf(String text) {
     return 'Move to chapter: $text';
   }
+
+  @override
+  String get binderManuscript => 'Manuscript';
+
+  @override
+  String get binderDrafts => 'Drafts';
+
+  @override
+  String get binderDraftsHint => 'outside the book';
+
+  @override
+  String get binderReference => 'Reference';
+
+  @override
+  String get binderNotes => 'Notes';
+
+  @override
+  String get binderNotesNone => 'No notes yet';
+
+  @override
+  String binderNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get binderOldVersions => 'Old versions';
+
+  @override
+  String get binderOldVersionsOpen => 'The chapter snapshots';
+
+  @override
+  String get binderDraftKind => 'draft';
+
+  @override
+  String get binderReferenceKind => 'reference';
+
+  @override
+  String get binderPinned => 'pinned';
+
+  @override
+  String get binderPin => 'Pin (opens with the book)';
+
+  @override
+  String get binderUnpin => 'Unpin';
+
+  @override
+  String get binderDemote => 'Move to drafts';
+
+  @override
+  String get commandNewDraft => 'New draft';
+
+  @override
+  String get commandNewReference => 'New reference';
+
+  @override
+  String get commandPromoteDraft => 'Promote to chapter…';
+
+  @override
+  String draftTab(String title) {
+    return 'Draft · $title';
+  }
+
+  @override
+  String get draftBanner =>
+      'This draft stays outside the manuscript: it is not compiled, searched with the book or counted in the goal.';
+
+  @override
+  String get newDraftTitle => 'New draft';
+
+  @override
+  String get newReferenceTitle => 'New reference';
+
+  @override
+  String get promoteTitle => 'Promote to chapter';
+
+  @override
+  String get promoteAfter => 'After';
+
+  @override
+  String get promoteEnd => 'At the end';
+
+  @override
+  String get promoteReplace =>
+      'The chosen chapter becomes a draft, and the draft takes its place and number.';
+
+  @override
+  String get promoteWhere => 'Where';
+
+  @override
+  String get promoteChapter => 'The chapter';
+
+  @override
+  String get promoteAccept => 'Promote';
+
+  @override
+  String get promoteFailed =>
+      'Could not promote the draft: the book was left as it was.';
+
+  @override
+  String get demoteFailed =>
+      'Could not move the chapter to drafts: the book was left as it was.';
+
+  @override
+  String get searchIncludeExtras => 'Also drafts and reference';
+
+  @override
+  String get statusOutsideGoal => 'Outside the goal';
+
+  @override
+  String statusDraftWords(String words) {
+    return 'Draft · $words';
+  }
+
+  @override
+  String statusReferenceWords(String words) {
+    return 'Reference · $words';
+  }
+
+  @override
+  String statusNoteWords(String words) {
+    return 'Note · $words';
+  }
+
+  @override
+  String get promoteReplaceShort => 'In place of';
+
+  @override
+  String get searchSectionBookDocs => 'Book documents';
+
+  @override
+  String get snapshotsOf => 'Snapshots of';
 }

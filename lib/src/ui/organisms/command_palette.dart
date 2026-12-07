@@ -33,6 +33,9 @@ import '../../document/fodt.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
 import '../tokens/tokens.dart';
+import '../../book/book.dart';
+import '../../book/book_docs.dart';
+import '../book_doc_labels.dart';
 
 /// O que a busca escolheu.
 sealed class SearchChoice {
@@ -55,6 +58,13 @@ class GoToBookHit extends SearchChoice {
   const GoToBookHit(this.chapterId, this.hit);
   final String chapterId;
   final TextHit hit;
+}
+
+/// Abrir um documento do livro pelo nome (Etapa 13): um capítulo, um
+/// rascunho, uma referência ou uma nota.
+class OpenBookDoc extends SearchChoice {
+  const OpenBookDoc(this.doc);
+  final BookDocEntry doc;
 }
 
 /// Abrir o painel Localizar e substituir com o que foi digitado. [inBook]:
@@ -98,6 +108,7 @@ Future<SearchChoice?> showCommandPalette(
   List<String> recentCommands = const [],
   void Function(SearchChoice choice, String query)? onRecent,
   VoidCallback? onClearRecents,
+  List<BookDocEntry> bookDocs = const [],
 }) async {
   final choice = await showDialog<SearchChoice>(
     context: context,
@@ -111,6 +122,7 @@ Future<SearchChoice?> showCommandPalette(
       recentCommandIds: recentCommands,
       onRecent: onRecent,
       onClearRecents: onClearRecents,
+      bookDocs: bookDocs,
     ),
   );
   doc?.endTextSearch();
@@ -153,8 +165,12 @@ class CommandPalette extends StatefulWidget {
     this.recentCommandIds = const [],
     this.onRecent,
     this.onClearRecents,
+    this.bookDocs = const [],
   });
   final CommandRegistry commands;
+
+  /// Os documentos do livro, para o "Abrir" pelo nome (Etapa 13).
+  final List<BookDocEntry> bookDocs;
 
   /// Com o campo vazio (B6): as buscas e os comandos (ids) recentes.
   final List<String> recentSearches;
@@ -298,11 +314,22 @@ class _CommandPaletteState extends State<CommandPalette> {
         ],
       ],
       if (text && _bookSearch) ..._bookItems(l10n, q),
+      if (text) ..._docItems(l10n, q),
       if (commands.isNotEmpty) ...[
         if (text) _Header(l10n.searchSectionCommands),
         for (final e in commands) _Choice(RunCommand(e.command.id), entry: e),
       ],
       if (text) _Choice(OpenFindOptions(q, inBook: _bookSearch)),
+    ];
+  }
+
+  /// "Documentos do livro": os que têm [q] no nome (Etapa 13).
+  List<_Item> _docItems(AppLocalizations l10n, String q) {
+    final found = matchBookDocs(widget.bookDocs, q);
+    if (found.isEmpty) return const [];
+    return [
+      _Header(l10n.searchSectionBookDocs),
+      for (final d in found) _Choice(OpenBookDoc(d)),
     ];
   }
 
@@ -368,6 +395,7 @@ class _CommandPaletteState extends State<CommandPalette> {
         case GoToHit(:final hit):
           widget.doc?.goToHit(hit);
         case OpenFindOptions() ||
+            OpenBookDoc() ||
             GoToBookHit() ||
             UseSearch() ||
             ClearRecents():
@@ -501,6 +529,22 @@ class _CommandPaletteState extends State<CommandPalette> {
                                 chapter: chapter,
                               ),
                               UseSearch(:final text) => _RecentRow(text: text),
+                              OpenBookDoc(:final doc) => _IconRow(
+                                icon: switch (doc.kind) {
+                                  BookDocKind.chapter =>
+                                    Symbols.description_rounded,
+                                  BookDocKind.draft =>
+                                    Symbols.edit_note_rounded,
+                                  BookDocKind.reference =>
+                                    Symbols.auto_stories_rounded,
+                                  BookDocKind.note => Symbols.person_rounded,
+                                },
+                                label: bookDocTitle(l10n, (
+                                  kind: doc.kind,
+                                  id: doc.id,
+                                  title: doc.title,
+                                ))!,
+                              ),
                               ClearRecents() => _IconRow(
                                 icon: Symbols.delete_sweep_rounded,
                                 label: l10n.searchClearRecents,

@@ -161,17 +161,18 @@ void registerBookCommands(
       label: l10n.commandTakeSnapshot,
       icon: Symbols.add_a_photo_rounded,
       run: view.takeSnapshot,
+      // Também um rascunho e uma referência (D-113, a classe 1).
       canRun: () =>
           ready() &&
           doc.busy == null &&
-          workspace.book.chapterAt(doc.path) != null,
+          workspace.book.snapshotNodeAt(doc.path) != null,
     ),
     Command(
       id: BookCommandIds.snapshots,
       label: l10n.commandSnapshots,
       icon: Symbols.history_rounded,
       run: view.showSnapshots,
-      canRun: () => ready() && workspace.book.chapterAt(doc.path) != null,
+      canRun: () => ready() && workspace.book.snapshotNodeAt(doc.path) != null,
     ),
     Command(
       id: BookCommandIds.notes,

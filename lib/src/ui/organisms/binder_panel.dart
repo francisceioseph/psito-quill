@@ -138,9 +138,18 @@ class BinderPanel extends StatefulWidget {
     required this.onRemove,
     this.onSnapshots,
     this.onCorkboard,
+    this.onDemote,
+    this.sections,
     required this.onClose,
     required this.closeLabel,
   });
+
+  /// "Mover para rascunhos" (D-113), pelo menu do capítulo.
+  final ValueChanged<BookNode>? onDemote;
+
+  /// O que vem embaixo da árvore (D-113): os rascunhos, a referência, as
+  /// notas e as versões antigas (`BinderSections`).
+  final Widget? sections;
 
   final BookController books;
 
@@ -294,6 +303,8 @@ class _BinderPanelState extends State<BinderPanel> {
         PopupMenuItem(value: 'rename', child: Text(l10n.binderRename)),
         if (!n.isPart && widget.onSnapshots != null)
           PopupMenuItem(value: 'snapshots', child: Text(l10n.binderSnapshots)),
+        if (!n.isPart && widget.onDemote != null)
+          PopupMenuItem(value: 'demote', child: Text(l10n.binderDemote)),
         PopupMenuItem(value: 'delete', child: Text(l10n.binderDelete)),
       ],
     );
@@ -304,6 +315,8 @@ class _BinderPanelState extends State<BinderPanel> {
         _startRename(n);
       case 'snapshots':
         widget.onSnapshots?.call(n);
+      case 'demote':
+        widget.onDemote?.call(n);
       case 'delete':
         await _remove(n);
     }
@@ -470,6 +483,16 @@ class _BinderPanelState extends State<BinderPanel> {
             ],
           ),
           SizedBox(height: t.space.sm),
+          if (widget.sections != null)
+            Semantics(
+              header: true,
+              child: WLabel(
+                t.component == ComponentStyle.bevel
+                    ? l10n.binderManuscript
+                    : l10n.binderManuscript.toUpperCase(),
+                role: WLabelRole.group,
+              ),
+            ),
           Expanded(
             flex: 3,
             child: rows.isEmpty
@@ -552,6 +575,9 @@ class _BinderPanelState extends State<BinderPanel> {
                     ),
                   ),
           ),
+          // As seções fora do manuscrito (D-113), com a rolagem delas.
+          if (widget.sections case final sections?)
+            Flexible(flex: 2, child: SingleChildScrollView(child: sections)),
           if (selected != null) _details(context, selected),
         ],
       ),

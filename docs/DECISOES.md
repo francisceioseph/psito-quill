@@ -556,6 +556,7 @@ O `lok_two_docs` (D-051, passo 9 da Etapa 7) abriu dois capítulos de 30 página
   - **Os fechados** (Ctrl+Shift+T): até 10 caminhos, só na memória. Não entram o instantâneo, a cópia recuperada, o modelo aberto como novo nem o documento sem arquivo. Um capítulo do livro reabre como capítulo (e não vai aos recentes, A3); um caminho que sumiu passa ao seguinte.
   - **"Copiar o caminho"** é o `SystemClipboard.copyText` (o `Clipboard.setData` do Flutter): o próximo Ctrl+V cola o caminho como texto de fora, conferido na integração com a área de verdade. O plugin não precisou de função nova.
   - **Mover** (B5): `moveTab` muda só a ordem e **não sobe o `tabRevision`** (ele diz à vista que a aba da tela mudou, e ela restauraria a rolagem). Arrastar é um `ReorderableListView` horizontal sem a alça própria, cada aba num `ReorderableDragStartListener`; o clique e o clique do meio continuam. Ctrl+Shift+PgUp e PgDn movem uma casa, sem dar a volta; o leitor de tela ganha "Mover para a esquerda" e "Mover para a direita".
+- **Emenda (07/12/2026, a Etapa 13, D-113): a referência fixa.** O limite não descarrega a referência marcada como fixa (`DocumentController.keepLoaded`, pelo `BookController.isPinned`), como não descarrega uma aba modificada. Ela conta no limite de oito (a pergunta aberta 2, provisória).
 
 ## D-055 · A galeria de estilos do Início desce com o ▾, com as prévias
 
@@ -1192,6 +1193,7 @@ A Etapa 7 da Fase 3: guardar um capítulo como está, para ver ou voltar a ele d
   - integração, passo 27: o instantâneo do motor leva o que não foi salvo e não muda o arquivo; a aba ao lado é só leitura e tem o texto de antes; a trava sai ao fechar; e restaurar volta o texto, com o "antes" guardando o que não foi salvo.
 - **Emenda (D-100): restaurar no lugar.** Restaurar o instantâneo de um capítulo aberto não fecha a aba: o `reloadTab` a fecha no motor, troca o arquivo e a reabre no mesmo lugar da fileira, com a rolagem, na tela.
 - **Emenda (01/12/2026, a Etapa 7, B5): o instantâneo volta à origem.** O `DocTab.origin` guarda o serial da aba de onde o instantâneo abriu; fechá-lo volta para ela, onde quer que esteja na fileira depois de arrastar. Se ela já fechou, vale a regra de antes (a da esquerda).
+- **Emenda (07/12/2026, a Etapa 13, D-113 e D-115):** o instantâneo aceita o id de um rascunho, de uma referência e de uma nota (`BookController.snapshotNodeAt`), não só de um capítulo; a janela troca de documento quando abre pelas "Versões antigas" do fichário; e o importador de projetos guarda um "antes de importar" de cada capítulo que ganha batidas, e põe uma versão antiga de fora como instantâneo, com o nome do arquivo.
 
 ## D-082 · As notas do livro
 
@@ -1782,6 +1784,7 @@ A Etapa 4 dos ajustes do uso (A1 e C5, 30/11/2026, `docs/AJUSTES-ETAPA4.md`). O 
 - **Fica como está:** o nome do arquivo das notas não segue o nome da nota (D-082: o nome de verdade é o do cabeçalho), e a pasta `.psitobook` não segue o título do livro.
 - **A memória:** um `bool` e um `Rect?` no controlador, um `bool` na vista; nada fica guardado. Pelo `tool/bench.sh` (mediana de 3, no mesmo dia), o `rss_30p` foi de 457,8 para 452,2 MB: a variação entre rodadas.
 - **Os testes:** `test/widget/aba_volta_test.dart` (o A1), `test/unit/tabs_test.dart` (o cursor quieto e cada entrada da pessoa), `test/unit/chapter_files_test.dart`, `test/unit/book_controller_test.dart`, o `retarget` no `recovery_test`, `test/unit/chapter_rename_flow_test.dart` (o `Workspace`), `test/widget/capitulo_telas_test.dart` (a aba e a pergunta) e a integração `integration_test/tabs_and_files_test.dart`.
+- **Emenda (07/12/2026, a Etapa 13, D-113):** o acerto pelo número só percorre o manuscrito (`Book.chapters`): os rascunhos e a referência não têm número, e renomear um deles muda só o título. Apagar e renomear pelo `Workspace` também valem para eles (o `findAny`).
 
 ## D-101 · As opções de colar
 
@@ -1966,3 +1969,13 @@ Conferido contra os SVGs do Design System (bordas, botão, menu). Duas diferenç
 - **O Roteiro** (`roteiro_view.dart`) toma o lugar da página como a cortiça: uma coluna por capítulo com o nome da parte, o filtro (sem acento) e "Todas" ou "Por fazer" (as colunas vazias somem com o filtro), arrastar uma batida para outra coluna (soltar num cartão é no lugar dele; na coluna, no fim), e pelo teclado "Mover para o capítulo…" (o botão, a tecla Menu ou Shift+F10) e Alt+↑/↓. Esc volta à página.
 - **O Clássico** tem "Batidas do capítulo" e "Roteiro do livro" no menu Livro; a faixa, no grupo Modos do Exibir (não há aba Livro na faixa; o desenho mostrava uma).
 - **Pergunta aberta 1 (provisória):** as batidas são uma lista de itens curtos, como no desenho.
+
+## D-113 · Os rascunhos e a referência
+
+- **As pastas** `rascunhos/` e `referencia/`; os arquivos não têm número (o slug do título, `-2` se repete, `newLooseFile`), e o acerto do D-100 os ignora: renomear um rascunho muda só o título.
+- **Abrir é uma aba:** o rascunho em itálico, com a faixa "fica fora do manuscrito" e o botão de promover; a barra de estado diz "Rascunho · N palavras" e "Fora da meta". O ícone da aba é o do tipo.
+- **Promover a capítulo** (`Workspace.promoteDraft`, Facade; `BookController.promoteDraft`, Unidade de Trabalho): a janela escolhe depois de qual capítulo, no fim, ou no lugar de um capítulo. As abas do rascunho (e do capítulo trocado) fecham no motor pelo `reloadTab` (uma dentro da outra), os arquivos mudam, o nó entra na árvore com as batidas, o `livro.json` grava uma vez, e as abas reabrem no lugar. Com alterações, pergunta (salvar, descartar, cancelar). Se o `livro.json` não grava, os arquivos e as listas voltam (testado com a pasta do livro sem escrita). **"No lugar de"** é a troca: o capítulo vai para `rascunhos/` e o rascunho fica com o número dele. A meta não pula: o capítulo novo entra na base do dia com o que tem (D-083).
+- **O contrário, "Mover para rascunhos"**, no menu do capítulo e no Livro; a mesma unidade de trabalho.
+- **A referência fixa** abre com o livro, numa aba de fundo (ela abre antes, e o primeiro capítulo por último, para ficar na tela: achado na medida, com teste), e o limite de abas não a descarrega (`DocumentController.keepLoaded`). **Pergunta aberta 2 (provisória):** ela conta no limite de oito.
+- **A busca no livro** ganhou "Também rascunhos e referência" no painel Localizar, desligado, e não guardado. **Pergunta aberta 4 (provisória):** por padrão, só o manuscrito.
+- **Emenda ao D-054:** além das abas modificadas, o limite não descarrega a referência fixa. **Emenda ao D-081:** o instantâneo vale para o capítulo, o rascunho, a referência e a nota (pelo id), e a janela troca de documento a partir das "Versões antigas". **Emenda ao D-100:** o acerto pelo número ignora os rascunhos e a referência (não têm número).

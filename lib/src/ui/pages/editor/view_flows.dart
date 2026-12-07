@@ -16,6 +16,7 @@ import '../../organisms/find_panel.dart';
 import '../../organisms/styles_dialog.dart';
 import '../../organisms/table_size_dialog.dart';
 import 'flow_scope.dart';
+import '../../../book/book_docs.dart';
 import 'panels_controller.dart';
 
 /// O que a pessoa abre ou escolhe na tela do editor e que precisa de
@@ -112,6 +113,10 @@ class ViewFlows {
         recentCommands: settings.recentCommands,
         onRecent: _rememberChoice,
         onClearRecents: settings.clearPaletteRecents,
+        bookDocs: switch ((w.book.book, w.book.dir)) {
+          (final b?, final dir?) => bookDocs(b, dir),
+          _ => const [],
+        },
       ).then((choice) {
         switch (choice) {
           case null:
@@ -122,6 +127,9 @@ class ViewFlows {
             backToDocument();
           case GoToBookHit(:final chapterId, :final hit):
             w.openBookHit(chapterId, hit);
+            backToDocument();
+          case OpenBookDoc(:final doc):
+            unawaited(w.openPath(doc.path));
             backToDocument();
           case RunCommand() || UseSearch() || ClearRecents():
             break;
@@ -138,7 +146,7 @@ class ViewFlows {
         settings.addRecentCommand(id);
       case GoToHit() || GoToBookHit() || OpenFindOptions():
         settings.addRecentSearch(query);
-      case UseSearch() || ClearRecents():
+      case UseSearch() || ClearRecents() || OpenBookDoc():
         break;
     }
   }

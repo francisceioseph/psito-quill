@@ -1,5 +1,5 @@
 // Os comandos do livro planejado (Etapa 13, D-111 a D-115): as batidas e o
-// Roteiro (D-112).
+// Roteiro (D-112); os rascunhos e a referência (D-113).
 //
 // Command com receptor, como os do livro: o que pede uma tela ou uma janela é
 // do [PlanViewActions], que a página dá pelo `PlanFlows` (fora do estado da
@@ -8,6 +8,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../document/document_controller.dart';
+import '../book/book.dart';
 import '../document/workspace.dart';
 import 'command_registry.dart';
 
@@ -15,6 +16,11 @@ abstract final class PlanCommandIds {
   // As batidas e o Roteiro (D-112).
   static const beats = 'livro.batidas';
   static const roteiro = 'livro.roteiro';
+  // Os rascunhos e a referência (D-113).
+  static const newDraft = 'livro.novoRascunho';
+  static const newReference = 'livro.novaReferencia';
+  static const promoteDraft = 'livro.promover';
+  static const demoteChapter = 'livro.paraRascunhos';
 }
 
 /// O que a página sabe abrir para o livro planejado.
@@ -23,6 +29,10 @@ abstract interface class PlanViewActions {
   bool get beatsOpen;
   void toggleRoteiro();
   bool get roteiroOpen;
+  void newDraft();
+  void newReference();
+  void promoteDraft();
+  void demoteChapter();
 }
 
 void registerPlanCommands(
@@ -33,6 +43,9 @@ void registerPlanCommands(
   required AppLocalizations l10n,
 }) {
   bool inBook() => workspace.book.isOpen;
+  bool ready() =>
+      doc.kitStatus == KitStatus.ready && doc.busy == null && inBook();
+  BookDocKind? onScreen() => workspace.book.docAt(doc.path)?.kind;
   for (final c in [
     Command(
       id: PlanCommandIds.beats,
@@ -49,6 +62,34 @@ void registerPlanCommands(
       run: view.toggleRoteiro,
       isActive: () => view.roteiroOpen,
       canRun: inBook,
+    ),
+    Command(
+      id: PlanCommandIds.newDraft,
+      label: l10n.commandNewDraft,
+      icon: Symbols.edit_note_rounded,
+      run: view.newDraft,
+      canRun: ready,
+    ),
+    Command(
+      id: PlanCommandIds.newReference,
+      label: l10n.commandNewReference,
+      icon: Symbols.auto_stories_rounded,
+      run: view.newReference,
+      canRun: ready,
+    ),
+    Command(
+      id: PlanCommandIds.promoteDraft,
+      label: l10n.commandPromoteDraft,
+      icon: Symbols.upgrade_rounded,
+      run: view.promoteDraft,
+      canRun: () => ready() && onScreen() == BookDocKind.draft,
+    ),
+    Command(
+      id: PlanCommandIds.demoteChapter,
+      label: l10n.binderDemote,
+      icon: Symbols.move_down_rounded,
+      run: view.demoteChapter,
+      canRun: () => ready() && onScreen() == BookDocKind.chapter,
     ),
   ]) {
     registry.register(c);
