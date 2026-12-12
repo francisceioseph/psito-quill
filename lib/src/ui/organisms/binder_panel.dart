@@ -515,8 +515,12 @@ class _BinderPanelState extends State<BinderPanel> {
             for (final s in open) s.rows * row,
           ], room - headers)
         : null;
-    final lower = SingleChildScrollView(
-      child: Column(
+    final natural = manuscript
+        ? headers + bodies!.fold(0.0, (a, b) => a + b)
+        : 0.0;
+    final lower = _scrolling(
+      manuscript ? math.min(natural, room) : h,
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final s in widget.sections) ...[
@@ -532,14 +536,13 @@ class _BinderPanelState extends State<BinderPanel> {
                   ? s.body
                   : SizedBox(
                       height: bodies[open.indexOf(s)],
-                      child: SingleChildScrollView(child: s.body),
+                      child: _scrolling(bodies[open.indexOf(s)], s.body),
                     ),
           ],
         ],
       ),
     );
     if (!manuscript) return lower;
-    final natural = headers + bodies!.fold(0.0, (a, b) => a + b);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -549,9 +552,20 @@ class _BinderPanelState extends State<BinderPanel> {
     );
   }
 
+  /// Uma rolagem que ocupa ao menos [height]: o `WScrollbar` põe o que rola
+  /// numa `Row`, que centra o filho mais baixo que o espaço (o buraco no
+  /// meio do painel com o Manuscrito fechado).
+  Widget _scrolling(double height, Widget child) => SingleChildScrollView(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
+      child: child,
+    ),
+  );
+
   Widget _manuscriptHeader(AppLocalizations l10n, bool open) =>
       BinderSectionHeader(
         title: l10n.binderManuscript,
+        first: true,
         open: open,
         onToggle: () => _toggleSection(BinderSectionIds.manuscript),
         actions: [

@@ -1,12 +1,11 @@
 // A sanfona do fichário (D-116): o Manuscrito, os Rascunhos, a Referência,
 // as Notas e as Versões antigas são seções iguais, como as do painel do
 // VS Code. Cada uma tem um cabeçalho que abre e fecha, com as ações dela
-// encostadas na direita.
+// encostadas na direita (só com o mouse ou o foco).
 //
-// A grade é uma só: a coluna da seta ([binderGutter]), o ícone e o texto.
-// No Moderno, o ícone de um item fica embaixo do nome da seção; no Clássico
-// 97, cada seção é uma pasta da árvore (a caixinha +/−, a pasta), e os itens
-// descem um degrau ([binderLevel]), como no Explorer.
+// A grade é uma só, nos dois temas: a coluna da seta ([binderGutter]), o
+// ícone e o texto. O ícone de um item fica embaixo do nome da seção.
+import 'package:flutter/material.dart' show Tooltip;
 import 'package:flutter/widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -17,21 +16,17 @@ import '../tokens/tokens.dart';
 /// A coluna da seta (de uma seção, de um capítulo com cenas).
 const double binderGutter = 18;
 
-/// O recuo de um item dentro da seção: um degrau no Clássico, nada no
-/// Moderno (a seta da seção fica na coluna da seta dos itens).
-double binderLevel(QuillTokens t) =>
-    t.component == ComponentStyle.bevel ? binderGutter : 0;
-
-/// O recuo à esquerda de um item de primeiro nível: a margem e o degrau.
-double binderItemInset(QuillTokens t) => t.space.sm + binderLevel(t);
+/// O recuo à esquerda de um item de primeiro nível: a margem. A coluna da
+/// seta (a da seção) fica vazia, e o ícone cai embaixo do nome da seção.
+double binderItemInset(QuillTokens t) => t.space.sm;
 
 /// A altura de cada linha, a da árvore dos capítulos: o controle e o
 /// respiro embaixo. As linhas das seções têm essa altura fixa, para a
 /// sanfona saber quanto cada uma pede sem medir.
 double binderRowExtent(QuillTokens t) => t.density.control + t.space.xs;
 
-/// A altura de um cabeçalho: a linha, com o respiro em cima.
-double binderHeaderExtent(QuillTokens t) => t.density.control + t.space.sm;
+/// A altura de um cabeçalho: uma linha de controle.
+double binderHeaderExtent(QuillTokens t) => t.density.control;
 
 /// A altura de cada seção aberta de baixo, com o manuscrito aberto: cada uma
 /// pede [needs] e o total não passa de [budget]. As que pedem pouco levam
@@ -86,9 +81,10 @@ class BinderSection {
   final int rows;
 }
 
-/// O cabeçalho de uma seção: a seta (ou a caixinha +/−), o nome, o apoio e
-/// as ações.
-class BinderSectionHeader extends StatelessWidget {
+/// O cabeçalho de uma seção, como o do VS Code: a seta, o nome em negrito
+/// e uma linha fina em cima. As ações só aparecem com o mouse em cima ou o
+/// foco dentro (elas seguem na árvore, e o teclado as alcança).
+class BinderSectionHeader extends StatefulWidget {
   const BinderSectionHeader({
     super.key,
     required this.title,
@@ -96,69 +92,100 @@ class BinderSectionHeader extends StatelessWidget {
     required this.onToggle,
     this.hint,
     this.actions = const [],
+    this.first = false,
   });
 
   final String title;
+
+  /// O apoio ("fora do livro"): a dica do nome e parte do nome para o
+  /// leitor de tela.
   final String? hint;
   final bool open;
   final VoidCallback onToggle;
   final List<Widget> actions;
+
+  /// A primeira seção não leva a linha em cima.
+  final bool first;
+
+  @override
+  State<BinderSectionHeader> createState() => _BinderSectionHeaderState();
+}
+
+class _BinderSectionHeaderState extends State<BinderSectionHeader> {
+  bool _hover = false, _focusIn = false;
 
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final bevel = t.component == ComponentStyle.bevel;
-    final toggle = bevel
-        ? (open
-              ? Symbols.indeterminate_check_box_rounded
-              : Symbols.add_box_rounded)
-        : (open ? Symbols.expand_more_rounded : Symbols.chevron_right_rounded);
-    return Container(
-      height: binderHeaderExtent(t),
-      padding: EdgeInsets.only(top: t.space.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: WListRow(
-              semanticLabel: hint == null ? title : '$title, $hint',
-              expanded: open,
-              header: true,
-              onPressed: onToggle,
-              padding: EdgeInsets.symmetric(horizontal: t.space.sm),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: binderGutter,
-                    child: Icon(toggle, size: 18, color: c.onSurfaceVariant),
-                  ),
-                  if (bevel) ...[
-                    Icon(
-                      Symbols.folder_rounded,
-                      size: 18,
-                      color: c.onSurfaceVariant,
-                    ),
-                    SizedBox(width: t.space.sm),
-                  ],
-                  Flexible(
-                    child: WLabel(
-                      bevel ? title : title.toUpperCase(),
-                      role: WLabelRole.group,
-                      maxLines: 1,
-                    ),
-                  ),
-                  if (hint case final hint?) ...[
-                    SizedBox(width: t.space.sm),
-                    Flexible(
-                      child: WLabel(hint, role: WLabelRole.meta, maxLines: 1),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+    final hint = widget.hint;
+    Widget name = WLabel(
+      bevel ? widget.title : widget.title.toUpperCase(),
+      role: WLabelRole.group,
+      maxLines: 1,
+    );
+    if (hint != null) name = Tooltip(message: hint, child: name);
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (v) => setState(() => _focusIn = v),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: Container(
+          height: binderHeaderExtent(t),
+          decoration: BoxDecoration(
+            border: widget.first
+                ? null
+                : Border(top: BorderSide(color: c.outlineVariant)),
           ),
-          ...actions,
-        ],
+          child: Row(
+            children: [
+              Expanded(
+                child: WListRow(
+                  semanticLabel: hint == null
+                      ? widget.title
+                      : '${widget.title}, $hint',
+                  expanded: widget.open,
+                  header: true,
+                  onPressed: widget.onToggle,
+                  padding: EdgeInsets.symmetric(horizontal: t.space.sm),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: binderGutter,
+                        child: Icon(
+                          widget.open
+                              ? Symbols.expand_more_rounded
+                              : Symbols.chevron_right_rounded,
+                          size: 18,
+                          color: c.onSurfaceVariant,
+                        ),
+                      ),
+                      Flexible(child: name),
+                    ],
+                  ),
+                ),
+              ),
+              // Escondidas, as ações seguem na árvore: o teclado e o leitor
+              // de tela as alcançam (o Opacity em 0 as tiraria da semântica).
+              Visibility(
+                key: const ValueKey('binder-actions'),
+                visible: _hover || _focusIn,
+                maintainState: true,
+                maintainAnimation: true,
+                maintainSize: true,
+                maintainSemantics: true,
+                maintainInteractivity: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: widget.actions,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

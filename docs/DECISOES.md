@@ -2032,3 +2032,10 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **O molde** (`BookController._convertNew`): o `estilos.ott`, se o livro tem; senão, os estilos do primeiro capítulo com arquivo. O motor converte o capítulo em FODT sem tocar nas abas (`pqk_convert`), o Dart tira o texto (`stylesOnly`), e o motor converte o resultado em ODT no lugar novo. Os arquivos temporários saem no fim. Sem capítulo nenhum, ou se algo falha, um documento em branco, como antes. Vale para o rascunho, a referência, o capítulo novo e o `convertFileTo` do importador.
 - **Não grava `estilos.ott` sozinho:** o livro não ganha um arquivo que a pessoa não pediu, e o molde acompanha o primeiro capítulo. Quem quer fixar os estilos usa "Os estilos do livro" (D-093), que passa a valer no lugar.
 - **O que não muda:** os rascunhos que já existem ficam como estão.
+
+## D-116b · A sanfona ao jeito do VS Code (revê o cabeçalho do D-116)
+
+- **O cabeçalho ficou enxuto, nos dois temas:** a seta, o nome em negrito e uma linha fina em cima (`outlineVariant`). A caixinha +/− e a pasta do Clássico 97 saíram (pesavam e destoavam), e o degrau extra dos itens também: a grade é a mesma nos dois.
+- **As ações só aparecem com o mouse em cima ou o foco dentro** (`Opacity`, como o VS Code): continuam na árvore, então o teclado as alcança, e o leitor de tela as lê. O apoio "fora do livro" virou a dica do nome e parte do nome para o leitor de tela.
+- **O teste do buraco:** com o Manuscrito fechado, as outras seções sobem logo abaixo dele (um teste no Clássico).
+- **A causa do buraco:** o `WScrollbar` põe a rolagem numa `Row` (no Linux), que centra o filho mais baixo que o espaço. Com o Manuscrito fechado, as seções de baixo (112 px) ficavam centradas nos 378 px do painel. Achado no app rodando, pelo `debugDumpRenderTree` (o filho da `Row` estava em y = 133). Agora toda rolagem da sanfona ocupa ao menos a altura dela (`_scrolling`, `minHeight`). O teste só reproduz com a plataforma Linux (`debugDefaultTargetPlatformOverride`); no padrão do teste, a barra não põe a `Row`.

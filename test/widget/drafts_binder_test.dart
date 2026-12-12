@@ -1,6 +1,8 @@
 // O fichário em seções e o rascunho na tela (Etapa 13, D-113).
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -72,8 +74,7 @@ void main() {
 
   for (final (theme, upper) in [('claro', true), ('classico97', false)]) {
     testWidgets('Dado o fichário ($theme), então há as seções Manuscrito, '
-        'Rascunhos, Referência e Notas${upper ? '' : ', e no Clássico são nós '
-                  'da árvore'}', (tester) async {
+        'Rascunhos, Referência e Notas', (tester) async {
       final h = Harness()..settings.useTheme(theme);
       current = h;
       await pumpBookApp(tester, harness: h);
@@ -86,11 +87,6 @@ void main() {
       expect(inBinder(find.text('O fim na torre')), findsOneWidget);
       expect(inBinder(find.text('Bíblia')), findsOneWidget);
       expect(inBinder(find.text('1 nota')), findsOneWidget);
-      // No Clássico, cada seção é uma pasta da árvore (as cinco).
-      expect(
-        inBinder(find.byIcon(Symbols.folder_rounded)),
-        upper ? findsNothing : findsNWidgets(5),
-      );
     });
   }
 
@@ -120,6 +116,48 @@ void main() {
         .dx;
     final titleX = tester.getTopLeft(inBinder(find.text('REFERÊNCIA'))).dx;
     expect(iconX, titleX);
+  });
+
+  testWidgets('Dado o Manuscrito fechado, então as outras seções sobem logo '
+      'abaixo dele, sem buraco (D-116)', (tester) async {
+    // No Linux, a barra de rolagem põe a rolagem numa Row que a centra.
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    final h = Harness()..settings.useTheme('classico97');
+    current = h;
+    await pumpBookApp(tester, harness: h);
+    await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
+    await tester.pumpAndSettle();
+    await tester.tap(inBinder(find.text('Manuscrito')));
+    await tester.pumpAndSettle();
+    final top = tester.getTopLeft(inBinder(find.text('Manuscrito'))).dy;
+    final next = tester.getTopLeft(inBinder(find.text('Rascunhos'))).dy;
+    debugDefaultTargetPlatformOverride = null;
+    expect(next - top, lessThan(60));
+  });
+
+  testWidgets('Dadas as ações de uma seção, então elas só aparecem com o '
+      'mouse em cima, e o teclado as alcança', (tester) async {
+    final h = current = await pumpBookApp(tester);
+    await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
+    await tester.pumpAndSettle();
+    bool shown() => tester
+        .widget<Visibility>(
+          find
+              .descendant(
+                of: find.byType(BinderPanel),
+                matching: find.byKey(const ValueKey('binder-actions')),
+              )
+              .at(1),
+        )
+        .visible;
+    expect(shown(), isFalse);
+    // Escondida, a ação segue para o leitor de tela.
+    expect(find.bySemanticsLabel('Novo rascunho'), findsOneWidget);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(inBinder(find.text('RASCUNHOS'))));
+    await tester.pump();
+    expect(shown(), isTrue);
   });
 
   testWidgets('Quando crio um rascunho, então ele abre numa aba em itálico, '
