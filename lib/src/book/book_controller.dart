@@ -12,6 +12,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../document/document_controller.dart';
+import '../document/style_patch.dart' show stylesOnly;
 import '../document/templates.dart';
 import '../files/lo_lock.dart';
 import '../kit/quill_kit.dart';
@@ -441,14 +442,11 @@ class BookController extends ChangeNotifier {
   }) async {
     final book = _book!, dir = _dir!;
     final file = newChapterFile(dir, title);
-    // Vazio, nasce do modelo de estilos do livro, se ele tem (D-093).
-    final template = bookTemplatePath(dir);
-    final from = source.isEmpty && File(template).existsSync()
-        ? template
-        : source;
-    if (!await _convert.convert(from, '$dir/$file', 'odt')) {
-      throw const BookException(BookError.writeFailed);
-    }
+    // Vazio, nasce dos estilos do livro (D-093, D-117).
+    final ok = source.isEmpty
+        ? await _convertNew('$dir/$file')
+        : await _convert.convert(source, '$dir/$file', 'odt');
+    if (!ok) throw const BookException(BookError.writeFailed);
     final node = BookNode(
       id: newNodeId(book),
       kind: BookNodeKind.chapter,
@@ -639,12 +637,7 @@ class BookController extends ChangeNotifier {
     final book = _book!, dir = _dir!;
     Directory('$dir/$folder').createSync(recursive: true);
     final file = newLooseFile(dir, folder, title);
-    final template = bookTemplatePath(dir);
-    if (!await _convert.convert(
-      File(template).existsSync() ? template : '',
-      '$dir/$file',
-      'odt',
-    )) {
+    if (!await _convertNew('$dir/$file')) {
       throw const BookException(BookError.writeFailed);
     }
     final node = BookNode(
@@ -889,16 +882,55 @@ class BookController extends ChangeNotifier {
   /// [target], em ODT. [source] vazio: um documento novo (do modelo de
   /// estilos do livro, se ele tem).
   Future<bool> convertFileTo(String source, String target) async {
-    final dir = _dir;
-    final template = dir == null ? '' : bookTemplatePath(dir);
-    final from =
-        source.isEmpty && template.isNotEmpty && File(template).existsSync()
-        ? template
-        : source;
     Directory(target).parent.createSync(recursive: true);
-    return await _convert.convert(from, target, 'odt') &&
+    return await (source.isEmpty
+            ? _convertNew(target)
+            : _convert.convert(source, target, 'odt')) &&
         File(target).existsSync();
   }
+
+  /// Um documento novo e vazio em [target], com os estilos do livro (D-117):
+  /// o `estilos.ott`, se ele tem; senão, os estilos do primeiro capítulo (o
+  /// motor o converte em FODT, sem abrir a aba, e o Dart tira o texto,
+  /// `stylesOnly`). Sem nenhum dos dois, um documento em branco.
+  Future<bool> _convertNew(String target) async {
+    final dir = _dir;
+    if (dir == null) return _convert.convert('', target, 'odt');
+    final template = bookTemplatePath(dir);
+    if (File(template).existsSync()) {
+      return _convert.convert(template, target, 'odt');
+    }
+    final base = [
+      for (final c in _book?.chapters ?? const <BookNode>[])
+        if (File('$dir/${c.file}').existsSync()) '$dir/${c.file}',
+    ].firstOrNull;
+    if (base == null) return _convert.convert('', target, 'odt');
+    final tmp =
+        '${DocumentController.copyDir}/${DocumentController.copyPrefixOfThisProcess}estilos-${_styleCopies++}';
+    final full = File('$tmp.fodt'), styles = File('$tmp-estilos.fodt');
+    try {
+      Directory(DocumentController.copyDir).createSync(recursive: true);
+      if (await _convert.convert(base, full.path, 'fodt')) {
+        styles.writeAsStringSync(stylesOnly(full.readAsStringSync()));
+        if (await _convert.convert(styles.path, target, 'odt')) return true;
+      }
+    } on FileSystemException {
+      // Cai no documento em branco.
+    } on FormatException {
+      // O motor não deu um texto: o mesmo.
+    } finally {
+      for (final f in [full, styles]) {
+        try {
+          if (f.existsSync()) f.deleteSync();
+        } on FileSystemException {
+          // A limpeza do próximo início leva.
+        }
+      }
+    }
+    return _convert.convert('', target, 'odt');
+  }
+
+  int _styleCopies = 0;
 
   /// Grava o `livro.json` agora (o fim de uma Unidade de Trabalho que mexeu
   /// nas listas direto). false: o disco recusou.

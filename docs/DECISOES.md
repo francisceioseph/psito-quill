@@ -2025,3 +2025,10 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **A altura:** o Manuscrito fica com o resto. As seções de baixo pedem a altura delas e levam o que a árvore não usa, ou ao menos 40 %; se não cabem, as abertas dividem pelo enchimento por níveis (`binderSectionHeights`, pura) e rolam. Com o Manuscrito fechado, as seções sobem e rolam juntas.
 - **O aberto e fechado** de cada seção é do painel (um `setState`, sem passar pelo memo da página) e vai para o `Settings.binderClosed` (`ficharioFechadas`). Tudo começa aberto.
 - **A memória:** nenhuma lista nem cache novos; os widgets são os de antes, reorganizados.
+
+## D-117 · Os rascunhos herdam os estilos do livro
+
+- **O problema:** um livro sem `estilos.ott` (o caso de um livro importado, como o Dustland) fazia o rascunho, a referência e o capítulo novo nascerem em branco, com os estilos de fábrica ("Padrão", "Corpo de texto"), diferentes dos do livro ("normal1", "Cena").
+- **O molde** (`BookController._convertNew`): o `estilos.ott`, se o livro tem; senão, os estilos do primeiro capítulo com arquivo. O motor converte o capítulo em FODT sem tocar nas abas (`pqk_convert`), o Dart tira o texto (`stylesOnly`), e o motor converte o resultado em ODT no lugar novo. Os arquivos temporários saem no fim. Sem capítulo nenhum, ou se algo falha, um documento em branco, como antes. Vale para o rascunho, a referência, o capítulo novo e o `convertFileTo` do importador.
+- **Não grava `estilos.ott` sozinho:** o livro não ganha um arquivo que a pessoa não pediu, e o molde acompanha o primeiro capítulo. Quem quer fixar os estilos usa "Os estilos do livro" (D-093), que passa a valer no lugar.
+- **O que não muda:** os rascunhos que já existem ficam como estão.

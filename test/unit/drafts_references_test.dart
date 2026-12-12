@@ -83,6 +83,40 @@ void main() {
   String? pathOfTab(int i) => h.doc.tabPath(h.doc.tabs[i]);
 
   group('criar e abrir', () {
+    test(
+      'Dado um livro sem estilos.ott, quando crio um rascunho, então ele '
+      'nasce dos estilos do primeiro capítulo, sem o texto (D-117)',
+      () async {
+        await openBook();
+        String? seen;
+        h.kit.onConvert = (source, target, format) {
+          if (target.endsWith('.fodt')) {
+            File(target).writeAsStringSync(
+              '<office:document><office:styles><style:style name="Cena"/>'
+              '</office:styles><office:body><office:text><text:p>Segredo'
+              '</text:p></office:text></office:body></office:document>',
+            );
+          } else {
+            if (source.endsWith('-estilos.fodt')) {
+              seen = File(source).readAsStringSync();
+            }
+            File(target).writeAsBytesSync(const []);
+          }
+        };
+        final node = await h.workspace.newDraft('Outro final');
+        await settle();
+        expect(node!.file, 'rascunhos/outro-final.odt');
+        final calls = h.kit.conversions.reversed.take(2).toList().reversed;
+        expect(calls.first.$1, '$dir/capitulos/007-o-poco.odt');
+        expect(calls.first.$3, 'fodt');
+        expect(calls.last.$2, '$dir/rascunhos/outro-final.odt');
+        expect(seen, contains('name="Cena"'));
+        expect(seen, isNot(contains('Segredo')));
+        // O molde temporário não fica.
+        expect(File(calls.last.$1).existsSync(), isFalse);
+      },
+    );
+
     test('Quando crio um rascunho, então nasce rascunhos/<slug>.odt (pelo '
         'pqk_convert, do estilos.ott) e abre numa aba', () async {
       await openBook();
