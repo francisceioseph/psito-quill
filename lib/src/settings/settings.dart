@@ -22,6 +22,7 @@ class Settings extends ChangeNotifier {
   ShortcutScheme _shortcuts = ShortcutScheme.wordPt;
   bool _inspector = true;
   bool _keepRecents = true;
+  bool _diagnosticLog = false;
   bool _pasteKeepsFormat = true;
   bool _tabIndents = true;
   bool _findInBook = true;
@@ -93,6 +94,11 @@ class Settings extends ChangeNotifier {
   /// só nesta sessão (o `_save` não as grava).
   bool get keepRecents => _keepRecents;
   set keepRecents(bool v) => _set(() => _keepRecents = v);
+
+  /// O registro de diagnóstico (D-118): os erros e os comandos, num arquivo
+  /// local e sem dado nenhum de quem escreve. Desligado por padrão.
+  bool get diagnosticLog => _diagnosticLog;
+  set diagnosticLog(bool v) => _set(() => _diagnosticLog = v);
 
   /// O "No livro" do painel Localizar (A4): começa ligado e lembra a última
   /// escolha. Não fica na janela de Preferências: é o próprio botão.
@@ -300,6 +306,7 @@ class Settings extends ChangeNotifier {
           ShortcutScheme.values.asNameMap()[json['atalhos']] ?? _shortcuts;
       _inspector = json['painelFormatar'] as bool? ?? _inspector;
       _keepRecents = json['guardarRecentes'] as bool? ?? _keepRecents;
+      _diagnosticLog = json['registroDiagnostico'] as bool? ?? _diagnosticLog;
       _pasteKeepsFormat =
           json['colarComFormatacao'] as bool? ?? _pasteKeepsFormat;
       _tabIndents = json['tabRecua'] as bool? ?? _tabIndents;
@@ -401,6 +408,7 @@ class Settings extends ChangeNotifier {
           'atalhos': _shortcuts.name,
           'painelFormatar': _inspector,
           'guardarRecentes': _keepRecents,
+          'registroDiagnostico': _diagnosticLog,
           'colarComFormatacao': _pasteKeepsFormat,
           'tabRecua': _tabIndents,
           'buscaNoLivro': _findInBook,

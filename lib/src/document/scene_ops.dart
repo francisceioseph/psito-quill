@@ -80,7 +80,8 @@ extension SceneOps on DocumentController {
       return await Isolate.run(
         () => odfScenes(File(copy).readAsStringSync()).length,
       );
-    } on Object {
+    } on Object catch (e, stack) {
+      diagnostics?.error(e, stack);
       return null;
     } finally {
       DocumentController._deleteCopy(copy);
@@ -98,7 +99,8 @@ extension SceneOps on DocumentController {
       loose = await Isolate.run(
         () => odfLooseSeparators(File(copy).readAsStringSync()),
       );
-    } on Object {
+    } on Object catch (e, stack) {
+      diagnostics?.error(e, stack);
       return -1;
     } finally {
       DocumentController._deleteCopy(copy);

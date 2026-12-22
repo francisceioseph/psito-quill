@@ -8,6 +8,8 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
 import '../../commands/command_registry.dart';
+import '../../diagnostics/diagnostic_log.dart';
+import '../../files/open_folder.dart';
 import '../../settings/settings.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_dropdown.dart';
@@ -283,8 +285,53 @@ class _PreferencesViewState extends State<PreferencesView> {
 
   List<Widget> _privacy(AppLocalizations l10n, Settings s) => [
     _switch(l10n.prefKeepRecents, s.keepRecents, (v) => s.keepRecents = v),
+    _switch(l10n.prefDiagnostics, s.diagnosticLog, (v) {
+      _marked = false;
+      s.diagnosticLog = v;
+    }, note: l10n.prefDiagnosticsNote),
+    ..._diagnosticActions(l10n),
     WLabel(l10n.prefPrivacyNote, tone: WLabelTone.muted, maxLines: 3),
   ];
+
+  /// Guardar a sessão de agora mesmo sem um erro, abrir a pasta e apagar.
+  bool _marked = false;
+  List<Widget> _diagnosticActions(AppLocalizations l10n) {
+    final log = diagnostics;
+    final dir = log?.dir ?? diagnosticsDir();
+    final kept = DiagnosticLog.hasKept(dir);
+    if (log == null && !kept) return const [];
+    final t = QuillTokens.of(context);
+    return [
+      Wrap(
+        spacing: t.space.sm,
+        runSpacing: t.space.sm,
+        children: [
+          if (log != null)
+            WTextButton(
+              label: _marked
+                  ? l10n.prefDiagnosticsMarked
+                  : l10n.prefDiagnosticsMark,
+              onPressed: _marked
+                  ? null
+                  : () => setState(() {
+                      log.event(DiagEvent.marked);
+                      _marked = true;
+                    }),
+            ),
+          WTextButton(
+            label: l10n.prefDiagnosticsFolder,
+            onPressed: () => openFolder(dir.path),
+          ),
+          if (kept)
+            WTextButton(
+              label: l10n.prefDiagnosticsDelete,
+              onPressed: () => setState(() => DiagnosticLog.deleteKept(dir)),
+            ),
+        ],
+      ),
+      SizedBox(height: t.space.lg),
+    ];
+  }
 
   /// Os comandos que dá para pôr no acesso rápido e nos atalhos, pelo nome.
   List<Command> _sorted(CommandRegistry commands) =>

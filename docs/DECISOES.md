@@ -2039,3 +2039,11 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **As ações só aparecem com o mouse em cima ou o foco dentro** (`Opacity`, como o VS Code): continuam na árvore, então o teclado as alcança, e o leitor de tela as lê. O apoio "fora do livro" virou a dica do nome e parte do nome para o leitor de tela.
 - **O teste do buraco:** com o Manuscrito fechado, as outras seções sobem logo abaixo dele (um teste no Clássico).
 - **A causa do buraco:** o `WScrollbar` põe a rolagem numa `Row` (no Linux), que centra o filho mais baixo que o espaço. Com o Manuscrito fechado, as seções de baixo (112 px) ficavam centradas nos 378 px do painel. Achado no app rodando, pelo `debugDumpRenderTree` (o filho da `Row` estava em y = 133). Agora toda rolagem da sanfona ocupa ao menos a altura dela (`_scrolling`, `minHeight`). O teste só reproduz com a plataforma Linux (`debugDefaultTargetPlatformOverride`); no padrão do teste, a barra não põe a `Row`.
+
+## D-118 · O registro de diagnóstico (revê o "sem arquivo de log")
+
+- **Pedido do Francisco** (22/12/2026): logs para achar defeitos, sem dado sensível, sem como ligar um log a uma pessoa, desligados por padrão. Continua sem rede e sem telemetria: o registro só existe no computador, e só sai dele se a pessoa o copiar.
+- **A segurança vem do formato, não de um filtro** (`lib/src/diagnostics/diagnostic_log.dart`): nenhuma função aceita texto livre. O que entra é um `DiagEvent` (um vocabulário fechado), o id de um comando, um número de erro do sistema, o tipo de uma exceção e o lugar no código do Quill. **A mensagem de uma exceção nunca entra:** ela traz caminhos e, num `FormatException`, o texto do livro.
+- **Sem data nem hora** (o tempo conta do começo da sessão), sem nome de máquina, conta, arquivo ou livro, e sem um número que ligue uma sessão a outra.
+- **Guarda só o que serve para um defeito:** `~/.config/psito-quill/diagnostico/`, com o `atual.log` (até 64 KB) e as cinco últimas sessões com problema. Uma sessão sem problema se apaga ao fechar. O `atual.log` que sobra é de uma queda.
+- **Em Preferências › Privacidade** (`Settings.diagnosticLog`). Desligado, o `diagnostics` é null, e nada é montado nem gravado.

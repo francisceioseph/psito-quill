@@ -13,6 +13,7 @@ import 'dart:ui' show Offset, Rect, Size;
 import 'package:flutter/foundation.dart';
 
 import '../book/docx_import.dart' show KitConverter;
+import '../diagnostics/diagnostic_log.dart';
 import '../kit/lok/lo_styles.dart';
 import '../kit/lok/lok_payloads.dart';
 import '../kit/lok/quill_macros.dart';
@@ -957,7 +958,8 @@ class DocumentController extends ChangeNotifier {
       return await Isolate.run(
         () => searchOdfText(File(path).readAsStringSync(), q, limit: limit),
       );
-    } on Object {
+    } on Object catch (e, stack) {
+      diagnostics?.error(e, stack);
       return TextSearchResult.empty;
     }
   }
@@ -1515,7 +1517,8 @@ class DocumentController extends ChangeNotifier {
     FodtSnapshot? snap;
     try {
       snap = await Isolate.run(() => parseFodt(File(path).readAsStringSync()));
-    } on Object {
+    } on Object catch (e, stack) {
+      diagnostics?.error(e, stack);
       snap = null;
     } finally {
       _deleteCopy(path);

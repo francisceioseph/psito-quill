@@ -5,6 +5,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../diagnostics/diagnostic_log.dart';
+
 /// Os dois jogos de atalhos do plano (seção 5.4).
 enum ShortcutScheme { wordPt, wordEn }
 
@@ -124,6 +126,8 @@ class CommandRegistry extends ChangeNotifier {
   bool run(String id) {
     final c = _commands[id];
     if (c == null || !c.enabled) return false;
+    // Só o id, uma constante do código (D-118); desligado, nada.
+    diagnostics?.command(id);
     c.run();
     return true;
   }

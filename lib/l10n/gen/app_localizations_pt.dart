@@ -242,7 +242,26 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get prefPrivacyNote =>
-      'Nada sai deste computador: sem rede, sem telemetria, sem arquivo de log.';
+      'Nada sai deste computador: sem rede e sem telemetria.';
+
+  @override
+  String get prefDiagnostics => 'Registro de diagnóstico';
+
+  @override
+  String get prefDiagnosticsNote =>
+      'Para achar defeitos: os erros do programa e os comandos usados, num arquivo deste computador. Nunca o texto, os nomes dos arquivos e livros, o seu nome nem a data. Uma sessão sem problemas se apaga ao fechar.';
+
+  @override
+  String get prefDiagnosticsMark => 'Algo deu errado agora';
+
+  @override
+  String get prefDiagnosticsMarked => 'Anotado: esta sessão fica guardada';
+
+  @override
+  String get prefDiagnosticsFolder => 'Abrir a pasta dos registros';
+
+  @override
+  String get prefDiagnosticsDelete => 'Apagar os registros guardados';
 
   @override
   String get schemeWordPt =>

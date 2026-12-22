@@ -242,7 +242,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prefPrivacyNote =>
-      'Nothing leaves this computer: no network, no telemetry, no log files.';
+      'Nothing leaves this computer: no network and no telemetry.';
+
+  @override
+  String get prefDiagnostics => 'Diagnostic log';
+
+  @override
+  String get prefDiagnosticsNote =>
+      'For tracking down bugs: program errors and the commands used, in a file on this computer. Never your text, file or book names, your name or the date. A session without problems is erased when you quit.';
+
+  @override
+  String get prefDiagnosticsMark => 'Something just went wrong';
+
+  @override
+  String get prefDiagnosticsMarked => 'Noted: this session will be kept';
+
+  @override
+  String get prefDiagnosticsFolder => 'Open the log folder';
+
+  @override
+  String get prefDiagnosticsDelete => 'Delete the saved logs';
 
   @override
   String get schemeWordPt => 'Word in Portuguese (Ctrl+N bold, Ctrl+B save)';

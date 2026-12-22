@@ -58,7 +58,8 @@ extension PageFormat on DocumentController {
           final xml = File(copy).readAsStringSync();
           File(changed).writeAsStringSync(patch(stylesOnly(xml)));
         });
-      } on Object {
+      } on Object catch (e, stack) {
+        diagnostics?.error(e, stack);
         return false;
       }
       if (!await KitConverter(kit).convert(changed, odt, 'odt')) return false;

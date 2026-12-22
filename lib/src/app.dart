@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import 'diagnostics/diagnostic_log.dart';
 import 'document/document_controller.dart';
 import 'document/workspace.dart';
 import 'files/app_window.dart';
@@ -71,9 +72,13 @@ class QuillAppState extends State<QuillApp> with WidgetsBindingObserver {
     // Fechar a janela: pergunta se há alterações e fecha o documento no motor
     // (tira a trava .~lock).
     _lifecycle = AppLifecycleListener(
-      onExitRequested: () async => await widget.workspace.requestExit()
-          ? AppExitResponse.exit
-          : AppExitResponse.cancel,
+      onExitRequested: () async {
+        if (!await widget.workspace.requestExit()) {
+          return AppExitResponse.cancel;
+        }
+        diagnostics?.end();
+        return AppExitResponse.exit;
+      },
       // A janela perdeu o foco: a pessoa pode copiar outra coisa em outro
       // programa, e a troca do colar leria a área nova (M3, o defeito 2).
       onInactive: doc.dismissPasteChoice,

@@ -13,6 +13,7 @@ import 'dart:math' show min;
 
 import 'package:flutter/foundation.dart';
 
+import '../diagnostics/diagnostic_log.dart';
 import '../document/fodt.dart';
 import 'odt_zip.dart';
 
@@ -105,7 +106,8 @@ class BookSearchRunner {
     BookSearchResult r;
     try {
       r = await _search(q);
-    } on Object {
+    } on Object catch (e, stack) {
+      diagnostics?.error(e, stack);
       r = BookSearchResult.failure;
     }
     _running = false;

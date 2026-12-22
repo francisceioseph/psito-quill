@@ -6,6 +6,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../book/book.dart';
 import '../../../book/book_controller.dart';
 import '../../../book/docx_import.dart';
+import '../../../diagnostics/diagnostic_log.dart';
 import '../../../document/document_controller.dart';
 import '../../../document/workspace.dart';
 import '../../molecules/w_dialog.dart';
@@ -66,6 +67,11 @@ class BookFlows {
         SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
       );
 
+  void _bookFailed(AppLocalizations l10n, BookError e) {
+    diagnostics?.event(DiagEvent.bookFailed);
+    _showError(_bookError(l10n, e));
+  }
+
   String _bookError(AppLocalizations l10n, BookError e) => switch (e) {
     BookError.missing => l10n.bookErrorMissing,
     BookError.invalid || BookError.newerFormat => l10n.bookErrorInvalid,
@@ -86,7 +92,7 @@ class BookFlows {
       );
       workspace.adoptBook(answer.$2, book);
     } on BookException catch (e) {
-      _showError(_bookError(l10n, e.error));
+      _bookFailed(l10n, e.error);
     }
   }
 
@@ -97,7 +103,7 @@ class BookFlows {
     );
     if (dir == null || !scope.mounted()) return;
     final error = await workspace.openBook(dir);
-    if (error != null) _showError(_bookError(l10n, error));
+    if (error != null) _bookFailed(l10n, error);
   }
 
   Future<void> importManuscript() async {
@@ -127,7 +133,7 @@ class BookFlows {
       workspace.openChapter(node);
       openBinder();
     } on BookException catch (e) {
-      _showError(_bookError(l10n, e.error));
+      _bookFailed(l10n, e.error);
     }
   }
 

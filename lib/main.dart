@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'src/app.dart';
 import 'src/bench/bench_runner.dart';
+import 'src/diagnostics/diagnostic_hooks.dart';
+import 'src/diagnostics/diagnostic_log.dart';
 import 'src/document/document_controller.dart';
 import 'src/document/recovery.dart';
 import 'src/document/workspace.dart';
@@ -51,6 +53,18 @@ void main(List<String> args) {
     profile: profile,
     tileSlots: tileSlotsFor(_largestDisplay()),
   );
+  // O registro de diagnóstico (D-118), só se a pessoa ligou nas Preferências.
+  if (!bench) {
+    final engine = EngineDiagnostics(kit.events);
+    void sync() {
+      setDiagnostics(settings.diagnosticLog);
+      engine.sync();
+    }
+
+    hookErrors();
+    sync();
+    settings.addListener(sync);
+  }
   final doc = DocumentController(kit, deferOpenWork: true);
   // O nome nos comentários (D-088).
   String author() =>

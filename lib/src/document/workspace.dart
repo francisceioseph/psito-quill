@@ -20,6 +20,7 @@ import '../book/chapter_files.dart';
 import '../book/compile.dart';
 import '../book/docx_import.dart' show KitConverter;
 import '../book/snapshots.dart';
+import '../diagnostics/diagnostic_log.dart';
 import '../files/file_dialogs.dart';
 import '../files/lo_lock.dart';
 import '../files/open_folder.dart';
@@ -946,7 +947,8 @@ class Workspace extends ChangeNotifier {
           return (error: ChapterEditError.failed, created: created);
         }
         return (error: null, created: created);
-      } on Object {
+      } on Object catch (e, stack) {
+        diagnostics?.error(e, stack);
         doc.removeBookmark(mark);
         return (error: ChapterEditError.failed, created: null);
       } finally {

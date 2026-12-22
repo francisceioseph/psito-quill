@@ -533,8 +533,44 @@ abstract class AppLocalizations {
   /// No description provided for @prefPrivacyNote.
   ///
   /// In pt, this message translates to:
-  /// **'Nada sai deste computador: sem rede, sem telemetria, sem arquivo de log.'**
+  /// **'Nada sai deste computador: sem rede e sem telemetria.'**
   String get prefPrivacyNote;
+
+  /// No description provided for @prefDiagnostics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Registro de diagnóstico'**
+  String get prefDiagnostics;
+
+  /// No description provided for @prefDiagnosticsNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para achar defeitos: os erros do programa e os comandos usados, num arquivo deste computador. Nunca o texto, os nomes dos arquivos e livros, o seu nome nem a data. Uma sessão sem problemas se apaga ao fechar.'**
+  String get prefDiagnosticsNote;
+
+  /// No description provided for @prefDiagnosticsMark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Algo deu errado agora'**
+  String get prefDiagnosticsMark;
+
+  /// No description provided for @prefDiagnosticsMarked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anotado: esta sessão fica guardada'**
+  String get prefDiagnosticsMarked;
+
+  /// No description provided for @prefDiagnosticsFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir a pasta dos registros'**
+  String get prefDiagnosticsFolder;
+
+  /// No description provided for @prefDiagnosticsDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar os registros guardados'**
+  String get prefDiagnosticsDelete;
 
   /// No description provided for @schemeWordPt.
   ///
