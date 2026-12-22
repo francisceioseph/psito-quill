@@ -116,6 +116,7 @@ O `DocumentView` é um `TextInputClient` do Flutter. Com o foco e um documento e
 - **Setas, Enter, Backspace, Delete, Tab e F-teclas** vão direto ao motor, como teclas do VCL, com os modificadores (Ctrl+Seta anda por palavra).
 - **Ctrl+letra que não é atalho do Quill é engolida.** Sem isso, o Ctrl+U (sublinhado no LibreOffice) passaria no jogo em português, onde o Ctrl+U é Substituir. Os atalhos são só os do `CommandRegistry`.
 - **O AltGr do ABNT2 conta como Alt**, mas traz caractere (AltGr+Q = `/`). Tecla com caractere vai como texto, com ou sem Alt.
+- O Insert sozinho é engolido (22/12/2026): na 24.2 ele abre um diálogo que o Quill não mostra ("Confirmar modo de sobrescrever"), e o Quill não tem o modo de sobrescrever.
 - Durante uma composição, todas as teclas são do IME (o Backspace apaga a pré-edição, não o documento).
 
 O `routeKey` (`vcl_keys.dart`) decide a rota, e é testado sem o motor.
