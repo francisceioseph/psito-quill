@@ -38,6 +38,13 @@ jobs:
           git diff --exit-code -- lib/l10n/gen
       - name: Unit and widget tests
         run: flutter test -j 2 -r failures-only test/
+      - name: The Android app (apps/bolso)
+        working-directory: apps/bolso
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test -j 2 -r failures-only
+          git diff --exit-code -- lib/l10n/gen
       - name: Native tests (GoogleTest)
         run: TEST_MEM=0 tool/native-test.sh
       - name: Build

@@ -1,0 +1,446 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_pt.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('pt'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Psito Quill'**
+  String get appTitle;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seus livros'**
+  String get libraryTitle;
+
+  /// No description provided for @libraryEmptyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum livro aqui ainda'**
+  String get libraryEmptyTitle;
+
+  /// No description provided for @libraryEmptyBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copie a pasta .psitobook do computador para o telefone e escolha-a aqui. O Quill guarda uma cópia e não mexe na pasta escolhida.'**
+  String get libraryEmptyBody;
+
+  /// No description provided for @bringBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trazer um livro'**
+  String get bringBook;
+
+  /// No description provided for @bringing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiando o livro…'**
+  String get bringing;
+
+  /// No description provided for @bringDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} está no telefone'**
+  String bringDone(String title);
+
+  /// No description provided for @bringNotABook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Essa pasta não é um livro do Quill. Escolha a pasta que termina em .psitobook.'**
+  String get bringNotABook;
+
+  /// No description provided for @bringFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível copiar o livro. Confira o espaço livre e tente de novo.'**
+  String get bringFailed;
+
+  /// No description provided for @removeBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar do telefone'**
+  String get removeBook;
+
+  /// No description provided for @removeBookTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar {title} do telefone?'**
+  String removeBookTitle(String title);
+
+  /// No description provided for @removeBookBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só esta cópia é apagada. O livro continua no computador.'**
+  String get removeBookBody;
+
+  /// No description provided for @cancel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get cancel;
+
+  /// No description provided for @moreOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais opções'**
+  String get moreOptions;
+
+  /// No description provided for @bookUnreadable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este livro não abre. Traga-o de novo.'**
+  String get bookUnreadable;
+
+  /// No description provided for @tabManuscript.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manuscrito'**
+  String get tabManuscript;
+
+  /// No description provided for @tabNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notas'**
+  String get tabNotes;
+
+  /// No description provided for @tabOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outros'**
+  String get tabOthers;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar lendo'**
+  String get continueReading;
+
+  /// No description provided for @words.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 palavra} other{{count} palavras}}'**
+  String words(int count);
+
+  /// No description provided for @beatsProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total} batidas'**
+  String beatsProgress(int done, int total);
+
+  /// No description provided for @statusDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunho'**
+  String get statusDraft;
+
+  /// No description provided for @statusRevision.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisão'**
+  String get statusRevision;
+
+  /// No description provided for @statusDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto'**
+  String get statusDone;
+
+  /// No description provided for @drafts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunhos'**
+  String get drafts;
+
+  /// No description provided for @references.
+  ///
+  /// In pt, this message translates to:
+  /// **'Referência'**
+  String get references;
+
+  /// No description provided for @noChapters.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro ainda não tem capítulos.'**
+  String get noChapters;
+
+  /// No description provided for @noNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro ainda não tem notas.'**
+  String get noNotes;
+
+  /// No description provided for @noOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro não tem rascunhos nem referência.'**
+  String get noOthers;
+
+  /// No description provided for @kindCharacter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Personagens'**
+  String get kindCharacter;
+
+  /// No description provided for @kindPlace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lugares'**
+  String get kindPlace;
+
+  /// No description provided for @kindFaction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Facções'**
+  String get kindFaction;
+
+  /// No description provided for @kindTerm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Termos'**
+  String get kindTerm;
+
+  /// No description provided for @kindTimeline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Linha do tempo'**
+  String get kindTimeline;
+
+  /// No description provided for @plan.
+  ///
+  /// In pt, this message translates to:
+  /// **'Plano do capítulo'**
+  String get plan;
+
+  /// No description provided for @synopsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sinopse'**
+  String get synopsis;
+
+  /// No description provided for @beats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas'**
+  String get beats;
+
+  /// No description provided for @noPlan.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este capítulo não tem sinopse nem batidas.'**
+  String get noPlan;
+
+  /// No description provided for @beatDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'feita'**
+  String get beatDone;
+
+  /// No description provided for @beatPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'por fazer'**
+  String get beatPending;
+
+  /// No description provided for @footnote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota {number}'**
+  String footnote(String number);
+
+  /// No description provided for @textSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho do texto'**
+  String get textSize;
+
+  /// No description provided for @smaller.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diminuir o texto'**
+  String get smaller;
+
+  /// No description provided for @larger.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aumentar o texto'**
+  String get larger;
+
+  /// No description provided for @image.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagem'**
+  String get image;
+
+  /// No description provided for @chapterEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este capítulo está vazio.'**
+  String get chapterEmpty;
+
+  /// No description provided for @chapterUnreadable.
+  ///
+  /// In pt, this message translates to:
+  /// **'O texto deste capítulo não está na cópia. Traga o livro de novo.'**
+  String get chapterUnreadable;
+
+  /// No description provided for @nextChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo capítulo'**
+  String get nextChapter;
+
+  /// No description provided for @previousChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capítulo anterior'**
+  String get previousChapter;
+
+  /// No description provided for @endOfBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fim do manuscrito'**
+  String get endOfBook;
+
+  /// No description provided for @aliases.
+  ///
+  /// In pt, this message translates to:
+  /// **'Também: {names}'**
+  String aliases(String names);
+
+  /// No description provided for @linkGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O destino desta ligação não está no livro.'**
+  String get linkGone;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'pt'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'pt':
+      return AppLocalizationsPt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

@@ -1,0 +1,104 @@
+// As cores e a letra do app: o único lugar com cor literal. São as do Claro e
+// do Escuro do desktop (`lib/src/ui/tokens/themes/`); o telefone segue o modo
+// do sistema.
+import 'package:flutter/material.dart';
+
+const _light = ColorScheme(
+  brightness: Brightness.light,
+  primary: Color(0xFF415F91),
+  onPrimary: Color(0xFFFFFFFF),
+  primaryContainer: Color(0xFFD6E3FF),
+  onPrimaryContainer: Color(0xFF284777),
+  secondary: Color(0xFF3E4759),
+  onSecondary: Color(0xFFFFFFFF),
+  secondaryContainer: Color(0xFFDAE2F9),
+  onSecondaryContainer: Color(0xFF3E4759),
+  tertiary: Color(0xFF705575),
+  onTertiary: Color(0xFFFFFFFF),
+  error: Color(0xFFBA1A1A),
+  onError: Color(0xFFFFFFFF),
+  surface: Color(0xFFF9F9FF),
+  onSurface: Color(0xFF191C20),
+  onSurfaceVariant: Color(0xFF44474E),
+  surfaceContainerLowest: Color(0xFFFFFFFF),
+  surfaceContainerLow: Color(0xFFF3F3FA),
+  surfaceContainer: Color(0xFFEDEDF4),
+  surfaceContainerHigh: Color(0xFFE7E8EE),
+  surfaceContainerHighest: Color(0xFFE2E2E9),
+  outline: Color(0xFF74777F),
+  outlineVariant: Color(0xFFC4C6D0),
+);
+
+const _dark = ColorScheme(
+  brightness: Brightness.dark,
+  primary: Color(0xFFAAC7FF),
+  onPrimary: Color(0xFF0A305F),
+  primaryContainer: Color(0xFF284777),
+  onPrimaryContainer: Color(0xFFD6E3FF),
+  secondary: Color(0xFFDAE2F9),
+  onSecondary: Color(0xFF3E4759),
+  secondaryContainer: Color(0xFF3E4759),
+  onSecondaryContainer: Color(0xFFDAE2F9),
+  tertiary: Color(0xFFDDBCE0),
+  onTertiary: Color(0xFF573E5C),
+  error: Color(0xFFFFB4AB),
+  onError: Color(0xFF93000A),
+  surface: Color(0xFF111318),
+  onSurface: Color(0xFFE2E2E9),
+  onSurfaceVariant: Color(0xFFC4C6D0),
+  surfaceContainerLowest: Color(0xFF0C0E13),
+  surfaceContainerLow: Color(0xFF191C20),
+  surfaceContainer: Color(0xFF1D2024),
+  surfaceContainerHigh: Color(0xFF282A2F),
+  surfaceContainerHighest: Color(0xFF33353A),
+  outline: Color(0xFF8E9099),
+  outlineVariant: Color(0xFF44474E),
+);
+
+/// Os rótulos de cor dos capítulos, na ordem do desktop.
+const _labelsLight = [
+  Color(0xFFD32F2F),
+  Color(0xFFE07B00),
+  Color(0xFF2E7D32),
+  Color(0xFF1565C0),
+  Color(0xFF7B1FA2),
+];
+const _labelsDark = [
+  Color(0xFFEF9A9A),
+  Color(0xFFFFCC80),
+  Color(0xFFA5D6A7),
+  Color(0xFF90CAF9),
+  Color(0xFFCE93D8),
+];
+
+/// A cor do rótulo [label] de um capítulo; null sem rótulo.
+Color? labelColor(ColorScheme scheme, int? label) {
+  final all = scheme.brightness == Brightness.dark ? _labelsDark : _labelsLight;
+  return label == null || label < 0 || label >= all.length ? null : all[label];
+}
+
+/// Os tamanhos do texto da leitura, por passo (`Library.textStep`). O tamanho
+/// de letra do sistema multiplica por cima.
+const readingSizes = [14.0, 16.0, 18.0, 20.0, 23.0, 26.0, 30.0];
+
+/// A letra da leitura: a serifada do sistema, com as linhas abertas.
+TextStyle readingStyle(ColorScheme scheme, int step) => TextStyle(
+  fontFamily: 'serif',
+  fontSize: readingSizes[step.clamp(0, readingSizes.length - 1)],
+  height: 1.55,
+  letterSpacing: 0,
+  color: scheme.onSurface,
+);
+
+ThemeData bolsoTheme(Brightness brightness) {
+  final scheme = brightness == Brightness.dark ? _dark : _light;
+  return ThemeData(
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      scrolledUnderElevation: 0,
+    ),
+  );
+}

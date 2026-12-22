@@ -1,0 +1,101 @@
+{
+  "@@locale": "pt",
+  "appTitle": "Psito Quill",
+  "libraryTitle": "Seus livros",
+  "libraryEmptyTitle": "Nenhum livro aqui ainda",
+  "libraryEmptyBody": "Copie a pasta .psitobook do computador para o telefone e escolha-a aqui. O Quill guarda uma cópia e não mexe na pasta escolhida.",
+  "bringBook": "Trazer um livro",
+  "bringing": "Copiando o livro…",
+  "bringDone": "{title} está no telefone",
+  "@bringDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "bringNotABook": "Essa pasta não é um livro do Quill. Escolha a pasta que termina em .psitobook.",
+  "bringFailed": "Não foi possível copiar o livro. Confira o espaço livre e tente de novo.",
+  "removeBook": "Tirar do telefone",
+  "removeBookTitle": "Tirar {title} do telefone?",
+  "@removeBookTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "removeBookBody": "Só esta cópia é apagada. O livro continua no computador.",
+  "cancel": "Cancelar",
+  "moreOptions": "Mais opções",
+  "bookUnreadable": "Este livro não abre. Traga-o de novo.",
+  "tabManuscript": "Manuscrito",
+  "tabNotes": "Notas",
+  "tabOthers": "Outros",
+  "continueReading": "Continuar lendo",
+  "words": "{count, plural, =1{1 palavra} other{{count} palavras}}",
+  "@words": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "beatsProgress": "{done} de {total} batidas",
+  "@beatsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "statusDraft": "Rascunho",
+  "statusRevision": "Revisão",
+  "statusDone": "Pronto",
+  "drafts": "Rascunhos",
+  "references": "Referência",
+  "noChapters": "O livro ainda não tem capítulos.",
+  "noNotes": "O livro ainda não tem notas.",
+  "noOthers": "O livro não tem rascunhos nem referência.",
+  "kindCharacter": "Personagens",
+  "kindPlace": "Lugares",
+  "kindFaction": "Facções",
+  "kindTerm": "Termos",
+  "kindTimeline": "Linha do tempo",
+  "plan": "Plano do capítulo",
+  "synopsis": "Sinopse",
+  "beats": "Batidas",
+  "noPlan": "Este capítulo não tem sinopse nem batidas.",
+  "beatDone": "feita",
+  "beatPending": "por fazer",
+  "footnote": "Nota {number}",
+  "@footnote": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "textSize": "Tamanho do texto",
+  "smaller": "Diminuir o texto",
+  "larger": "Aumentar o texto",
+  "image": "Imagem",
+  "chapterEmpty": "Este capítulo está vazio.",
+  "chapterUnreadable": "O texto deste capítulo não está na cópia. Traga o livro de novo.",
+  "nextChapter": "Próximo capítulo",
+  "previousChapter": "Capítulo anterior",
+  "endOfBook": "Fim do manuscrito",
+  "aliases": "Também: {names}",
+  "@aliases": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "linkGone": "O destino desta ligação não está no livro."
+}

@@ -2075,3 +2075,15 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
   - Um id repetido (o arquivo mexido à mão) fica com a primeira batida.
   - **Um Quill mais velho abre o livro**, mas grava sem os ids. Na volta, eles saem do texto de novo: uma batida já sincronizada pode parecer outra, e nenhum texto se perde.
 - **Medido** (`tool/ab.py`, mediana de 3, 22/12/2026): a memória ficou no ruído (de −2,7 a +3,6 MB, conforme a etapa). O tempo de abrir varia com a carga da máquina nas duas versões; em seis rodadas alternadas, a mediana foi 1,5 s com o pacote e 2,0 s sem.
+
+## D-122 · O app do telefone: ler o livro (B2 do Quill de bolso)
+
+- **No mesmo repositório** (`apps/bolso`, decisão do Francisco em 22/12/2026), para o livro ter um código só. É um pacote à parte: versão própria, análise e testes próprios (o `test.sh` e o CI rodam os dois).
+- **As versões não se misturam:** um commit com o escopo `bolso` (`feat(bolso): …`) não lança versão do desktop (o `releaseRules` do `.releaserc.json`). Uma mudança no `psito_quill_book` que o desktop também usa vai sem o escopo.
+- **O livro chega à mão:** a pessoa copia a pasta `.psitobook` para o telefone e a escolhe no seletor do sistema (`ACTION_OPEN_DOCUMENT_TREE`), que dá acesso só a ela e dispensa permissão. O app copia o `livro.json` e os ODTs para a pasta particular; as versões e a lixeira ficam no computador. A pasta escolhida não muda.
+- **Trocar a cópia** é renomear a velha, pôr a nova e apagar a velha; uma queda no meio se conserta ao abrir.
+- **Sem rede:** o app de verdade não tem a permissão `INTERNET` (as builds de desenvolvimento têm, por causa das ferramentas do Flutter). A cópia de segurança do Android fica desligada, para o livro não ir para a conta Google.
+- **O leitor** (`chapter_text.dart`, no pacote do livro) é um varredor de marcas com uma pilha, e não as expressões regulares do `odf_text.dart`: a nota, o comentário e a caixa de texto trazem parágrafos dentro de um parágrafo. Lê o negrito, o itálico, o sublinhado, os títulos, as cenas, as listas, as notas e os links, com o que vem dos estilos do livro. O texto apagado na Revisão e os comentários ficam de fora. As imagens viram só um aviso, e as tabelas, parágrafos.
+- **Abrir no ponto certo** sem medir o capítulo: o parágrafo guardado é o `center` do `CustomScrollView`, e os de antes crescem para cima. Nenhum pacote para isso.
+- **Nenhuma dependência** além do Flutter e do pacote do livro.
+- **Medido** no emulador (Android 16, `tool/medir.dart` em profile, 42 capítulos de 30 páginas gravados pelo LibreOffice, 13.776 parágrafos): ler um capítulo, 9 ms (mediana; 31 no pior); montar um quadro na rolagem, 2 ms (mediana; 27 no pior); a memória, uns 120 MB (PSS). O tempo de desenhar não vale ali (o emulador desenha pelo processador): falta um telefone de verdade.

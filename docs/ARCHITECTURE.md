@@ -135,7 +135,9 @@ lib/
   src/ui/style_labels.dart, theme_labels.dart   os nomes dos estilos e dos temas
   src/ui/{atoms,molecules,organisms,templates,pages}/
 packages/psito_quill_book/   o livro em Dart puro (D-121): book.dart, beats.dart, goals.dart, book_io.dart,
-                             odf_text.dart, odt_zip.dart, accents.dart
+                             odf_text.dart, chapter_text.dart (o leitor do telefone), odt_zip.dart, accents.dart
+apps/bolso/                  o app Android (D-122): lib/src/library.dart (os livros e o ponto da leitura),
+                             phone.dart (a porta do Android), pages/; MainActivity.kt; tool/medir.dart
 packages/psito_quill_kit/
   ffigen.yaml                bindings → lib/src/quill_kit_bindings.g.dart
   linux/include/             psito_quill_kit_plugin.h, quill_kit_api.h

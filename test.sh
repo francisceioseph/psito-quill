@@ -1,6 +1,7 @@
 #!/bin/bash
 # Roda a pirâmide de testes e imprime só as falhas.
 #   unidade + widget: flutter test (test/)
+#   bolso:            flutter test em apps/bolso (o app Android)
 #   nativo:           GoogleTest (tool/native-test.sh)
 #   integração:       integration_test com o LibreOffice de verdade (--integracao)
 # Como no Psito OS: TEST_JOBS processos de teste (padrão 6), num escopo do
@@ -32,6 +33,8 @@ run() {
 }
 
 run "dart (unidade + widget)" "${LIMIT[@]}" flutter test --no-pub -j "$JOBS" -r failures-only test/
+# O app do telefone é um pacote à parte, com as dependências dele.
+run "bolso (o app Android)" "${LIMIT[@]}" env -C apps/bolso flutter test -j "$JOBS" -r failures-only
 run "nativo (GoogleTest)" env TEST_MEM="$MEM" TEST_JOBS="$JOBS" tool/native-test.sh
 if [ "$1" = "--integracao" ]; then
     # Uma janela abre e fecha: precisa de uma sessão gráfica.

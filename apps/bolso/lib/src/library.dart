@@ -1,0 +1,230 @@
+// Os livros que estão no telefone, e onde a leitura parou em cada um.
+//
+//   <pasta particular>/
+//     livros/<nome>.psitobook/   a cópia, como veio do computador
+//     estado.json                o tamanho do texto e o ponto de cada capítulo
+//
+// Padrão Repository. A cópia é só para ler (B2): o que muda aqui é trocá-la
+// inteira ou tirá-la.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:psito_quill_book/book.dart';
+import 'package:psito_quill_book/book_io.dart';
+
+import 'phone.dart';
+
+/// Um livro na lista: a pasta e o que se mostra dele. [title] é null se o
+/// `livro.json` não se lê.
+typedef ShelfBook = ({String dir, String? title, String author, int words});
+
+class Library extends ChangeNotifier {
+  Library(this._phone, this._root);
+
+  final Phone _phone;
+  final String _root;
+
+  List<ShelfBook> books = const [];
+
+  /// Uma cópia em andamento: o botão espera.
+  bool bringing = false;
+
+  /// O passo do tamanho do texto, de 0 a [maxTextStep].
+  int textStep = defaultTextStep;
+  static const maxTextStep = 6;
+  static const defaultTextStep = 2;
+
+  /// Por livro (o nome da pasta): o último capítulo e o parágrafo de cada um.
+  final _places = <String, ({String last, Map<String, int> points})>{};
+
+  String get _shelf => '$_root/livros';
+  static const _stateFile = 'estado.json';
+  static const _oldSuffix = '.antigo';
+  static const incomingPrefix = 'entrada-';
+
+  /// Lê os livros e o estado do disco.
+  void load() {
+    _repair();
+    _readState();
+    _readShelf();
+  }
+
+  /// Uma queda no meio de uma troca: a cópia velha volta se a nova não chegou
+  /// ao lugar, e as entradas pela metade saem.
+  void _repair() {
+    Directory(_shelf).createSync(recursive: true);
+    for (final d in Directory(_root).listSync().whereType<Directory>()) {
+      if (nameOf(d.path).startsWith(incomingPrefix)) {
+        d.deleteSync(recursive: true);
+      }
+    }
+    for (final d in Directory(_shelf).listSync().whereType<Directory>()) {
+      if (!d.path.endsWith(_oldSuffix)) continue;
+      final home = d.path.substring(0, d.path.length - _oldSuffix.length);
+      if (Directory(home).existsSync()) {
+        d.deleteSync(recursive: true);
+      } else {
+        d.renameSync(home);
+      }
+    }
+  }
+
+  void _readShelf() {
+    final out = <ShelfBook>[];
+    for (final d in Directory(_shelf).listSync().whereType<Directory>()) {
+      final b = _tryRead(d.path);
+      out.add((
+        dir: d.path,
+        title: b?.title,
+        author: b?.author ?? '',
+        words: b?.words ?? 0,
+      ));
+    }
+    out.sort((a, b) => nameOf(a.dir).compareTo(nameOf(b.dir)));
+    books = out;
+    notifyListeners();
+  }
+
+  static Book? _tryRead(String dir) {
+    try {
+      return readBook(dir);
+    } on FileSystemException {
+      return null;
+    } on FormatException {
+      return null;
+    } on TypeError {
+      // Um JSON que vale, mas não tem a forma de um livro.
+      return null;
+    }
+  }
+
+  /// O livro da pasta [dir]; null se não se lê.
+  Book? open(String dir) => _tryRead(dir);
+
+  /// Pede uma pasta e guarda a cópia; a que já existe com o mesmo nome é
+  /// trocada. Devolve o título, ou null se a pessoa desistiu. Lança
+  /// [NotABookException], ou o erro da cópia.
+  Future<String?> bring() async {
+    if (bringing) return null;
+    bringing = true;
+    notifyListeners();
+    try {
+      final got = await _phone.pickBook();
+      if (got == null) return null;
+      final book = _tryRead(got.dir);
+      if (book == null) {
+        Directory(got.dir).deleteSync(recursive: true);
+        throw const NotABookException();
+      }
+      _putOnShelf(got.dir, _folderFor(got.name, book));
+      return book.title;
+    } finally {
+      bringing = false;
+      _readShelf();
+    }
+  }
+
+  static String _folderFor(String name, Book book) =>
+      name.endsWith(bookExtension) && !name.contains('/')
+      ? name
+      : bookFolderName(book.title);
+
+  void _putOnShelf(String from, String name) {
+    final home = Directory('$_shelf/$name');
+    final old = Directory('${home.path}$_oldSuffix');
+    if (home.existsSync()) home.renameSync(old.path);
+    Directory(from).renameSync(home.path);
+    if (old.existsSync()) old.deleteSync(recursive: true);
+  }
+
+  /// Apaga a cópia de [dir] e o ponto da leitura dela.
+  void remove(String dir) {
+    Directory(dir).deleteSync(recursive: true);
+    _places.remove(nameOf(dir));
+    _writeState();
+    _readShelf();
+  }
+
+  // ------------------------------------------------- onde a leitura parou --
+
+  /// O último capítulo lido no livro [dir]; null se nenhum.
+  String? lastRead(String dir) => _places[nameOf(dir)]?.last;
+
+  /// O parágrafo em que a leitura de [id] parou (0 no começo).
+  int pointOf(String dir, String id) => _places[nameOf(dir)]?.points[id] ?? 0;
+
+  /// Guarda o ponto. [isChapter]: só um capítulo vira o "Continuar lendo".
+  void keepPoint(
+    String dir,
+    String id,
+    int paragraph, {
+    required bool isChapter,
+  }) {
+    final before = _places[nameOf(dir)];
+    if (before == null && !isChapter) return;
+    final last = isChapter ? id : before!.last;
+    if (before?.last == last && before?.points[id] == paragraph) return;
+    _places[nameOf(dir)] = (
+      last: last,
+      points: {...?before?.points, id: paragraph},
+    );
+    _writeState();
+    if (before?.last != last) notifyListeners();
+  }
+
+  void setTextStep(int step) {
+    final s = step.clamp(0, maxTextStep);
+    if (s == textStep) return;
+    textStep = s;
+    _writeState();
+    notifyListeners();
+  }
+
+  void _readState() {
+    try {
+      final j = jsonDecode(File('$_root/$_stateFile').readAsStringSync());
+      if (j is! Map<String, Object?>) return;
+      if (j['texto'] case final int s) textStep = s.clamp(0, maxTextStep);
+      if (j['lugares'] case final Map<String, Object?> all) {
+        for (final MapEntry(:key, :value) in all.entries) {
+          if (value case {
+            'ultimo': final String last,
+            'pontos': final Map<String, Object?> points,
+          }) {
+            _places[key] = (
+              last: last,
+              points: {
+                for (final p in points.entries)
+                  if (p.value case final int n when n >= 0) p.key: n,
+              },
+            );
+          }
+        }
+      }
+    } on FileSystemException {
+      return;
+    } on FormatException {
+      return;
+    }
+  }
+
+  void _writeState() {
+    final tmp = File('$_root/.$_stateFile.tmp');
+    tmp.writeAsStringSync(
+      jsonEncode({
+        'versao': 1,
+        'texto': textStep,
+        'lugares': {
+          for (final MapEntry(:key, :value) in _places.entries)
+            key: {'ultimo': value.last, 'pontos': value.points},
+        },
+      }),
+      flush: true,
+    );
+    tmp.renameSync('$_root/$_stateFile');
+  }
+}
+
+/// O último pedaço de um caminho.
+String nameOf(String path) => path.substring(path.lastIndexOf('/') + 1);

@@ -1,0 +1,187 @@
+// A primeira tela: os livros que estão no telefone.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../l10n/gen/app_localizations.dart';
+import '../library.dart';
+import '../phone.dart';
+import 'book_page.dart';
+
+class LibraryPage extends StatelessWidget {
+  const LibraryPage({super.key, required this.library});
+  final Library library;
+
+  Future<void> _bring(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    String? message;
+    try {
+      final title = await library.bring();
+      if (title != null) message = l10n.bringDone(title);
+    } on NotABookException {
+      message = l10n.bringNotABook;
+    } on PlatformException {
+      message = l10n.bringFailed;
+    } on Exception {
+      message = l10n.bringFailed;
+    }
+    if (message == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _remove(BuildContext context, ShelfBook book) async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.removeBookTitle(book.title ?? nameOf(book.dir))),
+        content: Text(l10n.removeBookBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.removeBook),
+          ),
+        ],
+      ),
+    );
+    if (sure ?? false) library.remove(book.dir);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: library,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: Text(l10n.libraryTitle)),
+        floatingActionButton: library.books.isEmpty
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: library.bringing ? null : () => _bring(context),
+                icon: const Icon(Icons.add),
+                label: Text(library.bringing ? l10n.bringing : l10n.bringBook),
+              ),
+        body: library.books.isEmpty
+            ? _Empty(bringing: library.bringing, onBring: () => _bring(context))
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                itemCount: library.books.length,
+                itemBuilder: (context, i) {
+                  final b = library.books[i];
+                  return _BookCard(
+                    book: b,
+                    onOpen: b.title == null
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  BookPage(library: library, dir: b.dir),
+                            ),
+                          ),
+                    onRemove: () => _remove(context, b),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.bringing, required this.onBring});
+  final bool bringing;
+  final VoidCallback onBring;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          children: [
+            Text(
+              l10n.libraryEmptyTitle,
+              style: text.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.libraryEmptyBody,
+              style: text.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: bringing ? null : onBring,
+              child: Text(bringing ? l10n.bringing : l10n.bringBook),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BookCard extends StatelessWidget {
+  const _BookCard({
+    required this.book,
+    required this.onOpen,
+    required this.onRemove,
+  });
+  final ShelfBook book;
+  final VoidCallback? onOpen;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    return Card.filled(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 4, 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book.title ?? nameOf(book.dir),
+                      style: text.titleLarge,
+                    ),
+                    if (book.author.isNotEmpty)
+                      Text(book.author, style: text.bodyMedium),
+                    const SizedBox(height: 4),
+                    Text(
+                      book.title == null
+                          ? l10n.bookUnreadable
+                          : l10n.words(book.words),
+                      style: text.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<void>(
+                tooltip: l10n.moreOptions,
+                itemBuilder: (_) => [
+                  PopupMenuItem(onTap: onRemove, child: Text(l10n.removeBook)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
