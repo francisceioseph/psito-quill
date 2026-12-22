@@ -124,8 +124,11 @@ class LokEngine {
   // documentos das abas (o importador de livros, D-071). [src] vazio: um
   // documento novo. Responde com kEvConverted e o [id] de quem pediu.
   // [options]: as do filtro; [flags] & 1: atualiza os índices antes (D-086).
+  // [command]: um .uno: (com [args], o JSON) antes de salvar, a troca no livro
+  // (D-120). Sem a resposta dele, nada é salvo.
   void convert(int id, const std::string& src, const std::string& dst, const std::string& format,
-               const std::string& options = "", int flags = 0);
+               const std::string& options = "", int flags = 0, const std::string& command = "",
+               const std::string& args = "");
   void repaintAll();
 
   /// O papel escuro (D-074): inverte a luminosidade dos ladrilhos, com o tom

@@ -12,11 +12,13 @@ import 'package:psito_quill/src/kit/quill_kit.dart';
 import 'package:psito_quill/src/ui/molecules/w_dialog.dart';
 import 'package:psito_quill/src/ui/organisms/binder_panel.dart';
 import 'package:psito_quill/src/ui/organisms/corkboard.dart';
+import 'package:psito_quill/src/ui/organisms/find_panel.dart';
 import 'package:psito_quill/src/ui/organisms/inspector.dart';
 import 'package:psito_quill/src/ui/organisms/preferences_view.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
 import '../support/harness.dart';
+import '../support/odt_stub.dart';
 import '../support/writer_book.dart';
 import 'beats_panel_test.dart' show commandsOf, pumpBookApp;
 import 'helpers.dart';
@@ -167,5 +169,67 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Registro de diagnóstico').first);
     await tester.pumpAndSettle();
     expect(h.settings.diagnosticLog, isTrue);
+  });
+
+  testWidgets('Dado o "No livro" ligado, quando peço para substituir, então o '
+      'botão diz que é no livro, e a janela pergunta com os números; cancelar '
+      'não muda nada, e confirmar troca nos capítulos', (tester) async {
+    final h = await open(tester);
+    h.kit.bodyParagraphs = ['Ana Ruiz contou os passos.'];
+    h.kit.onConvert = (source, target, format) =>
+        writeOdtStub(target, ['Trocado.']);
+    // Os isolates e os arquivos são do relógio de verdade.
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 60)),
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+    }
+
+    commandsOf(tester).run('editar.substituir');
+    await tester.pumpAndSettle();
+    Finder inFind(Finder f) =>
+        find.descendant(of: find.byType(FindPanel), matching: f);
+    // O "No livro" vem ligado; "Neste capítulo" troca só no da tela.
+    await tester.tap(inFind(find.text('Neste capítulo')));
+    await tester.pump();
+    expect(inFind(find.text('Substituir todas')), findsOneWidget);
+    await tester.tap(inFind(find.text('No livro')));
+    await tester.pump();
+    final fields = inFind(find.byType(EditableText));
+    await tester.enterText(fields.at(0), 'Ana Ruiz');
+    await tester.enterText(fields.at(1), 'Clara');
+    await settle();
+    final button = inFind(find.text('Substituir no livro'));
+    expect(button, findsOneWidget);
+    expect(inFind(find.text('Substituir todas')), findsNothing);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('42 ocorrências em 42 capítulos'), findsWidgets);
+    expect(find.textContaining('Antes de substituir'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(h.kit.convertCommands, isEmpty);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(WDialog),
+            matching: find.text('Substituir no livro'),
+          )
+          .last,
+    );
+    for (var i = 0; i < 20 && h.kit.convertCommands.length < 42; i++) {
+      await settle();
+    }
+    await settle();
+    expect(h.kit.convertCommands, hasLength(42));
+    expect(h.doc.busy, isNull);
+    expect(h.doc.isOpen, isTrue);
   });
 }

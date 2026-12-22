@@ -638,6 +638,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get replaceAll => 'Replace all';
 
   @override
+  String get replaceBook => 'Replace in book';
+
+  @override
+  String replaceBookAsk(String hits, String find, String replacement) {
+    return 'Replace “$find” with “$replacement”: $hits. Open chapters with changes are saved, and each one first keeps a “Before replacing” snapshot. Ctrl+Z does not undo this: to go back, restore the snapshot.';
+  }
+
+  @override
+  String replaceBookErase(String hits, String find) {
+    return 'Delete “$find”: $hits. Open chapters with changes are saved, and each one first keeps a “Before replacing” snapshot. Ctrl+Z does not undo this: to go back, restore the snapshot.';
+  }
+
+  @override
+  String get replaceBookSnapshot => 'Before replacing';
+
+  @override
+  String replaceBookDone(String hits) {
+    return 'Replaced: $hits.';
+  }
+
+  @override
+  String replaceBookLeft(String titles) {
+    return 'Left unchanged: $titles.';
+  }
+
+  @override
+  String get replaceBookFailed =>
+      'Nothing changed: the chapters could not be saved or read.';
+
+  @override
   String get findMatchCase => 'Match case';
 
   @override

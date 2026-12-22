@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../book/book.dart';
 import '../../../book/book_controller.dart';
+import '../../../book/book_search.dart';
 import '../../../book/docx_import.dart';
 import '../../../diagnostics/diagnostic_log.dart';
+import '../../../document/book_replacer.dart';
 import '../../../document/document_controller.dart';
+import '../../../document/search.dart';
 import '../../../document/workspace.dart';
 import '../../molecules/w_dialog.dart';
 import '../../organisms/book_dialogs.dart';
@@ -78,6 +81,62 @@ class BookFlows {
     BookError.exists => l10n.bookErrorExists,
     BookError.writeFailed => l10n.bookErrorWrite,
   };
+
+  /// "Substituir no livro" (D-120): pergunta, troca e diz o que mudou.
+  Future<bool> replaceInBook(
+    SearchQuery q,
+    String replacement,
+    BookSearchResult found, {
+    required bool extras,
+  }) async {
+    final l10n = AppLocalizations.of(scope.context());
+    final ok = await showWDialog<bool>(
+      scope.context(),
+      builder: (context) => WDialog(
+        title: l10n.replaceBook,
+        width: 420,
+        content: Text(
+          replacement.isEmpty
+              ? l10n.replaceBookErase(
+                  l10n.bookHitsCount(found.total, found.chapters.length),
+                  q.text,
+                )
+              : l10n.replaceBookAsk(
+                  l10n.bookHitsCount(found.total, found.chapters.length),
+                  q.text,
+                  replacement,
+                ),
+        ),
+        actions: [
+          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context, false)),
+          WDialogAction(
+            l10n.replaceBook,
+            () => Navigator.pop(context, true),
+            kind: WDialogActionKind.danger,
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !scope.mounted()) return false;
+    final r = await BookReplacer(workspace).run(
+      q,
+      replacement,
+      snapshotName: l10n.replaceBookSnapshot,
+      includeExtras: extras,
+    );
+    if (!scope.mounted()) return false;
+    if (r == null) {
+      _showError(l10n.replaceBookFailed);
+      return false;
+    }
+    final done = l10n.replaceBookDone(l10n.bookHitsCount(r.count, r.chapters));
+    if (r.failed.isEmpty) {
+      _notice(done);
+    } else {
+      _showError('$done ${l10n.replaceBookLeft(r.failed.join(', '))}');
+    }
+    return true;
+  }
 
   Future<void> newBook() async {
     final l10n = AppLocalizations.of(scope.context());

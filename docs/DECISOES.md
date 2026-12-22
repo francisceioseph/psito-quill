@@ -2056,3 +2056,10 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **A tela do livro** (a cortiça e o Roteiro) não mostra o Formatar nem a Ficha: não há texto para formatar.
 - **O Esc é do `WDialog`,** e não de cada janela. Uma janela que não pode fechar no meio (importar) diz isso com o `PopScope`.
 - **Alt+Page Up e Alt+Page Down** andam pelo manuscrito nos dois jogos de atalhos.
+
+## D-120 · Substituir no livro inteiro
+
+- **O motor troca, não o Dart:** o `pqk_convert_with` abre o capítulo num documento oculto, roda o `.uno:ExecuteSearch` (Command 3) e grava ao lado. Sondado na 24.2: mantém o negrito, alcança títulos e notas de rodapé, e respeita a palavra inteira e as maiúsculas. Sem a resposta do comando em 120 s, nada é gravado.
+- **Uma Unidade de Trabalho por capítulo** (`BookReplacer`): o instantâneo "Antes de substituir", a troca num arquivo ao lado, a conferência (o arquivo novo se lê, e sobram menos ocorrências), e só então o `rename` por cima. Se algo falha, o capítulo fica como estava, e o aviso diz qual. Um capítulo travado por outro programa fica de fora.
+- **As abas:** as que têm alterações são salvas antes; as abertas fecham no motor e reabrem no lugar (`reloadTab`). Se uma não salva, nada começa.
+- **O Ctrl+Z não alcança** os outros capítulos: a volta é o instantâneo. A janela de confirmação diz isso, com quantas ocorrências e quantos capítulos.

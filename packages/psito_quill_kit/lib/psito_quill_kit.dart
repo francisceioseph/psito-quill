@@ -166,6 +166,25 @@ class NativeQuillKit {
     ),
   );
 
+  /// O [convert] com um comando antes de salvar (a troca no livro, D-120).
+  void convertWith(
+    int id,
+    String source,
+    String target,
+    String format, {
+    required String command,
+    required String args,
+  }) => using(
+    (a) => _b.pqk_convert_with(
+      id,
+      source.toNativeUtf8(allocator: a).cast(),
+      target.toNativeUtf8(allocator: a).cast(),
+      format.toNativeUtf8(allocator: a).cast(),
+      command.toNativeUtf8(allocator: a).cast(),
+      args.toNativeUtf8(allocator: a).cast(),
+    ),
+  );
+
   void preloadSpelling(String path) => using(
     (a) => _b.pqk_preload_spelling(path.toNativeUtf8(allocator: a).cast()),
   );

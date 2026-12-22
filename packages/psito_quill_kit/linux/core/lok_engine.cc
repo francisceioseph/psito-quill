@@ -394,8 +394,9 @@ void LokEngine::preloadSpelling(const std::string& path) {
 }
 
 void LokEngine::convert(int id, const std::string& src, const std::string& dst,
-                        const std::string& format, const std::string& options, int flags) {
-  queue_.post([this, id, src, dst, format, options, flags] {
+                        const std::string& format, const std::string& options, int flags,
+                        const std::string& command, const std::string& args) {
+  queue_.post([this, id, src, dst, format, options, flags, command, args] {
     auto reply = [&](bool ok, const std::string& error) {
       std::string e;
       for (char c : error) {
@@ -409,22 +410,27 @@ void LokEngine::convert(int id, const std::string& src, const std::string& dst,
     const std::string url = src.empty() ? "private:factory/swriter" : toFileUrl(src);
     auto* doc = kit_->pClass->documentLoadWithOptions(kit_, url.c_str(), "Language=pt-BR");
     if (!doc) return reply(false, takeLokString(kit_, kit_->pClass->getError(kit_)));
-    if (flags & 1) {
-      // O sumário e os índices (o compilar, D-086). O LOK despacha o comando
-      // na thread dele: a resposta (UNO_COMMAND_RESULT) chega pelo callback
-      // do documento oculto, e só então se salva.
+    // O sumário e os índices (o compilar, D-086), ou o comando pedido (a troca
+    // no livro, D-120).
+    const std::string cmd = flags & 1 ? ".uno:UpdateAllIndexes" : command;
+    if (!cmd.empty()) {
+      // O LOK despacha o comando na thread dele: a resposta
+      // (UNO_COMMAND_RESULT) chega pelo callback do documento oculto, e só
+      // então se salva.
       struct Wait {
         std::mutex m;
         std::condition_variable cv;
         bool done = false;
+        std::string name;
       } wait;
+      wait.name = cmd;
       doc->pClass->registerCallback(
           doc,
           [](int type, const char* payload, void* data) {
-            if (type != LOK_CALLBACK_UNO_COMMAND_RESULT || !payload ||
-                !std::strstr(payload, "UpdateAllIndexes"))
-              return;
             auto* w = static_cast<Wait*>(data);
+            if (type != LOK_CALLBACK_UNO_COMMAND_RESULT || !payload ||
+                !std::strstr(payload, w->name.c_str()))
+              return;
             std::lock_guard<std::mutex> lock(w->m);
             w->done = true;
             w->cv.notify_all();
@@ -432,12 +438,18 @@ void LokEngine::convert(int id, const std::string& src, const std::string& dst,
           &wait);
       int views[4] = {-1, -1, -1, -1};
       if (doc->pClass->getViewIds(doc, views, 4) && views[0] >= 0) doc->pClass->setView(doc, views[0]);
-      doc->pClass->postUnoCommand(doc, ".uno:UpdateAllIndexes", nullptr, true);
+      doc->pClass->postUnoCommand(doc, cmd.c_str(), args.empty() ? nullptr : args.c_str(), true);
+      bool answered = false;
       {
         std::unique_lock<std::mutex> lock(wait.m);
-        wait.cv.wait_for(lock, std::chrono::seconds(120), [&] { return wait.done; });
+        answered = wait.cv.wait_for(lock, std::chrono::seconds(120), [&] { return wait.done; });
       }
       doc->pClass->registerCallback(doc, nullptr, nullptr);
+      if (!answered && !command.empty()) {
+        doc->pClass->destroy(doc);
+        focusView();
+        return reply(false, "o comando não respondeu");
+      }
     }
     int ok = doc->pClass->saveAs(doc, toFileUrl(dst).c_str(), format.c_str(),
                                  options.empty() ? nullptr : options.c_str());

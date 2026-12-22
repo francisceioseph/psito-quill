@@ -41,6 +41,8 @@
 //   preload <arquivo>         carrega o dicionário por um documento oculto
 //   convert <src> <dst> <fmt> [flags] [opções]  abre oculto, salva e fecha
 //                             ("-": documento novo; flags 1: atualiza os índices)
+//   convertuno <src> <dst> <fmt> <.uno:Cmd> [json]  o convert com um comando
+//                             antes de salvar (a troca no livro, D-120)
 //   repaint                   redesenha todos os ladrilhos
 //   invert <papel> <tinta> <fonte>  o papel escuro (D-074), em rrggbb; "off" desliga
 //   author <nome>             o autor dos comentários (vale no próximo open)
@@ -185,6 +187,12 @@ int main(int argc, char** argv) {
       a >> src >> dst >> fmt >> flags;
       std::getline(a >> std::ws, opts);
       e.convert(1, src == "-" ? "" : src, dst, fmt, opts, flags);
+    } else if (op == "convertuno") {
+      std::istringstream a(rest);
+      std::string src, dst, fmt, cmd, args;
+      a >> src >> dst >> fmt >> cmd;
+      std::getline(a >> std::ws, args);
+      e.convert(1, src, dst, fmt, "", 0, cmd, args);
     } else if (op == "preload") {
       e.preloadSpelling(rest);
     } else if (op == "invert") {

@@ -118,6 +118,42 @@ class QuillKitBindings {
         )
       >();
 
+  void pqk_convert_with(
+    int id,
+    ffi.Pointer<ffi.Char> src,
+    ffi.Pointer<ffi.Char> dst,
+    ffi.Pointer<ffi.Char> format,
+    ffi.Pointer<ffi.Char> command,
+    ffi.Pointer<ffi.Char> args,
+  ) {
+    return _pqk_convert_with(id, src, dst, format, command, args);
+  }
+
+  late final _pqk_convert_withPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int32,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
+          )
+        >
+      >('pqk_convert_with');
+  late final _pqk_convert_with = _pqk_convert_withPtr
+      .asFunction<
+        void Function(
+          int,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+          ffi.Pointer<ffi.Char>,
+        )
+      >();
+
   void pqk_debug_clipboard_offer(
     ffi.Pointer<ffi.Char> mime,
     ffi.Pointer<ffi.Char> data,

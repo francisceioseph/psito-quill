@@ -659,6 +659,8 @@ O que a fase cobre (a lista de 23/11/2026):
 
 **A Etapa 13 dos ajustes, antes da Fase 5: o livro planejado** (07/12/2026, `docs/AJUSTES-ETAPA13.md`, D-111 a D-115). As cinco peças com que o Francisco planeja cada livro entram no `.psitobook`: as batidas de cada capítulo (no `livro.json`, com o painel Batidas e o Roteiro), os rascunhos e a referência (documentos fora do manuscrito, que se promovem a capítulo), as notas como documentos (ODT numa aba, com a Ficha, as ligações `quill:` e a migração dos `.md`), as versões antigas (os instantâneos) e o importador de projetos de fora.
 
+**A Etapa 14 dos ajustes, antes da Fase 5: o dia de quem escreve um livro longo** (22/12/2026, `docs/AJUSTES-ETAPA14.md`, D-118 a D-120). O app visto com um livro de 42 capítulos, e dezesseis melhorias por ROI: o livro reabre onde a pessoa parou, o fichário, a cortiça e o Roteiro mostram o capítulo da tela, Alt+Page Up/Down anda pelos capítulos, o Esc fecha qualquer janela, e "Substituir no livro" troca um nome no manuscrito inteiro, com um instantâneo de cada capítulo. Entrou também o registro de diagnóstico, desligado por padrão.
+
 **Fase 5: plugins**
 - A API `psito.*` v1, o gerenciador de plugins com permissões, os 4 plugins de exemplo, e temas vindos de plugins.
 - O assistente de IA local como plugin: desligado por padrão, num processo à parte, sem rede, e o texto só muda quando quem escreve aceita.

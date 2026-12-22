@@ -1232,6 +1232,48 @@ abstract class AppLocalizations {
   /// **'Substituir todas'**
   String get replaceAll;
 
+  /// No description provided for @replaceBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir no livro'**
+  String get replaceBook;
+
+  /// No description provided for @replaceBookAsk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar “{find}” por “{replacement}”: {hits}. Os capítulos abertos com alterações são salvos, e cada um guarda antes um instantâneo “Antes de substituir”. O Ctrl+Z não desfaz: para voltar, restaure o instantâneo.'**
+  String replaceBookAsk(String hits, String find, String replacement);
+
+  /// No description provided for @replaceBookErase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar “{find}”: {hits}. Os capítulos abertos com alterações são salvos, e cada um guarda antes um instantâneo “Antes de substituir”. O Ctrl+Z não desfaz: para voltar, restaure o instantâneo.'**
+  String replaceBookErase(String hits, String find);
+
+  /// No description provided for @replaceBookSnapshot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes de substituir'**
+  String get replaceBookSnapshot;
+
+  /// No description provided for @replaceBookDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituído: {hits}.'**
+  String replaceBookDone(String hits);
+
+  /// No description provided for @replaceBookLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ficaram como estavam: {titles}.'**
+  String replaceBookLeft(String titles);
+
+  /// No description provided for @replaceBookFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mudou: não deu para salvar ou ler os capítulos.'**
+  String get replaceBookFailed;
+
   /// No description provided for @findMatchCase.
   ///
   /// In pt, this message translates to:

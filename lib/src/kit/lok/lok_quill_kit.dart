@@ -174,6 +174,23 @@ class LokQuillKit implements QuillKit {
   );
 
   @override
+  void convertWith(
+    int id,
+    String source,
+    String target,
+    String format, {
+    required String command,
+    required String args,
+  }) => _native.convertWith(
+    id,
+    source,
+    target,
+    format,
+    command: command,
+    args: args,
+  );
+
+  @override
   void printPdf(String pdfPath, String title) =>
       _native.printPdf(pdfPath, title);
 

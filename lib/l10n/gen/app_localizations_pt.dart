@@ -639,6 +639,36 @@ class AppLocalizationsPt extends AppLocalizations {
   String get replaceAll => 'Substituir todas';
 
   @override
+  String get replaceBook => 'Substituir no livro';
+
+  @override
+  String replaceBookAsk(String hits, String find, String replacement) {
+    return 'Trocar “$find” por “$replacement”: $hits. Os capítulos abertos com alterações são salvos, e cada um guarda antes um instantâneo “Antes de substituir”. O Ctrl+Z não desfaz: para voltar, restaure o instantâneo.';
+  }
+
+  @override
+  String replaceBookErase(String hits, String find) {
+    return 'Apagar “$find”: $hits. Os capítulos abertos com alterações são salvos, e cada um guarda antes um instantâneo “Antes de substituir”. O Ctrl+Z não desfaz: para voltar, restaure o instantâneo.';
+  }
+
+  @override
+  String get replaceBookSnapshot => 'Antes de substituir';
+
+  @override
+  String replaceBookDone(String hits) {
+    return 'Substituído: $hits.';
+  }
+
+  @override
+  String replaceBookLeft(String titles) {
+    return 'Ficaram como estavam: $titles.';
+  }
+
+  @override
+  String get replaceBookFailed =>
+      'Nada mudou: não deu para salvar ou ler os capítulos.';
+
+  @override
   String get findMatchCase => 'Diferenciar maiúsculas';
 
   @override

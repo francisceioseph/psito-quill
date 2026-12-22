@@ -471,6 +471,22 @@ class FakeQuillKit implements QuillKit {
     _emit(SavePathPicked(savePickAnswer, saveFilterAnswer));
   }
 
+  /// Os comandos do [convertWith], e o que o falso faz com o arquivo.
+  final convertCommands = <(String source, String command, String args)>[];
+
+  @override
+  void convertWith(
+    int id,
+    String source,
+    String target,
+    String format, {
+    required String command,
+    required String args,
+  }) {
+    convertCommands.add((source, command, args));
+    convert(id, source, target, format);
+  }
+
   @override
   void convert(
     int id,

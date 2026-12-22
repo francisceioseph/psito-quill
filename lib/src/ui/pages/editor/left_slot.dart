@@ -96,6 +96,7 @@ class LeftSlot {
                 env.workspace.searchBook(q, includeExtras: extras)
           : null,
       onOpenBookHit: env.workspace.openBookHit,
+      onReplaceBook: env.books.isOpen ? env.bookFlows.replaceInBook : null,
     );
   }
 

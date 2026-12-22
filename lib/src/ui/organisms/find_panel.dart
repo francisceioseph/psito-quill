@@ -46,6 +46,7 @@ class FindPanel extends StatefulWidget {
     this.initialText = '',
     this.searchBook,
     this.onOpenBookHit,
+    this.onReplaceBook,
     this.initialInBook = false,
     this.onInBookChanged,
   });
@@ -57,6 +58,16 @@ class FindPanel extends StatefulWidget {
   /// [extras]: "Também rascunhos e referência" (D-113), desligado ao abrir.
   final Future<BookSearchResult> Function(SearchQuery q, {bool extras})?
   searchBook;
+
+  /// Troca no livro inteiro (D-120), depois de perguntar. true: mudou, e a
+  /// lista se refaz. null: sem livro.
+  final Future<bool> Function(
+    SearchQuery q,
+    String replacement,
+    BookSearchResult found, {
+    required bool extras,
+  })?
+  onReplaceBook;
 
   /// Abre o capítulo e seleciona a ocorrência.
   final void Function(String chapterId, TextHit hit)? onOpenBookHit;
@@ -231,6 +242,21 @@ class FindPanelState extends State<FindPanel> {
       _searching = false;
       _picked = null;
     });
+  }
+
+  /// "Substituir no livro": só com a lista da pergunta de agora à vista.
+  VoidCallback? get _replaceBook {
+    final replace = widget.onReplaceBook;
+    if (replace == null || !_current || _bookResult.total == 0) return null;
+    return () async {
+      final done = await replace(
+        query,
+        _replace.text,
+        _bookResult,
+        extras: _extras,
+      );
+      if (done && mounted) _list(now: true);
+    };
   }
 
   void _option(void Function() change) {
@@ -417,11 +443,15 @@ class FindPanelState extends State<FindPanel> {
                           : null,
                     ),
                     WTextButton(
-                      label: l10n.replaceAll,
-                      onPressed: doc.canEdit
+                      // O botão diz onde: antes, com "No livro", ele trocava
+                      // só no capítulo da tela (D-120).
+                      label: _bookScope ? l10n.replaceBook : l10n.replaceAll,
+                      onPressed: _bookScope
+                          ? _replaceBook
+                          : doc.canEdit
                           ? () {
                               doc.replaceAll(query, _replace.text);
-                              if (!_bookScope) _list(now: true);
+                              _list(now: true);
                             }
                           : null,
                     ),

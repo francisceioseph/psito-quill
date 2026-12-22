@@ -302,7 +302,7 @@ class Workspace extends ChangeNotifier {
     if (b == null) return;
     for (final r in b.references.where((r) => r.pinned)) {
       final path = book.pathOf(r);
-      if (path != null && File(path).existsSync() && _tabOf(path) == null) {
+      if (path != null && File(path).existsSync() && tabOf(path) == null) {
         _open(path);
       }
     }
@@ -364,7 +364,7 @@ class Workspace extends ChangeNotifier {
   // ------------------------- o arquivo do capítulo segue o título (D-100) --
 
   /// A aba com o arquivo [path], se há uma.
-  DocTab? _tabOf(String path) =>
+  DocTab? tabOf(String path) =>
       doc.tabs.where((t) => doc.tabPath(t) == path).firstOrNull;
 
   /// Quais arquivos não podem mudar de nome agora: os de uma aba, e os de
@@ -376,7 +376,7 @@ class Workspace extends ChangeNotifier {
       for (final e in doc.recovery?.pending() ?? const <RecoveryEntry>[])
         e.original,
     };
-    return (path) => _tabOf(path) != null || crashed.contains(path);
+    return (path) => tabOf(path) != null || crashed.contains(path);
   }
 
   /// Os capítulos fechados cujo arquivo ficou com o nome velho (o "agora
@@ -404,7 +404,7 @@ class Workspace extends ChangeNotifier {
     }
     final to = chapterFileFor(file, node.title, dir: dir);
     if (to == file) return;
-    final tab = _tabOf('$dir/$file');
+    final tab = tabOf('$dir/$file');
     if (tab == null) {
       book.renameFile(node, to);
       return;
@@ -436,7 +436,7 @@ class Workspace extends ChangeNotifier {
     final node = book.book?.findAny(id);
     if (node == null) return true;
     final path = book.pathOf(node);
-    final tab = path == null ? null : _tabOf(path);
+    final tab = path == null ? null : tabOf(path);
     if (tab != null && !await closeTab(tab)) return false;
     book.remove(id);
     return true;
@@ -534,7 +534,7 @@ class Workspace extends ChangeNotifier {
   /// reabre do arquivo) ou cancelar. false: cancelou ou não salvou.
   Future<bool> _settleTabs(List<String> paths) async {
     for (final p in paths) {
-      final tab = _tabOf(p);
+      final tab = tabOf(p);
       if (tab == null || !doc.tabModified(tab)) continue;
       doc.activateTab(tab);
       final ask = onUnsaved;
@@ -554,7 +554,7 @@ class Workspace extends ChangeNotifier {
   ) {
     Future<bool> step(int i) {
       if (i == moves.length) return apply();
-      final tab = _tabOf(moves[i].from);
+      final tab = tabOf(moves[i].from);
       if (tab == null) return step(i + 1);
       return doc.reloadTab(tab, moves[i].to, between: () => step(i + 1));
     }
@@ -580,7 +580,7 @@ class Workspace extends ChangeNotifier {
   Future<bool> removeNote(String id) async {
     final note = book.noteById(id), dir = book.dir;
     if (note == null || dir == null) return true;
-    final tab = _tabOf('$dir/${note.file}');
+    final tab = tabOf('$dir/${note.file}');
     if (tab != null && !await closeTab(tab)) return false;
     book.removeNote(id);
     return true;
@@ -903,7 +903,7 @@ class Workspace extends ChangeNotifier {
 
     // Aberto: a aba reabre no lugar dela, com a rolagem (D-100), e na tela
     // (quem restaura quer ver). O "antes" já guardou o que não foi salvo.
-    final tab = _tabOf(path);
+    final tab = tabOf(path);
     final ok = tab == null
         ? await copyBack()
         : await doc.reloadTab(tab, path, between: copyBack);
@@ -1243,7 +1243,7 @@ class Workspace extends ChangeNotifier {
   Future<bool> reopenClosed() async {
     while (_closed.isNotEmpty) {
       final path = _closed.removeAt(0);
-      if (_tabOf(path) != null) {
+      if (tabOf(path) != null) {
         _open(path);
         return true;
       }

@@ -33,7 +33,39 @@ class KitConverter {
     String options = '',
     bool updateIndexes = false,
     Duration timeout = const Duration(seconds: 120),
-  }) async {
+  }) => _ask(
+    timeout,
+    (id) => kit.convert(
+      id,
+      source,
+      target,
+      format,
+      options: options,
+      updateIndexes: updateIndexes,
+    ),
+  );
+
+  /// Com um comando antes de gravar (a troca no livro, D-120).
+  Future<bool> convertWith(
+    String source,
+    String target,
+    String format, {
+    required String command,
+    required String args,
+    Duration timeout = const Duration(seconds: 130),
+  }) => _ask(
+    timeout,
+    (id) => kit.convertWith(
+      id,
+      source,
+      target,
+      format,
+      command: command,
+      args: args,
+    ),
+  );
+
+  Future<bool> _ask(Duration timeout, void Function(int id) send) async {
     final id = _next++;
     final done = kit.events
         .firstWhere((e) => e is FileConverted && e.id == id)
@@ -41,14 +73,7 @@ class KitConverter {
           timeout,
           onTimeout: () => FileConverted(id, ok: false, error: 'tempo'),
         );
-    kit.convert(
-      id,
-      source,
-      target,
-      format,
-      options: options,
-      updateIndexes: updateIndexes,
-    );
+    send(id);
     return (await done as FileConverted).ok;
   }
 }

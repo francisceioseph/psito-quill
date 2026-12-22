@@ -130,6 +130,11 @@ PQK_EXPORT void pqk_prepare_environment(void);
 #define PQK_CONVERT_UPDATE_INDEXES 1
 PQK_EXPORT void pqk_convert(int32_t id, const char* src, const char* dst, const char* format,
                             const char* options, int32_t flags);
+// Como o pqk_convert, com um comando .uno: ([args]: o JSON dele) no documento
+// oculto antes de salvar (a troca no livro, D-120). Sem a resposta do
+// comando, nada é salvo e a resposta é um erro.
+PQK_EXPORT void pqk_convert_with(int32_t id, const char* src, const char* dst, const char* format,
+                                 const char* command, const char* args);
 PQK_EXPORT void pqk_post_key(int32_t type, int32_t char_code, int32_t key_code);
 PQK_EXPORT void pqk_post_mouse(int32_t type, int32_t x, int32_t y, int32_t count,
                                int32_t buttons, int32_t modifier);
