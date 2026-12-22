@@ -66,7 +66,7 @@ Lua 5.4, embutido em C, carregado pelo plugin nativo.
 - A `liblua5.4` já está no host, e o Debian tem o pacote.
 - O LuaJIT seria mais rápido, mas para na sintaxe do 5.1. Os plugins não fazem conta pesada.
 
-Cada plugin roda num `lua_State` próprio, numa thread de plugins separada da UI e do kit.
+Cada plugin roda num `lua_State` próprio, num processo só dele (D-121; o plano original dizia uma thread).
 
 **Caixa de areia:**
 - Sem `os`, `io`, `require` de C nem `load` de bytecode.
@@ -137,7 +137,7 @@ Dustland.psitobook/
 │ plugin nativo (C++)  psito_quill_kit                                     │
 │   thread do kit: fila → LibreOfficeKit (lok_init, documentLoad, ...)      │
 │   cache de ladrilhos (LRU com teto em MB) → FlPixelBufferTexture          │
-│   thread de plugins: lua_State por plugin, API psito.* → fila do kit      │
+│   plugins: um processo por plugin (D-121), que conversa com o Dart        │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -662,6 +662,7 @@ O que a fase cobre (a lista de 23/11/2026):
 **A Etapa 14 dos ajustes, antes da Fase 5: o dia de quem escreve um livro longo** (22/12/2026, `docs/AJUSTES-ETAPA14.md`, D-118 a D-120). O app visto com um livro de 42 capítulos, e dezesseis melhorias por ROI: o livro reabre onde a pessoa parou, o fichário, a cortiça e o Roteiro mostram o capítulo da tela, Alt+Page Up/Down anda pelos capítulos, o Esc fecha qualquer janela, e "Substituir no livro" troca um nome no manuscrito inteiro, com um instantâneo de cada capítulo. Entrou também o registro de diagnóstico, desligado por padrão.
 
 **Fase 5: plugins**
+- **O plano detalhado** está no `docs/FASE5-PLANO.md` (22/12/2026, proposta): oito etapas, dos sinônimos à IA local. Ele revê o `psito.doc.uno` da seção 7, que não é seguro, e a thread de plugins (1.4), que já virou um processo (D-121).
 - A API `psito.*` v1, o gerenciador de plugins com permissões, os 4 plugins de exemplo, e temas vindos de plugins.
 - O assistente de IA local como plugin: desligado por padrão, num processo à parte, sem rede, e o texto só muda quando quem escreve aceita.
 - **Vistos no OnlyOffice** (23/11/2026): os sinônimos pelo dicionário local do LibreOffice (sonda) e a gramática do LanguageTool só com um servidor local, ambos como plugins. Exportar para Markdown pode entrar no compilar.
