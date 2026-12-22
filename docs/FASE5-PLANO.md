@@ -2,7 +2,7 @@
 
 Plano de execução para um agente implementar, testar e revisar a Fase 5. Escrito em 22/12/2026, sobre o commit `d4f020a` (`main`). As linhas citadas podem ter andado. Segue o molde da Etapa 13 (`docs/AJUSTES-ETAPA13.md`).
 
-**Situação:** em andamento. A Etapa 0 (as sondas), a Etapa 1 (os sinônimos) e a Etapa 2 (o processo dos plugins) estão feitas; falta repetir a medida dos tempos com a máquina livre. As escolhas marcadas com "provisório" valem até o Francisco dizer outra coisa.
+**Situação:** em andamento. A Etapa 0 (as sondas), a Etapa 1 (os sinônimos) e a Etapa 2 (o processo dos plugins) estão feitas e medidas, sem perda de velocidade. As escolhas marcadas com "provisório" valem até o Francisco dizer outra coisa.
 
 ## O que muda para quem escreve
 
@@ -364,9 +364,21 @@ Pare e pergunte ao Francisco:
 |---|---|---|
 | Testes (unidade, widget e nativo) | 1647 + 59 nativos, no `d4f020a` (`flutter test` no gancho do push) | Etapa 1: 1714 + 59 nativos (a suíte em grupos; a contagem inclui as telas novas). Etapa 2: 1725 + 74 nativos |
 | Memória anônima do bench, mediana de 3 (`tool/ab.py d4f020a`) | vazio 186,1 MB; com o capítulo 241,7; depois de rolar 248,1; depois de digitar 256,7 | Etapa 1: 182,5 (−3,6); 243,2 (+1,5); 249,7 (+1,6); 256,5 (−0,2) |
-| Tecla até o ladrilho, p95, e abrir, por rodada | 11,8, 8,9 e 27,5 ms; 1299, 1386 e 1954 ms | Etapa 1: 7,8, 12,7 e 34,1 ms; 1397, 2224 e 4222 ms. **Não conclusivo:** outra sessão rodava testes ao mesmo tempo, e as duas versões pioraram a cada rodada |
+| Velocidade, `d4f020a` contra `c2760bb` (as Etapas 1 e 2), com a máquina livre: 5 rodadas alternadas de cada, medianas | abrir 810 ms (794 a 885); tecla até o ladrilho 5,2 ms, p95 8,7; rolar 59,5 quadros/s | abrir 797 ms (437 a 956); tecla 5,3 ms, p95 8,5 (uma rodada com 24,9); rolar 59,5. **Sem piora.** Uma rodada de cada versão terminou sem nenhuma tecla medida, e ficou fora da conta das teclas (ver "As teclas que sumiram no bench") |
+| Memória anônima, nas mesmas rodadas | motor ligado 117,8 MB; vazio 187,7; com o capítulo 244,1; depois de rolar 245,6; depois de digitar 252,5 | 120,1 (+2,2); 183,9 (−3,8); 250,0 (+5,9); 244,8 (−0,8); 252,9 (+0,4). O +5,9 fica dentro da variação entre rodadas (240,7 a 249,7 contra 242,4 a 254,3) e some depois de rolar |
 | Integração (LibreOffice de verdade) | 12 arquivos verdes no `d4f020a` | Etapa 1: 13 arquivos verdes, com o `synonyms_test` novo (a troca e um Ctrl+Z, 5 de 5; o negrito; desistir). Etapa 2: 13 verdes; no `engine_test`, o texto digitado entra com um plugin preso, que morre no limite de 5 s |
 | Processo de um plugin: tempo e memória | — | sonda S2: 0,9 ms até a primeira resposta; 2,4 MB de RSS, 0,4 MB só dele. Etapa 2, com o plugin "olá": 2,0 ms do pedido à resposta, com o processo aberto na hora; 3,4 MB de RSS, 0,2 MB só dele. Um padrão infinito morreu em 5,0 s, e o Dart seguiu a contar |
+
+**As teclas que sumiram no bench (22/12/2026, causa em aberto):** em 2 de 12 rodadas seguidas (12:38 e 12:39), uma de cada versão, as 200 letras não entraram no documento. Não é erro da medida.
+
+- **A prova:** o arquivo salvo tem 15.814 bytes. O motor sozinho só dá esse tamanho sem tecla nenhuma, nem o Ctrl+Shift+seta. Comandos `.uno:` e salvar funcionaram. Na versão antiga, o negrito não ligou, como quando nem o clique chega (o cursor fica no título).
+- **Não se repetiu:** 78 rodadas certas no app (18 com três janelas juntas; 14 uma por vez, com foco e uma cópia do perfil de verdade; 1 com o bench novo; 45 com o bench novo, a cópia do perfil e o medidor de memória ligado, como nas ruins).
+- **Descartado no motor sozinho:** fechar o documento em branco em vários momentos (45 de 45), a composição de acento aberta, o menu do clique direito, o botão do mouse preso, converter e salvar no meio, e diálogos.
+- **Não foi:** a janela em uso (o Francisco não a usou) nem outra sessão (nenhuma abriu o Quill naquela hora).
+- **Pista sem explicação:** as duas rodadas logo antes rolaram a 8 e 10 quadros/s, como uma janela escondida, e as ruins vieram quando voltou a 60.
+- **Suspeita que resta:** uma corrida rara na entrada do motor. O `postKey` e o `postMouse` do `LokEngine` não chamam o `focusView`, e os comandos chamam; não há prova de que seja isso.
+- **O que mudou:** o bench reprova a rodada sem teclas e grava a `entrada` (o cursor andou no clique e ao digitar, o documento ocupado, mouse e teclado de verdade, só contagens). O `ab.py` tira a rodada da mediana e a guarda em `falhas`.
+- **Achado à parte:** a tecla Insert abre no motor um diálogo que ninguém vê ("Confirmar modo de sobrescrever"), um a mais a cada toque. As letras continuavam entrando. Corrigido: o `routeKey` engole o Insert sozinho.
 
 **As sondas:**
 
