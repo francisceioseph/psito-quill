@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- O livro não vai para a conta Google nem para outro aparelho (D-122). -->
+<!-- O livro não vai para a conta Google nem para outro aparelho (D-128). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

@@ -1,4 +1,4 @@
-// O id das batidas (D-121): o que deixa o telefone e o computador saberem que
+// O id das batidas (D-127): o que deixa o telefone e o computador saberem que
 // falam da mesma batida, mesmo com o texto mudado.
 import 'dart:convert';
 import 'dart:io';

@@ -52,7 +52,7 @@ class Beat {
   bool done;
   String _id;
 
-  /// Único no livro e estável (D-121): mudar o texto, marcar ou mover a
+  /// Único no livro e estável (D-127): mudar o texto, marcar ou mover a
   /// batida não o troca. É por ele que o telefone e o computador sabem que
   /// falam da mesma batida.
   String get id => _id;
@@ -285,7 +285,7 @@ class Book {
        notes = notes ?? [];
 
   /// A versão do formato do `livro.json`. 1: a árvore; 2 (Etapa 13, D-111):
-  /// as batidas, os rascunhos, a referência e as fichas das notas; 3 (D-121):
+  /// as batidas, os rascunhos, a referência e as fichas das notas; 3 (D-127):
   /// o id de cada batida. Ler uma versão menor dá as listas vazias e os ids
   /// que faltam; gravar sempre escreve esta.
   static const formatVersion = 3;

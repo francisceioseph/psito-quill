@@ -2064,7 +2064,9 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **As abas:** as que têm alterações são salvas antes; as abertas fecham no motor e reabrem no lugar (`reloadTab`). Se uma não salva, nada começa.
 - **O Ctrl+Z não alcança** os outros capítulos: a volta é o instantâneo. A janela de confirmação diz isso, com quantas ocorrências e quantos capítulos.
 
-## D-121 · O pacote do livro em Dart puro, e o id das batidas (B1 do Quill de bolso)
+Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d81b26` e `bc38a66` chamam de D-121 e D-122 o que aqui é o D-127 e o D-128.
+
+## D-127 · O pacote do livro em Dart puro, e o id das batidas (B1 do Quill de bolso)
 
 - **O `packages/psito_quill_book`** tem o que o telefone também vai usar: o modelo do livro, as metas, as batidas, a pasta no disco, o leitor de zip e a leitura do texto do ODF (`odf_text.dart`: os parágrafos, as palavras, as cenas, os marcadores, os comentários abertos). Sem Flutter e sem o motor: um teste confere os imports (`book_package_test`), porque uma dependência a mais só apareceria no telefone.
 - **Ficou no app** o que fala com o motor ou só o desktop usa: os estilos, a página e a busca (`fodt.dart`), os argumentos dos comandos, o compilar, os importadores, as notas em Markdown e o escritor de FODT. O que o telefone pedir depois muda de lugar quando ele pedir.
@@ -2076,7 +2078,7 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
   - **Um Quill mais velho abre o livro**, mas grava sem os ids. Na volta, eles saem do texto de novo: uma batida já sincronizada pode parecer outra, e nenhum texto se perde.
 - **Medido** (`tool/ab.py`, mediana de 3, 22/12/2026): a memória ficou no ruído (de −2,7 a +3,6 MB, conforme a etapa). O tempo de abrir varia com a carga da máquina nas duas versões; em seis rodadas alternadas, a mediana foi 1,5 s com o pacote e 2,0 s sem.
 
-## D-122 · O app do telefone: ler o livro (B2 do Quill de bolso)
+## D-128 · O app do telefone: ler o livro (B2 do Quill de bolso)
 
 - **No mesmo repositório** (`apps/bolso`, decisão do Francisco em 22/12/2026), para o livro ter um código só. É um pacote à parte: versão própria, análise e testes próprios (o `test.sh` e o CI rodam os dois).
 - **As versões não se misturam:** um commit com o escopo `bolso` (`feat(bolso): …`) não lança versão do desktop (o `releaseRules` do `.releaserc.json`). Uma mudança no `psito_quill_book` que o desktop também usa vai sem o escopo.

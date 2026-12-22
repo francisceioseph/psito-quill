@@ -1,6 +1,6 @@
 # O Quill de bolso: o plano
 
-Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. A B1 (D-121) e a B2 (D-122) estão construídas, e a B2 espera um telefone de verdade; das sondas da B0, as três primeiras passaram. A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
+Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. A B1 (D-127) e a B2 (D-128) estão construídas, e a B2 espera um telefone de verdade; das sondas da B0, as três primeiras passaram. A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
 
 ## 1. O que é
 
@@ -46,7 +46,7 @@ apps/bolso/                   o app Android (Flutter)
 lib/src/sync/                 o lado do computador: o serviço, aplicar, as Preferências
 ```
 
-O `psito_quill_book` saiu de `lib/src/book/` e de parte de `lib/src/document/`, sem mudar comportamento (D-121). A comparação e a junção entram nele na B4. Os temas (`lib/src/ui/tokens/`) são reaproveitados depois; hoje um deles importa o `lo_profile.dart`.
+O `psito_quill_book` saiu de `lib/src/book/` e de parte de `lib/src/document/`, sem mudar comportamento (D-127). A comparação e a junção entram nele na B4. Os temas (`lib/src/ui/tokens/`) são reaproveitados depois; hoje um deles importa o `lo_profile.dart`.
 
 ### 4.2 A cópia no telefone
 
@@ -97,8 +97,8 @@ Cada uma termina em algo que funciona sozinho.
 | Etapa | Entrega | Pronta quando |
 |---|---|---|
 | **B0. As sondas** | As respostas da seção 6 | Cada sonda tem um resultado escrito e um caminho escolhido |
-| **B1. O pacote do livro** (feita, D-121) | `psito_quill_book`, em Dart puro, e o id das batidas | O desktop passa em todos os testes, e a memória não cresce |
-| **B2. Ler no telefone** (construída, D-122; falta um telefone de verdade) | O app abre uma cópia do livro trazida à mão: a árvore, a leitura, as notas, a sinopse e as batidas | Dá para reler um livro de 42 capítulos sem engasgar |
+| **B1. O pacote do livro** (feita, D-127) | `psito_quill_book`, em Dart puro, e o id das batidas | O desktop passa em todos os testes, e a memória não cresce |
+| **B2. Ler no telefone** (construída, D-128; falta um telefone de verdade) | O app abre uma cópia do livro trazida à mão: a árvore, a leitura, as notas, a sinopse e as batidas | Dá para reler um livro de 42 capítulos sem engasgar |
 | **B3. Parear e receber** | O QR, o canal e a sincronização só de ida, do computador para o telefone | O livro chega sozinho, e um aparelho não pareado é recusado |
 | **B4. Planejar e anotar** | Batidas, sinopses, status e rascunhos novos voltam para o computador | A tabela 4.4 passa em teste, e cortar a conexão em qualquer ponto não perde nem duplica nada |
 | **B5. Escrever nos capítulos** | O editor por parágrafos, com itálico, negrito e os estilos do livro | Um capítulo real vai e volta sem mudar os parágrafos não tocados |
@@ -141,6 +141,6 @@ Cada uma termina em algo que funciona sozinho.
 
 1. **Android primeiro?** **Respondido (22/12/2026):** sim, só Android.
 2. **As três mudanças da seção 2** estão boas? **Respondido (22/12/2026) para a principal:** só o computador junta, e o telefone manda o que mudou. As outras duas (o livro que muda por fora sai do caminho; trava só o parágrafo) seguem como proposta.
-3. **No mesmo repositório?** **Respondido (22/12/2026):** sim, em `apps/bolso`, para o livro ter um código só. O telefone tem versões próprias: os commits com o escopo `bolso` não lançam versão do desktop (D-122).
+3. **No mesmo repositório?** **Respondido (22/12/2026):** sim, em `apps/bolso`, para o livro ter um código só. O telefone tem versões próprias: os commits com o escopo `bolso` não lançam versão do desktop (D-128).
 4. **A ordem com as Fases 5 e 6:** a B0 e a B1 cabem antes, porque a B1 também arruma o desktop. O resto disputa o tempo com os plugins.
 5. **Distribuir como?** Só para uso próprio no começo, ou já pensando em outras pessoas?

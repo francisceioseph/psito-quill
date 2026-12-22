@@ -1,4 +1,4 @@
-// O pacote do livro é Dart puro (D-121): o telefone o usa, e lá não há motor.
+// O pacote do livro é Dart puro (D-127): o telefone o usa, e lá não há motor.
 // Uma dependência do Flutter ou do app aqui quebraria isso em silêncio.
 import 'dart:io';
 

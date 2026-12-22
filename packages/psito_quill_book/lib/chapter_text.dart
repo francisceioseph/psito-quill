@@ -1,5 +1,5 @@
 // O texto de um capítulo para ler fora do motor (a B2 do Quill de bolso,
-// D-122): os parágrafos, os títulos, as cenas e os itens de lista, com o
+// D-128): os parágrafos, os títulos, as cenas e os itens de lista, com o
 // negrito, o itálico e os links. É o que o telefone mostra.
 //
 // Um varredor de marcas, com uma pilha, e não as expressões regulares do

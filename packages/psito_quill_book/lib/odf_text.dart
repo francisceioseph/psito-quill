@@ -3,7 +3,7 @@
 //
 // Por expressões regulares, só do que o Quill usa: o arquivo vem sempre do
 // LibreOffice, com o mesmo formato. É a parte da leitura que não sabe do motor
-// nem do Flutter (D-121): o desktop e o telefone leem com as mesmas regras. Os
+// nem do Flutter (D-127): o desktop e o telefone leem com as mesmas regras. Os
 // estilos, a página e a busca ficam no `fodt.dart` do app.
 
 // ------------------------------------------------ as marcas e o texto --

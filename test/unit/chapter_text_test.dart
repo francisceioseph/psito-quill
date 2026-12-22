@@ -1,4 +1,4 @@
-// O leitor de capítulos do Quill de bolso (D-122): o que o telefone mostra.
+// O leitor de capítulos do Quill de bolso (D-128): o que o telefone mostra.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill_book/chapter_text.dart';
 
