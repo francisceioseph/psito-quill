@@ -134,6 +134,8 @@ lib/
   src/ui/tokens/             tokens.dart, themes/ (claro, escuro, sépia, alto contraste, clássico 97)
   src/ui/style_labels.dart, theme_labels.dart   os nomes dos estilos e dos temas
   src/ui/{atoms,molecules,organisms,templates,pages}/
+packages/psito_quill_book/   o livro em Dart puro (D-121): book.dart, beats.dart, goals.dart, book_io.dart,
+                             odf_text.dart, odt_zip.dart, accents.dart
 packages/psito_quill_kit/
   ffigen.yaml                bindings → lib/src/quill_kit_bindings.g.dart
   linux/include/             psito_quill_kit_plugin.h, quill_kit_api.h

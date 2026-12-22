@@ -7,8 +7,11 @@
 // na 24.2, o motor só os faz por janelas, que travam o LOK. O marcador e a
 // referência a um marcador ou a uma legenda são comandos `.uno:`.
 import 'package:flutter/foundation.dart';
+import 'package:psito_quill_book/odf_text.dart';
 
 import '../kit/lok/quill_macros.dart';
+
+export 'package:psito_quill_book/odf_text.dart' show odfBookmarks;
 
 /// O tipo de uma legenda: a sequência do LibreOffice que a numera.
 enum CaptionKind {
@@ -168,43 +171,12 @@ enum BookmarkNameProblem { empty, characters, exists }
 
 // --------------------------------------------------------- a cópia --
 
-final _bookmark = RegExp(
-  r'<text:bookmark(?:-start)?\s[^>]*?text:name="([^"]*)"',
-);
 final _paragraph = RegExp(r'<text:(p|h)(\s[^>]*)?>([\s\S]*?)</text:\1>');
 final _sequence = RegExp(
   r'<text:sequence\s([^>]*?)(?:/>|>([\s\S]*?)</text:sequence>)',
 );
-final _attr = RegExp(r'([\w:-]+)="([^"]*)"');
-final _tag = RegExp(r'<[^>]+>');
-final _spaces = RegExp(r'<text:s(\s+text:c="(\d+)")?\s*/>');
-final _breakLike = RegExp(r'<text:(tab|line-break)\s*/>');
-final _note = RegExp(r'<text:note\b[\s\S]*?</text:note>');
-
-String _unescape(String s) => s
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&apos;', "'")
-    .replaceAll('&amp;', '&');
-
-String _text(String inner) => _unescape(
-  inner
-      .replaceAllMapped(_spaces, (m) => ' ' * int.parse(m[2] ?? '1'))
-      .replaceAll(_breakLike, ' ')
-      .replaceAll(_tag, ''),
-).replaceAll(RegExp(r'\s+'), ' ').trim();
-
-/// Os marcadores da pessoa no corpo [body], na ordem do texto: sem os
-/// escondidos (os que começam por `_`: os de título, o `_GoBack` do Word).
-List<String> odfBookmarks(String body) {
-  final out = <String>{};
-  for (final m in _bookmark.allMatches(body)) {
-    final name = _unescape(m[1]!);
-    if (!name.startsWith('_')) out.add(name);
-  }
-  return out.toList();
-}
+String _text(String inner) =>
+    odfParagraphText(inner).replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// As legendas do corpo [body]: os parágrafos com um campo de sequência. O
 /// número que aparece vem do campo; sem ele (a cópia gravada antes de o
@@ -212,14 +184,14 @@ List<String> odfBookmarks(String body) {
 List<CaptionEntry> odfCaptions(String body) {
   final out = <CaptionEntry>[];
   final counts = <String, int>{};
-  for (final p in _paragraph.allMatches(body.replaceAll(_note, ''))) {
+  for (final p in _paragraph.allMatches(odfWithoutNotes(body))) {
     final inner = p[3]!;
     if (!inner.contains('<text:sequence ')) continue;
     // A referência vai ao primeiro campo do parágrafo; os outros só contam.
     CaptionEntry? first;
     final shown = inner.replaceAllMapped(_sequence, (m) {
-      final a = {for (final x in _attr.allMatches(m[1]!)) x[1]!: x[2]!};
-      final name = _unescape(a['text:name'] ?? '');
+      final a = odfAttrs(m[1]!);
+      final name = odfUnescape(a['text:name'] ?? '');
       final n = counts[name] = (counts[name] ?? 0) + 1;
       final value = _text(m[2] ?? '');
       final ref = RegExp('^ref${RegExp.escape(a['text:name'] ?? '')}(\\d+)\$')

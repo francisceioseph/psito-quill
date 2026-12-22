@@ -5,6 +5,8 @@ import 'dart:convert';
 
 import '../kit/quill_kit.dart';
 
+export 'package:psito_quill_book/odf_text.dart' show openCommentsInContent;
+
 /// Um comentário e as respostas dele, na ordem em que vieram.
 class CommentThread {
   const CommentThread(this.root, this.replies);
@@ -75,19 +77,3 @@ String commentArgs({String? id, String? text}) => jsonEncode({
   if (id != null) 'Id': {'type': 'string', 'value': id},
   if (text != null) 'Text': {'type': 'string', 'value': text},
 });
-
-/// Quantos comentários abertos (não resolvidos, sem contar as respostas) há
-/// no `content.xml` de um capítulo fechado: os `office:annotation` sem
-/// `loext:parent-name` e sem `loext:resolved="true"`.
-int openCommentsInContent(String contentXml) {
-  var n = 0;
-  for (final m in _annotation.allMatches(contentXml)) {
-    final tag = m[0]!;
-    if (tag.contains('loext:parent-name=')) continue;
-    if (tag.contains('loext:resolved="true"')) continue;
-    n++;
-  }
-  return n;
-}
-
-final _annotation = RegExp(r'<office:annotation(?=[\s>/])[^>]*>');

@@ -1,0 +1,7 @@
+name: psito_quill_book
+description: "O livro do Psito Quill em Dart puro: o livro.json, as batidas, as metas e a leitura do texto dos capítulos. Sem Flutter e sem o motor."
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.13.3

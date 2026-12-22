@@ -4,8 +4,8 @@
 // (`writer_screens_test`) e os cenários de livro longo usam este.
 import 'dart:io';
 
-import 'package:psito_quill/src/book/book.dart';
-import 'package:psito_quill/src/book/book_io.dart';
+import 'package:psito_quill_book/book.dart';
+import 'package:psito_quill_book/book_io.dart';
 
 import 'odt_stub.dart';
 

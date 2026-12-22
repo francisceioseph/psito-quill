@@ -4,7 +4,9 @@ analyzer:
   exclude:
     - build/**
     - linux/**
-    - packages/**
+    - packages/psito_quill_kit/**
+    # O app do telefone tem o pubspec dele: `flutter analyze` em apps/bolso.
+    - apps/**
     # A sonda do Quill de bolso é um pacote à parte, com o pubspec dela.
     - tool/bolso-probe/**
     - lib/l10n/gen/**

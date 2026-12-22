@@ -2063,3 +2063,15 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **Uma Unidade de Trabalho por capítulo** (`BookReplacer`): o instantâneo "Antes de substituir", a troca num arquivo ao lado, a conferência (o arquivo novo se lê, e sobram menos ocorrências), e só então o `rename` por cima. Se algo falha, o capítulo fica como estava, e o aviso diz qual. Um capítulo travado por outro programa fica de fora.
 - **As abas:** as que têm alterações são salvas antes; as abertas fecham no motor e reabrem no lugar (`reloadTab`). Se uma não salva, nada começa.
 - **O Ctrl+Z não alcança** os outros capítulos: a volta é o instantâneo. A janela de confirmação diz isso, com quantas ocorrências e quantos capítulos.
+
+## D-121 · O pacote do livro em Dart puro, e o id das batidas (B1 do Quill de bolso)
+
+- **O `packages/psito_quill_book`** tem o que o telefone também vai usar: o modelo do livro, as metas, as batidas, a pasta no disco, o leitor de zip e a leitura do texto do ODF (`odf_text.dart`: os parágrafos, as palavras, as cenas, os marcadores, os comentários abertos). Sem Flutter e sem o motor: um teste confere os imports (`book_package_test`), porque uma dependência a mais só apareceria no telefone.
+- **Ficou no app** o que fala com o motor ou só o desktop usa: os estilos, a página e a busca (`fodt.dart`), os argumentos dos comandos, o compilar, os importadores, as notas em Markdown e o escritor de FODT. O que o telefone pedir depois muda de lugar quando ele pedir.
+- **Os caminhos antigos** (`lib/src/book/book.dart` e os outros quatro) só reexportam o pacote. Trocar o import em cem arquivos não mudaria nada para quem usa e daria conflito com o trabalho em andamento.
+- **O `flutter analyze` da raiz passa a olhar o pacote** (antes, todo o `packages/` ficava de fora; agora, só o do motor).
+- **Cada batida tem um id**, e o `livro.json` vai para a versão 3. Sem ele, mudar o texto de uma batida num aparelho e marcá-la no outro pareceria apagar uma e criar outra.
+  - Uma batida nova ganha 64 bits sorteados. Uma que veio sem id ganha um tirado do capítulo e do texto: dois aparelhos que leem o mesmo arquivo antigo chegam ao mesmo id, sem gravar nada ao abrir.
+  - Um id repetido (o arquivo mexido à mão) fica com a primeira batida.
+  - **Um Quill mais velho abre o livro**, mas grava sem os ids. Na volta, eles saem do texto de novo: uma batida já sincronizada pode parecer outra, e nenhum texto se perde.
+- **Medido** (`tool/ab.py`, mediana de 3, 22/12/2026): a memória ficou no ruído (de −2,7 a +3,6 MB, conforme a etapa). O tempo de abrir varia com a carga da máquina nas duas versões; em seis rodadas alternadas, a mediana foi 1,5 s com o pacote e 2,0 s sem.
