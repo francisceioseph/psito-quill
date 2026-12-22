@@ -196,9 +196,7 @@ class EditorSlots {
   Widget? side(AppLocalizations l10n, PanelFrame frame, Object key) {
     if (frame.rightId == PanelId.batidas) return _beats(l10n, key);
     if (frame.rightId == PanelId.ficha) return _sheet(l10n, key);
-    if (!(env.settings.inspector && doc.isOpen && !env.panels.fileOpen)) {
-      return null;
-    }
+    if (frame.rightId != PanelId.formatar) return null;
     return env.memoized(
       'inspector',
       key,
@@ -262,7 +260,7 @@ class EditorSlots {
     final commands = env.commands();
     return env.memoized(
       'rightRail',
-      key,
+      (key, frame.rightId),
       () => NavRail<InspectorPart>(
         label: l10n.inspectorSections,
         items: [
@@ -278,7 +276,8 @@ class EditorSlots {
                     : null,
               ),
         ],
-        selected: env.settings.inspector
+        // Com as Batidas ou a Ficha no lugar dele, nenhuma seção está aberta.
+        selected: frame.rightId == PanelId.formatar
             ? shownInspectorPart(env.part(), doc)
             : null,
         onSelected: (p) {
@@ -286,6 +285,9 @@ class EditorSlots {
             env.actions.toggleInspector();
             return;
           }
+          // As Batidas e a Ficha dão o lugar ao Formatar.
+          if (frame.rightId == PanelId.batidas) env.plan.toggleBeats();
+          if (frame.rightId == PanelId.ficha) env.panels.toggleSheet();
           env.setPart(p);
           if (!env.settings.inspector) env.settings.inspector = true;
         },
@@ -343,6 +345,7 @@ class EditorSlots {
         books: books,
         onClose: env.plan.toggleRoteiro,
         onOpenChapter: env.plan.openFromRoteiro,
+        currentId: env.bookFlows.currentChapter?.id,
       );
     }
     if (env.actions.corkboardOpen) {

@@ -1,0 +1,173 @@
+// As telas de quem escreve um livro longo, desenhadas pelo Flutter em PNG (sem
+// capturar a tela de ninguém): build/telas/<tema>-<tela>.png. Só desenha, para
+// olhar; fica fora do ./test.sh. Para refazer:
+//   flutter test --run-skipped --tags telas
+@Tags(['telas'])
+library;
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/app.dart';
+import 'package:psito_quill/src/commands/command_registry.dart';
+import 'package:psito_quill/src/kit/quill_kit.dart';
+import 'package:psito_quill/src/ui/organisms/classic_bars.dart';
+import 'package:psito_quill/src/ui/organisms/file_panel.dart';
+import 'package:psito_quill/src/ui/organisms/ribbon.dart';
+
+import '../support/harness.dart';
+import '../support/real_fonts.dart';
+import '../support/writer_book.dart';
+
+final _root = GlobalKey();
+
+Future<void> _shot(WidgetTester tester, String name) async {
+  final box =
+      _root.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  await tester.runAsync(() async {
+    final image = await box.toImage();
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('build/telas/$name.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(png!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+}
+
+CommandRegistry _commands(WidgetTester tester) =>
+    (tester.widget(
+          find
+              .byWidgetPredicate((w) => w is Ribbon || w is ClassicMenuBar)
+              .first,
+        ) as dynamic).commands
+        as CommandRegistry;
+
+void main() {
+  setUpAll(() async {
+    await loadRealFonts();
+    final icons = Directory(
+      '${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev',
+    ).listSync().firstWhere((d) => d.path.contains('material_symbols_icons-'));
+    final loader =
+        FontLoader('packages/material_symbols_icons/MaterialSymbolsRounded')
+          ..addFont(
+            File('${icons.path}/lib/fonts/MaterialSymbolsRounded.ttf')
+                .readAsBytes()
+                .then(ByteData.sublistView),
+          );
+    await loader.load();
+  });
+
+  for (final theme in ['claro', 'escuro', 'classico97', 'classico97Escuro']) {
+    testWidgets('telas $theme', (tester) async {
+      const size = Size(1366, 768);
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.localesTestValue = [const Locale('pt', 'BR')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final h = Harness();
+      addTearDown(h.dispose);
+      h.settings.useTheme(theme);
+      h.kit
+        ..bodyParagraphs = ['A poeira subia da estrada.', 'Ana contou.']
+        ..headings = [(1, 'O poço')];
+      h.recents.add(h.file('conto.odt'));
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: _root,
+          child: QuillApp(
+            workspace: h.workspace,
+            settings: h.settings,
+            window: h.window,
+            showMemory: false,
+          ),
+        ),
+      );
+      await _settle(tester);
+      await _shot(tester, '$theme-01-inicio');
+      final dir = writeWriterBook(h.dir.path);
+      await tester.runAsync(() => h.workspace.openPath(dir));
+      await _settle(tester);
+      h.workspace.openChapter(h.workspace.book.book!.findAny('c17')!);
+      await _settle(tester);
+      await _shot(tester, '$theme-02-capitulo');
+
+      Future<void> command(String id, String shot, {bool again = true}) async {
+        _commands(tester).run(id);
+        await _settle(tester);
+        await _shot(tester, '$theme-$shot');
+        if (again) {
+          _commands(tester).run(id);
+          await _settle(tester);
+        }
+      }
+
+      Future<void> dialog(String id, String shot) async {
+        await command(id, shot, again: false);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await _settle(tester);
+      }
+
+      await command('livro.batidas', '03-batidas');
+      await command('livro.roteiro', '04-roteiro');
+      await command('livro.cortica', '05-cortica');
+      await command('livro.notas', '06-notas', again: false);
+      h.workspace.openNote(h.workspace.book.noteById('n0')!);
+      await _settle(tester);
+      await _shot(tester, '$theme-07-ficha');
+      h.workspace.openChapter(h.workspace.book.book!.findAny('c17')!);
+      await _settle(tester);
+      h.kit.comments.add(
+        DocComment(
+          id: '1',
+          author: 'Ana',
+          text: 'Rever este trecho.',
+          date: DateTime(2026, 1, 2, 10),
+        ),
+      );
+      await command('revisar.comentarios', '08-comentarios', again: false);
+      await command('editar.substituir', '09-localizar', again: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await _settle(tester);
+      await dialog('livro.metas', '10-metas');
+      await dialog('livro.compilar', '11-compilar');
+      await dialog('livro.instantaneos', '12-instantaneos');
+      await dialog('exibir.paleta', '13-paleta');
+      await command('arquivo.painel', '14-arquivo', again: false);
+      await tester.scrollUntilVisible(
+        find.text('Preferências'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(FilePanel),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.text('Preferências').first);
+      await _settle(tester);
+      await _shot(tester, '$theme-15-preferencias');
+      await tester.tap(find.text('Privacidade').last, warnIfMissed: false);
+      await _settle(tester);
+      await _shot(tester, '$theme-16-privacidade');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await _settle(tester);
+      await command('exibir.zen', '17-zen', again: false);
+    });
+  }
+}

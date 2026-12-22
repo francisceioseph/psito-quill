@@ -133,10 +133,10 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text('1204 palavras'));
+      await tester.tap(find.text('1.204 palavras'));
       await tester.pumpAndSettle();
       expect(find.text('Caracteres'), findsOneWidget);
-      expect(find.text('7010'), findsOneWidget);
+      expect(find.text('7.010'), findsOneWidget);
       expect(find.text('Páginas'), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);

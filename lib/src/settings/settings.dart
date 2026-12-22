@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../commands/command_registry.dart';
 import '../commands/palette_recents.dart';
+import '../ui/organisms/binder_section.dart' show BinderSectionIds;
 import '../ui/panel_widths.dart';
 import '../ui/tokens/themes/families.dart';
 
@@ -266,7 +267,7 @@ class Settings extends ChangeNotifier {
 
   /// As seções do fichário que a pessoa fechou (a sanfona, D-116): os ids
   /// de `BinderSectionIds`. Todas começam abertas.
-  Set<String> _binderClosed = const {};
+  Set<String> _binderClosed = BinderSectionIds.closedAtFirst;
   Set<String> get binderClosed => _binderClosed;
   set binderClosed(Set<String> v) =>
       _set(() => _binderClosed = Set.unmodifiable(v));
@@ -313,8 +314,8 @@ class Settings extends ChangeNotifier {
       _findInBook = json['buscaNoLivro'] as bool? ?? _findInBook;
       _ribbonCollapsed = json['faixaRecolhida'] as bool? ?? _ribbonCollapsed;
       _binderClosed = Set.unmodifiable(
-        (json['ficharioFechadas'] as List<dynamic>? ?? const [])
-            .whereType<String>(),
+        (json['ficharioFechadas'] as List<dynamic>?)?.whereType<String>() ??
+            _binderClosed,
       );
       _ruler = json['regua'] as bool? ?? _ruler;
       _pageLayout = json['paginas'] as String? ?? _pageLayout;

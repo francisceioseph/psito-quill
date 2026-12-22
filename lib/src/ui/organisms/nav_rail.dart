@@ -95,6 +95,10 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
 
   double get size => NavRail.width - 8;
 
+  bool get _single => !widget.item.label.trim().contains(' ');
+  Widget _oneWord(Text label) =>
+      _single ? FittedBox(fit: BoxFit.scaleDown, child: label) : label;
+
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
@@ -162,16 +166,21 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
                   children: [
                     icon,
                     SizedBox(height: t.space.sm),
-                    Text(
-                      widget.item.label,
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.font.bodySmall.copyWith(
-                        color: foregroundColor,
-                        height: 1.15,
-                        fontWeight: FontWeight.w500,
-                        fontFamily: t.font.family,
+                    // Uma palavra só nunca quebra ("Comentário/s"): se a
+                    // fonte for larga, ela encolhe um pouco.
+                    _oneWord(
+                      Text(
+                        widget.item.label,
+                        maxLines: _single ? 1 : 2,
+                        softWrap: !_single,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.font.bodySmall.copyWith(
+                          color: foregroundColor,
+                          height: 1.15,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: t.font.family,
+                        ),
                       ),
                     ),
                   ],

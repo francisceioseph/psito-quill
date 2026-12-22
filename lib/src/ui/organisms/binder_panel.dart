@@ -212,6 +212,7 @@ class _BinderPanelState extends State<BinderPanel> {
 
   void _toggleSection(String id) {
     setState(() => _closed.contains(id) ? _closed.remove(id) : _closed.add(id));
+    if (id == BinderSectionIds.manuscript) _revealCurrent();
     widget.onClosedChanged?.call({..._closed});
   }
 
@@ -232,8 +233,52 @@ class _BinderPanelState extends State<BinderPanel> {
     () => _toggled.contains(c.id) ? _toggled.remove(c.id) : _toggled.add(c.id),
   );
 
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _revealCurrent();
+  }
+
+  @override
+  void didUpdateWidget(BinderPanel old) {
+    super.didUpdateWidget(old);
+    if (old.currentPath != widget.currentPath) _revealCurrent();
+  }
+
+  /// Rola a árvore até o capítulo da tela, se ele não está à vista (D-119).
+  /// Só quando a tela muda de documento: a rolagem de quem procura outro
+  /// capítulo não é desfeita.
+  void _revealCurrent() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final book = books.book;
+    if (!mounted || book == null || !_scroll.hasClients) return;
+    final i = _rowsOf(book)
+        .indexWhere((r) => r.scene == null && _isCurrent(r.node));
+    if (i < 0) return;
+    final row = binderRowExtent(QuillTokens.of(context));
+    final p = _scroll.position;
+    final top = i * row;
+    if (top >= p.pixels && top + row <= p.pixels + p.viewportDimension) {
+      return;
+    }
+    // No meio: os vizinhos também aparecem.
+    _scroll.jumpTo(
+      (top + row / 2 - p.viewportDimension / 2).clamp(
+        p.minScrollExtent,
+        p.maxScrollExtent,
+      ),
+    );
+  });
+
+  List<BinderRow> _rowsOf(Book book) => binderRows(
+    book,
+    scenesOf: (c) => _expanded(c) ? _sceneLabels(c).length : 0,
+  );
+
   @override
   void dispose() {
+    _scroll.dispose();
     _flushSynopsis();
     for (final f in _focusNodes.values) {
       f.dispose();
@@ -451,10 +496,7 @@ class _BinderPanelState extends State<BinderPanel> {
     final l10n = AppLocalizations.of(context);
     final book = books.book;
     if (book == null) return const SizedBox.shrink();
-    final rows = binderRows(
-      book,
-      scenesOf: (c) => _expanded(c) ? _sceneLabels(c).length : 0,
-    );
+    final rows = _rowsOf(book);
     // Os nós de foco só das linhas que existem.
     final ids = {for (final r in rows) _rowId(r)};
     _focusNodes.removeWhere((id, f) {
@@ -511,9 +553,11 @@ class _BinderPanelState extends State<BinderPanel> {
     final tree = math.max(rows.length, 1) * row;
     final room = math.max(h * 0.4, h - tree);
     final bodies = manuscript
-        ? binderSectionHeights([
-            for (final s in open) s.rows * row,
-          ], room - headers)
+        ? binderSectionHeights(
+            [for (final s in open) s.rows * row],
+            room - headers,
+            least: 2 * row,
+          )
         : null;
     final natural = manuscript
         ? headers + bodies!.fold(0.0, (a, b) => a + b)
@@ -527,6 +571,7 @@ class _BinderPanelState extends State<BinderPanel> {
             BinderSectionHeader(
               title: s.title,
               hint: s.hint,
+              count: s.count,
               open: _open(s.id),
               onToggle: () => _toggleSection(s.id),
               actions: s.actions,
@@ -598,6 +643,7 @@ class _BinderPanelState extends State<BinderPanel> {
               container: true,
               label: l10n.binderTitle,
               child: ReorderableListView.builder(
+                scrollController: _scroll,
                 buildDefaultDragHandles: false,
                 itemCount: rows.length,
                 itemExtent: t.density.control + t.space.xs,
@@ -782,6 +828,11 @@ class _BinderRowView extends StatefulWidget {
 }
 
 class _BinderRowViewState extends State<_BinderRowView> {
+  /// As batidas cabem numa linha de [width] sem espremer o título: sai o que
+  /// o rótulo e os comentários ocupam (o painel na largura padrão as mostra).
+  bool _beatsFit(double width, bool labeled) =>
+      width - (labeled ? 14 : 0) - (widget.comments > 0 ? 38 : 0) >= 184;
+
   bool _hover = false, _focused = false;
 
   @override
@@ -822,101 +873,115 @@ class _BinderRowViewState extends State<_BinderRowView> {
         borderRadius: BorderRadius.circular(modern ? 16 : 0),
         border: _focused ? Border.all(color: c.focusRing, width: 2) : null,
       ),
-      child: Row(
-        children: [
-          // A seta das cenas: só o mouse a usa; pelo teclado, → e ←.
-          SizedBox(
-            width: 18,
-            child: widget.scenes == 0
-                ? null
-                : ExcludeSemantics(
-                    child: GestureDetector(
-                      onTap: widget.onToggle,
-                      child: Icon(
-                        widget.expanded
-                            ? Symbols.expand_more_rounded
-                            : Symbols.chevron_right_rounded,
-                        size: 18,
-                        color: widget.open
-                            ? c.onSecondaryContainer
-                            : c.onSurfaceVariant,
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            // A seta das cenas: só o mouse a usa; pelo teclado, → e ←.
+            SizedBox(
+              width: 18,
+              child: widget.scenes == 0
+                  ? null
+                  : ExcludeSemantics(
+                      child: GestureDetector(
+                        onTap: widget.onToggle,
+                        child: Icon(
+                          widget.expanded
+                              ? Symbols.expand_more_rounded
+                              : Symbols.chevron_right_rounded,
+                          size: 18,
+                          color: widget.open
+                              ? c.onSecondaryContainer
+                              : c.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-          ),
-          Icon(
-            n.isPart ? Symbols.folder_rounded : Symbols.description_rounded,
-            size: 18,
-            color: widget.open ? c.onSecondaryContainer : c.onSurfaceVariant,
-          ),
-          SizedBox(width: t.space.sm),
-          Expanded(
-            child: renaming != null
-                ? _RenameField(
-                    controller: renaming,
-                    label: l10n.binderRename,
-                    onDone: widget.onRenamed,
-                  )
-                : Text(
-                    n.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text,
-                  ),
-          ),
-          if (label != null) ...[
-            SizedBox(width: t.space.xs),
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: label, shape: BoxShape.circle),
             ),
-          ],
-          if (widget.comments > 0 && renaming == null) ...[
-            SizedBox(width: t.space.sm),
             Icon(
-              Symbols.comment_rounded,
-              size: 14,
-              color: widget.open ? c.onSecondaryContainer : c.tertiary,
+              n.isPart ? Symbols.folder_rounded : Symbols.description_rounded,
+              size: 18,
+              color: widget.open ? c.onSecondaryContainer : c.onSurfaceVariant,
             ),
-            const SizedBox(width: 2),
-            Text(
-              '${widget.comments}',
-              style: text.copyWith(
+            SizedBox(width: t.space.sm),
+            Expanded(
+              child: renaming != null
+                  ? _RenameField(
+                      controller: renaming,
+                      label: l10n.binderRename,
+                      onDone: widget.onRenamed,
+                    )
+                  : Text(
+                      n.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text,
+                    ),
+            ),
+            if (label != null) ...[
+              SizedBox(width: t.space.xs),
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(color: label, shape: BoxShape.circle),
+              ),
+            ],
+            if (widget.comments > 0 && renaming == null) ...[
+              SizedBox(width: t.space.sm),
+              Icon(
+                Symbols.comment_rounded,
+                size: 14,
                 color: widget.open ? c.onSecondaryContainer : c.tertiary,
-                fontWeight: FontWeight.w600,
-                fontSize: t.font.bodySmall.fontSize,
               ),
-            ),
-          ],
-          // As batidas (D-112): "3/5", antes das palavras.
-          if (beats != null && renaming == null) ...[
-            SizedBox(width: t.space.sm),
-            Text(
-              beats,
-              style: text.copyWith(
+              const SizedBox(width: 2),
+              Text(
+                '${widget.comments}',
+                style: text.copyWith(
+                  color: widget.open ? c.onSecondaryContainer : c.tertiary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: t.font.bodySmall.fontSize,
+                ),
+              ),
+            ],
+            // As batidas (D-112): "3/5", antes das palavras.
+            // Num fichário estreito, o lugar é do título (D-119).
+            if (beats != null &&
+                renaming == null &&
+                _beatsFit(box.maxWidth, label != null)) ...[
+              SizedBox(width: t.space.sm),
+              // O ícone separa as batidas das palavras: "2/5 24" não se lia.
+              Icon(
+                Symbols.checklist_rounded,
+                size: 14,
                 color: widget.open
                     ? c.onSecondaryContainer
                     : c.onSurfaceVariant,
-                fontWeight: FontWeight.w400,
-                fontSize: t.font.bodySmall.fontSize,
               ),
-            ),
-          ],
-          if (!n.isPart && renaming == null) ...[
-            SizedBox(width: t.space.sm),
-            Text(
-              '${n.words}',
-              style: text.copyWith(
-                color: widget.open
-                    ? c.onSecondaryContainer
-                    : c.onSurfaceVariant,
-                fontWeight: FontWeight.w400,
-                fontSize: t.font.bodySmall.fontSize,
+              const SizedBox(width: 2),
+              Text(
+                beats,
+                style: text.copyWith(
+                  color: widget.open
+                      ? c.onSecondaryContainer
+                      : c.onSurfaceVariant,
+                  fontWeight: FontWeight.w400,
+                  fontSize: t.font.bodySmall.fontSize,
+                ),
               ),
-            ),
+            ],
+            if (!n.isPart && renaming == null) ...[
+              SizedBox(width: t.space.sm),
+              Text(
+                MaterialLocalizations.of(context).formatDecimal(n.words),
+                style: text.copyWith(
+                  color: widget.open
+                      ? c.onSecondaryContainer
+                      : c.onSurfaceVariant,
+                  fontWeight: FontWeight.w400,
+                  fontSize: t.font.bodySmall.fontSize,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
     return Semantics(

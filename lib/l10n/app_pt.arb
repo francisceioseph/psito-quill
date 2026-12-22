@@ -230,7 +230,8 @@
   "@statusWords": {
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -825,6 +826,8 @@
   "commandCloseBook": "Fechar o livro",
   "commandNewChapter": "Novo capítulo",
   "commandNewPart": "Nova parte",
+  "commandPreviousChapter": "Capítulo anterior",
+  "commandNextChapter": "Capítulo seguinte",
   "newChapterTitle": "Capítulo novo",
   "newPartTitle": "Parte nova",
   "firstChapterTitle": "Capítulo 1",
@@ -866,13 +869,14 @@
   "@binderWords": {
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
   "binderKeysHint": "Alt+setas move, F2 renomeia, Delete manda para a lixeira, → e ← mostram as cenas",
   "binderEmpty": "O livro não tem capítulos.",
-  "statusBookWords": "livro {count}",
+  "statusBookWords": "{count} no livro",
   "@statusBookWords": {
     "placeholders": {
       "count": {

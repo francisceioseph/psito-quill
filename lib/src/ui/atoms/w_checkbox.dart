@@ -16,6 +16,7 @@ class WCheckbox extends StatefulWidget {
     this.onChanged,
     this.trailing,
     this.muted = false,
+    this.maxLines = 1,
   });
 
   final bool value;
@@ -26,6 +27,10 @@ class WCheckbox extends StatefulWidget {
 
   /// O que vem na ponta direita (as palavras do capítulo), sem nome próprio.
   final String? trailing;
+
+  /// Quantas linhas o [label] pode ter; com mais de uma, a caixa fica na
+  /// altura da primeira.
+  final int maxLines;
 
   /// O texto mais apagado (uma parte, que não se marca sozinha).
   final bool muted;
@@ -118,12 +123,16 @@ class _WCheckboxState extends State<WCheckbox> {
               child: Opacity(
                 opacity: enabled ? 1 : 0.38,
                 child: Row(
+                  crossAxisAlignment: widget.maxLines > 1
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
                   children: [
                     box,
                     SizedBox(width: t.space.sm),
                     Expanded(
                       child: WLabel(
                         widget.label,
+                        maxLines: widget.maxLines,
                         tone: widget.muted
                             ? WLabelTone.muted
                             : WLabelTone.normal,

@@ -3050,6 +3050,18 @@ abstract class AppLocalizations {
   /// **'Nova parte'**
   String get commandNewPart;
 
+  /// No description provided for @commandPreviousChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capítulo anterior'**
+  String get commandPreviousChapter;
+
+  /// No description provided for @commandNextChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capítulo seguinte'**
+  String get commandNextChapter;
+
   /// No description provided for @newChapterTitle.
   ///
   /// In pt, this message translates to:
@@ -3209,7 +3221,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusBookWords.
   ///
   /// In pt, this message translates to:
-  /// **'livro {count}'**
+  /// **'{count} no livro'**
   String statusBookWords(String count);
 
   /// No description provided for @statusBookWordsTip.

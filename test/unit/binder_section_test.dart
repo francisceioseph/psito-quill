@@ -21,4 +21,9 @@ void main() {
   test('Dado um lugar negativo, então nenhuma seção tem altura', () {
     expect(binderSectionHeights([40, 40], -10), [0, 0]);
   });
+
+  test('Dado pouco lugar e um mínimo, então a seção aberta mostra ao menos '
+      'ele, e nunca mais do que pede (D-119)', () {
+    expect(binderSectionHeights([200, 40], 20, least: 80), [80, 40]);
+  });
 }

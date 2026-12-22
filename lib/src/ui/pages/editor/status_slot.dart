@@ -16,6 +16,7 @@ import '../../molecules/command_button.dart';
 import '../../molecules/command_menu.dart';
 import '../../organisms/file_panel.dart';
 import '../../organisms/status_bar.dart';
+import '../../book_doc_labels.dart';
 import '../../style_labels.dart';
 import '../../tokens/tokens.dart';
 import 'slots_env.dart';
@@ -48,7 +49,13 @@ class StatusSlot {
   List<StatusField> _fields(BuildContext context, AppLocalizations l10n) {
     final commands = env.commands();
     return [
-      StatusField(statusText(l10n), tone: statusTone(), flex: true),
+      StatusField(
+        statusText(l10n),
+        tone: statusTone(),
+        flex: true,
+        // O nome basta para ler; o caminho inteiro fica na dica (D-119).
+        tooltip: doc.isOpen ? doc.path : null,
+      ),
       if (doc.isOpen) ...[
         if (doc.page case (final page, final pages))
           StatusField(
@@ -277,15 +284,16 @@ class StatusSlot {
   List<Widget> wordsMenu(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final w = doc.wordCount;
+    final m = MaterialLocalizations.of(context);
     return [
       if (doc.page case (_, final pages))
         StatusInfoRow(l10n.statusInfoPages, '$pages'),
       if (w != null) ...[
         StatusInfoRow(
           w.selection ? l10n.statusInfoSelected : l10n.statusInfoWords,
-          '${w.words}',
+          m.formatDecimal(w.words),
         ),
-        StatusInfoRow(l10n.statusInfoCharacters, '${w.characters}'),
+        StatusInfoRow(l10n.statusInfoCharacters, m.formatDecimal(w.characters)),
       ],
       const Divider(),
       plainMenuItem(
@@ -361,6 +369,13 @@ class StatusSlot {
       ? WLabelTone.danger
       : WLabelTone.muted;
 
+  /// "Livro — Capítulo", se [path] é um documento do livro aberto.
+  String? _bookName(AppLocalizations l10n, String path) =>
+      switch (bookDocTitle(l10n, books.docAt(path))) {
+        null => null,
+        final title => l10n.bookChapterName(books.book!.title, title),
+      };
+
   String statusText(AppLocalizations l10n) {
     if (doc.kitStatus == KitStatus.starting) return l10n.statusStarting;
     if (doc.kitStatus == KitStatus.failed) {
@@ -368,7 +383,9 @@ class StatusSlot {
       return l10n.statusEngineFailed(m is ErrorMessage ? m.detail : '');
     }
     return switch (doc.message) {
-      SavedMessage(:final path) => l10n.statusSaved(path),
+      SavedMessage(:final path) => l10n.statusSaved(
+        _bookName(l10n, path) ?? path,
+      ),
       ErrorMessage(:final detail) => l10n.statusError(detail),
       OpenFailedMessage(:final path, :final detail) => l10n.statusOpenFailed(
         path.isEmpty ? l10n.untitled : File(path).uri.pathSegments.last,
@@ -379,7 +396,10 @@ class StatusSlot {
       null => switch (doc.docStatus) {
         DocStatus.opening => l10n.statusOpening,
         DocStatus.none || DocStatus.failed => l10n.statusNoDocument,
-        DocStatus.open => doc.path ?? l10n.untitled,
+        DocStatus.open => switch (doc.path) {
+          null => l10n.untitled,
+          final p => _bookName(l10n, p) ?? File(p).uri.pathSegments.last,
+        },
       },
     };
   }

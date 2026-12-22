@@ -78,3 +78,22 @@ List<BookDocEntry> matchBookDocs(
         d,
   ].take(limit).toList();
 }
+
+/// Os [limit] documentos de [docs] em volta do da tela ([currentPath]), sem
+/// ele, na ordem do livro: o que a busca única mostra com o campo vazio. Fora
+/// do livro, os primeiros.
+List<BookDocEntry> nearbyBookDocs(
+  List<BookDocEntry> docs,
+  String? currentPath, {
+  int limit = 6,
+}) {
+  final at = docs.indexWhere((d) => d.path == currentPath);
+  final others = [
+    for (final d in docs)
+      if (d.path != currentPath) d,
+  ];
+  // Dois antes e o resto depois: quem escreve anda para a frente.
+  final last = others.length > limit ? others.length - limit : 0;
+  final start = at < 0 ? 0 : (at - 2).clamp(0, last);
+  return others.skip(start).take(limit).toList();
+}

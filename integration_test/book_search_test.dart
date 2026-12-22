@@ -206,6 +206,9 @@ void main() {
           inPalette(find.byType(EditableText)),
           'zumbizal',
         );
+        // A paleta vazia já mostra os capítulos vizinhos (D-119): a lista da
+        // pergunta vem no quadro seguinte.
+        await settle(100);
         await until(
           () => inPalette(find.text('Três')).evaluate().isNotEmpty,
           'o terceiro no "No livro"',

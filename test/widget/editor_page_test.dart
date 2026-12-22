@@ -288,7 +288,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Página 2 de 30'), findsOneWidget);
-    expect(find.text('21069 palavras'), findsOneWidget);
+    expect(find.text('21.069 palavras'), findsOneWidget);
     expect(find.text('100 %'), findsOneWidget);
 
     await tester.tap(find.widgetWithIcon(WButton, Symbols.zoom_in_rounded));

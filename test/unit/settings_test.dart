@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/settings/settings.dart';
+import 'package:psito_quill/src/ui/organisms/binder_section.dart';
 import 'package:psito_quill/src/ui/panel_widths.dart';
 import 'package:psito_quill/src/ui/tokens/themes/families.dart';
 
@@ -82,9 +83,14 @@ void main() {
   });
 
   test('Dadas as seções do fichário fechadas, quando gravo e abro de novo, '
-      'então elas voltam fechadas, e o padrão é tudo aberto (D-116)', () {
+      'então elas voltam fechadas, e o padrão é só o Manuscrito aberto (D-116, D-119)', () {
     final f = File('${dir.path}/preferencias.json');
-    expect(Settings(null).binderClosed, isEmpty);
+    expect(Settings(null).binderClosed, BinderSectionIds.closedAtFirst);
+    // Quem abriu tudo continua com tudo aberto.
+    Settings(f)
+      ..binderClosed = {}
+      ..dispose();
+    expect(Settings(f).binderClosed, isEmpty);
     Settings(f)
       ..binderClosed = {'rascunhos', 'versoes'}
       ..dispose();
@@ -243,7 +249,7 @@ void main() {
       ..setPanelWidth(PanelId.notas, PanelId.notas.standard);
     final saved = f.readAsStringSync();
     expect(saved, contains('"fichario": 360'));
-    expect(saved, isNot(contains('"notas"')));
+    expect(saved, isNot(contains('"notas":')));
     final again = Settings(f);
     expect(again.panelWidth(PanelId.fichario), 360);
     expect(again.panelWidth(PanelId.notas), 320);

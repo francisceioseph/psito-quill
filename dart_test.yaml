@@ -10,3 +10,5 @@ tags:
     skip: "a sonda pede a pessoa: flutter test --run-skipped -d linux"
   inventario:
     skip: "o inventário só mede: flutter test --run-skipped --tags inventario"
+  telas:
+    skip: "só desenha as telas em build/telas: flutter test --run-skipped --tags telas"

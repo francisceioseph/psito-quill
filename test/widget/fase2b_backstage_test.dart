@@ -68,11 +68,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(FilePanel), findsOneWidget);
-        expect(find.text('capitulo-1.odt'), findsOneWidget);
+        // Nas Informações e na barra de status.
+        expect(find.text('capitulo-1.odt'), findsNWidgets(2));
         expect(find.text('Tamanho'), findsOneWidget);
         expect(find.text('1 bytes'), findsOneWidget);
         expect(find.text('250'), findsOneWidget);
-        expect(find.text('1400'), findsOneWidget);
+        expect(find.text('1.400'), findsOneWidget);
 
         final openedFolders = <String>[];
         final previousOpenFolder = openFolder;

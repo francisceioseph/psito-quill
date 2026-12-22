@@ -373,10 +373,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String statusWords(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count palavras',
+      other: '$countString palavras',
       one: '1 palavra',
     );
     return '$_temp0';
@@ -1633,6 +1637,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commandNewPart => 'Nova parte';
 
   @override
+  String get commandPreviousChapter => 'Capítulo anterior';
+
+  @override
+  String get commandNextChapter => 'Capítulo seguinte';
+
+  @override
   String get newChapterTitle => 'Capítulo novo';
 
   @override
@@ -1707,7 +1717,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String binderWords(int count) {
-    return '$count palavras';
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString palavras';
   }
 
   @override
@@ -1719,7 +1733,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String statusBookWords(String count) {
-    return 'livro $count';
+    return '$count no livro';
   }
 
   @override

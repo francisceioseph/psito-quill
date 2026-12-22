@@ -536,6 +536,17 @@ class DocumentController extends ChangeNotifier {
     kit.open(_openingPath ?? path ?? '');
   }
 
+  /// O documento abriu no ponto em que a pessoa parou (D-119): a vista rola
+  /// até o cursor quando tem medidas, uma vez. O cursor pode chegar antes
+  /// delas, e a restauração da rolagem (zero) passaria por cima.
+  bool takeOpenedAtPlace() {
+    final v = _openedAtPlace;
+    _openedAtPlace = false;
+    return v;
+  }
+
+  bool _openedAtPlace = false;
+
   /// A aba reaberta chegou: o cursor volta por um clique no lugar guardado
   /// (sondado no a1-link: sem o Ctrl, o clique num link não o abre). O
   /// clique é do Quill, não da pessoa: vai pelo [kit], sem desligar o
@@ -735,6 +746,7 @@ class DocumentController extends ChangeNotifier {
     RecoveryEntry? recovered,
     String? viewing,
     bool asNew = false,
+    Offset? at,
   }) {
     _flushRecovery();
     final previous = _current;
@@ -748,8 +760,13 @@ class DocumentController extends ChangeNotifier {
     tabs.insert(previous == null ? tabs.length : tabs.indexOf(previous) + 1, t);
     _current = t;
     tabRevision++;
+    // O lugar em que a pessoa parou (D-119). Ao contrário da aba que reabre,
+    // a vista segue este cursor: não há rolagem guardada.
     _cursorQuiet = false;
-    _cursorToRestore = null;
+    _cursorToRestore = at == null
+        ? null
+        : Rect.fromCenter(center: at, width: 2, height: 2);
+    _openedAtPlace = at != null;
     _pendingOpens.add(t);
     _switching = true;
     _clearTransient();

@@ -75,7 +75,9 @@ void main() {
   for (final (theme, upper) in [('claro', true), ('classico97', false)]) {
     testWidgets('Dado o fichário ($theme), então há as seções Manuscrito, '
         'Rascunhos, Referência e Notas', (tester) async {
-      final h = Harness()..settings.useTheme(theme);
+      final h = Harness()
+        ..settings.useTheme(theme)
+        ..settings.binderClosed = {};
       current = h;
       await pumpBookApp(tester, harness: h);
       await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
@@ -94,6 +96,7 @@ void main() {
       'a lista some, o leitor de tela diz fechada, e a escolha fica nas '
       'preferências', (tester) async {
     final h = current = await pumpBookApp(tester);
+    h.settings.binderClosed = {};
     await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
     await tester.pumpAndSettle();
     final header = inBinder(find.text('RASCUNHOS'));
@@ -193,6 +196,7 @@ void main() {
     tester,
   ) async {
     final h = current = await pumpBookApp(tester);
+    h.settings.binderClosed = {};
     await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
     await tester.pumpAndSettle();
     await tester.tap(inBinder(find.text('Os instantâneos dos capítulos')));

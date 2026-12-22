@@ -8,6 +8,8 @@
 // Command com receptor, como os de tela: o que pede uma janela (o título do
 // livro, a pasta, o manuscrito) é da página do editor, que implementa
 // [BookViewActions].
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/widgets.dart' show SingleActivator;
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../l10n/gen/app_localizations.dart';
@@ -23,6 +25,9 @@ abstract final class BookCommandIds {
   static const binder = 'livro.fichario';
   static const newChapter = 'livro.novoCapitulo';
   static const newPart = 'livro.novaParte';
+  // Andar pelo livro (Etapa 14, D-119).
+  static const previousChapter = 'livro.capituloAnterior';
+  static const nextChapter = 'livro.capituloSeguinte';
   // As cenas (Etapa 5, D-079).
   static const newScene = 'livro.novaCena';
   static const splitChapter = 'livro.dividir';
@@ -128,6 +133,35 @@ void registerBookCommands(
       run: view.newPart,
       canRun: inBook,
     ),
+    for (final (id, label, icon, key, target) in [
+      (
+        BookCommandIds.previousChapter,
+        l10n.commandPreviousChapter,
+        Symbols.skip_previous_rounded,
+        LogicalKeyboardKey.pageUp,
+        () => workspace.previousChapter,
+      ),
+      (
+        BookCommandIds.nextChapter,
+        l10n.commandNextChapter,
+        Symbols.skip_next_rounded,
+        LogicalKeyboardKey.pageDown,
+        () => workspace.nextChapter,
+      ),
+    ])
+      Command(
+        id: id,
+        label: label,
+        icon: icon,
+        run: () {
+          if (target() case final chapter?) workspace.openChapter(chapter);
+        },
+        canRun: () => ready() && doc.busy == null && target() != null,
+        shortcuts: {
+          for (final s in ShortcutScheme.values)
+            s: SingleActivator(key, alt: true),
+        },
+      ),
     Command(
       id: BookCommandIds.newScene,
       label: l10n.commandNewScene,

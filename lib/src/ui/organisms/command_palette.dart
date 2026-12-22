@@ -283,6 +283,10 @@ class _CommandPaletteState extends State<CommandPalette> {
       for (final c in recentCommands(widget.commands, _recentIds)) ?byId[c.id],
     ];
     final shownRecents = _recentSearches.isNotEmpty || recents.isNotEmpty;
+    // Com o campo vazio, os vizinhos no livro vêm antes dos comandos (D-119).
+    final near = q.trim().isEmpty
+        ? nearbyBookDocs(widget.bookDocs, widget.doc?.path)
+        : const <BookDocEntry>[];
     return [
       if (q.trim().isEmpty && shownRecents) ...[
         if (_recentSearches.isNotEmpty) ...[
@@ -294,8 +298,13 @@ class _CommandPaletteState extends State<CommandPalette> {
           for (final e in recents) _Choice(RunCommand(e.command.id), entry: e),
         ],
         const _Choice(ClearRecents()),
-        _Header(l10n.searchSectionCommands),
       ],
+      if (near.isNotEmpty) ...[
+        _Header(l10n.searchSectionBookDocs),
+        for (final d in near) _Choice(OpenBookDoc(d)),
+      ],
+      if (q.trim().isEmpty && (shownRecents || near.isNotEmpty))
+        _Header(l10n.searchSectionCommands),
       if (text) ...[
         _Header(
           _bookSearch ? l10n.findScopeChapter : l10n.searchSectionDocument,
@@ -598,7 +607,7 @@ class _Row extends StatelessWidget {
             horizontal: t.space.md,
             vertical: t.space.sm,
           ),
-          child: child,
+          child: selected ? OnAccent(child: child) : child,
         ),
       ),
     );
@@ -739,7 +748,11 @@ class _IconRow extends StatelessWidget {
       child: ExcludeSemantics(
         child: Row(
           children: [
-            Icon(icon, size: t.density.icon - 2, color: t.colors.onSurface),
+            Icon(
+              icon,
+              size: t.density.icon - 2,
+              color: OnAccent.ink(context, t.colors.onSurface),
+            ),
             SizedBox(width: t.space.md),
             Expanded(child: WLabel(label)),
             if (shortcut case final s?) WLabel(s, role: WLabelRole.meta),

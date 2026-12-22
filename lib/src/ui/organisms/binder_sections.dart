@@ -67,6 +67,7 @@ class BinderSections {
             onPressed: onNewDraft,
           ),
         ],
+        count: book.drafts.length,
         rows: book.drafts.length,
         body: _list([for (final d in book.drafts) _LooseRow(this, d, true)]),
       ),
@@ -80,6 +81,7 @@ class BinderSections {
             onPressed: onNewReference,
           ),
         ],
+        count: book.references.length,
         rows: book.references.length,
         body: _list([
           for (final r in book.references) _LooseRow(this, r, false),
@@ -88,6 +90,7 @@ class BinderSections {
       BinderSection(
         id: BinderSectionIds.notes,
         title: l10n.binderNotes,
+        count: notes.length,
         rows: 1,
         body: _SectionLink(
           icon: Symbols.person_rounded,
@@ -210,7 +213,12 @@ class _LooseRow extends StatelessWidget {
                 ),
               ),
               if (trailing.isNotEmpty)
-                WLabel(draft ? '${n.words}' : trailing, role: WLabelRole.meta),
+                WLabel(
+                  draft
+                      ? MaterialLocalizations.of(context).formatDecimal(n.words)
+                      : trailing,
+                  role: WLabelRole.meta,
+                ),
             ],
           ),
         ),

@@ -5,6 +5,8 @@
 //
 // A grade é uma só, nos dois temas: a coluna da seta ([binderGutter]), o
 // ícone e o texto. O ícone de um item fica embaixo do nome da seção.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' show Tooltip;
 import 'package:flutter/widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -31,8 +33,14 @@ double binderHeaderExtent(QuillTokens t) => t.density.control;
 /// A altura de cada seção aberta de baixo, com o manuscrito aberto: cada uma
 /// pede [needs] e o total não passa de [budget]. As que pedem pouco levam
 /// tudo; o que sobra se divide igual entre as outras (o enchimento por
-/// níveis). Pura, para o teste.
-List<double> binderSectionHeights(List<double> needs, double budget) {
+/// níveis). Nenhuma fica com menos de [least] (se pedir tanto): uma seção
+/// aberta mostra ao menos umas linhas, e o que não couber rola (D-119).
+/// Pura, para o teste.
+List<double> binderSectionHeights(
+  List<double> needs,
+  double budget, {
+  double least = 0,
+}) {
   final out = List<double>.filled(needs.length, 0);
   final left = [for (var i = 0; i < needs.length; i++) i]
     ..sort((a, b) => needs[a].compareTo(needs[b]));
@@ -43,7 +51,10 @@ List<double> binderSectionHeights(List<double> needs, double budget) {
     out[i] = needs[i] < share ? needs[i] : share;
     rest -= out[i];
   }
-  return out;
+  return [
+    for (var i = 0; i < out.length; i++)
+      math.max(out[i], math.min(needs[i], least)),
+  ];
 }
 
 /// Os ids das seções, gravados no `Settings.binderClosed`.
@@ -53,6 +64,10 @@ abstract final class BinderSectionIds {
   static const reference = 'referencia';
   static const notes = 'notas';
   static const oldVersions = 'versoes';
+
+  /// Fechadas de saída, como a Estrutura e a Linha do tempo do VS Code: numa
+  /// tela de 768 px, o espaço é dos capítulos (D-119).
+  static const closedAtFirst = {drafts, reference, notes, oldVersions};
 }
 
 /// Uma seção da sanfona: o que o cabeçalho diz e o que vem embaixo.
@@ -63,10 +78,14 @@ class BinderSection {
     required this.body,
     required this.rows,
     this.hint,
+    this.count = 0,
     this.actions = const [],
   });
 
   final String id, title;
+
+  /// Quantos documentos ela tem, ao lado do nome: fechada, ela ainda diz.
+  final int count;
 
   /// O apoio ao lado do nome ("fora do livro").
   final String? hint;
@@ -91,11 +110,13 @@ class BinderSectionHeader extends StatefulWidget {
     required this.open,
     required this.onToggle,
     this.hint,
+    this.count = 0,
     this.actions = const [],
     this.first = false,
   });
 
   final String title;
+  final int count;
 
   /// O apoio ("fora do livro"): a dica do nome e parte do nome para o
   /// leitor de tela.
@@ -144,9 +165,11 @@ class _BinderSectionHeaderState extends State<BinderSectionHeader> {
             children: [
               Expanded(
                 child: WListRow(
-                  semanticLabel: hint == null
-                      ? widget.title
-                      : '${widget.title}, $hint',
+                  semanticLabel: [
+                    widget.title,
+                    if (widget.count > 0) '${widget.count}',
+                    ?hint,
+                  ].join(', '),
                   expanded: widget.open,
                   header: true,
                   onPressed: widget.onToggle,
@@ -164,6 +187,10 @@ class _BinderSectionHeaderState extends State<BinderSectionHeader> {
                         ),
                       ),
                       Flexible(child: name),
+                      if (widget.count > 0) ...[
+                        SizedBox(width: t.space.sm),
+                        WLabel('${widget.count}', role: WLabelRole.meta),
+                      ],
                     ],
                   ),
                 ),

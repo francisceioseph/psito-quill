@@ -60,7 +60,8 @@ void main() {
 
         expect(find.byType(DocTabStrip), findsOneWidget);
         expect(find.text('cap1.odt'), findsOneWidget);
-        expect(find.text('cap2.odt'), findsOneWidget);
+        // Na aba e na barra de status.
+        expect(find.text('cap2.odt'), findsNWidgets(2));
         expect(find.bySemanticsLabel('Fechar cap1.odt'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
@@ -78,14 +79,15 @@ void main() {
       final closeRect = tester.getRect(
         find.bySemanticsLabel('Fechar cap2.odt'),
       );
-      final nameRect = tester.getRect(find.text('cap2.odt'));
+      final name = find.descendant(
+        of: find.byType(DocTabStrip),
+        matching: find.text('cap2.odt'),
+      );
+      final nameRect = tester.getRect(name);
 
       // O fundo da aba: o AnimatedContainer em volta do nome que tem também o X.
       final tabBackground = find
-          .ancestor(
-            of: find.text('cap2.odt'),
-            matching: find.byType(AnimatedContainer),
-          )
+          .ancestor(of: name, matching: find.byType(AnimatedContainer))
           .evaluate()
           .firstWhere(
             (element) => (element.renderObject! as RenderBox).paintBounds

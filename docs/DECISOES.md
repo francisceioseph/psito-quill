@@ -2047,3 +2047,12 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **Sem data nem hora** (o tempo conta do começo da sessão), sem nome de máquina, conta, arquivo ou livro, e sem um número que ligue uma sessão a outra.
 - **Guarda só o que serve para um defeito:** `~/.config/psito-quill/diagnostico/`, com o `atual.log` (até 64 KB) e as cinco últimas sessões com problema. Uma sessão sem problema se apaga ao fechar. O `atual.log` que sobra é de uma queda.
 - **Em Preferências › Privacidade** (`Settings.diagnosticLog`). Desligado, o `diagnostics` é null, e nada é montado nem gravado.
+
+## D-119 · O dia de quem escreve um livro longo (Etapa 14)
+
+- **O lugar de cada livro** (`book_places.dart`, `lugares.json` nas configurações): o capítulo e o ponto do cursor de até dez livros. Segue a preferência dos recentes (D-041): desligada, nada se grava. Fica fora do `livro.json`, porque é da pessoa neste computador, não do livro. Grava ao salvar, ao fechar o livro e ao sair.
+- **O que muda no D-100:** a aba que reabre no motor continua com o cursor quieto; o livro que se abre no ponto guardado, não: a vista rola até o cursor uma vez, quando tem medidas (`takeOpenedAtPlace`).
+- **O que muda no D-116:** as seções de baixo começam fechadas, com a contagem no cabeçalho, e uma seção aberta tem ao menos duas linhas. Quem já abriu ou fechou uma seção fica com a escolha dela.
+- **A tela do livro** (a cortiça e o Roteiro) não mostra o Formatar nem a Ficha: não há texto para formatar.
+- **O Esc é do `WDialog`,** e não de cada janela. Uma janela que não pode fechar no meio (importar) diz isso com o `PopScope`.
+- **Alt+Page Up e Alt+Page Down** andam pelo manuscrito nos dois jogos de atalhos.

@@ -88,7 +88,7 @@ void main() {
         // Fechadas: o capítulo diz quantas tem, e as linhas não estão lá.
         expect(
           find.bySemanticsLabel(
-            RegExp(r'^A poeira, Rascunho, 2000 palavras, 2 cenas$'),
+            RegExp(r'^A poeira, Rascunho, 2\.000 palavras, 2 cenas$'),
           ),
           findsOneWidget,
         );

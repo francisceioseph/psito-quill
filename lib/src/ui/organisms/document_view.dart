@@ -336,6 +336,7 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (!mounted) return;
     if (_needsRestore && _geometry != null && _scroll.hasClients) {
       _restoreTabScroll(widget.doc.scrollPosition);
+      if (widget.doc.takeOpenedAtPlace()) _revealCaret();
     } else {
       _pushViewport();
     }

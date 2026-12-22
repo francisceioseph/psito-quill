@@ -277,6 +277,18 @@ class _ImportDialogState extends State<_ImportDialog> {
     final m = _m;
     final done = _done;
     final busy = done != null;
+    // Gravando os capítulos, o Esc não abandona o livro pela metade.
+    return PopScope(canPop: !busy, child: _dialog(context, l10n, t, m, done));
+  }
+
+  Widget _dialog(
+    BuildContext context,
+    AppLocalizations l10n,
+    QuillTokens t,
+    FodtManuscript? m,
+    int? done,
+  ) {
+    final busy = done != null;
     return WDialog(
       title: l10n.importTitle,
       content: SizedBox(

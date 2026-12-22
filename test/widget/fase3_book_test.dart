@@ -132,7 +132,7 @@ void main() {
 
         // O livro inteiro: 5.100 no livro.json, com a Abertura (100) pelo que o
         // motor conta agora (o falso abre com 0 palavras).
-        expect(find.text('livro 5.000'), findsOneWidget);
+        expect(find.text('5.000 no livro'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -151,7 +151,7 @@ void main() {
         expect(h.doc.path, '$dir/capitulos/003-o-poco.odt');
         expect(h.doc.tabs.length, 2, reason: 'cada capítulo numa aba (D-054)');
         expect(
-          find.bySemanticsLabel(RegExp(r'^O poço, Rascunho, 3000 palavras$')),
+          find.bySemanticsLabel(RegExp(r'^O poço, Rascunho, 3\.000 palavras$')),
           findsOneWidget,
         );
         expect(h.window.titles.last, 'Dustland — O poço — Psito Quill');

@@ -36,7 +36,11 @@ class RoteiroView extends StatefulWidget {
     required this.books,
     required this.onClose,
     this.onOpenChapter,
+    this.currentId,
   });
+
+  /// O capítulo da tela: o Roteiro abre nele, e a coluna dele tem fundo.
+  final String? currentId;
 
   final BookController books;
   final VoidCallback onClose;
@@ -50,11 +54,25 @@ class RoteiroView extends StatefulWidget {
 
 class _RoteiroViewState extends State<RoteiroView> {
   final _filter = TextEditingController();
+  final _scroll = ScrollController();
   bool _onlyPending = false;
+
+  static const _columnWidth = 260.0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final book = widget.books.book;
+      if (!mounted || book == null || !_scroll.hasClients) return;
+      final i = roteiroColumns(book)
+          .indexWhere((c) => c.chapter.id == widget.currentId);
+      if (i <= 0) return;
+      // O capítulo anterior fica à vista, para a história seguir dele.
+      _scroll.jumpTo(
+        ((i - 1) * _columnWidth).clamp(0, _scroll.position.maxScrollExtent),
+      );
+    });
     // O filtro refaz só o Roteiro, não a página.
     _filter.addListener(() => setState(() {}));
   }
@@ -62,6 +80,7 @@ class _RoteiroViewState extends State<RoteiroView> {
   @override
   void dispose() {
     _filter.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -179,6 +198,7 @@ class _RoteiroViewState extends State<RoteiroView> {
                         ),
                       )
                     : ListView.builder(
+                        controller: _scroll,
                         scrollDirection: Axis.horizontal,
                         padding: EdgeInsets.symmetric(horizontal: t.space.xl),
                         itemCount: columns.length,
@@ -211,7 +231,7 @@ class _RoteiroViewState extends State<RoteiroView> {
     final chapter = col.chapter;
     final progress = beatCountLabel(chapter);
     return SizedBox(
-      width: 260,
+      width: _columnWidth,
       child: Padding(
         padding: EdgeInsets.only(right: t.space.md, bottom: t.space.lg),
         child: Column(
@@ -251,7 +271,11 @@ class _RoteiroViewState extends State<RoteiroView> {
                 ),
                 builder: (context, hover, _) => Container(
                   decoration: BoxDecoration(
-                    color: hover.isEmpty ? null : c.surfaceHigh,
+                    color: hover.isNotEmpty
+                        ? c.surfaceHigh
+                        : chapter.id == widget.currentId
+                        ? c.surfaceContainer
+                        : null,
                     borderRadius: BorderRadius.circular(t.radius.panel),
                   ),
                   child: ListView(
@@ -302,6 +326,7 @@ class _RoteiroViewState extends State<RoteiroView> {
             child: WCheckbox(
               value: beat.done,
               label: beat.text,
+              maxLines: 4,
               onChanged: (_) => widget.books.toggleBeat(chapter.id, i),
             ),
           ),

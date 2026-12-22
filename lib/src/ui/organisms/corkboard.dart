@@ -84,7 +84,26 @@ class _CorkboardState extends State<Corkboard> {
 
   static const _spacing = 16.0;
   static const _minWidth = 240.0;
-  static const _aspect = 1.35;
+
+  /// A altura do cartão: o título, o status e umas três linhas de sinopse.
+  /// Fixa, e não uma proporção: numa tela larga, os cartões cresciam vazios e
+  /// só 4 dos 42 capítulos apareciam (D-119).
+  static const _cardHeight = 156.0;
+
+  /// A cortiça abre no capítulo da tela.
+  @override
+  void initState() {
+    super.initState();
+    final id = _focusId = widget.currentId;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final book = widget.books.book;
+      if (!mounted || book == null) return;
+      final cards = corkCards(book, _part);
+      final i = cards.indexWhere((c) => c.id == id);
+      if (i > 0) _focus(cards, i);
+    });
+  }
 
   @override
   void dispose() {
@@ -270,7 +289,7 @@ class _CorkboardState extends State<Corkboard> {
                 ((width + _spacing) / (_minWidth + _spacing)).floor(),
               );
               final cardWidth = (width - (_columns - 1) * _spacing) / _columns;
-              _rowExtent = cardWidth / _aspect + _spacing;
+              _rowExtent = _cardHeight + _spacing;
               return GridView.builder(
                 controller: _scroll,
                 padding: EdgeInsets.fromLTRB(
@@ -283,7 +302,7 @@ class _CorkboardState extends State<Corkboard> {
                   crossAxisCount: _columns,
                   mainAxisSpacing: _spacing,
                   crossAxisSpacing: _spacing,
-                  childAspectRatio: _aspect,
+                  mainAxisExtent: _cardHeight,
                 ),
                 itemCount: cards.length,
                 itemBuilder: (context, i) {
@@ -534,7 +553,7 @@ class _CorkCardState extends State<_CorkCard> {
           opacity: 0.85,
           child: SizedBox(
             width: widget.width,
-            height: widget.width / 1.35,
+            height: _CorkboardState._cardHeight,
             child: card,
           ),
         ),

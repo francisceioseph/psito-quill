@@ -30,7 +30,9 @@ class PanelFrame {
     final doc = env.doc;
     final fileOpen = env.panels.fileOpen;
     final hasRail = !(classic || fileOpen || !(doc.isOpen || env.books.isOpen));
-    final hasRightRail = !(classic || fileOpen || !doc.isOpen);
+    // Na cortiça e no Roteiro não há texto para formatar (D-119).
+    final overview = env.actions.corkboardOpen || env.plan.roteiroOpen;
+    final hasRightRail = !(classic || fileOpen || overview || !doc.isOpen);
     final rails =
         (hasRail ? NavRail.width : 0.0) + (hasRightRail ? NavRail.width : 0.0);
     final window = MediaQuery.sizeOf(context).width;
@@ -42,11 +44,11 @@ class PanelFrame {
     final note = env.books.docAt(doc.path)?.kind == BookDocKind.note;
     final rightId = !doc.isOpen || fileOpen
         ? null
-        : note && !env.panels.sheetHidden
+        : note && !env.panels.sheetHidden && !overview
         ? PanelId.ficha
         : env.panels.beats
         ? PanelId.batidas
-        : env.settings.inspector
+        : env.settings.inspector && !overview
         ? PanelId.formatar
         : null;
     // O da esquerda primeiro, guardando o mínimo para o da direita; o da

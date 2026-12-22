@@ -6,12 +6,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/foundation.dart';
 
 import '../book/book.dart';
 import '../book/book_controller.dart';
 import '../book/book_io.dart';
+import '../book/book_places.dart';
 import '../book/notes.dart';
 import '../book/project_import.dart';
 import '../book/book_search.dart';
@@ -283,7 +285,7 @@ class Workspace extends ChangeNotifier {
     // tela, e a da tela deve ser o capítulo.
     final hadDoc = doc.isOpen;
     _openPinned();
-    if (!hadDoc) _openFirstChapter(force: true);
+    if (!hadDoc) _openLastPlace();
     // As notas em Markdown viram documentos (D-114), uma vez.
     final failed = await book.migrateNotes();
     if (failed.isNotEmpty) onNotesMigrated?.call(failed);
@@ -312,6 +314,45 @@ class Workspace extends ChangeNotifier {
     book.adopt(dir, created);
     recents.add(dir);
     _openFirstChapter();
+  }
+
+  /// Onde a pessoa parou em cada livro (D-119); null: não guarda.
+  BookPlaces? places;
+
+  /// O livro reabre no capítulo (ou no rascunho) em que a pessoa parou, com
+  /// o cursor no ponto; sem lugar guardado, no primeiro capítulo.
+  void _openLastPlace() {
+    final place = places?.of(book.dir!);
+    final node = place == null ? null : book.book?.findAny(place.id);
+    final path = node == null || node.isPart ? null : book.pathOf(node);
+    if (path == null || !File(path).existsSync()) {
+      _openFirstChapter(force: true);
+      return;
+    }
+    _open(path, at: place!.at);
+  }
+
+  /// Guarda o lugar: o capítulo ou o rascunho da tela; com outra coisa nela
+  /// (a Bíblia, uma nota), o que esteve na tela por último.
+  void _rememberPlace() {
+    final dir = book.dir, b = book.book, places = this.places;
+    if (places == null || dir == null || b == null) return;
+    final byPath = {
+      for (final n in [...b.chapters, ...b.drafts]) ?book.pathOf(n): n.id,
+    };
+    final tabs = [
+      for (final t in doc.tabs)
+        if (byPath.containsKey(doc.tabPath(t))) t,
+    ]..sort((a, b) => b.lastUsed.compareTo(a.lastUsed));
+    final tab = tabs.contains(doc.currentTab)
+        ? doc.currentTab
+        : tabs.firstOrNull;
+    if (tab == null) return;
+    final cursor = tab == doc.currentTab ? doc.cursor : tab.cursor;
+    places.put(dir, (
+      id: byPath[doc.tabPath(tab)]!,
+      at: cursor == Rect.zero ? null : cursor.center,
+    ));
   }
 
   void _openFirstChapter({bool force = false}) {
@@ -979,12 +1020,17 @@ class Workspace extends ChangeNotifier {
   });
 
   /// O capítulo depois do da tela, na ordem do livro; null no último.
-  BookNode? get nextChapter {
+  BookNode? get nextChapter => _chapterBeside(1);
+
+  /// O capítulo antes do da tela; null no primeiro.
+  BookNode? get previousChapter => _chapterBeside(-1);
+
+  BookNode? _chapterBeside(int step) {
     final current = book.chapterAt(doc.path);
     if (current == null) return null;
     final chapters = book.book!.chapters.toList();
     final i = chapters.indexOf(current);
-    return i < 0 || i + 1 >= chapters.length ? null : chapters[i + 1];
+    return i < 0 || i + step < 0 ? null : chapters.elementAtOrNull(i + step);
   }
 
   /// Junta o próximo capítulo ao fim do da tela: o motor insere o arquivo
@@ -1016,15 +1062,16 @@ class Workspace extends ChangeNotifier {
   /// alterações. false: o usuário cancelou.
   Future<bool> closeBook() async {
     if (!book.isOpen) return true;
+    _rememberPlace();
     for (final t in [...doc.tabs]) {
-      if (book.chapterAt(doc.tabPath(t)) == null) continue;
+      if (book.docAt(doc.tabPath(t)) == null) continue;
       if (!await closeTab(t)) return false;
     }
     book.close();
     return true;
   }
 
-  void _open(String path) {
+  void _open(String path, {Offset? at}) {
     // Já aberto: só ganha a tela.
     for (final t in doc.tabs) {
       if (doc.tabPath(t) == path) {
@@ -1035,7 +1082,11 @@ class Workspace extends ChangeNotifier {
     }
     final verdict = locks.inspect(path);
     _pendingRecents.add(path);
-    doc.open(path, lockOwner: verdict is LockedBy ? verdict.lock.owner : null);
+    doc.open(
+      path,
+      lockOwner: verdict is LockedBy ? verdict.lock.owner : null,
+      at: at,
+    );
   }
 
   /// Salva; sem arquivo (ou só leitura), pergunta onde. Devolve se salvou.
@@ -1053,6 +1104,8 @@ class Workspace extends ChangeNotifier {
           return false;
       }
     }
+    // Uma queda depois daqui ainda reabre perto.
+    _rememberPlace();
     _autoSnapshotBeforeSave(doc.path!);
     final done = _nextSaveResult();
     doc.save();
@@ -1228,6 +1281,8 @@ class Workspace extends ChangeNotifier {
   /// Fechar a janela: pergunta se há alterações, e fecha o documento no
   /// motor (tira a trava). false: o usuário cancelou.
   Future<bool> requestExit() async {
+    // Antes das perguntas: elas trocam a aba da tela.
+    _rememberPlace();
     // Uma pergunta por aba com alterações, cada uma na tela; nenhuma fecha
     // antes do fim das respostas.
     if (!await _confirmTabs(doc.tabs, closeEach: false)) return false;

@@ -1,6 +1,7 @@
 // O esqueleto dos diálogos (C9.6, D-106). Template Method: o WDialog fixa o
 // título, os botões, o Enter e o foco; cada diálogo dá só o conteúdo e as
-// ações. O Esc vem do showDialog, e um PopScope em volta continua valendo.
+// ações. O Esc desiste, também nas janelas que o clique fora não fecha (D-119),
+// e um PopScope em volta continua valendo: ele diz quando não se pode sair.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -98,9 +99,16 @@ class _WDialogState extends State<WDialog> {
             _SubmitIntent(),
         SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false):
             _SubmitIntent(),
+        SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false):
+            _CancelIntent(),
       },
       child: Actions(
-        actions: {_SubmitIntent: _SubmitAction(_primary)},
+        actions: {
+          _SubmitIntent: _SubmitAction(_primary),
+          _CancelIntent: CallbackAction<_CancelIntent>(
+            onInvoke: (_) => Navigator.maybePop(context),
+          ),
+        },
         child: Focus(
           focusNode: _rest,
           includeSemantics: false,
@@ -129,6 +137,10 @@ class _WDialogState extends State<WDialog> {
     tone: a.kind == WDialogActionKind.normal ? WTone.normal : WTone.filled,
     focusNode: a.kind == WDialogActionKind.primary ? _primaryNode : null,
   );
+}
+
+class _CancelIntent extends Intent {
+  const _CancelIntent();
 }
 
 class _SubmitIntent extends Intent {

@@ -85,6 +85,14 @@ void main() {
     for (final prefix in ['es', 'est', 'estr', 'estra', 'estrad', 'estrada']) {
       await type(tester, prefix);
     }
+    // A leitura é de um isolate: com a máquina cheia, passa dos 400 ms.
+    for (
+      var i = 0;
+      i < 20 && inPalette(find.text('p. 1')).evaluate().isEmpty;
+      i++
+    ) {
+      await waitForCopyRead(tester);
+    }
     expect(saves, 0, reason: 'nada é gravado a cada tecla');
     expect(h.settings.recentSearches, isEmpty);
 

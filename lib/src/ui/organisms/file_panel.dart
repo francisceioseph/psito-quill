@@ -302,6 +302,7 @@ class _InfoView extends StatelessWidget {
       }
     }
     final w = doc.wordCount;
+    final m = MaterialLocalizations.of(context);
     Widget row(String label, String value) => Padding(
       padding: EdgeInsets.symmetric(vertical: t.space.sm),
       child: MergeSemantics(
@@ -325,8 +326,8 @@ class _InfoView extends StatelessWidget {
         if (file == null) row(l10n.infoFolder, l10n.infoNotSaved),
         if (doc.page case (_, final pages)) row(l10n.statusInfoPages, '$pages'),
         if (w != null && !w.selection) ...[
-          row(l10n.statusInfoWords, '${w.words}'),
-          row(l10n.infoCharactersWithSpaces, '${w.characters}'),
+          row(l10n.statusInfoWords, m.formatDecimal(w.words)),
+          row(l10n.infoCharactersWithSpaces, m.formatDecimal(w.characters)),
         ],
         // Da cópia, que o LibreOffice conta ao gravar (D-091).
         if (doc.snapshot.charactersNoSpaces case final n?)

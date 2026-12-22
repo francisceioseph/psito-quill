@@ -3,6 +3,7 @@ import 'dart:ui' show PlatformDispatcher, Size;
 
 import 'package:flutter/material.dart';
 
+import 'src/book/book_places.dart';
 import 'src/app.dart';
 import 'src/bench/bench_runner.dart';
 import 'src/diagnostics/diagnostic_hooks.dart';
@@ -83,13 +84,24 @@ void main(List<String> args) {
     keep: settings.keepRecents,
   );
   settings.addListener(() => recents.keep = settings.keepRecents);
-  final workspace = Workspace(
-    doc: doc,
-    recents: recents,
-    // A janela de salvar é a do plugin (D-096); as outras, a do file_selector.
-    dialogs: KitFileDialogs(kit, fallback: const SystemFileDialogs()),
-    locks: LockInspector(profileUrl: profile.url),
-  )..autoSnapshots = settings.autoSnapshots;
+  // Onde a pessoa parou em cada livro (D-119), com a regra dos recentes.
+  final places = bench
+      ? null
+      : BookPlaces(
+          File('${config.path}/lugares.json'),
+          keep: settings.keepRecents,
+        );
+  settings.addListener(() => places?.keep = settings.keepRecents);
+  final workspace =
+      Workspace(
+          doc: doc,
+          recents: recents,
+          // A janela de salvar é a do plugin (D-096); as outras, a do file_selector.
+          dialogs: KitFileDialogs(kit, fallback: const SystemFileDialogs()),
+          locks: LockInspector(profileUrl: profile.url),
+        )
+        ..autoSnapshots = settings.autoSnapshots
+        ..places = places;
   settings.addListener(() => workspace.autoSnapshots = settings.autoSnapshots);
   if (!bench) workspace.loadRecoverable();
   final scroll = ScrollController();
