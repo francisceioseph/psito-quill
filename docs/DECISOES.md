@@ -2101,7 +2101,7 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 ## D-128 · O app do telefone: ler o livro (B2 do Quill de bolso)
 
 - **No mesmo repositório** (`apps/bolso`, decisão do Francisco em 22/12/2026), para o livro ter um código só. É um pacote à parte: versão própria, análise e testes próprios (o `test.sh` e o CI rodam os dois).
-- **As versões não se misturam:** um commit com o escopo `bolso` (`feat(bolso): …`) não lança versão do desktop (o `releaseRules` do `.releaserc.json`). Uma mudança no `psito_quill_book` que o desktop também usa vai sem o escopo.
+- **As versões não se misturam:** um commit com o escopo `bolso` (`feat(bolso): …`) não lança versão do desktop (o `releaseRules` do `.releaserc.json`) nem aparece nas notas dela (o `headerPattern` do gerador não reconhece o escopo; a 0.32.0 saiu antes disso). Uma mudança no `psito_quill_book` que o desktop também usa vai sem o escopo.
 - **O livro chega à mão:** a pessoa copia a pasta `.psitobook` para o telefone e a escolhe no seletor do sistema (`ACTION_OPEN_DOCUMENT_TREE`), que dá acesso só a ela e dispensa permissão. O app copia o `livro.json` e os ODTs para a pasta particular; as versões e a lixeira ficam no computador. A pasta escolhida não muda.
 - **Trocar a cópia** é renomear a velha, pôr a nova e apagar a velha; uma queda no meio se conserta ao abrir.
 - **Sem rede:** o app de verdade não tem a permissão `INTERNET` (as builds de desenvolvimento têm, por causa das ferramentas do Flutter). A cópia de segurança do Android fica desligada, para o livro não ir para a conta Google.
