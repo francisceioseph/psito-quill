@@ -1,0 +1,7 @@
+name: bolso_probe
+description: "Sonda B0 do Quill de bolso (docs/BOLSO-PLANO.md). Fora do app."
+publish_to: none
+environment:
+  sdk: ^3.13.3
+dependencies:
+  crypto: ^3.0.0

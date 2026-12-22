@@ -5,6 +5,8 @@ analyzer:
     - build/**
     - linux/**
     - packages/**
+    # A sonda do Quill de bolso é um pacote à parte, com o pubspec dela.
+    - tool/bolso-probe/**
     - lib/l10n/gen/**
 
 linter:
