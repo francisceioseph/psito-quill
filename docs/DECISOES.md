@@ -2064,6 +2064,15 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **As abas:** as que têm alterações são salvas antes; as abertas fecham no motor e reabrem no lugar (`reloadTab`). Se uma não salva, nada começa.
 - **O Ctrl+Z não alcança** os outros capítulos: a volta é o instantâneo. A janela de confirmação diz isso, com quantas ocorrências e quantos capítulos.
 
+## D-124 · Os sinônimos (Fase 5, Etapa 1)
+
+- **São do Quill, não de um plugin:** pedem abrir um arquivo do sistema, e um plugin não abre arquivos (`docs/FASE5-PLANO.md`).
+- **O dicionário é o do LibreOffice** (o pacote mythes, em `/usr/share/mythes`), lido direto (`thesaurus.dart`), sem o motor e sem rede. O `.idx` diz o byte de cada palavra no `.dat`: num isolate, percorre-se o índice e lê-se só a entrada. Nada fica na memória. O `.deb` e o `.rpm` recomendam o pacote; sem ele, a janela diz o nome.
+- **As formas flexionadas** seguem regras simples de plural e de gênero ("casas" acha "casa"). A janela avisa, porque a troca entra como está na lista. Um verbo conjugado não é adivinhado.
+- **A palavra do cursor** é o `.uno:SelectWord`. Desistir manda o Esc ao motor: a palavra selecionada pelo Quill seria apagada pela próxima letra.
+- **A troca é a macro `Trocar`,** e não um comando do motor. Na 24.2, o `.uno:ThesaurusFromContext` às vezes não faz nada (7 de 12 na sonda), e o texto do IME por cima da seleção pede dois Ctrl+Z. O texto novo entra no fim da palavra, para herdar o negrito, e só então a velha sai.
+- **Onde:** Shift+F7 (o atalho do Word), o clique direito, a aba Revisão, o menu Ferramentas do Clássico e a paleta.
+
 Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d81b26` e `bc38a66` chamam de D-121 e D-122 o que aqui é o D-127 e o D-128.
 
 ## D-127 · O pacote do livro em Dart puro, e o id das batidas (B1 do Quill de bolso)

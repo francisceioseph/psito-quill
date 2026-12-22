@@ -677,6 +677,8 @@ class _NoView implements EditorViewActions {
   @override
   void openFind({required bool replace}) {}
   @override
+  void openThesaurus() {}
+  @override
   void openPalette() {}
   @override
   void toggleInspector() {}

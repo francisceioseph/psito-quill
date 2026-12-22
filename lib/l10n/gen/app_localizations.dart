@@ -7544,6 +7544,60 @@ abstract class AppLocalizations {
   /// **'Ligação a uma nota…'**
   String get commandInsertNoteLink;
 
+  /// No description provided for @commandThesaurus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sinônimos…'**
+  String get commandThesaurus;
+
+  /// No description provided for @thesaurusTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sinônimos'**
+  String get thesaurusTitle;
+
+  /// No description provided for @thesaurusField.
+  ///
+  /// In pt, this message translates to:
+  /// **'Palavra'**
+  String get thesaurusField;
+
+  /// No description provided for @thesaurusSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar'**
+  String get thesaurusSearch;
+
+  /// No description provided for @thesaurusReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar'**
+  String get thesaurusReplace;
+
+  /// No description provided for @thesaurusNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'O dicionário não tem “{word}”. Tente a forma básica: o verbo no infinitivo, o nome no singular.'**
+  String thesaurusNotFound(String word);
+
+  /// No description provided for @thesaurusOtherForm.
+  ///
+  /// In pt, this message translates to:
+  /// **'O dicionário não tem “{word}”. Estes são os sinônimos de “{form}”; a troca entra como está na lista, sem plural nem gênero.'**
+  String thesaurusOtherForm(String word, String form);
+
+  /// No description provided for @thesaurusMissing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não há um dicionário de sinônimos deste idioma no computador. Para o português, instale o pacote mythes-pt-br (Debian e Ubuntu) ou mythes-pt (Fedora).'**
+  String get thesaurusMissing;
+
+  /// No description provided for @thesaurusUnreadable.
+  ///
+  /// In pt, this message translates to:
+  /// **'O dicionário de sinônimos está no computador, mas o Quill não conseguiu ler. Reinstalar o pacote dele costuma resolver.'**
+  String get thesaurusUnreadable;
+
   /// No description provided for @insertNoteLinkTitle.
   ///
   /// In pt, this message translates to:

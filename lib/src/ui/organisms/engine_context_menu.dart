@@ -125,6 +125,7 @@ List<ContextEntry> contextEntries(
       PageCommandIds.openLink,
       PageCommandIds.removeLink,
     ]),
+    const CommandEntry(ViewCommandIds.thesaurus),
     const CommandEntry(PageCommandIds.jumpFootnote),
     const CommandEntry(ViewCommandIds.newComment),
     const CommandEntry(CommandIds.clearFormatting),

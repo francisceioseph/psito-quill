@@ -148,6 +148,28 @@ Fim:
   gestor.leaveUndoContext()
 End Sub
 
+REM Troca a seleção por um texto (os sinônimos, D-124). O texto entra no fim
+REM dela, para herdar o negrito e o itálico, e só então ela sai: o setString
+REM no lugar pega a formatação de antes da palavra. Um Ctrl+Z desfaz.
+Sub Trocar(texto As String)
+  Dim vc As Object, txt As Object, c As Object, gestor As Object, n As Long
+  vc = ThisComponent.getCurrentController().getViewCursor()
+  If vc.isCollapsed() Then Exit Sub
+  gestor = ThisComponent.getUndoManager()
+  gestor.enterUndoContext("Trocar")
+  On Error Goto Fim
+  txt = vc.getText()
+  n = Len(vc.getString())
+  c = txt.createTextCursorByRange(vc.getStart())
+  txt.insertString(txt.createTextCursorByRange(vc.getEnd()), De(texto), False)
+  c.goRight(n, True)
+  c.setString("")
+  c.goRight(Len(De(texto)), False)
+  vc.gotoRange(c, False)
+Fim:
+  gestor.leaveUndoContext()
+End Sub
+
 Function De(h As String) As String
   Dim s As String, i As Long
   s = ""

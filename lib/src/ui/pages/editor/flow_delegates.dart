@@ -14,6 +14,7 @@ mixin FlowDelegates {
 
   void exportPdf() => unawaited(documentFlows.exportPdf());
   void printDocument() => unawaited(documentFlows.printDocument());
+  void openThesaurus() => unawaited(documentFlows.openThesaurus());
   void editLink() => unawaited(documentFlows.editLink());
   void openLink(DocLink link) => unawaited(documentFlows.openLink(link));
   void newFromTemplate() => unawaited(documentFlows.newFromTemplate());

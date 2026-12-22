@@ -39,6 +39,7 @@ abstract final class ViewCommandIds {
   static const layoutSingle = 'exibir.umaPagina';
   static const layoutMulti = 'exibir.variasPaginas';
   static const layoutBook = 'exibir.livro';
+  static const thesaurus = 'revisar.sinonimos';
   static const newComment = 'revisar.novoComentario';
   static const comments = 'revisar.comentarios';
   static const modeEditing = 'revisar.editando';
@@ -97,6 +98,9 @@ abstract interface class EditorViewActions {
   void toggleComments();
   bool get commentsOpen;
   void newComment();
+
+  /// Os sinônimos da seleção ou da palavra do cursor (D-124).
+  void openThesaurus();
 
   /// O modo (D-089): a Revisão liga o controle de alterações no motor; a
   /// Leitura esconde a faixa e os painéis.
@@ -300,6 +304,16 @@ void registerViewCommands(
       run: view.toggleOutline,
       isActive: () => view.outlineOpen,
       canRun: open,
+    ),
+    Command(
+      id: ViewCommandIds.thesaurus,
+      label: l10n.commandThesaurus,
+      icon: Symbols.dictionary_rounded,
+      run: view.openThesaurus,
+      canRun: editable,
+      shortcuts: both(
+        const SingleActivator(LogicalKeyboardKey.f7, shift: true),
+      ),
     ),
     Command(
       id: ViewCommandIds.newComment,

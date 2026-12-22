@@ -18,6 +18,7 @@ import '../kit/lok/lo_styles.dart';
 import '../kit/lok/lok_payloads.dart';
 import '../kit/lok/quill_macros.dart';
 import '../kit/quill_kit.dart';
+import '../kit/lok/vcl_keys.dart';
 import 'comments.dart';
 import 'doc_tab.dart';
 import 'fodt.dart';
@@ -251,6 +252,32 @@ class DocumentController extends ChangeNotifier {
   /// motor), ou o motor não respondeu em 1 s.
   Future<String?> selectedText() {
     if (!isOpen || !hasSelection) return Future.value();
+    return _askSelection();
+  }
+
+  /// A seleção ou, sem ela, a palavra do cursor, que fica selecionada (o
+  /// `.uno:SelectWord`, sondado no f5-sinonimos). A pergunta vai na mesma
+  /// fila, logo atrás: não espera o aviso da seleção.
+  Future<String?> wordAtCursor() {
+    if (!isOpen) return Future.value();
+    if (!hasSelection) userKit.uno('.uno:SelectWord');
+    return _askSelection();
+  }
+
+  /// Troca a seleção por [text], com a formatação dela; um Ctrl+Z desfaz (a
+  /// macro `Trocar`, D-124). O texto do IME por cima da seleção pede dois, e o
+  /// `.uno:ThesaurusFromContext` às vezes não faz nada na 24.2.
+  void replaceWord(String text) {
+    if (!canEdit || busy != null || text.isEmpty) return;
+    uno(quillMacro('Trocar', [MacroText(text)]));
+    _edited();
+    _current?.macroUndo = true;
+  }
+
+  /// Solta a seleção, com o cursor no fim dela (o Esc do motor).
+  void dropSelection() => postKey(0, VclKey.escape);
+
+  Future<String?> _askSelection() {
     final done = Completer<String?>();
     _selectionWaiters.add(done);
     kit.requestTextSelection();

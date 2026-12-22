@@ -13,6 +13,7 @@ import 'dart:ui' show Offset, Rect, Size;
 
 import '../lok/quill_macros.dart';
 import '../quill_kit.dart';
+import '../lok/vcl_keys.dart';
 
 class FakeQuillKit implements QuillKit {
   FakeQuillKit({
@@ -517,6 +518,11 @@ class FakeQuillKit implements QuillKit {
   void postKey(KeyEventType type, {int charCode = 0, int keyCode = 0}) {
     keys.add((type, charCode, keyCode));
     if (type != KeyEventType.input) return;
+    if (keyCode == VclKey.escape && selectedText.isNotEmpty) {
+      selectedText = '';
+      _emit(const SelectionChanged([]));
+      return;
+    }
     if (charCode == 8 && text.isNotEmpty) {
       _edit(text.substring(0, text.length - 1));
     } else if (charCode >= 0x20) {
@@ -1059,6 +1065,23 @@ class FakeQuillKit implements QuillKit {
       _transfer = selectedText;
       return;
     }
+    if (command.startsWith(
+      'macro:///$quillMacroLibrary.$quillMacroModule.Trocar(',
+    )) {
+      final hex = RegExp(r'"([0-9a-f]*)"').firstMatch(command)!.group(1)!;
+      final word = String.fromCharCodes([
+        for (var i = 0; i < hex.length; i += 4)
+          int.parse(hex.substring(i, i + 4), radix: 16),
+      ]);
+      if (selectedText.isEmpty) return;
+      final from = text.lastIndexOf(selectedText);
+      if (from >= 0) {
+        _edit(text.replaceRange(from, from + selectedText.length, word));
+      }
+      selectedText = '';
+      _emit(const SelectionChanged([]));
+      return;
+    }
     if (command == quillMacro('Colar')) {
       _edit(text + _transfer);
       return;
@@ -1095,6 +1118,15 @@ class FakeQuillKit implements QuillKit {
       return;
     }
     switch (command) {
+      case '.uno:SelectWord':
+        // A última palavra do texto: o cursor do falso está no fim.
+        selectedText =
+            RegExp(r'[\p{L}]+$', unicode: true).firstMatch(text)?.group(0) ??
+            '';
+        if (selectedText.isNotEmpty) {
+          final at = text.length - selectedText.length;
+          _emit(SelectionChanged([_charRect(at, selectedText.length)]));
+        }
       case '.uno:Bold':
         bold = !bold;
         _state('.uno:Bold', '$bold');

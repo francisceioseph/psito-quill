@@ -38,6 +38,7 @@ Requires: mesa-libEGL
 Requires: mesa-libGLES
 Recommends: mesa-dri-drivers
 Recommends: hunspell-pt
+Recommends: mythes-pt
 # Os sons da máquina de escrever (D-095), abertos por dlopen: sem eles, o som fica mudo.
 Recommends: pulseaudio-libs
 

@@ -287,7 +287,10 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     ViewCommandIds.acceptAll,
     ViewCommandIds.rejectAll,
   ]),
-  MenuSpec(l10n.menuTools, const [CommandIds.spellOnline]),
+  MenuSpec(l10n.menuTools, const [
+    CommandIds.spellOnline,
+    ViewCommandIds.thesaurus,
+  ]),
   MenuSpec(l10n.menuTable, const [
     ViewCommandIds.insertTable,
     null,

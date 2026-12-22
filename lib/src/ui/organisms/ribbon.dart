@@ -365,7 +365,13 @@ class Ribbon extends StatelessWidget {
                               ),
                             ]),
                             RibbonTab.review => _groups(commands, onRan, [
-                              (l10n.groupProofing, [CommandIds.spellOnline]),
+                              (
+                                l10n.groupProofing,
+                                [
+                                  CommandIds.spellOnline,
+                                  ViewCommandIds.thesaurus,
+                                ],
+                              ),
                               (
                                 l10n.groupComments,
                                 [

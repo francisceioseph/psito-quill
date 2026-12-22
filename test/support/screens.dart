@@ -32,6 +32,8 @@ import 'package:psito_quill/src/ui/organisms/snapshots_dialog.dart';
 import 'package:psito_quill/src/ui/organisms/styles_dialog.dart';
 import 'package:psito_quill/src/ui/organisms/table_size_dialog.dart';
 import 'package:psito_quill/src/ui/organisms/templates_dialog.dart';
+import 'package:psito_quill/src/ui/organisms/thesaurus_dialog.dart';
+import 'package:psito_quill/src/document/thesaurus.dart';
 import 'package:psito_quill/src/ui/organisms/unsaved_dialog.dart';
 import 'package:psito_quill/src/ui/organisms/watermark_dialog.dart';
 import 'package:psito_quill/src/ui/pages/editor_page.dart';
@@ -336,6 +338,16 @@ final inventoryScreens = <Screen>[
   _dialog(
     'templates_dialog (salvar)',
     (d, c) => showSaveTemplateDialog(c, folder: d.harness.dir),
+  ),
+  _dialog(
+    'thesaurus_dialog',
+    (d, c) => showThesaurusDialog(
+      c,
+      word: 'casas',
+      lookup: (_) async => const SynonymsFound('casa', [
+        (title: 'lar', words: ['lar', 'moradia']),
+      ]),
+    ),
   ),
   _dialog('unsaved_dialog', (d, c) => showUnsavedDialog(c, 'conto.odt')),
   _dialog('watermark_dialog', (d, c) => showWatermarkDialog(c)),
