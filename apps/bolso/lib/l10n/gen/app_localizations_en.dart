@@ -20,7 +20,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryEmptyBody =>
-      'Copy the .psitobook folder from your computer to the phone and choose it here. Quill keeps a copy and leaves the chosen folder alone.';
+      'Pair with the computer and the books come by themselves. Or copy the .psitobook folder to the phone and choose it here: Quill keeps a copy and does not touch it.';
 
   @override
   String get bringBook => 'Bring a book';
@@ -51,7 +51,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeBookBody =>
-      'Only this copy is deleted. The book stays on your computer.';
+      'Only this copy is deleted. The book stays on the computer. A book that comes from there by itself only returns when you tap “Bring now”.';
 
   @override
   String get cancel => 'Cancel';
@@ -191,4 +191,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkGone => 'What this link points to isn\'t in the book.';
+
+  @override
+  String get computer => 'Computer';
+
+  @override
+  String get computerPairTitle => 'Pair with the computer';
+
+  @override
+  String get computerPairHow =>
+      'On the computer, open Psito Quill at File, Preferences, Phone, and turn on “Take books to the phone”. Choose “Pair a phone” there and point the phone camera at the code. Both must be on the same network.';
+
+  @override
+  String get computerPaste => 'Paste the code';
+
+  @override
+  String get computerPasteHow =>
+      'If the camera only shows the text of the code, copy it and paste it here.';
+
+  @override
+  String get computerBadCode => 'That is not a Quill pairing code.';
+
+  @override
+  String get computerAsk => 'Pair with this computer?';
+
+  @override
+  String get computerAskBody =>
+      'Only continue if you have just scanned the code on your own Quill\'s screen.';
+
+  @override
+  String get computerAskReplace =>
+      'This phone stops syncing with the previous computer. The books already here stay.';
+
+  @override
+  String get computerPair => 'Pair';
+
+  @override
+  String get computerConnecting => 'Looking for the computer…';
+
+  @override
+  String get computerCheck =>
+      'Check that the computer shows this number, and accept there:';
+
+  @override
+  String computerPaired(String name) {
+    return 'Paired with $name';
+  }
+
+  @override
+  String get computerSyncing => 'Bringing what changed…';
+
+  @override
+  String get computerSyncNow => 'Bring now';
+
+  @override
+  String computerLast(String when) {
+    return 'Last sync: $when';
+  }
+
+  @override
+  String get computerNever => 'Has not brought anything yet.';
+
+  @override
+  String get computerNothing =>
+      'No book was chosen on the computer. Choose at File, Preferences, Phone.';
+
+  @override
+  String get computerAuto =>
+      'With the app open and both on the same network, the books update by themselves.';
+
+  @override
+  String get computerForget => 'Forget the computer';
+
+  @override
+  String get computerForgetBody =>
+      'The books stay here, but no longer update. To go back, pair again.';
+
+  @override
+  String get syncUnreachable =>
+      'Could not find the computer. Check that Quill is open on it and that both are on the same network.';
+
+  @override
+  String get syncImpostor =>
+      'What answered is not the paired computer. If you changed computers, pair again.';
+
+  @override
+  String get syncRefused =>
+      'The computer did not accept this phone. Pair again.';
+
+  @override
+  String get syncVersion =>
+      'Quill on the computer and on the phone are different versions. Update both.';
+
+  @override
+  String get syncBroken =>
+      'The connection dropped midway. Nothing was lost; try again.';
+
+  @override
+  String get syncChanged =>
+      'The book changed while it was coming. Try again in a moment.';
+
+  @override
+  String get syncDisk => 'Could not save the book. Check the free space.';
 }

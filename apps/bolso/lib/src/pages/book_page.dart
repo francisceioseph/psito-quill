@@ -18,8 +18,32 @@ class BookPage extends StatefulWidget {
 }
 
 class _BookPageState extends State<BookPage> {
-  late final Book? _book = widget.library.open(widget.dir);
+  late Book? _book = widget.library.open(widget.dir);
+  late int _version = _currentVersion;
   int _tab = 0;
+
+  int get _currentVersion => widget.library.versions[nameOf(widget.dir)] ?? 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.library.addListener(_onLibrary);
+  }
+
+  @override
+  void dispose() {
+    widget.library.removeListener(_onLibrary);
+    super.dispose();
+  }
+
+  /// O acerto trocou este livro: a árvore nova.
+  void _onLibrary() {
+    if (_version == _currentVersion) return;
+    setState(() {
+      _version = _currentVersion;
+      _book = widget.library.open(widget.dir);
+    });
+  }
 
   void _read(ReadingDoc doc) => Navigator.of(context).push(
     MaterialPageRoute<void>(
