@@ -36,7 +36,6 @@ class FakeQuillKit implements QuillKit {
   final unoCommands = <String>[];
   final unoArgs = <String>[];
   final saved = <(String, String)>[];
-  final luaRuns = <String>[];
   final viewports = <(int, Rect)>[];
   final opened = <String>[];
   final pasted = <String>[];
@@ -1306,19 +1305,6 @@ class FakeQuillKit implements QuillKit {
       '<office:styles>$styles</office:styles><office:body><office:text>$body</office:text></office:body></office:document>',
     );
     _emit(CopyExported(path));
-  }
-
-  @override
-  void runLua(
-    String source,
-    String name, {
-    int memoryLimit = 16 << 20,
-    int instructionLimit = 10000000,
-  }) {
-    luaRuns.add(name);
-    final m = RegExp(r'psito\.log\("([^"]*)"\)').firstMatch(source);
-    if (m != null) _emit(PluginLog(m.group(1)!));
-    _emit(const PluginFinished(ok: true));
   }
 
   /// Para os testes: um evento qualquer, como se viesse do motor.

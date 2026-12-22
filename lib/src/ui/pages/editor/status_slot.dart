@@ -391,7 +391,6 @@ class StatusSlot {
         path.isEmpty ? l10n.untitled : File(path).uri.pathSegments.last,
         detail,
       ),
-      PluginMessage(:final text) => l10n.statusPlugin(text),
       NoticeMessage(:final text) => text,
       null => switch (doc.docStatus) {
         DocStatus.opening => l10n.statusOpening,

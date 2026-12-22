@@ -290,31 +290,6 @@ class QuillKitBindings {
         )
       >();
 
-  void pqk_lua_run(
-    ffi.Pointer<ffi.Char> source,
-    ffi.Pointer<ffi.Char> chunk_name,
-    int memory_limit,
-    int instruction_limit,
-  ) {
-    return _pqk_lua_run(source, chunk_name, memory_limit, instruction_limit);
-  }
-
-  late final _pqk_lua_runPtr =
-      _lookup<
-        ffi.NativeFunction<
-          ffi.Void Function(
-            ffi.Pointer<ffi.Char>,
-            ffi.Pointer<ffi.Char>,
-            ffi.Int64,
-            ffi.Int64,
-          )
-        >
-      >('pqk_lua_run');
-  late final _pqk_lua_run = _pqk_lua_runPtr
-      .asFunction<
-        void Function(ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Char>, int, int)
-      >();
-
   void pqk_open(ffi.Pointer<ffi.Char> path) {
     return _pqk_open(path);
   }
@@ -1560,8 +1535,6 @@ sealed class PqkEvent {
   static const PQK_EVENT_PRINTED = 10012;
   static const PQK_EVENT_SAVE_PICKED = 10013;
   static const PQK_EVENT_CLIPBOARD_READ = 10014;
-  static const PQK_EVENT_LUA_LOG = 10100;
-  static const PQK_EVENT_LUA_DONE = 10101;
 }
 
 typedef pqk_event_fn =

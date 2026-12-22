@@ -263,17 +263,6 @@ class CopyExported extends KitEvent {
   final bool ok;
 }
 
-class PluginLog extends KitEvent {
-  const PluginLog(this.text);
-  final String text;
-}
-
-class PluginFinished extends KitEvent {
-  const PluginFinished({required this.ok, this.error = ''});
-  final bool ok;
-  final String error;
-}
-
 /// A seleção como texto simples (resposta de [QuillKit.requestTextSelection]).
 class TextSelectionContent extends KitEvent {
   const TextSelectionContent(this.text);
@@ -646,14 +635,6 @@ abstract interface class QuillKit {
 
   /// Devolve ao sistema a memória de caches do motor (ao ficar ocioso).
   void trimMemory();
-
-  /// Roda um plugin Lua na caixa de areia.
-  void runLua(
-    String source,
-    String name, {
-    int memoryLimit = 16 << 20,
-    int instructionLimit = 10000000,
-  });
 
   int get residentBytes;
   KeyLatencyStats keyLatency();

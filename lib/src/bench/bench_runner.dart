@@ -20,6 +20,7 @@ import '../kit/lok/vcl_keys.dart';
 import '../book/book_io.dart';
 import '../document/workspace.dart';
 import '../kit/quill_kit.dart';
+import '../plugins/plugin_host.dart';
 import '../ui/tokens/themes/themes.dart';
 
 class BenchRunner {
@@ -223,12 +224,11 @@ class BenchRunner {
     _out['rss_escuro_mb'] = _mb(_rss);
 
     // Lua.
-    doc.kit.runLua('psito.log("olá do bench")', 'bench.lua');
-    await _until(
-      () => doc.message is PluginMessage,
-      timeout: const Duration(seconds: 5),
-    );
-    _out['lua'] = (doc.message as PluginMessage).text;
+    final said = <String>[];
+    final plugins = PluginHost(onLog: (_, text) => said.add(text));
+    await plugins.run('bench', 'psito.log("olá do bench")');
+    plugins.dispose();
+    _out['lua'] = said.join();
     _out['rss_final_mb'] = _mb(_rss);
     doc.kit.trimMemory();
     await _idle();

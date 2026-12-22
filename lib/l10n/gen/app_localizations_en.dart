@@ -52,11 +52,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String statusPlugin(String text) {
-    return 'Plugin: $text';
-  }
-
-  @override
   String get statusModified => 'modified';
 
   @override

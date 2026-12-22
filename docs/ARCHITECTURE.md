@@ -33,10 +33,13 @@ packages/psito_quill_kit (C++)
   quill_kit_api.h      a API C (pqk_*), assíncrona
   plugin.cc            texturas (FlPixelBufferTexture) e o registro
   core/                sem GTK nem Flutter:
-    task_queue         a thread do kit ("pqk-kit") e a de plugins ("pqk-lua")
+    task_queue         a thread do kit ("pqk-kit")
     lok_engine         o LibreOfficeKit atrás da fila
     tile_cache         vagas de ladrilho, LRU, memória fixa
-    lua_sandbox        um lua_State com teto e limite de instruções
+    lua_sandbox        um lua_State com teto e limite de instruções (só no processo dos plugins)
+    plugin_confine     as travas do processo de um plugin (D-121)
+    plugin_wire        as mensagens dele com o Quill
+  plugin/main.cc       o executável psito-quill-plugin
 ```
 
 ## As threads
@@ -46,7 +49,6 @@ packages/psito_quill_kit (C++)
 | UI / plataforma | Flutter | Widgets e entrada. Só chama `pqk_*`, que põem uma tarefa na fila e voltam na hora |
 | `pqk-kit` | `TaskQueue` | É a única que chama o LOK: abrir, teclas, `paintTile`, salvar |
 | LibreOffice | o LOK | Roda o laço principal dele e chama os nossos callbacks (o de cada documento e o do escritório, com o progresso, D-066). O callback só repassa o evento e põe trabalho na fila |
-| `pqk-lua` | `TaskQueue` | Roda os plugins na caixa de areia |
 | raster | Flutter | Chama o `copy_pixels` das texturas e copia a vaga sob o mutex dela |
 
 ## O caminho de uma tecla
@@ -129,7 +131,7 @@ lib/
   src/commands/              command_registry.dart, commands_document.dart (os do documento),
                              commands_view.dart (os que abrem tela), commands_references.dart,
                              commands_layout.dart, menus.dart, palette_search.dart
-  src/plugins/               plugin_host.dart
+  src/plugins/               plugin_host.dart, plugin_process.dart, plugin_wire.dart
   src/bench/                 bench_runner.dart (medições da Fase 0)
   src/ui/tokens/             tokens.dart, themes/ (claro, escuro, sépia, alto contraste, clássico 97)
   src/ui/style_labels.dart, theme_labels.dart   os nomes dos estilos e dos temas
@@ -161,7 +163,7 @@ tool/                        native-test.sh, bench.sh, ab.py, mapas.py, make_fix
 | Nível | Ferramenta | Comando | O quê |
 |---|---|---|---|
 | Unidade | `flutter test` | `./test.sh` | Leitura dos callbacks e dos estados (busca, menu de contexto, imagem, tabela, estilos, medidas), teclas → VCL e a rota delas, comandos (sem atalho repetido), perfil do LO, a trava, recentes, preferências, controlador e `Workspace` com o kit falso, tokens, contraste e cores literais |
-| Nativo | GoogleTest | `tool/native-test.sh` (também no `./test.sh`) | Fila do kit, cache LRU, caixa de areia do Lua |
+| Nativo | GoogleTest | `tool/native-test.sh` (também no `./test.sh`) | Fila do kit, cache LRU, caixa de areia do Lua, o processo de um plugin e as travas dele |
 | Widget | `flutter test` | `./test.sh` | Átomos em cada tema e estilo, a página (IME, rotas das teclas, só leitura, zoom, alças da imagem), a faixa adaptável nos quatro tamanhos de tela, os menus 97, a busca única e o painel Localizar, o painel Formatar e os trilhos, a régua, a Estrutura, as abas, o zen, a barra de status, os bastidores e a tela inicial, a aba Exibir, o ocupado, a acessibilidade (alto contraste, a interface a 200 %, o leitor de tela) |
 | Integração | `integration_test` | `./test.sh --integracao` | O LibreOffice real: abrir (com o progresso), status, digitar (também pelo IME), desfazer, negrito, copiar e colar, salvar DOCX e ODT (com o ocupado) e conferir o XML, a trava, Lua; ortografia, o menu de contexto, localizar e substituir, estilo novo, recuo, tabela, imagem, página; a acessibilidade |
 | Ponta a ponta | `tool/bench.sh`, `tool/fechar-test.sh` | `tool/bench.sh`; o `fechar-test` roda no `./test.sh --integracao` | Memória, latência, rolagem, papel escuro: as metas da seção 8 do plano. Fechar a janela: código 0 e a trava apagada |

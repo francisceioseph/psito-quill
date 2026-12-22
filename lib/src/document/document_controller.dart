@@ -73,11 +73,6 @@ class OpenFailedMessage extends DocMessage {
   final String path, detail;
 }
 
-class PluginMessage extends DocMessage {
-  const PluginMessage(this.text);
-  final String text;
-}
-
 /// Um aviso já traduzido pela página (exportado, impresso, D-076).
 class NoticeMessage extends DocMessage {
   const NoticeMessage(this.text);
@@ -2801,10 +2796,6 @@ class DocumentController extends ChangeNotifier {
       case SaveFailed(:final message):
         _endSaving();
         this.message = ErrorMessage(message);
-      case PluginLog(:final text):
-        message = PluginMessage(text);
-      case PluginFinished(:final ok, :final error):
-        if (!ok) message = ErrorMessage(error);
       case A11yParagraph(:final text, :final caret):
         a11yParagraph = text;
         a11yCaret = caret;

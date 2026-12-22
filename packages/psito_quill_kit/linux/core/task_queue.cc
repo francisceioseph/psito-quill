@@ -65,7 +65,7 @@ size_t TaskQueue::pending() const {
 }
 
 void TaskQueue::run() {
-  // O nome aparece no top/gdb: "pqk-kit", "pqk-lua".
+  // O nome aparece no top/gdb: "pqk-kit".
   pthread_setname_np(pthread_self(), name_.substr(0, 15).c_str());
   for (;;) {
     Task task;

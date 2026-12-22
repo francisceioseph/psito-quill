@@ -24,8 +24,6 @@
 #include "core/file_names.h"
 #include "core/font_info.h"
 #include "core/lok_engine.h"
-#include "core/lua_sandbox.h"
-#include "core/task_queue.h"
 #include "core/typewriter_sound.h"
 
 // ---------------------------------------------------------------- textura --
@@ -75,7 +73,7 @@ FlView* g_view = nullptr;
 
 class Kit : public pqk::EngineSink {
  public:
-  Kit(int slots, pqk_event_fn fn) : fn_(fn), engine_(this, slots), lua_("pqk-lua") {
+  Kit(int slots, pqk_event_fn fn) : fn_(fn), engine_(this, slots) {
     for (int i = 0; i < slots; ++i) {
       auto* t = PQK_TILE_TEXTURE(g_object_new(pqk_tile_texture_get_type(), nullptr));
       t->slot = &engine_.tiles().slot(i);
@@ -86,7 +84,6 @@ class Kit : public pqk::EngineSink {
   }
 
   ~Kit() override {
-    lua_.stop();
     engine_.shutdown();
     for (auto* t : textures_) {
       if (g_registrar) fl_texture_registrar_unregister_texture(g_registrar, FL_TEXTURE(t));
@@ -105,7 +102,6 @@ class Kit : public pqk::EngineSink {
   }
 
   pqk::LokEngine& engine() { return engine_; }
-  pqk::TaskQueue& lua() { return lua_; }
   int64_t textureId(int slot) const {
     return slot >= 0 && slot < static_cast<int>(ids_.size()) ? ids_[slot] : -1;
   }
@@ -114,7 +110,6 @@ class Kit : public pqk::EngineSink {
  private:
   pqk_event_fn fn_;
   pqk::LokEngine engine_;
-  pqk::TaskQueue lua_;
   std::vector<PqkTileTexture*> textures_;
   std::vector<int64_t> ids_;
 };
@@ -131,19 +126,6 @@ gboolean dropClipboardOnMain(gpointer);
 std::unique_ptr<pqk::sound::Player> g_sound;
 
 std::string str(const char* s) { return s ? s : ""; }
-
-std::string jsonEscape(const std::string& s) {
-  std::string out;
-  for (char c : s) {
-    if (c == '"' || c == '\\') out += '\\';
-    if (c == '\n') {
-      out += "\\n";
-      continue;
-    }
-    out += c;
-  }
-  return out;
-}
 
 }  // namespace
 
@@ -269,22 +251,6 @@ void pqk_set_window_title(const char* title) {
                     return G_SOURCE_REMOVE;
                   },
                   g_strdup(str(title).c_str()), g_free);
-}
-
-void pqk_lua_run(const char* source, const char* chunk_name, int64_t memory_limit,
-                 int64_t instruction_limit) {
-  if (!g_kit) return;
-  Kit* kit = g_kit.get();
-  std::string src = str(source), name = str(chunk_name);
-  kit->lua().post([kit, src, name, memory_limit, instruction_limit] {
-    pqk::LuaSandbox sb(static_cast<size_t>(memory_limit),
-                       static_cast<uint64_t>(instruction_limit),
-                       [kit](const std::string& s) { kit->onEvent(PQK_EVENT_LUA_LOG, s); });
-    pqk::LuaResult r = sb.run(src, name);
-    kit->onEvent(PQK_EVENT_LUA_DONE,
-                 r.ok ? "{\"ok\":true}"
-                      : "{\"ok\":false,\"error\":\"" + jsonEscape(r.error) + "\"}");
-  });
 }
 
 int64_t pqk_resident_bytes(void) { return pqk::residentBytes(); }

@@ -7,6 +7,7 @@
 // Roda com `./test.sh --integracao` (abre uma janela; precisa de sessão
 // gráfica). O perfil do LibreOffice, os documentos, a área de transferência e
 // as preferências são temporários: não toca nos do usuário.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -407,18 +408,37 @@ void main() {
 
     // 13. Lua: o plugin "olá" (só para os testes desde o D-070; o app não o
     //     roda ao abrir) e um laço infinito interrompido.
-    await PluginHost(kit).runBundled('ola');
-    await until(() => events.whereType<PluginLog>().isNotEmpty, 'o log do Lua');
-    expect(events.whereType<PluginLog>().first.text, 'olá do Lua (Lua 5.4)');
-    kit.runLua('while true do end', 'laco.lua', instructionLimit: 1000000);
-    await until(
-      () => events.whereType<PluginFinished>().length >= 2,
-      'o laço parar',
-      seconds: 10,
+    final said = <String>[];
+    final plugins = PluginHost(onLog: (_, text) => said.add(text));
+    addTearDown(plugins.dispose);
+    final hello = await plugins.runBundled('ola');
+    expect(hello.failure, isNull);
+    expect(said, ['olá do Lua (Lua 5.4)']);
+    final laco = await plugins.run('ola', 'while true do end');
+    expect(laco.failure, PluginFailure.script);
+    expect(laco.detail, contains('interrompido'));
+
+    // 13a. Um padrão de texto que não termina (D-121): a digitação segue, o
+    //      Quill mata o processo em 5 s, e o plugin volta na chamada seguinte.
+    final clock = Stopwatch()..start();
+    PluginResult? stuck;
+    unawaited(
+      plugins
+          .run('ola', '("a"):rep(3000):find((".-"):rep(8) .. "b")')
+          .then((r) => stuck = r),
     );
-    final laco = events.whereType<PluginFinished>().last;
-    expect(laco.ok, isFalse);
-    expect(laco.error, contains('interrompido'));
+    doc.insertText('durante o plugin');
+    final during = '${tmp.path}/durante.fodt';
+    expect(await doc.exportTo(during, 'fodt'), isTrue);
+    expect(File(during).readAsStringSync(), contains('durante o plugin'));
+    expect(stuck, isNull, reason: 'o texto entrou antes de o plugin morrer');
+    await until(() => stuck != null, 'o Quill matar o plugin', seconds: 10);
+    expect(stuck!.failure, PluginFailure.timedOut);
+    expect(clock.elapsed, lessThan(const Duration(seconds: 7)));
+    expect(plugins.running, isEmpty);
+    expect((await plugins.runBundled('ola')).ok, isTrue);
+    doc.undo();
+    await settle();
 
     // 13b. As abas (D-054): os documentos de antes continuam abertos no
     //      motor, cada um com o seu desfazer, e o texto vai só para o da tela.

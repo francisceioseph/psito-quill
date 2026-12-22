@@ -25,9 +25,9 @@ Editor de texto para livros longos (*Dustland*, *Silicon Gods*), em Flutter, par
   - uma trava do nosso perfil, nesta máquina, é velha (o perfil só aceita um processo, e ele é o nosso): apaga;
   - qualquer outra abre só para leitura, com o aviso e o "Salvar uma cópia".
   - Feche o documento antes de sair (o `onExitRequested` chama o `Workspace.requestExit`). Testes e medições trabalham numa cópia do documento.
-- **O Lua 5.4** roda em `LuaSandbox` (`linux/core/lua_sandbox.cc`), na thread `pqk-lua`.
+- **O Lua 5.4 dos plugins** roda no `LuaSandbox` (`linux/core/lua_sandbox.cc`), num processo por plugin (D-121): o `psito-quill-plugin` (`linux/plugin/main.cc`), com as travas do `plugin_confine.cc` (seccomp por lista do que pode; uma chamada nova do sistema dá `EPERM`). O `PluginHost` abre, mata em 5 s e fecha depois de 60 s parado. O `stdout` do processo é das mensagens: nada mais escreve nele. O motor não sabe de plugins.
   - Tem teto de memória pelo alocador e limite de instruções pelo hook. Depois do limite, o hook roda a cada instrução, para um `pcall` não engolir a interrupção.
-  - Sem `io`, `os`, `package`, `debug`, `dofile`, `loadfile`, `collectgarbage` e `string.dump`. O `load` aceita só texto.
+  - Sem `__gc` nas metatabelas (o hook não roda na coleta), `io`, `os`, `package`, `debug`, `dofile`, `loadfile`, `collectgarbage` e `string.dump`. O `load` aceita só texto.
 - **Os bindings do ffigen** ficam em `packages/psito_quill_kit/lib/src/quill_kit_bindings.g.dart`. Depois de mudar o `quill_kit_api.h`, rode `dart run ffigen --config ffigen.yaml` em `packages/psito_quill_kit`.
 - **Antes de usar um comando `.uno:` novo, pergunte ao motor** com o `lok_script` (`linux/tools/lok_script.cc`, D-029): na 24.2, muitos respondem `success: false` e funcionam, e outros não fazem nada (`StyleDelete`, `ULSpacing` com valores). Confira pelo estado, não pelo `success`.
 - **A ortografia precisa da `LOK_ALLOWLIST_LANGUAGES`** (o `LokEngine::init` define). As sugestões vêm no menu de contexto do motor (callback 23), que o Quill desenha (D-033).

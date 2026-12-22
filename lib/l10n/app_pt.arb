@@ -33,14 +33,6 @@
       }
     }
   },
-  "statusPlugin": "Plugin: {text}",
-  "@statusPlugin": {
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
   "statusModified": "modificado",
   "statusMemory": "{mb} MB",
   "@statusMemory": {

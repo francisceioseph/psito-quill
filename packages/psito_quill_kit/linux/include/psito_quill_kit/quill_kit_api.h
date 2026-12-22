@@ -50,8 +50,6 @@ enum PqkEvent {
   // text/plain;charset=utf-8, e os dados vêm em UTF-8) ou "vazio" (o mime
   // e os dados vazios). Os dados podem ter quebras de linha.
   PQK_EVENT_CLIPBOARD_READ = 10014,
-  PQK_EVENT_LUA_LOG = 10100,
-  PQK_EVENT_LUA_DONE = 10101,      // payload: {"ok":true} ou {"ok":false,"error":"..."}
 };
 
 typedef void (*pqk_event_fn)(int32_t type, char* payload);
@@ -176,11 +174,6 @@ PQK_EXPORT void pqk_set_window_title(const char* title);
 // Tela cheia de verdade (o modo zen, Fase 2B): gtk_window_fullscreen ou
 // unfullscreen, na thread principal.
 PQK_EXPORT void pqk_set_fullscreen(int32_t on);
-
-// Plugins Lua: roda o código numa caixa de areia própria, na thread de
-// plugins. psito.log vira PQK_EVENT_LUA_LOG; o fim, PQK_EVENT_LUA_DONE.
-PQK_EXPORT void pqk_lua_run(const char* source, const char* chunk_name,
-                            int64_t memory_limit, int64_t instruction_limit);
 
 // Medidas (Fase 0).
 PQK_EXPORT int64_t pqk_resident_bytes(void);

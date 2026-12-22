@@ -2,12 +2,15 @@
 //
 // - Um lua_State por plugin, com um alocador que tem teto de bytes.
 // - Só as bibliotecas seguras: base (sem dofile, loadfile e load de bytecode),
-//   string, table, math, utf8 e coroutine. Sem io, os, package, debug.
+//   string, table, math, utf8 e coroutine. Sem io, os, package, debug, e sem
+//   o __gc nas metatabelas.
 // - Um hook de contagem que interrompe o código depois de N instruções, para
-//   um laço infinito não travar o editor.
-// - A API psito.* entra por registerFunction; no Fase 0 só psito.log.
+//   um laço infinito parar com um erro. Uma função em C que demora (um padrão
+//   de texto) não passa por ele: quem a para é o Quill, que mata o processo
+//   do plugin (D-121).
+// - A API psito.* entra por registerFunction; por ora, só psito.log.
 //
-// Não é thread-safe: cada sandbox vive numa thread só (a de plugins).
+// Não é thread-safe: cada sandbox vive numa thread só.
 #pragma once
 
 #include <cstdint>
@@ -47,6 +50,7 @@ class LuaSandbox {
   static void countHook(lua_State* L, ::lua_Debug* ar);
   static int luaLog(lua_State* L);
   static int luaLoadText(lua_State* L);
+  static int luaSetMetatable(lua_State* L);
   void openSafeLibs();
 
   lua_State* L_ = nullptr;

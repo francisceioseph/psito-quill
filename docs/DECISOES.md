@@ -2064,6 +2064,16 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **As abas:** as que têm alterações são salvas antes; as abertas fecham no motor e reabrem no lugar (`reloadTab`). Se uma não salva, nada começa.
 - **O Ctrl+Z não alcança** os outros capítulos: a volta é o instantâneo. A janela de confirmação diz isso, com quantas ocorrências e quantos capítulos.
 
+## D-121 · Um processo por plugin (Fase 5, Etapa 2)
+
+- **Por quê:** a thread `pqk-lua` não dava para matar. Um padrão de texto (`string.find` com oito `.-`) e um `__gc` infinito a prendiam para sempre, porque o hook do Lua não conta uma função em C e fica desligado na coleta.
+- **O `psito-quill-plugin`** é um executável do pacote (`linux/plugin/main.cc`), com o `LuaSandbox` e o Lua, sem GTK, sem Flutter e sem o motor. O `PluginHost` abre um por plugin, no primeiro uso, e o fecha depois de 60 s parado. Uma chamada tem 5 s: passou disso, o Quill o mata, e a chamada seguinte abre outro.
+- **As mensagens** têm 4 bytes de tamanho e um objeto JSON, até 1 MB (`plugin_wire.cc` e `plugin_wire.dart`). Uma grande, quebrada, desconhecida ou fora de hora mata o processo.
+- **As travas** (`plugin_confine.cc`) ligam antes de ler qualquer código, e sem uma delas o processo sai sem rodar nada: morre com o Quill (`PR_SET_PDEATHSIG`), fecha o que herdou de aberto (o LibreOffice pode ter o livro aberto), 128 MB de endereços, sem criar processos e um filtro de chamadas do sistema por lista do que pode. Abrir arquivo, rede, processo e memória executável dão "Operation not permitted". O ambiente vai vazio.
+- **No Lua:** o `setmetatable` recusa o `__gc`, e o `print` vai para o log (a saída do processo é das mensagens). O padrão de texto infinito fica com o limite de 5 s.
+- **Saiu** o `pqk_lua_run`, os eventos dele, a thread e o `runLua` do `QuillKit`: o motor não sabe mais que plugins existem. Também saiu o "Plugin: …" da barra de status, que ninguém usava; o `psito.log` vai aparecer na tela Plugins (Etapa 3).
+- **Descartado:** manter a thread e pôr contadores nas funções de texto do Lua. Resolveria os casos achados, não o próximo, e um defeito no Lua ainda derrubaria o editor.
+
 ## D-124 · Os sinônimos (Fase 5, Etapa 1)
 
 - **São do Quill, não de um plugin:** pedem abrir um arquivo do sistema, e um plugin não abre arquivos (`docs/FASE5-PLANO.md`).

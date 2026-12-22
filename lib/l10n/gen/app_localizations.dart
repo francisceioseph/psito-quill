@@ -170,12 +170,6 @@ abstract class AppLocalizations {
   /// **'Erro: {detail}'**
   String statusError(String detail);
 
-  /// No description provided for @statusPlugin.
-  ///
-  /// In pt, this message translates to:
-  /// **'Plugin: {text}'**
-  String statusPlugin(String text);
-
   /// No description provided for @statusModified.
   ///
   /// In pt, this message translates to:

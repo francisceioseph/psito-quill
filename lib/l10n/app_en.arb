@@ -12,7 +12,6 @@
   "statusNoDocument": "No document",
   "statusSaved": "Saved to {path}",
   "statusError": "Error: {detail}",
-  "statusPlugin": "Plugin: {text}",
   "statusModified": "modified",
   "statusMemory": "{mb} MB",
   "commandNew": "New",
