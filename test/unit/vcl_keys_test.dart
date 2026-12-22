@@ -127,8 +127,23 @@ void main() {
   });
 
   group('para onde vai a tecla', () {
-    KeyRoute route(KeyEvent e, {bool control = false, bool alt = false}) =>
-        routeKey(e, control: control, alt: alt);
+    KeyRoute route(
+      KeyEvent e, {
+      bool shift = false,
+      bool control = false,
+      bool alt = false,
+    }) => routeKey(e, shift: shift, control: control, alt: alt);
+
+    test('o Insert sozinho é engolido: abriria um diálogo invisível', () {
+      final insert = _down(
+        LogicalKeyboardKey.insert,
+        PhysicalKeyboardKey.insert,
+      );
+      expect(route(insert), KeyRoute.swallow);
+      expect(route(insert, alt: true), KeyRoute.swallow);
+      expect(route(insert, shift: true), KeyRoute.engine);
+      expect(route(insert, control: true), KeyRoute.engine);
+    });
 
     test(
       'setas, Enter, Backspace e F-teclas vão ao motor, com ou sem Ctrl',

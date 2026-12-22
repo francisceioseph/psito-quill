@@ -52,11 +52,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String statusPlugin(String text) {
-    return 'Plugin: $text';
-  }
-
-  @override
   String get statusModified => 'modificado';
 
   @override
@@ -4226,6 +4221,39 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get commandInsertNoteLink => 'Ligação a uma nota…';
+
+  @override
+  String get commandThesaurus => 'Sinônimos…';
+
+  @override
+  String get thesaurusTitle => 'Sinônimos';
+
+  @override
+  String get thesaurusField => 'Palavra';
+
+  @override
+  String get thesaurusSearch => 'Procurar';
+
+  @override
+  String get thesaurusReplace => 'Trocar';
+
+  @override
+  String thesaurusNotFound(String word) {
+    return 'O dicionário não tem “$word”. Tente a forma básica: o verbo no infinitivo, o nome no singular.';
+  }
+
+  @override
+  String thesaurusOtherForm(String word, String form) {
+    return 'O dicionário não tem “$word”. Estes são os sinônimos de “$form”; a troca entra como está na lista, sem plural nem gênero.';
+  }
+
+  @override
+  String get thesaurusMissing =>
+      'Não há um dicionário de sinônimos deste idioma no computador. Para o português, instale o pacote mythes-pt-br (Debian e Ubuntu) ou mythes-pt (Fedora).';
+
+  @override
+  String get thesaurusUnreadable =>
+      'O dicionário de sinônimos está no computador, mas o Quill não conseguiu ler. Reinstalar o pacote dele costuma resolver.';
 
   @override
   String get insertNoteLinkTitle => 'Ligar a uma nota ou a um capítulo';

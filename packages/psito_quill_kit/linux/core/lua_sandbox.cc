@@ -51,7 +51,9 @@ void* LuaSandbox::alloc(void* ud, void* ptr, size_t osize, size_t nsize) {
 
 void LuaSandbox::countHook(lua_State* L, lua_Debug*) {
   LuaSandbox* s = self(L);
-  s->instructions_ += kHookEvery;
+  // Uma corrotina guarda o hook dela: a de uma chamada interrompida ainda
+  // conta de uma em uma na chamada seguinte.
+  s->instructions_ += static_cast<uint64_t>(lua_gethookcount(L));
   if (s->instructions_ > s->instructionLimit_) {
     // Depois do limite, o hook passa a rodar a cada instrução. Assim um
     // pcall que engole o erro não ganha mais 1000 instruções: a primeira
@@ -75,6 +77,24 @@ int LuaSandbox::luaLog(lua_State* L) {
   luaL_pushresult(&b);
   if (s->log_) s->log_(lua_tostring(L, -1));
   return 0;
+}
+
+// Um __gc roda na coleta, onde o Lua desliga o hook: um laço ali não pararia.
+// O Lua só olha o campo ao ligar a metatabela, então recusar aqui basta.
+int LuaSandbox::luaSetMetatable(lua_State* L) {
+  luaL_checktype(L, 1, LUA_TTABLE);
+  luaL_argexpected(L, lua_isnil(L, 2) || lua_istable(L, 2), 2, "nil or table");
+  if (lua_istable(L, 2)) {
+    lua_pushliteral(L, "__gc");
+    if (lua_rawget(L, 2) != LUA_TNIL) return luaL_error(L, "__gc não é permitido num plugin");
+    lua_pop(L, 1);
+  }
+  if (luaL_getmetafield(L, 1, "__metatable") != LUA_TNIL) {
+    return luaL_error(L, "cannot change a protected metatable");
+  }
+  lua_settop(L, 2);
+  lua_setmetatable(L, 1);
+  return 1;
 }
 
 // load(chunk, name) só de texto: o modo "t" recusa bytecode, que pode quebrar
@@ -108,6 +128,11 @@ void LuaSandbox::openSafeLibs() {
   }
   lua_pushcfunction(L_, &LuaSandbox::luaLoadText);
   lua_setglobal(L_, "load");
+  lua_pushcfunction(L_, &LuaSandbox::luaSetMetatable);
+  lua_setglobal(L_, "setmetatable");
+  // O print escreveria na saída do processo, que é das mensagens (D-121).
+  lua_pushcfunction(L_, &LuaSandbox::luaLog);
+  lua_setglobal(L_, "print");
   // string.dump gera bytecode: fora.
   lua_getglobal(L_, LUA_STRLIBNAME);
   lua_pushnil(L_);
@@ -132,7 +157,6 @@ LuaResult LuaSandbox::run(const std::string& source, const std::string& chunkNam
   int status = luaL_loadbufferx(L_, source.data(), source.size(),
                                 ("=" + chunkName).c_str(), "t");
   if (status == LUA_OK) status = lua_pcall(L_, 0, 0, 0);
-  lua_sethook(L_, nullptr, 0, 0);
   if (status == LUA_OK) {
     r.ok = true;
   } else {

@@ -4,7 +4,6 @@ import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
-import 'package:psito_quill/src/plugins/plugin_host.dart';
 
 void main() {
   late FakeQuillKit kit;
@@ -99,18 +98,6 @@ void main() {
     doc.open('a.odt');
     doc.setPaperScheme('PsitoQuillEscuro');
     expect(kit.unoCommands.last, '.uno:ChangeTheme');
-  });
-
-  test('o "olá" do plugin chega na barra de status', () async {
-    await PluginHost(
-      kit,
-      bundle: _Bundle('psito.log("olá")'),
-    ).runBundled('ola');
-    expect(kit.luaRuns.single, 'ola/plugin.lua');
-    expect(
-      doc.message,
-      isA<PluginMessage>().having((m) => m.text, 'texto', 'olá'),
-    );
   });
 
   group('Fase 1', () {
@@ -238,13 +225,6 @@ void main() {
     expect(kit.mice, hasLength(4));
     expect(kit.mouseModifiers, [0, 0, 0, 0]);
   });
-}
-
-class _Bundle extends Fake implements AssetBundle {
-  _Bundle(this.source);
-  final String source;
-  @override
-  Future<String> loadString(String key, {bool cache = true}) async => source;
 }
 
 /// Um kit que abre mas nunca confirma o fechamento.

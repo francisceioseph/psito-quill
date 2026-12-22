@@ -33,14 +33,6 @@
       }
     }
   },
-  "statusPlugin": "Plugin: {text}",
-  "@statusPlugin": {
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
   "statusModified": "modificado",
   "statusMemory": "{mb} MB",
   "@statusMemory": {
@@ -1973,6 +1965,17 @@
   "noteCitedByNone": "Nenhuma nota ou referência liga a esta.",
   "noteLinkMissing": "A nota não existe mais.",
   "commandInsertNoteLink": "Ligação a uma nota…",
+  "commandThesaurus": "Sinônimos…",
+  "thesaurusTitle": "Sinônimos",
+  "thesaurusField": "Palavra",
+  "thesaurusSearch": "Procurar",
+  "thesaurusReplace": "Trocar",
+  "thesaurusNotFound": "O dicionário não tem “{word}”. Tente a forma básica: o verbo no infinitivo, o nome no singular.",
+  "@thesaurusNotFound": {"placeholders": {"word": {"type": "String"}}},
+  "thesaurusOtherForm": "O dicionário não tem “{word}”. Estes são os sinônimos de “{form}”; a troca entra como está na lista, sem plural nem gênero.",
+  "@thesaurusOtherForm": {"placeholders": {"word": {"type": "String"}, "form": {"type": "String"}}},
+  "thesaurusMissing": "Não há um dicionário de sinônimos deste idioma no computador. Para o português, instale o pacote mythes-pt-br (Debian e Ubuntu) ou mythes-pt (Fedora).",
+  "thesaurusUnreadable": "O dicionário de sinônimos está no computador, mas o Quill não conseguiu ler. Reinstalar o pacote dele costuma resolver.",
   "insertNoteLinkTitle": "Ligar a uma nota ou a um capítulo",
   "insertNoteLinkFilter": "Buscar",
   "notesMigrationFailed": "Estas notas ficaram em Markdown (o motor não as converteu): {names}",

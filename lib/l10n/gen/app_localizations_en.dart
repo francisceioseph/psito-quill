@@ -52,11 +52,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String statusPlugin(String text) {
-    return 'Plugin: $text';
-  }
-
-  @override
   String get statusModified => 'modified';
 
   @override
@@ -4225,6 +4220,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commandInsertNoteLink => 'Link to a note…';
+
+  @override
+  String get commandThesaurus => 'Synonyms…';
+
+  @override
+  String get thesaurusTitle => 'Synonyms';
+
+  @override
+  String get thesaurusField => 'Word';
+
+  @override
+  String get thesaurusSearch => 'Look up';
+
+  @override
+  String get thesaurusReplace => 'Replace';
+
+  @override
+  String thesaurusNotFound(String word) {
+    return 'The dictionary does not have “$word”. Try its basic form: the verb in the infinitive, the noun in the singular.';
+  }
+
+  @override
+  String thesaurusOtherForm(String word, String form) {
+    return 'The dictionary does not have “$word”. These are the synonyms of “$form”; the replacement goes in as listed, without adjusting its form.';
+  }
+
+  @override
+  String get thesaurusMissing =>
+      'There is no synonym dictionary for this language on this computer. For English, install the package mythes-en-us (Debian and Ubuntu) or mythes-en (Fedora).';
+
+  @override
+  String get thesaurusUnreadable =>
+      'The synonym dictionary is on this computer, but Quill could not read it. Reinstalling its package usually helps.';
 
   @override
   String get insertNoteLinkTitle => 'Link to a note or a chapter';

@@ -11,7 +11,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../app.dart';
@@ -20,6 +22,7 @@ import '../kit/lok/vcl_keys.dart';
 import '../book/book_io.dart';
 import '../document/workspace.dart';
 import '../kit/quill_kit.dart';
+import '../plugins/plugin_host.dart';
 import '../ui/tokens/themes/themes.dart';
 
 class BenchRunner {
@@ -147,16 +150,19 @@ class BenchRunner {
     _out['rolar'] = _frameStats(_frames, px: max * 2, ms: rolarMs * 2);
     _out['rss_depois_de_rolar_mb'] = _mb(_rss);
 
+    final input = _InputWatch(doc);
     // Digitar: clique no primeiro parágrafo e 200 teclas a ~12 por segundo.
     doc.postMouse(MouseEventType.down, const Offset(1700, 3200));
     doc.postMouse(MouseEventType.up, const Offset(1700, 3200));
     await _idle(500);
+    input.clicked();
     doc.kit.resetKeyLatency();
     _frames.clear();
     SchedulerBinding.instance.addTimingsCallback(_frames.addAll);
     const texto = 'Kaelen olhou o horizonte. ';
     for (var i = 0; i < 200; i++) {
       final c = texto.codeUnitAt(i % texto.length);
+      if (doc.busy != null) input.busyKeys++;
       doc.postKey(c, c == 0x20 ? VclKey.space : 0);
       await Future<void>.delayed(const Duration(milliseconds: 80));
     }
@@ -170,6 +176,10 @@ class BenchRunner {
       'max_ms': lat.max.inMicroseconds / 1000,
     };
     _out['digitar_quadros'] = _frameStats(_frames);
+    _out['entrada'] = input.stop();
+    // Já houve rodadas em que nenhuma tecla chegou ao texto, com o clique e os
+    // comandos funcionando (FASE5-PLANO.md). Não é uma medida: reprova.
+    if (lat.samples == 0) throw StateError('as teclas não chegaram ao texto');
     _out['rss_depois_de_digitar_mb'] = _mb(_rss);
 
     // Negrito na palavra anterior.
@@ -223,12 +233,11 @@ class BenchRunner {
     _out['rss_escuro_mb'] = _mb(_rss);
 
     // Lua.
-    doc.kit.runLua('psito.log("olá do bench")', 'bench.lua');
-    await _until(
-      () => doc.message is PluginMessage,
-      timeout: const Duration(seconds: 5),
-    );
-    _out['lua'] = (doc.message as PluginMessage).text;
+    final said = <String>[];
+    final plugins = PluginHost(onLog: (_, text) => said.add(text));
+    await plugins.run('bench', 'psito.log("olá do bench")');
+    plugins.dispose();
+    _out['lua'] = said.join();
     _out['rss_final_mb'] = _mb(_rss);
     doc.kit.trimMemory();
     await _idle();
@@ -298,6 +307,49 @@ class BenchRunner {
       'total_p95_ms': pct(total, .95),
       'acima_de_16ms': lost.length,
       'px_rolados': ?px?.round(),
+    };
+  }
+}
+
+/// Onde uma tecla do bench se perdeu: no Dart (o documento ocupado), no motor
+/// (o cursor não andou), ou por alguém usando a janela durante a medida. Só
+/// contagens: nunca qual tecla.
+class _InputWatch {
+  _InputWatch(this._doc) {
+    _sub = _doc.kit.events.listen((e) {
+      if (e is CursorMoved) _cursors++;
+    });
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
+    HardwareKeyboard.instance.addHandler(_key);
+  }
+
+  final DocumentController _doc;
+  late final StreamSubscription<KitEvent> _sub;
+  int _cursors = 0, _cursorsAfterClick = 0, _pointers = 0, _keys = 0;
+
+  /// As teclas do bench que o controlador descartou.
+  int busyKeys = 0;
+
+  void _pointer(PointerEvent e) => _pointers++;
+
+  bool _key(KeyEvent e) {
+    _keys++;
+    return false;
+  }
+
+  void clicked() => _cursorsAfterClick = _cursors;
+
+  Map<String, Object> stop() {
+    _sub.cancel();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
+    HardwareKeyboard.instance.removeHandler(_key);
+    return {
+      'cursor_no_clique': _cursorsAfterClick,
+      'cursor_ao_digitar': _cursors - _cursorsAfterClick,
+      'teclas_com_o_documento_ocupado': busyKeys,
+      'mouse_de_verdade': _pointers,
+      'teclas_de_verdade': _keys,
+      'janela': '${WidgetsBinding.instance.lifecycleState?.name}',
     };
   }
 }

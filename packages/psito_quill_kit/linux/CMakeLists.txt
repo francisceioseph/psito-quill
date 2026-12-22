@@ -1,5 +1,6 @@
 # Plugin nativo do Psito Quill: o LibreOfficeKit do sistema numa thread
-# própria, os ladrilhos como texturas do Flutter e o Lua 5.4 dos plugins.
+# própria e os ladrilhos como texturas do Flutter; e o psito-quill-plugin, o
+# executável onde roda o Lua 5.4 dos plugins (D-121).
 # Os testes nativos ficam em native/ (tool/native-test.sh), fora deste build.
 cmake_minimum_required(VERSION 3.10)
 
@@ -24,7 +25,6 @@ list(APPEND PLUGIN_SOURCES
   "core/task_queue.cc"
   "core/tile_cache.cc"
   "core/lok_engine.cc"
-  "core/lua_sandbox.cc"
   "core/font_info.cc"
   "core/typewriter_sound.cc"
   "core/file_names.cc"
@@ -42,9 +42,23 @@ target_compile_definitions(${PLUGIN_NAME} PRIVATE FLUTTER_PLUGIN_IMPL)
 
 target_include_directories(${PLUGIN_NAME} INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_include_directories(${PLUGIN_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${LOK_INCLUDE_DIR}")
-target_link_libraries(${PLUGIN_NAME} PRIVATE flutter PkgConfig::GTK PkgConfig::LUA PkgConfig::FONTCONFIG PkgConfig::GTK_PRINT ${CMAKE_DL_LIBS})
+target_link_libraries(${PLUGIN_NAME} PRIVATE flutter PkgConfig::GTK PkgConfig::FONTCONFIG PkgConfig::GTK_PRINT ${CMAKE_DL_LIBS})
 
-# O Lua vai junto no bundle, ao lado do plugin (o rpath $ORIGIN o acha): o nome
+# O processo de um plugin Lua (D-121): sem GTK, sem Flutter e sem o motor. Quem
+# o instala no bundle é o linux/CMakeLists.txt do app, como programa.
+add_executable(psito-quill-plugin
+  "plugin/main.cc"
+  "core/lua_sandbox.cc"
+  "core/plugin_confine.cc"
+  "core/plugin_wire.cc"
+)
+apply_standard_settings(psito-quill-plugin)
+target_compile_features(psito-quill-plugin PRIVATE cxx_std_20)
+target_include_directories(psito-quill-plugin PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(psito-quill-plugin PRIVATE PkgConfig::LUA)
+set_target_properties(psito-quill-plugin PROPERTIES INSTALL_RPATH "$ORIGIN")
+
+# O Lua vai junto no bundle, ao lado do executável (o rpath $ORIGIN o acha): o nome
 # da biblioteca muda de uma distribuição para outra (liblua5.4.so.0 no Debian,
 # liblua-5.4.so no Fedora), e o pacote não pode depender do nome de uma só (D-077).
 # A cópia leva o nome do SONAME, que é o que o carregador procura.
@@ -62,6 +76,5 @@ endif()
 file(REAL_PATH "${LUA_SONAME_LIB}" LUA_REAL_LIB)
 set(LUA_BUNDLED_LIB "${CMAKE_CURRENT_BINARY_DIR}/${LUA_SONAME}")
 configure_file("${LUA_REAL_LIB}" "${LUA_BUNDLED_LIB}" COPYONLY)
-set_target_properties(${PLUGIN_NAME} PROPERTIES BUILD_RPATH "$ORIGIN")
 
 set(psito_quill_kit_bundled_libraries "${LUA_BUNDLED_LIB}" PARENT_SCOPE)

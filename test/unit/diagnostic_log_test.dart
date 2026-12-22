@@ -87,8 +87,6 @@ void main() {
       const CopyExported(messages, ok: false),
       const FileConverted(1, ok: false, error: messages),
       const Printed(PrintOutcome.failed, error: messages),
-      const PluginFinished(ok: false, error: messages),
-      const PluginLog(messages),
       const TextSelectionContent(messages),
       const ClipboardRead(ClipboardOrigin.foreign, 'text/plain', messages),
       const OtherKitEvent(1, messages),

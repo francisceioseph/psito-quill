@@ -102,16 +102,6 @@ void main() {
         LokQuillKit.translate(PqkEvent.PQK_EVENT_TILE, '0,0,0,1000'),
         isA<TilePlaced>(),
       );
-      final done = LokQuillKit.translate(
-        PqkEvent.PQK_EVENT_LUA_DONE,
-        '{"ok":false,"error":"teto"}',
-      );
-      expect(
-        done,
-        isA<PluginFinished>()
-            .having((e) => e.ok, 'ok', false)
-            .having((e) => e.error, 'erro', 'teto'),
-      );
     });
 
     test('callbacks do LOK', () {

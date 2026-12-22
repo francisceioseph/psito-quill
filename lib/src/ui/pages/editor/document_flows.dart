@@ -1,15 +1,20 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show Localizations;
+
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../book/notes.dart' show parseQuillLink;
 import '../../../document/document_controller.dart';
+import '../../../document/search.dart' show findSeedFrom;
 import '../../../document/templates.dart';
+import '../../../document/thesaurus.dart';
 import '../../../document/workspace.dart';
 import '../../../settings/settings.dart';
 import '../../organisms/emoji_dialog.dart';
 import '../../organisms/page_dialogs.dart';
 import '../../organisms/templates_dialog.dart';
+import '../../organisms/thesaurus_dialog.dart';
 import 'flow_scope.dart';
 
 /// Os fluxos do documento que pedem uma janela: exportar, imprimir, links,
@@ -66,6 +71,36 @@ class DocumentFlows {
               : l10n.noticePrintFailed(result.error),
         );
     }
+  }
+
+  /// Os sinônimos (D-124) da seleção ou da palavra do cursor.
+  Future<void> openThesaurus() async {
+    if (!_doc.canEdit || _doc.busy != null) return;
+    final selected = _doc.hasSelection;
+    final language =
+        _doc.language?.tag ??
+        Localizations.localeOf(scope.context()).toLanguageTag();
+    final text = await _doc.wordAtCursor();
+    if (!scope.mounted()) return;
+    // Só uma palavra ou uma expressão numa linha: o ponto que o motor
+    // seleciona no fim da frase e um trecho de vários parágrafos, não.
+    final original =
+        text != null && hasLetter(text) && findSeedFrom(text) != null
+        ? text
+        : '';
+    final synonym = await showThesaurusDialog(
+      scope.context(),
+      word: original.trim(),
+      lookup: (word) => findSynonyms(word, language),
+    );
+    if (synonym != null) {
+      _doc.replaceWord(fitSynonym(original, synonym));
+    } else if (!selected) {
+      // A palavra foi o Quill que selecionou: sem isto, a próxima letra a
+      // apagaria.
+      _doc.dropSelection();
+    }
+    if (scope.mounted()) scope.focusDocument();
   }
 
   Future<void> editLink() async {

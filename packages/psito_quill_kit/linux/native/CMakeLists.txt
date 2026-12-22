@@ -20,6 +20,8 @@ add_library(pqk_core STATIC
   ${KIT}/core/tile_cache.cc
   ${KIT}/core/lok_engine.cc
   ${KIT}/core/lua_sandbox.cc
+  ${KIT}/core/plugin_confine.cc
+  ${KIT}/core/plugin_wire.cc
   ${KIT}/core/font_info.cc
   ${KIT}/core/typewriter_sound.cc
   ${KIT}/core/file_names.cc
@@ -33,6 +35,7 @@ add_executable(pqk_tests
   ${KIT}/test/task_queue_test.cc
   ${KIT}/test/tile_cache_test.cc
   ${KIT}/test/lua_sandbox_test.cc
+  ${KIT}/test/plugin_process_test.cc
   ${KIT}/test/font_info_test.cc
   ${KIT}/test/paper_invert_test.cc
   ${KIT}/test/typewriter_sound_test.cc
@@ -43,6 +46,12 @@ add_executable(pqk_tests
 target_link_libraries(pqk_tests PRIVATE pqk_core GTest::gtest_main)
 # Os sons gravados da máquina de escrever (D-095), na raiz do app.
 target_compile_definitions(pqk_tests PRIVATE PQK_SOUNDS_DIR="${KIT}/../../../assets/sons")
+
+# O processo de um plugin (D-121), para os testes o abrirem de verdade.
+add_executable(psito-quill-plugin ${KIT}/plugin/main.cc)
+target_link_libraries(psito-quill-plugin PRIVATE pqk_core)
+add_dependencies(pqk_tests psito-quill-plugin)
+target_compile_definitions(pqk_tests PRIVATE PQK_PLUGIN_EXE="$<TARGET_FILE:psito-quill-plugin>")
 
 add_executable(lok_probe ${KIT}/tools/lok_probe.cc)
 target_link_libraries(lok_probe PRIVATE pqk_core)

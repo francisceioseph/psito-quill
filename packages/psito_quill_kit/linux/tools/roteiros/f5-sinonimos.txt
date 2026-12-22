@@ -1,0 +1,58 @@
+# Fase 5, S4: a palavra do cursor (SelectWord) sem erro de ortografia, e a
+# troca pela macro Trocar (12 de 12): mantém o negrito, e um Ctrl+Z desfaz. O
+# ThesaurusFromContext e o InsertText às vezes não fazem nada (7 de 12 falharam):
+# não use. O texto do IME (type) por cima da seleção pede dois Ctrl+Z. O Esc
+# (key 0 1281) solta a seleção; o GoLeft e o GoRight andam uma letra.
+# Aqui, sem a tela do app, o Undo também oscila: quem prova é a integração.
+# Uso: troque DADOS e SAIDA; rode uma vez para criar o perfil, copie o
+# user/basic de um perfil do Quill (com a Trocar) por cima e rode de novo:
+#   lok_script <pasta> < f5-sinonimos.txt
+# --- a palavra e a troca
+open DADOS/f5.fodt
+wait 1200
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"scur"},"SearchItem.ReplaceString":{"type":"string","value":""},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+wait 300
+uno .uno:GoLeft
+uno .uno:SelectWord
+wait 300
+sel
+uno macro:///PsitoQuill.Referencias.Trocar("0073006f006d006200720069006f")
+wait 300
+save SAIDA/troca.fodt fodt
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 300
+save SAIDA/troca-undo.fodt fodt
+close
+wait 300
+# --- no negrito
+open DADOS/f5.fodt
+wait 1200
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"lan(?= saiu)"},"SearchItem.ReplaceString":{"type":"string","value":""},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":2},"SearchItem.AlgorithmType":{"type":"short","value":1}}
+wait 300
+uno macro:///PsitoQuill.Referencias.Trocar("0073006f006d006200720069006f")
+wait 300
+save SAIDA/negrito.fodt fodt
+close
+wait 300
+# --- o texto do IME: um Ctrl+Z não basta
+open DADOS/f5.fodt
+wait 1200
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"escuro"},"SearchItem.ReplaceString":{"type":"string","value":""},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":1},"SearchItem.AlgorithmType":{"type":"short","value":0}}
+wait 300
+type sombrio
+wait 300
+uno .uno:Undo {"Repair":{"type":"boolean","value":true}}
+wait 300
+save SAIDA/ime-undo.fodt fodt
+close
+wait 300
+# --- soltar a seleção
+open DADOS/f5.fodt
+wait 1200
+uno .uno:SelectWord
+wait 200
+key 0 1281
+wait 200
+sel
+close
+wait 300

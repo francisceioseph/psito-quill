@@ -685,6 +685,7 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     }
     final route = routeKey(
       event,
+      shift: keyboard.isShiftPressed,
       control: keyboard.isControlPressed,
       alt: keyboard.isAltPressed,
     );

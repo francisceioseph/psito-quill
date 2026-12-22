@@ -220,20 +220,6 @@ class NativeQuillKit {
   void commandValues(String command) =>
       _withString(command, _b.pqk_command_values);
 
-  void luaRun(
-    String source,
-    String chunkName, {
-    required int memoryLimit,
-    required int instructionLimit,
-  }) => using((arena) {
-    _b.pqk_lua_run(
-      source.toNativeUtf8(allocator: arena).cast(),
-      chunkName.toNativeUtf8(allocator: arena).cast(),
-      memoryLimit,
-      instructionLimit,
-    );
-  });
-
   /// Entrada composta: [type] é um [LibreOfficeKitExtTextInputType].
   void extTextInput(int type, String text) => using((arena) {
     _b.pqk_ext_text_input(type, text.toNativeUtf8(allocator: arena).cast());

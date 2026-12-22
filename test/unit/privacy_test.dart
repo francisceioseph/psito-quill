@@ -129,6 +129,8 @@ void main() {
 
   test('o núcleo nativo não abre a rede nem grava arquivo', () {
     // As ferramentas de medição (linux/tools) gravam PPMs: não entram no app.
+    // O plugin_process_test tenta abrir a rede para provar que o processo de um
+    // plugin não consegue (D-121).
     final core = Directory('packages/psito_quill_kit/linux');
     final writes = RegExp(
       r'fopen\([^)]*"[wa]|ofstream|<sys/socket\.h>|curl|SAL_LOG_FILE',
@@ -141,6 +143,7 @@ void main() {
             .where(
               (f) =>
                   !f.path.contains('/tools/') &&
+                  !f.path.endsWith('/test/plugin_process_test.cc') &&
                   (f.path.endsWith('.cc') || f.path.endsWith('.h')),
             )) {
       final m = writes.firstMatch(f.readAsStringSync());

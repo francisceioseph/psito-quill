@@ -274,6 +274,13 @@ void main() {
       expect(specialKeys, [VclKey.enter, VclKey.left]);
     });
 
+    testWidgets('o Insert sozinho não chega ao motor', (tester) async {
+      final s = await pumpEditor(tester);
+      s.kit.keys.clear();
+      await tester.sendKeyEvent(LogicalKeyboardKey.insert);
+      expect(s.kit.keys, isEmpty);
+    });
+
     testWidgets('composição de acento (´ + e) atualiza pré-edição e confirma', (
       tester,
     ) async {

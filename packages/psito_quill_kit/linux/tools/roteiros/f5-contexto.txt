@@ -1,0 +1,47 @@
+# Fase 5, S3: ir a uma ocorrência pelo contexto (o regex do D-050) e trocar só
+# ela com o ExecuteSearch 2: aspas curvas, travessão, negrito no meio e nota de
+# rodapé. Um Ctrl+Z desfaz. O InsertText logo depois da busca às vezes não faz
+# nada: não use.
+# Uso: troque DADOS e SAIDA;  lok_script <pasta> < f5-contexto.txt
+# --- aspas
+open DADOS/f5.fodt
+wait 1200
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"(?<=Olá, “)Kaelan(?=”, disse)"},"SearchItem.ReplaceString":{"type":"string","value":""},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":2},"SearchItem.AlgorithmType":{"type":"short","value":1}}
+wait 300
+sel
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"(?<=Olá, “)Kaelan(?=”, disse)"},"SearchItem.ReplaceString":{"type":"string","value":"Kaelen"},"SearchItem.Command":{"type":"long","value":2},"SearchItem.AlgorithmType2":{"type":"short","value":2},"SearchItem.AlgorithmType":{"type":"short","value":1}}
+wait 300
+save SAIDA/aspas.fodt fodt
+uno .uno:Undo
+wait 300
+save SAIDA/aspas-undo.fodt fodt
+close
+wait 300
+# --- negrito
+open DADOS/f5.fodt
+wait 1200
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"(?<=Então )Kaelan(?= saiu)"},"SearchItem.ReplaceString":{"type":"string","value":""},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":2},"SearchItem.AlgorithmType":{"type":"short","value":1}}
+wait 300
+sel
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"(?<=Então )Kaelan(?= saiu)"},"SearchItem.ReplaceString":{"type":"string","value":"Kaelen"},"SearchItem.Command":{"type":"long","value":2},"SearchItem.AlgorithmType2":{"type":"short","value":2},"SearchItem.AlgorithmType":{"type":"short","value":1}}
+wait 300
+save SAIDA/negrito.fodt fodt
+uno .uno:Undo
+wait 300
+save SAIDA/negrito-undo.fodt fodt
+close
+wait 300
+# --- nota
+open DADOS/f5.fodt
+wait 1200
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"(?<=Aqui )Kaelan(?= volta)"},"SearchItem.ReplaceString":{"type":"string","value":""},"SearchItem.Command":{"type":"long","value":0},"SearchItem.AlgorithmType2":{"type":"short","value":2},"SearchItem.AlgorithmType":{"type":"short","value":1}}
+wait 300
+sel
+uno .uno:ExecuteSearch {"SearchItem.SearchString":{"type":"string","value":"(?<=Aqui )Kaelan(?= volta)"},"SearchItem.ReplaceString":{"type":"string","value":"Kaelen"},"SearchItem.Command":{"type":"long","value":2},"SearchItem.AlgorithmType2":{"type":"short","value":2},"SearchItem.AlgorithmType":{"type":"short","value":1}}
+wait 300
+save SAIDA/nota.fodt fodt
+uno .uno:Undo
+wait 300
+save SAIDA/nota-undo.fodt fodt
+close
+wait 300

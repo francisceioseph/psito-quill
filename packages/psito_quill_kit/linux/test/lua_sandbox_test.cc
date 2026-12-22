@@ -92,3 +92,51 @@ TEST(LuaSandbox, SyntaxErrorIsReportedNotThrown) {
   EXPECT_FALSE(r.ok);
   EXPECT_NE(r.error.find("quebrado.lua"), std::string::npos) << r.error;
 }
+
+TEST(LuaSandbox, FinalizersAreRefused) {
+  Fixture f;
+  auto r = f.sb.run("setmetatable({}, {__gc = function() while true do end end})", "gc.lua");
+  EXPECT_FALSE(r.ok);
+  EXPECT_NE(r.error.find("__gc"), std::string::npos) << r.error;
+  // Posto depois de ligar a metatabela, o Lua o ignora.
+  EXPECT_TRUE(f.sb.run(R"(
+    local mt = {}
+    setmetatable({}, mt)
+    mt.__gc = function() while true do end end
+  )", "tarde.lua").ok);
+}
+
+TEST(LuaSandbox, SetmetatableStillWorks) {
+  Fixture f;
+  auto r = f.sb.run(R"(
+    local t = setmetatable({}, {__index = {a = 1}, __metatable = "fechada"})
+    psito.log(t.a, getmetatable(t), pcall(setmetatable, t, {}))
+    psito.log(getmetatable(setmetatable(setmetatable({}, {}), nil)))
+  )", "meta.lua");
+  ASSERT_TRUE(r.ok) << r.error;
+  EXPECT_EQ(f.logs[0], "1\tfechada\tfalse\tcannot change a protected metatable");
+  EXPECT_EQ(f.logs[1], "nil");
+}
+
+TEST(LuaSandbox, PrintGoesToTheLog) {
+  Fixture f;
+  ASSERT_TRUE(f.sb.run("print('a', 1)", "print.lua").ok);
+  EXPECT_EQ(f.logs.at(0), "a\t1");
+}
+
+TEST(LuaSandbox, CoroutineOfAnInterruptedRunCountsRightAfterwards) {
+  Fixture f;
+  auto r = f.sb.run(R"(
+    co = coroutine.create(function()
+      pcall(function() while true do end end)
+    end)
+    parada = coroutine.wrap(function() coroutine.yield() ; for i = 1, 200000 do end ; psito.log("fim") end)
+    parada()
+    coroutine.resume(co)
+    while true do end
+  )", "a.lua");
+  EXPECT_FALSE(r.ok);
+  r = f.sb.run("parada()", "b.lua");
+  EXPECT_TRUE(r.ok) << r.error;
+  EXPECT_EQ(f.logs.size(), 1u);
+}

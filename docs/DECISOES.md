@@ -116,6 +116,7 @@ O `DocumentView` é um `TextInputClient` do Flutter. Com o foco e um documento e
 - **Setas, Enter, Backspace, Delete, Tab e F-teclas** vão direto ao motor, como teclas do VCL, com os modificadores (Ctrl+Seta anda por palavra).
 - **Ctrl+letra que não é atalho do Quill é engolida.** Sem isso, o Ctrl+U (sublinhado no LibreOffice) passaria no jogo em português, onde o Ctrl+U é Substituir. Os atalhos são só os do `CommandRegistry`.
 - **O AltGr do ABNT2 conta como Alt**, mas traz caractere (AltGr+Q = `/`). Tecla com caractere vai como texto, com ou sem Alt.
+- O Insert sozinho é engolido (22/12/2026): na 24.2 ele abre um diálogo que o Quill não mostra ("Confirmar modo de sobrescrever"), e o Quill não tem o modo de sobrescrever.
 - Durante uma composição, todas as teclas são do IME (o Backspace apaga a pré-edição, não o documento).
 
 O `routeKey` (`vcl_keys.dart`) decide a rota, e é testado sem o motor.
@@ -2063,6 +2064,25 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **Uma Unidade de Trabalho por capítulo** (`BookReplacer`): o instantâneo "Antes de substituir", a troca num arquivo ao lado, a conferência (o arquivo novo se lê, e sobram menos ocorrências), e só então o `rename` por cima. Se algo falha, o capítulo fica como estava, e o aviso diz qual. Um capítulo travado por outro programa fica de fora.
 - **As abas:** as que têm alterações são salvas antes; as abertas fecham no motor e reabrem no lugar (`reloadTab`). Se uma não salva, nada começa.
 - **O Ctrl+Z não alcança** os outros capítulos: a volta é o instantâneo. A janela de confirmação diz isso, com quantas ocorrências e quantos capítulos.
+
+## D-121 · Um processo por plugin (Fase 5, Etapa 2)
+
+- **Por quê:** a thread `pqk-lua` não dava para matar. Um padrão de texto (`string.find` com oito `.-`) e um `__gc` infinito a prendiam para sempre, porque o hook do Lua não conta uma função em C e fica desligado na coleta.
+- **O `psito-quill-plugin`** é um executável do pacote (`linux/plugin/main.cc`), com o `LuaSandbox` e o Lua, sem GTK, sem Flutter e sem o motor. O `PluginHost` abre um por plugin, no primeiro uso, e o fecha depois de 60 s parado. Uma chamada tem 5 s: passou disso, o Quill o mata, e a chamada seguinte abre outro.
+- **As mensagens** têm 4 bytes de tamanho e um objeto JSON, até 1 MB (`plugin_wire.cc` e `plugin_wire.dart`). Uma grande, quebrada, desconhecida ou fora de hora mata o processo.
+- **As travas** (`plugin_confine.cc`) ligam antes de ler qualquer código, e sem uma delas o processo sai sem rodar nada: morre com o Quill (`PR_SET_PDEATHSIG`), fecha o que herdou de aberto (o LibreOffice pode ter o livro aberto), 128 MB de endereços, sem criar processos e um filtro de chamadas do sistema por lista do que pode. Abrir arquivo, rede, processo e memória executável dão "Operation not permitted". O ambiente vai vazio.
+- **No Lua:** o `setmetatable` recusa o `__gc`, e o `print` vai para o log (a saída do processo é das mensagens). O padrão de texto infinito fica com o limite de 5 s.
+- **Saiu** o `pqk_lua_run`, os eventos dele, a thread e o `runLua` do `QuillKit`: o motor não sabe mais que plugins existem. Também saiu o "Plugin: …" da barra de status, que ninguém usava; o `psito.log` vai aparecer na tela Plugins (Etapa 3).
+- **Descartado:** manter a thread e pôr contadores nas funções de texto do Lua. Resolveria os casos achados, não o próximo, e um defeito no Lua ainda derrubaria o editor.
+
+## D-124 · Os sinônimos (Fase 5, Etapa 1)
+
+- **São do Quill, não de um plugin:** pedem abrir um arquivo do sistema, e um plugin não abre arquivos (`docs/FASE5-PLANO.md`).
+- **O dicionário é o do LibreOffice** (o pacote mythes, em `/usr/share/mythes`), lido direto (`thesaurus.dart`), sem o motor e sem rede. O `.idx` diz o byte de cada palavra no `.dat`: num isolate, percorre-se o índice e lê-se só a entrada. Nada fica na memória. O `.deb` e o `.rpm` recomendam o pacote; sem ele, a janela diz o nome.
+- **As formas flexionadas** seguem regras simples de plural e de gênero ("casas" acha "casa"). A janela avisa, porque a troca entra como está na lista. Um verbo conjugado não é adivinhado.
+- **A palavra do cursor** é o `.uno:SelectWord`. Desistir manda o Esc ao motor: a palavra selecionada pelo Quill seria apagada pela próxima letra.
+- **A troca é a macro `Trocar`,** e não um comando do motor. Na 24.2, o `.uno:ThesaurusFromContext` às vezes não faz nada (7 de 12 na sonda), e o texto do IME por cima da seleção pede dois Ctrl+Z. O texto novo entra no fim da palavra, para herdar o negrito, e só então a velha sai.
+- **Onde:** Shift+F7 (o atalho do Word), o clique direito, a aba Revisão, o menu Ferramentas do Clássico e a paleta.
 
 Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d81b26` e `bc38a66` chamam de D-121 e D-122 o que aqui é o D-127 e o D-128.
 

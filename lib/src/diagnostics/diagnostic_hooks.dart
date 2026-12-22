@@ -57,7 +57,6 @@ void logKitEvent(KitEvent e) {
     CopyExported(ok: false) => DiagEvent.copyFailed,
     FileConverted(ok: false) => DiagEvent.convertFailed,
     Printed(outcome: PrintOutcome.failed) => DiagEvent.printFailed,
-    PluginFinished(ok: false) => DiagEvent.pluginFailed,
     _ => null,
   };
   if (event != null) log.event(event);

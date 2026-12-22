@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+<office:automatic-styles><style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style></office:automatic-styles>
+<office:body><office:text>
+<text:p>O poço era escuro e fundo.</text:p>
+<text:p>— Olá, “Kaelan”, disse ela.</text:p>
+<text:p>Então Kae<text:span text:style-name="B">lan</text:span> saiu.</text:p>
+<text:p>Uma nota<text:note text:id="f1" text:note-class="footnote"><text:note-citation>1</text:note-citation><text:note-body><text:p>Aqui Kaelan volta.</text:p></text:note-body></text:note> no fim.</text:p>
+<text:p>Kaelan longe.</text:p>
+</office:text></office:body></office:document>

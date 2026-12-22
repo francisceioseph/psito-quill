@@ -1,6 +1,5 @@
 // O adaptador da porta QuillKit para o LibreOfficeKit (pelo plugin nativo).
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' show File, FileSystemException, Platform;
 import 'dart:ui' show Rect, Size;
 
@@ -357,19 +356,6 @@ class LokQuillKit implements QuillKit {
   static const plainText = 'text/plain;charset=utf-8';
 
   @override
-  void runLua(
-    String source,
-    String name, {
-    int memoryLimit = 16 << 20,
-    int instructionLimit = 10000000,
-  }) => _native.luaRun(
-    source,
-    name,
-    memoryLimit: memoryLimit,
-    instructionLimit: instructionLimit,
-  );
-
-  @override
   int get residentBytes => _native.residentBytes;
 
   @override
@@ -441,14 +427,6 @@ class LokQuillKit implements QuillKit {
       case PqkEvent.PQK_EVENT_TEXT_SELECTION:
         final nl = payload.indexOf('\n');
         return TextSelectionContent(nl < 0 ? '' : payload.substring(nl + 1));
-      case PqkEvent.PQK_EVENT_LUA_LOG:
-        return PluginLog(payload);
-      case PqkEvent.PQK_EVENT_LUA_DONE:
-        final json = jsonDecode(payload) as Map<String, dynamic>;
-        return PluginFinished(
-          ok: json['ok'] == true,
-          error: '${json['error'] ?? ''}',
-        );
       case LibreOfficeKitCallbackType.LOK_CALLBACK_INVALIDATE_VISIBLE_CURSOR:
         return CursorMoved(
           parseCursor(payload),

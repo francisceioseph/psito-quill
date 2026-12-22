@@ -129,12 +129,23 @@ enum KeyRoute {
   textInput,
 
   /// Engolida: Ctrl+letra que não é atalho do Quill não chega ao motor, para
-  /// os atalhos serem só os do jogo escolhido.
+  /// os atalhos serem só os do jogo escolhido. O Insert sozinho também não.
   swallow,
 }
 
-KeyRoute routeKey(KeyEvent event, {required bool control, required bool alt}) {
+KeyRoute routeKey(
+  KeyEvent event, {
+  required bool shift,
+  required bool control,
+  required bool alt,
+}) {
   final key = event.logicalKey;
+  // O Insert sozinho abre no motor (24.2) um diálogo que o Quill não mostra,
+  // "Confirmar modo de sobrescrever", um a mais a cada toque. O Quill não tem
+  // o modo de sobrescrever.
+  if (key == LogicalKeyboardKey.insert && !shift && !control) {
+    return KeyRoute.swallow;
+  }
   if (_special.containsKey(key) || _functionKeys.contains(key)) {
     return KeyRoute.engine;
   }

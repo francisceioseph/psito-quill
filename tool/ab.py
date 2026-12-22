@@ -58,10 +58,17 @@ def main():
     print('== build da árvore atual')
     b_bundle = build(ROOT)
     runs = {'A': [], 'B': []}
+    failed = []
     for i in range(rounds):
         for name, bundle in (('A', a_bundle), ('B', b_bundle)):
             print(f'== rodada {i + 1}, {name}')
-            runs[name].append(stages(bundle, doc))
+            one = stages(bundle, doc)
+            if not one[1].get('ok'):
+                # Uma rodada que parou no meio não entra na mediana.
+                print(f'   FALHOU, fora da conta: {str(one[1].get("erro")).splitlines()[0]} {one[1].get("entrada", "")}')
+                failed.append({'versao': name, 'rodada': i + 1, 'bench': one[1]})
+                continue
+            runs[name].append(one)
     print(f'\n{"etapa":28s} {"anônima A":>10s} {"anônima B":>10s} {"Δ":>7s}   {"RSS A":>7s} {"RSS B":>7s} {"Δ":>7s}')
     summary = {}
     for key in mapas.STAGES:
@@ -93,7 +100,8 @@ def main():
                 print(f'  {g:26s} {ra:7.1f} {rb:7.1f} {rb - ra:+6.1f}   {aa:7.1f} {ab_:7.1f} {ab_ - aa:+6.1f}')
     out = os.path.join(ROOT, 'build/medicoes')
     os.makedirs(out, exist_ok=True)
-    json.dump({'base': commit, 'resumo': summary, 'rodadas': {n: [r[1] for r in v] for n, v in runs.items()}},
+    json.dump({'base': commit, 'resumo': summary, 'rodadas': {n: [r[1] for r in v] for n, v in runs.items()},
+               'falhas': failed},
               open(os.path.join(out, 'ab.json'), 'w'), indent=2)
     subprocess.run(['git', 'worktree', 'remove', '--force', base], cwd=ROOT, check=False)
 
