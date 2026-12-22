@@ -16,6 +16,7 @@ import 'package:psito_quill/src/commands/commands_document.dart';
 import 'package:psito_quill/src/document/outline.dart';
 import 'package:psito_quill/src/document/templates.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
+import 'package:psito_quill/src/sync/phone_service.dart';
 import 'package:psito_quill/src/ui/organisms/binder_panel.dart';
 import 'package:psito_quill/src/ui/organisms/book_dialogs.dart';
 import 'package:psito_quill/src/ui/organisms/classic_bars.dart';
@@ -343,21 +344,14 @@ final inventoryScreens = <Screen>[
     d.page.about();
     await d.settle();
   }),
-  Screen('Preferências', (d) async {
-    d.page.openFilePanel();
+  const Screen('Preferências', _openPreferences),
+  const Screen('Preferências, o telefone', _openPhone),
+  Screen('diálogo Parear um telefone', (d) async {
+    await _openPhone(d);
+    final pair = find.text('Parear um telefone…');
+    await d.tester.ensureVisible(pair);
     await d.settle();
-    // O item fica no fim da coluna: em 768 de altura, é preciso rolar.
-    await d.tester.scrollUntilVisible(
-      find.text('Preferências'),
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(FilePanel),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await d.tester.tap(find.text('Preferências').first);
+    await d.tester.tap(pair);
     await d.settle();
   }),
   Screen('menu de contexto', (d) async {
@@ -376,3 +370,33 @@ final inventoryScreens = <Screen>[
     await d.settle();
   }, only: _isClassic),
 ];
+
+Future<void> _openPreferences(ScreenDriver d) async {
+  d.page.openFilePanel();
+  await d.settle();
+  // O item fica no fim da coluna: em 768 de altura, é preciso rolar.
+  await d.tester.scrollUntilVisible(
+    find.text('Preferências'),
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byType(FilePanel),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await d.tester.tap(find.text('Preferências').first);
+  await d.settle();
+}
+
+/// A seção do telefone (D-129) ligada, com um livro escolhido, sem abrir a
+/// rede: o serviço só parece ligado.
+Future<void> _openPhone(ScreenDriver d) async {
+  d.harness.workspace.phone =
+      PhoneService(Directory('${d.harness.dir.path}/telefone'), announce: false)
+        ..state = PhoneServiceState.on
+        ..share('/livros/Dustland.psitobook', true);
+  await _openPreferences(d);
+  await d.tester.tap(find.text('Telefone'));
+  await d.settle();
+}

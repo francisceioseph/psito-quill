@@ -4328,4 +4328,110 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importProjectFailed =>
       'The import stopped midway: the book stayed as it was, and the new files went to the trash.';
+
+  @override
+  String get prefPhone => 'Phone';
+
+  @override
+  String get prefPhoneOn => 'Take books to the phone';
+
+  @override
+  String get prefPhoneOnNote =>
+      'The pocket Quill brings the chosen books when the phone is on the same network as this computer. When on, Quill answers on a local network port, and only paired phones get in. Nothing goes through the internet.';
+
+  @override
+  String get phoneFailed =>
+      'Could not turn on. The GnuTLS library is missing from the system, or the preferences folder is not writable.';
+
+  @override
+  String phonePort(String port) {
+    return 'If the phone cannot find the computer, open port $port (TCP) in the firewall.';
+  }
+
+  @override
+  String get phonePhones => 'Paired phones';
+
+  @override
+  String get phoneNone => 'No paired phones.';
+
+  @override
+  String get phonePair => 'Pair a phone…';
+
+  @override
+  String get phoneNeverSynced => 'has not brought any book yet';
+
+  @override
+  String phoneLastSync(String when) {
+    return 'last synced on $when';
+  }
+
+  @override
+  String get phoneForget => 'Forget';
+
+  @override
+  String phoneForgetTitle(String name) {
+    return 'Forget $name?';
+  }
+
+  @override
+  String get phoneForgetBody =>
+      'It gets nothing more from this computer. The books already on it stay there.';
+
+  @override
+  String get phoneBooks => 'Books that go to the phone';
+
+  @override
+  String get phoneNoBooks => 'Open a book to choose it here.';
+
+  @override
+  String get phoneBooksNote =>
+      'The phone gets what is saved on disk: the manuscript, the notes, the drafts and the reference. Versions and the trash stay on the computer.';
+
+  @override
+  String get phonePairTitle => 'Pair a phone';
+
+  @override
+  String get phonePairScan =>
+      'On the phone, with the pocket Quill installed, point the camera at the code and open the link.';
+
+  @override
+  String get phonePairLife => 'The code lasts 2 minutes and works once.';
+
+  @override
+  String get phonePairQr => 'QR code to pair the phone';
+
+  @override
+  String get phonePairExpired => 'The code has expired.';
+
+  @override
+  String get phonePairAgain => 'Make another code';
+
+  @override
+  String get phonePairNoNetwork => 'This computer is not on any local network.';
+
+  @override
+  String phonePairRequest(String name) {
+    return '$name wants to pair';
+  }
+
+  @override
+  String get phonePairNumber => 'Check that the phone shows this number:';
+
+  @override
+  String get phonePairAccept => 'It is the same number';
+
+  @override
+  String get phonePairRefuse => 'Refuse';
+
+  @override
+  String phonePairDone(String name) {
+    return '$name is paired';
+  }
+
+  @override
+  String get phonePairDoneBody => 'The chosen books will reach it next.';
+
+  @override
+  String get phonePairNoBooks =>
+      'Now choose, in Preferences, the books that go to it.';
 }

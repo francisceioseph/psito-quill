@@ -126,7 +126,12 @@ class _FilePanelState extends State<FilePanel> {
       ),
       FileSection.preferences => (
         l10n.preferencesTitle,
-        PreferencesView(settings: widget.settings, commands: widget.commands),
+        PreferencesView(
+          settings: widget.settings,
+          commands: widget.commands,
+          phone: widget.workspace.phone,
+          openBookDir: widget.workspace.book.dir,
+        ),
       ),
     };
 

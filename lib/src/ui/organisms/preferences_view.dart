@@ -11,6 +11,7 @@ import '../../commands/command_registry.dart';
 import '../../diagnostics/diagnostic_log.dart';
 import '../../files/open_folder.dart';
 import '../../settings/settings.dart';
+import '../../sync/phone_service.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_dropdown.dart';
 import '../atoms/w_label.dart';
@@ -20,6 +21,7 @@ import '../atoms/w_text_field.dart';
 import '../theme_labels.dart';
 import '../tokens/themes/families.dart';
 import '../tokens/tokens.dart';
+import 'phone_section.dart';
 import 'shortcut_dialog.dart';
 
 enum PreferencesSection {
@@ -27,6 +29,7 @@ enum PreferencesSection {
   appearance,
   accessibility,
   privacy,
+  phone,
   quickAccess,
   shortcuts,
 }
@@ -36,6 +39,8 @@ class PreferencesView extends StatefulWidget {
     super.key,
     required this.settings,
     this.commands,
+    this.phone,
+    this.openBookDir,
     this.initial = PreferencesSection.general,
   });
 
@@ -43,6 +48,10 @@ class PreferencesView extends StatefulWidget {
 
   /// Os comandos, para o acesso rápido e os atalhos; sem eles, só o jogo.
   final CommandRegistry? commands;
+
+  /// O acerto com o telefone (D-129); null: a seção não aparece.
+  final PhoneService? phone;
+  final String? openBookDir;
   final PreferencesSection initial;
 
   @override
@@ -82,6 +91,8 @@ class _PreferencesViewState extends State<PreferencesView> {
                 l10n.prefAccessibility,
               ),
               WSegment(PreferencesSection.privacy, l10n.prefPrivacy),
+              if (widget.phone != null)
+                WSegment(PreferencesSection.phone, l10n.prefPhone),
               if (widget.commands != null)
                 WSegment(PreferencesSection.quickAccess, l10n.prefQuickAccess),
               WSegment(PreferencesSection.shortcuts, l10n.prefShortcuts),
@@ -95,6 +106,10 @@ class _PreferencesViewState extends State<PreferencesView> {
             PreferencesSection.appearance => _appearance(l10n, s),
             PreferencesSection.accessibility => _accessibility(l10n, s),
             PreferencesSection.privacy => _privacy(l10n, s),
+            PreferencesSection.phone => [
+              if (widget.phone case final p?)
+                PhoneSection(service: p, openBookDir: widget.openBookDir),
+            ],
             PreferencesSection.quickAccess => _quickAccess(l10n, s),
             PreferencesSection.shortcuts => _shortcuts(l10n, s),
           },

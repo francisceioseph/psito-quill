@@ -8,6 +8,8 @@ environment:
   flutter: '>=3.47.0'
 
 dependencies:
+  # O GnuTLS e o GIO do sistema (o telefone, D-129).
+  ffi: ^2.2.0
   file_selector: ^1.1.0
   flutter:
     sdk: flutter
@@ -19,6 +21,10 @@ dependencies:
     path: packages/psito_quill_book
   psito_quill_kit:
     path: packages/psito_quill_kit
+  psito_quill_sync:
+    path: packages/psito_quill_sync
+  # O desenho do QR de parear (Dart puro, D-129).
+  qr: ^3.0.2
 
 dev_dependencies:
   flutter_test:

@@ -7711,6 +7711,186 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A importação parou no meio: o livro ficou como estava, e os arquivos novos foram para a lixeira.'**
   String get importProjectFailed;
+
+  /// No description provided for @prefPhone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Telefone'**
+  String get prefPhone;
+
+  /// No description provided for @prefPhoneOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Levar os livros ao telefone'**
+  String get prefPhoneOn;
+
+  /// No description provided for @prefPhoneOnNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill de bolso traz os livros escolhidos quando o telefone está na mesma rede que este computador. Ligado, o Quill atende uma porta da rede local, e só os telefones pareados entram. Nada passa pela internet.'**
+  String get prefPhoneOnNote;
+
+  /// No description provided for @phoneFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ligar. Falta a biblioteca GnuTLS no sistema, ou a pasta das preferências não aceita gravação.'**
+  String get phoneFailed;
+
+  /// No description provided for @phonePort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Se o telefone não achar o computador, libere a porta {port} (TCP) no firewall.'**
+  String phonePort(String port);
+
+  /// No description provided for @phonePhones.
+  ///
+  /// In pt, this message translates to:
+  /// **'Telefones pareados'**
+  String get phonePhones;
+
+  /// No description provided for @phoneNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum telefone pareado.'**
+  String get phoneNone;
+
+  /// No description provided for @phonePair.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear um telefone…'**
+  String get phonePair;
+
+  /// No description provided for @phoneNeverSynced.
+  ///
+  /// In pt, this message translates to:
+  /// **'ainda não trouxe nenhum livro'**
+  String get phoneNeverSynced;
+
+  /// No description provided for @phoneLastSync.
+  ///
+  /// In pt, this message translates to:
+  /// **'último acerto em {when}'**
+  String phoneLastSync(String when);
+
+  /// No description provided for @phoneForget.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esquecer'**
+  String get phoneForget;
+
+  /// No description provided for @phoneForgetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esquecer {name}?'**
+  String phoneForgetTitle(String name);
+
+  /// No description provided for @phoneForgetBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ele não recebe mais nada deste computador. Os livros que já estão nele continuam lá.'**
+  String get phoneForgetBody;
+
+  /// No description provided for @phoneBooks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Livros que vão para o telefone'**
+  String get phoneBooks;
+
+  /// No description provided for @phoneNoBooks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra um livro para escolhê-lo aqui.'**
+  String get phoneNoBooks;
+
+  /// No description provided for @phoneBooksNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O telefone recebe o que está salvo no disco: o manuscrito, as notas, os rascunhos e a referência. As versões e a lixeira ficam no computador.'**
+  String get phoneBooksNote;
+
+  /// No description provided for @phonePairTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear um telefone'**
+  String get phonePairTitle;
+
+  /// No description provided for @phonePairScan.
+  ///
+  /// In pt, this message translates to:
+  /// **'No telefone, com o Quill de bolso instalado, aponte a câmera para o código e abra o link.'**
+  String get phonePairScan;
+
+  /// No description provided for @phonePairLife.
+  ///
+  /// In pt, this message translates to:
+  /// **'O código vale 2 minutos e serve uma vez.'**
+  String get phonePairLife;
+
+  /// No description provided for @phonePairQr.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código QR para parear o telefone'**
+  String get phonePairQr;
+
+  /// No description provided for @phonePairExpired.
+  ///
+  /// In pt, this message translates to:
+  /// **'O código venceu.'**
+  String get phonePairExpired;
+
+  /// No description provided for @phonePairAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerar outro código'**
+  String get phonePairAgain;
+
+  /// No description provided for @phonePairNoNetwork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este computador não está em nenhuma rede local.'**
+  String get phonePairNoNetwork;
+
+  /// No description provided for @phonePairRequest.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} quer parear'**
+  String phonePairRequest(String name);
+
+  /// No description provided for @phonePairNumber.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira se o telefone mostra este número:'**
+  String get phonePairNumber;
+
+  /// No description provided for @phonePairAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'É o mesmo número'**
+  String get phonePairAccept;
+
+  /// No description provided for @phonePairRefuse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusar'**
+  String get phonePairRefuse;
+
+  /// No description provided for @phonePairDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} está pareado'**
+  String phonePairDone(String name);
+
+  /// No description provided for @phonePairDoneBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os livros escolhidos chegam a ele em seguida.'**
+  String get phonePairDoneBody;
+
+  /// No description provided for @phonePairNoBooks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha agora, nas Preferências, os livros que vão para ele.'**
+  String get phonePairNoBooks;
 }
 
 class _AppLocalizationsDelegate

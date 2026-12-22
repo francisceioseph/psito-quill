@@ -1,6 +1,6 @@
 # O Quill de bolso: o plano
 
-Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. A B1 (D-127) e a B2 (D-128) estão construídas, e a B2 espera um telefone de verdade; das sondas da B0, as três primeiras passaram. A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
+Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. A B1 (D-127), a B2 (D-128) e a B3 (D-129) estão construídas, e a B2 e a B3 esperam um telefone de verdade. Das sondas da B0, as três primeiras passaram, e a quarta, pela metade. A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
 
 ## 1. O que é
 
@@ -43,7 +43,7 @@ Um app de telefone para quem escreve um livro no Quill e está longe do computad
 packages/psito_quill_book/    Dart puro: o livro, a leitura do ODF, a comparação, a junção
 packages/psito_quill_sync/    Dart puro: as mensagens, o pareamento, o canal
 apps/bolso/                   o app Android (Flutter)
-lib/src/sync/                 o lado do computador: o serviço, aplicar, as Preferências
+lib/src/sync/                 o lado do computador: o serviço, a identidade, o anúncio; aplicar, na B4
 ```
 
 O `psito_quill_book` saiu de `lib/src/book/` e de parte de `lib/src/document/`, sem mudar comportamento (D-127). A comparação e a junção entram nele na B4. Os temas (`lib/src/ui/tokens/`) são reaproveitados depois; hoje um deles importa o `lo_profile.dart`.
@@ -99,7 +99,7 @@ Cada uma termina em algo que funciona sozinho.
 | **B0. As sondas** | As respostas da seção 6 | Cada sonda tem um resultado escrito e um caminho escolhido |
 | **B1. O pacote do livro** (feita, D-127) | `psito_quill_book`, em Dart puro, e o id das batidas | O desktop passa em todos os testes, e a memória não cresce |
 | **B2. Ler no telefone** (construída, D-128; falta um telefone de verdade) | O app abre uma cópia do livro trazida à mão: a árvore, a leitura, as notas, a sinopse e as batidas | Dá para reler um livro de 42 capítulos sem engasgar |
-| **B3. Parear e receber** | O QR, o canal e a sincronização só de ida, do computador para o telefone | O livro chega sozinho, e um aparelho não pareado é recusado |
+| **B3. Parear e receber** (construída, D-129; falta um telefone de verdade) | O QR, o canal e a sincronização só de ida, do computador para o telefone | O livro chega sozinho, e um aparelho não pareado é recusado |
 | **B4. Planejar e anotar** | Batidas, sinopses, status e rascunhos novos voltam para o computador | A tabela 4.4 passa em teste, e cortar a conexão em qualquer ponto não perde nem duplica nada |
 | **B5. Escrever nos capítulos** | O editor por parágrafos, com itálico, negrito e os estilos do livro | Um capítulo real vai e volta sem mudar os parágrafos não tocados |
 | **B6. No fundo** | A sincronização periódica no Android e o acabamento | Bateria e memória medidas |
@@ -123,7 +123,8 @@ Cada uma termina em algo que funciona sozinho.
    - **Para não esquecer no código de verdade:** o corpo pode chegar grudado na primeira mensagem, e quem fecha só metade da conexão a deixa presa, se o serviço não a soltar. A sonda caiu nos dois.
    - **O que isto não prova:** o Android (o mesmo Dart, mas falta rodar), a rede de verdade, e uma revisão de segurança antes da B3.
 4. **O mDNS: em parte.** O Avahi está ativo nesta máquina e aceita anúncios pelo D-Bus, que o GTK já fala: sem biblioteca nova. Nada foi anunciado na rede ainda. Falta anunciar e achar pelo telefone, o caminho sem o Avahi (o endereço vem no QR), e o firewall ligado (aqui, o `ufw` está desligado; o Fedora traz o `firewalld`).
-5. **O QR pela câmera do sistema** abre o link em aparelhos comuns?
+   - **Na B3:** o anúncio sai pelo Avahi em 50 ms, e o `avahi-browse` o acha, testado só na interface local. A busca do Android (`NsdManager`) está escrita e **não foi testada**: o emulador não vê a rede do computador.
+5. **O QR pela câmera do sistema** abre o link em aparelhos comuns? No emulador, o link abre o app. Falta uma câmera de verdade; se ela só mostrar o texto, o app tem o "Colar o código".
 6. **O que os livros usam:** contar, só com números, quantos parágrafos seriam travados. Roda numa cópia, com a autorização do Francisco.
 
 ## 7. Os riscos

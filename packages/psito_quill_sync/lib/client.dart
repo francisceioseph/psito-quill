@@ -1,0 +1,267 @@
+// O lado do telefone (D-129): acha o computador, confere que é ele e traz o
+// que mudou do livro.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:psito_quill_book/book_io.dart';
+
+import 'link.dart';
+import 'manifest.dart';
+import 'server.dart' show cleanName, protocolVersion;
+import 'wire.dart';
+
+enum SyncError {
+  /// Ninguém atendeu: outra rede, o computador desligado ou o Quill fechado.
+  unreachable,
+
+  /// Quem atendeu não é o computador pareado.
+  impostor,
+
+  /// O computador não conhece mais este telefone, ou a pessoa recusou.
+  refused,
+
+  /// Um dos dois lados precisa de uma versão mais nova.
+  version,
+
+  /// A conexão caiu, ou veio algo que não vale.
+  broken,
+
+  /// O livro mudou no meio: a próxima vez resolve.
+  changed,
+}
+
+class SyncException implements Exception {
+  const SyncException(this.error);
+  final SyncError error;
+  @override
+  String toString() => 'SyncException(${error.name})';
+}
+
+typedef RemoteBook = ({String id, String folder});
+
+class SyncClient {
+  SyncClient._(this._wire, this.host, this.port);
+  final Wire _wire;
+
+  /// O endereço que atendeu.
+  final String host;
+  final int port;
+
+  /// O nome do computador, depois do [pair] ou do [hello].
+  String computerName = '';
+
+  static const _wait = Duration(seconds: 30);
+  static const _maxAnswer = 4 << 20;
+
+  /// Tenta cada endereço, em ordem. Só vale o computador com esta impressão
+  /// digital; nada é mandado antes de conferir. Lança [SyncException].
+  static Future<SyncClient> connect(
+    List<({String host, int port})> places,
+    List<int> fingerprint, {
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
+    var error = SyncError.unreachable;
+    for (final p in places) {
+      if (!isLocalHost(p.host)) continue;
+      try {
+        final s = await SecureSocket.connect(
+          p.host,
+          p.port,
+          // Sem as raízes do sistema: um certificado de uma autoridade
+          // conhecida passaria sem chamar o onBadCertificate.
+          context: SecurityContext(withTrustedRoots: false)
+            ..minimumTlsProtocolVersion = TlsProtocolVersion.tls1_3,
+          onBadCertificate: (c) => sameBytes(fingerprintOf(c.der), fingerprint),
+          timeout: timeout,
+        ).timeout(timeout * 2);
+        // O onBadCertificate pode ser chamado com um certificado do meio da
+        // cadeia, e não com o de quem atende: confere-se o dele outra vez.
+        final peer = s.peerCertificate;
+        if (peer == null || !sameBytes(fingerprintOf(peer.der), fingerprint)) {
+          s.destroy();
+          error = SyncError.impostor;
+          continue;
+        }
+        return SyncClient._(Wire(SocketPipe(s)), p.host, p.port);
+      } on HandshakeException {
+        error = SyncError.impostor;
+      } on TlsException {
+        error = SyncError.impostor;
+      } on SocketException {
+        // O próximo endereço.
+      } on TimeoutException {
+        // O próximo endereço.
+      }
+    }
+    throw SyncException(error);
+  }
+
+  void close() => _wire.close();
+
+  /// Pareia com o [secret] do QR. Espera a pessoa aceitar no computador.
+  Future<void> pair(String secret, String key, String name) => _enter({
+    'quill': protocolVersion,
+    'parear': secret,
+    'chave': key,
+    'nome': cleanName(name),
+  }, const Duration(minutes: 3));
+
+  Future<void> hello(String key) =>
+      _enter({'quill': protocolVersion, 'ola': key}, _wait);
+
+  Future<void> _enter(Map<String, Object?> m, Duration wait) async {
+    final r = await _ask(m, wait);
+    if (r['nome'] case final String n) computerName = cleanName(n);
+  }
+
+  Future<List<RemoteBook>> books() async {
+    final r = await _ask({'pede': 'livros'});
+    final list = r['livros'];
+    if (list is! List<Object?>) throw const SyncException(SyncError.broken);
+    return [
+      for (final b in list)
+        if (b case {'id': final String id, 'pasta': final String folder})
+          (id: id, folder: folder),
+    ];
+  }
+
+  /// Diz ao computador que terminou.
+  Future<void> done() async {
+    await _ask({'pede': 'fim'});
+  }
+
+  /// Traz o livro [id] para [target] (uma pasta que ainda não existe). O que
+  /// for igual em [current] é copiado dali. Devolve quantos arquivos vieram
+  /// pela rede; null se nada mudou, e aí [target] não é criada. Lança
+  /// [SyncException] ou [FileSystemException]; [target] pode sobrar pela
+  /// metade, e quem chama a apaga.
+  Future<int?> bringBook(String id, String target, {String? current}) async {
+    final files = _checkedList(await _ask({'pede': 'lista', 'livro': id}));
+    final have = current == null
+        ? const <String, String>{}
+        : await hashFiles(current, [for (final f in files) f.path]);
+    final wanted = [
+      for (final f in files)
+        if (have[f.path] != f.hash) f,
+    ];
+    if (wanted.isEmpty) return null;
+    for (final f in files) {
+      final to = File('$target/${f.path}')..parent.createSync(recursive: true);
+      if (have[f.path] == f.hash) {
+        await File('$current/${f.path}').copy(to.path);
+      }
+    }
+    await _guard(
+      () => _wire.send({
+        'pede': 'arquivos',
+        'livro': id,
+        'caminhos': [for (final f in wanted) f.path],
+      }),
+    );
+    for (final f in wanted) {
+      await _receive(f, target);
+    }
+    return wanted.length;
+  }
+
+  static List<BookFile> _checkedList(Map<String, Object?> r) {
+    const bad = SyncException(SyncError.broken);
+    final list = r['arquivos'];
+    if (list is! List<Object?> || list.length > maxFiles) throw bad;
+    final out = <BookFile>[];
+    final seen = <String>{};
+    var total = 0;
+    for (final f in list) {
+      if (f
+          case {
+            'c': final String path,
+            't': final int size,
+            'h': final String hash,
+          }
+          when isBookFile(path) &&
+              size >= 0 &&
+              size <= maxFileBytes &&
+              seen.add(path)) {
+        total += size;
+        out.add((path: path, size: size, hash: hash));
+      } else {
+        throw bad;
+      }
+    }
+    if (!seen.contains(bookFileName) || total > maxBookBytes) throw bad;
+    return out;
+  }
+
+  Future<void> _receive(BookFile f, String target) async {
+    final head = await _guard(
+      () => _wire.read(max: _maxAnswer, timeout: _wait),
+    );
+    // Mudou ou sumiu depois da lista.
+    if (head?['c'] != f.path) throw const SyncException(SyncError.broken);
+    if (head!['t'] != f.size) throw const SyncException(SyncError.changed);
+    final out = File('$target/${f.path}').openSync(mode: FileMode.writeOnly);
+    Digest? got;
+    final hash = sha256.startChunkedConversion(_DigestSink((d) => got = d));
+    try {
+      await _guard(
+        () => _wire.readBytes(f.size, (b) {
+          out.writeFromSync(b);
+          hash.add(b);
+        }, timeout: _wait),
+      );
+      hash.close();
+      out.flushSync();
+    } finally {
+      out.closeSync();
+    }
+    if (got.toString() != f.hash) throw const SyncException(SyncError.changed);
+  }
+
+  Future<Map<String, Object?>> _ask(
+    Map<String, Object?> m, [
+    Duration wait = _wait,
+  ]) async {
+    final r = await _guard(() async {
+      await _wire.send(m);
+      return _wire.read(max: _maxAnswer, timeout: wait);
+    });
+    if (r == null) throw const SyncException(SyncError.broken);
+    switch (r['erro']) {
+      case null:
+        return r;
+      case 'recusado':
+        throw const SyncException(SyncError.refused);
+      case 'versao':
+        throw const SyncException(SyncError.version);
+      default:
+        throw const SyncException(SyncError.changed);
+    }
+  }
+
+  /// O que a rede lança vira [SyncError.broken]; o do disco passa.
+  static Future<T> _guard<T>(Future<T> Function() f) async {
+    try {
+      return await f();
+    } on WireException {
+      throw const SyncException(SyncError.broken);
+    } on SocketException {
+      throw const SyncException(SyncError.broken);
+    } on TimeoutException {
+      throw const SyncException(SyncError.broken);
+    } on StateError {
+      // Escrever num canal que já fechou.
+      throw const SyncException(SyncError.broken);
+    }
+  }
+}
+
+/// Entrega o único valor de uma conversão aos pedaços.
+class _DigestSink implements Sink<Digest> {
+  _DigestSink(this.onValue);
+  final void Function(Digest) onValue;
+  @override
+  void add(Digest d) => onValue(d);
+  @override
+  void close() {}
+}

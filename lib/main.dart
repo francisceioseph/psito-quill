@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher, Size;
 
@@ -20,6 +21,7 @@ import 'src/kit/lok/lok_quill_kit.dart';
 import 'src/kit/quill_kit.dart';
 import 'src/settings/config_dir.dart';
 import 'src/settings/settings.dart';
+import 'src/sync/phone_service.dart';
 import 'src/ui/tokens/themes/themes.dart';
 
 /// `psito-quill [arquivo]`
@@ -103,7 +105,15 @@ void main(List<String> args) {
         ..autoSnapshots = settings.autoSnapshots
         ..places = places;
   settings.addListener(() => workspace.autoSnapshots = settings.autoSnapshots);
-  if (!bench) workspace.loadRecoverable();
+  if (!bench) {
+    workspace.loadRecoverable();
+    // O telefone (D-129): sem a pessoa ligar, nenhuma porta é aberta.
+    final phone = workspace.phone = PhoneService(
+      Directory('${config.path}/telefone'),
+      isBusy: () => doc.busy != null,
+    );
+    unawaited(phone.resume());
+  }
   final scroll = ScrollController();
   final app = GlobalKey<QuillAppState>();
 

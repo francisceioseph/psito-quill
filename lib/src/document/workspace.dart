@@ -28,6 +28,7 @@ import '../files/lo_lock.dart';
 import '../files/open_folder.dart';
 import '../files/recent_files.dart';
 import '../files/save_target.dart';
+import '../sync/phone_service.dart';
 import '../kit/quill_kit.dart';
 import 'document_controller.dart';
 import 'fodt.dart' show TextHit;
@@ -137,6 +138,9 @@ class Workspace extends ChangeNotifier {
 
   /// O livro aberto (Fase 3, D-071). Os capítulos abrem como abas.
   final BookController book;
+
+  /// O acerto com o telefone (D-129); null nas medições e nos testes.
+  PhoneService? phone;
 
   final DocumentController doc;
   final RecentFiles recents;

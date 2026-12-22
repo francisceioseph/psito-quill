@@ -136,6 +136,9 @@ lib/
   src/ui/{atoms,molecules,organisms,templates,pages}/
 packages/psito_quill_book/   o livro em Dart puro (D-127): book.dart, beats.dart, goals.dart, book_io.dart,
                              odf_text.dart, chapter_text.dart (o leitor do telefone), odt_zip.dart, accents.dart
+packages/psito_quill_sync/   o canal com o telefone (D-129): link.dart (o QR), wire.dart (as mensagens), manifest.dart
+                             (os arquivos do livro), server.dart (o computador), client.dart (o telefone)
+lib/src/sync/                o lado do computador: phone_service.dart, identity.dart (GnuTLS), avahi.dart (mDNS)
 apps/bolso/                  o app Android (D-128): lib/src/library.dart (os livros e o ponto da leitura),
                              phone.dart (a porta do Android), pages/; MainActivity.kt; tool/medir.dart
 packages/psito_quill_kit/

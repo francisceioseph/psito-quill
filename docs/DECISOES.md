@@ -2089,3 +2089,21 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Abrir no ponto certo** sem medir o capítulo: o parágrafo guardado é o `center` do `CustomScrollView`, e os de antes crescem para cima. Nenhum pacote para isso.
 - **Nenhuma dependência** além do Flutter e do pacote do livro.
 - **Medido** no emulador (Android 16, `tool/medir.dart` em profile, 42 capítulos de 30 páginas gravados pelo LibreOffice, 13.776 parágrafos): ler um capítulo, 9 ms (mediana; 31 no pior); montar um quadro na rolagem, 2 ms (mediana; 27 no pior); a memória, uns 120 MB (PSS). O tempo de desenhar não vale ali (o emulador desenha pelo processador): falta um telefone de verdade.
+
+## D-129 · Parear e receber: a rede local, só com o telefone (B3 do Quill de bolso)
+
+- **Revê o "sem rede"** (o D-041 e a regra do `CLAUDE.md`), com o sim do Francisco à B3 em 22/12/2026: o Quill pode atender na **rede local**, só a **telefones pareados**, e **desligado por padrão**. Desligado, nenhuma porta é aberta, nada é anunciado e nenhum arquivo é criado. Nada passa pela internet: os dois lados recusam um endereço fora das redes privadas. O `privacy_test` confere que só o `psito_quill_sync` abre a rede, e que só o `phone_service.dart` o liga.
+- **O `packages/psito_quill_sync`** (Dart puro) tem o link do QR, as mensagens, o serviço e o cliente. Os dois lados usam o mesmo código, e o teste os põe para conversar com o TLS de verdade. As mensagens são uma linha de JSON e, depois dela, os bytes do arquivo.
+- **O canal é o TLS 1.3 do Dart**, com o certificado fixado pela impressão digital do QR. O telefone a confere duas vezes: o `onBadCertificate` pode ser chamado com outro certificado da cadeia, e um computador falso pode mandar junto o do verdadeiro, que é público.
+- **O serviço atende pelo soquete cru** (`RawSecureSocket`). Com o `Socket` comum, quem conectava e nunca começava o TLS ficava com a conexão aberta para sempre (o teste pegou). Antes de provar quem é, cada conexão tem 5 s, 512 bytes e uma das 8 vagas.
+- **Parear pede três coisas:** o segredo do QR (2 minutos, uma tentativa, certa ou errada), o sim no telefone (uma página da web também abre um link) e o sim no computador, com um número de seis dígitos nos dois. Outro app que pegue o link mostraria outro número.
+- **A chave do telefone** é sorteada nele; o computador guarda só o resumo. "Esquecer" corta até a conversa aberta.
+- **O certificado** nasce no GnuTLS do sistema, e **o anúncio** (mDNS), no Avahi pelo GIO: os dois por FFI, em Dart, sem mudar o C++ e sem dependência nova no pacote. Sem o GnuTLS, o serviço não liga e diz; sem o Avahi, vale o último endereço. O nome anunciado não diz de quem é o computador, mas o Avahi responde com o nome da máquina na rede, como já faz sem o Quill.
+- **O livro vai por diferença:** a lista traz o tamanho e o resumo de cada arquivo, e o telefone pede só os que mudaram, confere cada um e só então troca a cópia inteira. Vão o `livro.json` e os ODTs que ele cita; o telefone não escolhe um caminho do disco. Vai o que está salvo, e a lista espera uma gravação terminar.
+- **Quais livros:** a pessoa escolhe nas Preferências. Um livro tirado do telefone só volta a pedido, e um livro diferente com o mesmo nome não é trocado.
+- **Quando:** com o app aberto, ao voltar para a frente e a cada 2 minutos. Nunca durante uma leitura: o texto não muda debaixo de quem lê. No fundo, só na B6.
+- **O app do telefone ganha a permissão `INTERNET`**, sem a qual o Android não deixa abrir nem a rede local.
+- **Duas dependências pequenas, em Dart puro:** o `qr` (o desenho do código) e o `crypto` (o SHA-256, do time do Dart).
+- **Medido** (22/12/2026): ligado e parado, uns 5,6 MB a mais num processo de teste, que inclui carregar o GnuTLS (o app já o traz pelo GTK). No emulador, um livro de 42 capítulos chegou, atualizou-se sozinho e foi recusado depois do "Esquecer".
+- **Desligado, no `tool/ab.py`** (mediana de 3): de −2,1 a +1,4 MB de memória anônima, menos depois de rolar (+5,8), que volta a +0,2 depois de digitar. O bench não cria o serviço, então a subida não é dele. Abrir e a latência da tecla ficaram iguais.
+- **O que não está provado:** um telefone e uma câmera de verdade, a busca do Android pelo mDNS, um firewall ligado e o Fedora.

@@ -4329,4 +4329,112 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get importProjectFailed =>
       'A importação parou no meio: o livro ficou como estava, e os arquivos novos foram para a lixeira.';
+
+  @override
+  String get prefPhone => 'Telefone';
+
+  @override
+  String get prefPhoneOn => 'Levar os livros ao telefone';
+
+  @override
+  String get prefPhoneOnNote =>
+      'O Quill de bolso traz os livros escolhidos quando o telefone está na mesma rede que este computador. Ligado, o Quill atende uma porta da rede local, e só os telefones pareados entram. Nada passa pela internet.';
+
+  @override
+  String get phoneFailed =>
+      'Não foi possível ligar. Falta a biblioteca GnuTLS no sistema, ou a pasta das preferências não aceita gravação.';
+
+  @override
+  String phonePort(String port) {
+    return 'Se o telefone não achar o computador, libere a porta $port (TCP) no firewall.';
+  }
+
+  @override
+  String get phonePhones => 'Telefones pareados';
+
+  @override
+  String get phoneNone => 'Nenhum telefone pareado.';
+
+  @override
+  String get phonePair => 'Parear um telefone…';
+
+  @override
+  String get phoneNeverSynced => 'ainda não trouxe nenhum livro';
+
+  @override
+  String phoneLastSync(String when) {
+    return 'último acerto em $when';
+  }
+
+  @override
+  String get phoneForget => 'Esquecer';
+
+  @override
+  String phoneForgetTitle(String name) {
+    return 'Esquecer $name?';
+  }
+
+  @override
+  String get phoneForgetBody =>
+      'Ele não recebe mais nada deste computador. Os livros que já estão nele continuam lá.';
+
+  @override
+  String get phoneBooks => 'Livros que vão para o telefone';
+
+  @override
+  String get phoneNoBooks => 'Abra um livro para escolhê-lo aqui.';
+
+  @override
+  String get phoneBooksNote =>
+      'O telefone recebe o que está salvo no disco: o manuscrito, as notas, os rascunhos e a referência. As versões e a lixeira ficam no computador.';
+
+  @override
+  String get phonePairTitle => 'Parear um telefone';
+
+  @override
+  String get phonePairScan =>
+      'No telefone, com o Quill de bolso instalado, aponte a câmera para o código e abra o link.';
+
+  @override
+  String get phonePairLife => 'O código vale 2 minutos e serve uma vez.';
+
+  @override
+  String get phonePairQr => 'Código QR para parear o telefone';
+
+  @override
+  String get phonePairExpired => 'O código venceu.';
+
+  @override
+  String get phonePairAgain => 'Gerar outro código';
+
+  @override
+  String get phonePairNoNetwork =>
+      'Este computador não está em nenhuma rede local.';
+
+  @override
+  String phonePairRequest(String name) {
+    return '$name quer parear';
+  }
+
+  @override
+  String get phonePairNumber => 'Confira se o telefone mostra este número:';
+
+  @override
+  String get phonePairAccept => 'É o mesmo número';
+
+  @override
+  String get phonePairRefuse => 'Recusar';
+
+  @override
+  String phonePairDone(String name) {
+    return '$name está pareado';
+  }
+
+  @override
+  String get phonePairDoneBody =>
+      'Os livros escolhidos chegam a ele em seguida.';
+
+  @override
+  String get phonePairNoBooks =>
+      'Escolha agora, nas Preferências, os livros que vão para ele.';
 }
