@@ -122,8 +122,8 @@ void main() {
     expect(find.byType(BackButton).hitTestable(), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Continuar lendo'), findsOneWidget);
-    await tapAndRead(tester, find.text('Continuar lendo'));
+    expect(find.text('Continuar em'), findsOneWidget);
+    await tapAndRead(tester, find.text('Continuar em'));
     final top = tester.getTopLeft(find.byKey(const Key('leitura'))).dy;
     final line = find.text('Parágrafo $point do poço.', findRichText: true);
     // Logo abaixo da barra.
@@ -166,24 +166,29 @@ void main() {
     expect(tester.getSize(line).height, greaterThan(before));
   });
 
-  testWidgets('Dado as notas e os rascunhos, quando abro as abas, então cada '
-      'um se lê', (tester) async {
-    await openBook(tester);
-    await tester.tap(find.text('Notas'));
-    await tester.pumpAndSettle();
-    expect(find.text('Personagens'), findsOneWidget);
-    expect(find.text('Também: o Balseiro'), findsOneWidget);
-    await tester.tap(find.text('Outros'));
-    await tester.pumpAndSettle();
-    await tapAndRead(tester, find.text('O fim'));
-    expect(_shown(tester), contains('O fim na torre.'));
-    // Fora do manuscrito não há próximo capítulo.
-    expect(find.text('Próximo capítulo'), findsNothing);
-  });
+  testWidgets(
+    'Dado as notas e os rascunhos, então as notas têm a aba delas, os '
+    'rascunhos vêm depois do manuscrito, e cada um se lê',
+    (tester) async {
+      await openBook(tester);
+      await tester.tap(find.text('Notas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Personagens'), findsOneWidget);
+      expect(find.text('Também: o Balseiro'), findsOneWidget);
+      await tester.tap(find.text('Livro'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rascunhos'), findsOneWidget);
+      await tapAndRead(tester, find.text('O fim'));
+      expect(_shown(tester), contains('O fim na torre.'));
+      // Fora do manuscrito não há próximo capítulo.
+      expect(find.text('Próximo capítulo'), findsNothing);
+    },
+  );
 
   testWidgets('Dado um livro, quando o tiro do telefone, então ele pergunta '
       'antes', (tester) async {
     final library = await pumpBolso(tester, phone);
+    await toShelf(tester);
     await tester.tap(find.byTooltip('Mais opções'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tirar do telefone'));

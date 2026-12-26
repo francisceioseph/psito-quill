@@ -1346,6 +1346,8 @@
   "phoneConflictBeat": "a beat",
   "phoneConflictText": "the text; the phone's version is in the snapshots, as “From the phone”",
   "phoneConflictDeleted": "was deleted here; any chapter text is in the drafts",
+  "phoneConflictComment": "a reply to a comment that is no longer in the text",
+  "phoneSnapshotRestored": "Before restoring from the phone",
   "phoneConflictCopy": "Copy",
   "phoneConflictsDismiss": "Got it, clear the list"
 }

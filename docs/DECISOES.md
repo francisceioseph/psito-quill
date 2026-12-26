@@ -2239,3 +2239,30 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O texto justificado aparece à esquerda** no telefone, com a chave "Alinhar como no livro". O livro não muda.
 - **Se o capítulo muda no computador enquanto se escreve,** a página só o relê ao parar.
 - **Fica por resolver:** ao trocar o claro pelo escuro com o app aberto, a barra de botões do Android fica na cor de antes até o app reabrir.
+
+## D-140 · O livro é a entrada, e anotar em dois toques
+
+- **O pedido** (Francisco, 26/12/2026): seguir com as etapas U2 a U5 do `BOLSO-UX.md`.
+- **O app abre no último livro**, com "Continuar em" e o trecho onde a leitura parou. A estante fica um voltar atrás. O livro tem três abas (Livro, Buscar, Notas), e os rascunhos e a referência ficam na mesma lista dos capítulos.
+- **O estado do capítulo se vê pela forma** (vazio, pela metade, feito) e pelo nome, não só pela cor.
+- **A ideia** (`capture_sheet.dart`) pede só o texto: o título sai das primeiras palavras. Vira rascunho, nota ou batida do último capítulo. Fechar sem guardar não a perde. O widget e o atalho do ícone abrem a mesma folha pelo link `psitoquill://anotar`.
+- **A nota nova** é uma mudança nova do pacote (`NewNote`, a habilidade `notas`). Um computador antigo a recebe como rascunho.
+- **A busca** (`finder.dart`) lê os documentos num isolate, sem índice guardado: não gasta memória parada, e um livro de 42 capítulos fica dentro de 1 s no teste.
+
+## D-141 · Quanto se escreveu, no telefone
+
+- **Uma conta só:** a do computador (`textWordCount`). O telefone soma à cópia o que se escreveu aqui.
+- **As palavras de hoje** partem da base do dia do computador (o pedido `metas`), porque só ele sabe com quantas palavras o dia começou. Encolher conta zero, como no D-083.
+- **O computador reconta** antes e depois de aplicar o que veio do telefone (`word_count.dart`), com o livro aberto ou fechado: senão, a base do dia sairia já com o texto novo.
+- **O foco no parágrafo** apaga os outros ao escrever. É opção, desligada.
+
+## D-142 · Os comentários e as versões no telefone
+
+- **Ler:** o telefone lê os comentários do `content.xml` (`comments.dart`, em Dart puro). O trecho fica marcado, com um balão na margem; os resolvidos ficam no menu.
+- **Um comentário se acha pelo autor, pela data e pelo texto,** nunca pelo nome no arquivo, que o motor pode trocar ao gravar.
+- **Gravar é do motor:** a macro `Comentarios` num arquivo ao lado. O `.uno:ReplyComment` pede a vista e o `Id` da sessão, e a API não. A conferência relê as conversas e compara o texto sem elas; se algo não bate, o capítulo não troca.
+- **O telefone não assina:** a resposta fica com o autor das Preferências do computador.
+- **Nada se repete nem se perde:** a resposta leva a hora em que foi escrita, e a mesma hora com o mesmo texto não entra duas vezes. A de um comentário apagado volta como aviso, com o texto. Um computador antigo não recebe comentários, e eles esperam no telefone.
+- **Um parágrafo comentado continua travado para a escrita** no telefone (D-133).
+- **As versões** ficam no computador: o telefone pede a lista e uma de cada vez, compara (`version_diff.dart`) e pede a volta. Antes, o que se escreveu vai; se não puder ir, a volta se recusa. O computador guarda o texto de agora antes de trocar.
+- **A memória do computador não cresceu:** pelo `ab.py`, a diferença fica entre −3,9 e +2,4 MB, dentro do ruído.

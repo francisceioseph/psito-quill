@@ -718,6 +718,86 @@ REM   I;índice;estilo;trechos   põe um depois do índice (-1: no começo)
 REM   D;índice                  tira
 REM Um trecho é "f:hexa": f é 1 para negrito, 2 para itálico, 3 para os dois.
 REM Os índices são os de antes de qualquer troca.
+REM Os comentários respondidos, resolvidos e reabertos no telefone (D-142).
+REM Cada linha: acao;autor;data;texto;resposta;hora. O comentário se acha pelo
+REM autor, a data e o texto, e a resposta entra depois da última da conversa.
+Sub Comentarios(autor As String, trocas As String)
+  Dim linhas As Variant, v As Variant, k As Long, a As Object, grava As Boolean
+  On Error GoTo Fim
+  grava = ThisComponent.RecordChanges
+  ThisComponent.RecordChanges = False
+  linhas = Split(trocas, "|")
+  For k = 0 To UBound(linhas)
+    v = Split(linhas(k), ";")
+    a = AcharComentario(De(v(1)), CStr(v(2)), De(v(3)))
+    If Not IsNull(a) Then
+      If v(0) = "R" Then
+        Responder(a, De(autor), De(v(4)), CStr(v(5)))
+      Else
+        a.Resolved = (v(0) = "S")
+      End If
+    End If
+  Next k
+Fim:
+  ThisComponent.RecordChanges = grava
+End Sub
+
+Function Selo(d As Object) As String
+  Selo = Format(d.Year, "0000") & Format(d.Month, "00") & Format(d.Day, "00") & _
+    Format(d.Hours, "00") & Format(d.Minutes, "00") & Format(d.Seconds, "00")
+End Function
+
+REM Sem o texto igual (a formatação do comentário muda a leitura), vale o do
+REM mesmo autor na mesma hora, se é um só.
+Function AcharComentario(autor As String, data As String, texto As String) As Object
+  Dim e As Object, f As Object, quase As Object, n As Long
+  e = ThisComponent.getTextFields().createEnumeration()
+  Do While e.hasMoreElements()
+    f = e.nextElement()
+    If f.supportsService("com.sun.star.text.textfield.Annotation") Then
+      If f.Author = autor And Selo(f.DateTimeValue) = data Then
+        If f.Content = texto Then
+          AcharComentario = f
+          Exit Function
+        End If
+        quase = f
+        n = n + 1
+      End If
+    End If
+  Loop
+  If n = 1 Then AcharComentario = quase
+End Function
+
+Sub Responder(a As Object, autor As String, texto As String, hora As String)
+  Dim e As Object, f As Object, r As Object, onde As Object, t As Object
+  Dim d As New com.sun.star.util.DateTime
+  REM Um comentário sem trecho pode não ter nome, e a resposta aponta para ele.
+  If a.Name = "" Then a.Name = "__Quill__" & hora
+  t = a.getAnchor().getText()
+  onde = a.getAnchor().getEnd()
+  e = ThisComponent.getTextFields().createEnumeration()
+  Do While e.hasMoreElements()
+    f = e.nextElement()
+    If f.supportsService("com.sun.star.text.textfield.Annotation") Then
+      If f.ParentName = a.Name Then
+        If t.compareRegionEnds(onde, f.getAnchor()) = 1 Then onde = f.getAnchor().getEnd()
+      End If
+    End If
+  Loop
+  d.Year = CInt(Mid(hora, 1, 4))
+  d.Month = CInt(Mid(hora, 5, 2))
+  d.Day = CInt(Mid(hora, 7, 2))
+  d.Hours = CInt(Mid(hora, 9, 2))
+  d.Minutes = CInt(Mid(hora, 11, 2))
+  d.Seconds = CInt(Mid(hora, 13, 2))
+  r = ThisComponent.createInstance("com.sun.star.text.textfield.Annotation")
+  r.Author = autor
+  r.Content = texto
+  r.DateTimeValue = d
+  r.ParentName = a.Name
+  t.insertTextContent(onde, r, False)
+End Sub
+
 Sub AplicarParagrafos(trocas As String)
   Dim txt As Object, e As Object, ps() As Object, n As Long, k As Long
   Dim linhas As Variant, v As Variant, i As Long, x As Object

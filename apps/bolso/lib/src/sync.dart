@@ -13,8 +13,10 @@ import 'package:flutter/foundation.dart';
 import 'package:psito_quill_sync/client.dart';
 import 'package:psito_quill_book/merge.dart' show Conflict;
 import 'package:psito_quill_sync/link.dart';
+import 'package:psito_quill_sync/packet.dart' show DocVersion;
 
 import 'fonts.dart';
+import 'desk.dart';
 import 'library.dart';
 import 'phone.dart';
 
@@ -48,9 +50,12 @@ class Computer {
 
   /// Acertar também com o app fechado (D-134).
   bool background = true;
+
+  /// O que ele sabia fazer na última conversa.
+  Set<String> abilities = const {};
 }
 
-class PhoneSync extends ChangeNotifier {
+class PhoneSync extends ChangeNotifier implements Desk {
   PhoneSync(this._phone, this._library, this._root) {
     _load();
     _library
@@ -59,7 +64,9 @@ class PhoneSync extends ChangeNotifier {
       ..onQuiet = () {
         if (_timer != null && hasUnsent) unawaited(_auto());
       };
-    _library.pending.addListener(_onWritten);
+    _library
+      ..desk = this
+      ..pending.addListener(_onWritten);
   }
 
   final Phone _phone;
@@ -221,6 +228,67 @@ class PhoneSync extends ChangeNotifier {
     await sync(asked: false);
   }
 
+  // --------------------------------------------- o que só o computador tem --
+
+  @override
+  bool can(String what) => computer?.abilities.contains(what) ?? false;
+
+  /// Uma conversa curta sobre o livro da pasta [folder].
+  Future<T> _talk<T>(
+    String folder,
+    Future<T> Function(SyncClient c, String book) run,
+  ) async {
+    final me = computer;
+    final id = me?.books.entries
+        .where((e) => e.value == folder)
+        .firstOrNull
+        ?.key;
+    if (me == null || id == null) {
+      throw const SyncException(SyncError.unreachable);
+    }
+    final c = await _reach(me);
+    try {
+      await c.hello(me.key);
+      return await run(c, id);
+    } finally {
+      c.close();
+    }
+  }
+
+  @override
+  Future<List<DocVersion>> versions(String folder, String doc) =>
+      _talk(folder, (c, id) => c.versions(id, doc));
+
+  @override
+  Future<Uint8List> version(String folder, String doc, String file) =>
+      _talk(folder, (c, id) => c.version(id, doc, file));
+
+  /// O que se escreveu aqui vai antes: a volta não pode passar por cima dele.
+  @override
+  Future<void> restore(String folder, String doc, String file) async {
+    await _syncNow();
+    if (_library.pending.textOf(folder, doc) != null) {
+      throw const SyncException(SyncError.busy);
+    }
+    await _talk(folder, (c, id) => c.restore(id, doc, file));
+    // Voltou no computador: se a cópia não vier agora, vem depois.
+    try {
+      await _syncNow();
+    } on SyncException {
+      return;
+    }
+  }
+
+  Future<void> _syncNow() async {
+    for (var i = 0; busy && i < 100; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (busy) throw const SyncException(SyncError.busy);
+    await sync(asked: false);
+    if (diskFailed) throw const SyncException(SyncError.broken);
+    if (error case final e?) throw SyncException(e);
+  }
+
   void setBackground(bool on) {
     final me = computer;
     if (me == null || me.background == on) return;
@@ -354,7 +422,7 @@ class PhoneSync extends ChangeNotifier {
   ].take(PairingLink.maxHosts).toList();
 
   Future<void> _bring(SyncClient c, {required bool asked}) async {
-    final me = computer!;
+    final me = computer!..abilities = c.abilities;
     _go(SyncStep.bringing);
     final books = await c.books();
     nothingShared = books.isEmpty;
@@ -410,6 +478,10 @@ class PhoneSync extends ChangeNotifier {
       _library.pending.settle(me.books[b.id]!, answer);
       if (answer.isNotEmpty) _refused = _library.live;
     }
+    if (c.can('metas')) {
+      final day = await c.day(b.id);
+      if (day != null) _library.keepDay(me.books[b.id]!, day);
+    }
     if (later != null) throw later;
     // Pareado de novo: só agora se sabe de que livro é o que se escreveu.
     if (!known && _library.pending.hasUnsent(me.books[b.id]!)) {
@@ -424,13 +496,15 @@ class PhoneSync extends ChangeNotifier {
     final live = _library.live;
     if (live == null || !identical(live, _refused)) _refused = null;
     live?.flush();
-    final before = _library.pending.hasFresh(folder);
+    final before = _library.pending.hasFreshText(folder);
     final packet = _library.pending.toSend(
       folder,
       fresh: !_library.isHeld && _refused == null,
+      notes: c.can('notas'),
+      comments: c.can('comentarios'),
     );
     // Congelou agora: o que se escrever daqui em diante parte dele.
-    if (before && !_library.pending.hasFresh(folder)) live?.rebase();
+    if (before && !_library.pending.hasFreshText(folder)) live?.rebase();
     return packet == null ? null : c.sendChanges(b.id, packet);
   }
 
@@ -544,7 +618,11 @@ class PhoneSync extends ChangeNotifier {
               ..lastSync = last == null
                   ? null
                   : DateTime.fromMillisecondsSinceEpoch(last)
-              ..background = fields['fundo'] != false;
+              ..background = fields['fundo'] != false
+              ..abilities = {
+                if (fields['pode'] case final List<Object?> l)
+                  ...l.whereType<String>(),
+              };
         for (final MapEntry(key: id, value: folder) in books.entries) {
           if (folder is String?) computer!.books[id] = folder;
         }
@@ -570,6 +648,7 @@ class PhoneSync extends ChangeNotifier {
         'nome': me.name,
         'livros': me.books,
         'fundo': me.background,
+        'pode': [...me.abilities],
         'acerto': me.lastSync?.millisecondsSinceEpoch,
       }),
       flush: true,

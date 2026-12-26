@@ -8,6 +8,8 @@ import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/book/snapshots.dart';
 import 'package:psito_quill/src/document/phone_apply.dart';
 import 'package:psito_quill/src/sync/phone_service.dart';
+import 'package:psito_quill_book/comments.dart';
+import 'package:psito_quill_book/goals.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_sync/packet.dart';
@@ -65,7 +67,12 @@ void main() {
     );
     apply = PhoneApply(
       h.workspace,
-      () => (before: 'Antes', fromPhone: 'Do telefone', rescued: (t) => '$t*'),
+      () => (
+        before: 'Antes',
+        fromPhone: 'Do telefone',
+        restored: 'Antes de voltar',
+        rescued: (t) => '$t*',
+      ),
       quiet: Duration.zero,
     );
   });
@@ -130,6 +137,14 @@ void main() {
         drafts: [
           (id: 'd1', title: 'Ideia', paras: [p('Uma torre.'), p('Um rio.')]),
         ],
+        notes: [
+          (
+            id: 'n1',
+            name: 'Teo',
+            kind: NoteKind.place,
+            paras: [p('Tem medo de água.')],
+          ),
+        ],
       );
       expect(await apply.apply(dir, packet), isEmpty);
       for (var i = 0; i < 2; i++) {
@@ -143,6 +158,13 @@ void main() {
         expect(
           [for (final x in chapter()) x.text],
           ['Um', 'Ana voltou.', 'Novo.', 'O poço estava seco.'],
+        );
+        final note = book().notes.single;
+        expect((note.id, note.name, note.kind), ('n1', 'Teo', NoteKind.place));
+        expect(note.file, startsWith('notas/'));
+        expect(
+          readParagraphs('$dir/${note.file}')!.paras.single.text,
+          'Tem medo de água.',
         );
         final draft = book().drafts.single;
         expect((draft.id, draft.title), ('d1', 'Ideia'));
@@ -160,6 +182,139 @@ void main() {
       nothingLeft();
     });
   }
+
+  for (final open in [false, true]) {
+    test('Dado o livro ${open ? 'aberto' : 'fechado'}, quando chega um texto '
+        'num dia novo, então as palavras e as de hoje ficam certas', () async {
+      h.workspace.book.clock = () => DateTime(2026, 12, 26, 9);
+      GoalLog(
+        days: {'2026-12-25': 40},
+        baseDay: '2026-12-25',
+        base: {'c1': 1},
+      ).write(dir);
+      if (open) await h.workspace.book.open(dir);
+      expect(await apply.apply(dir, ChangePacket('x1', texts: [edited()])), []);
+      expect(book().find('c1')!.$1.words, 8);
+      final log = GoalLog.read(dir);
+      expect(log.days, {'2026-12-25': 40, '2026-12-26': 1});
+      final day = (await apply.day(dir))!;
+      expect(day.day, '2026-12-26');
+      expect(day.base, {'c1': 7});
+    });
+  }
+
+  group('comentários e versões', () {
+    const key = (author: 'Bia', date: '2026-12-20T10:00:00', text: 'Qual?');
+    const reply = (
+      id: 'k1',
+      doc: 'c1',
+      at: key,
+      action: CommentAction.reply,
+      text: 'O de casa.',
+      when: '2026-12-26T09:00:00',
+    );
+    String note(String text, String date, String attrs) =>
+        '<office:annotation $attrs><dc:creator>Bia</dc:creator><dc:date>$date'
+        '</dc:date><text:p>$text</text:p></office:annotation>';
+    String body({bool answered = false, String end = 'Fim.'}) => [
+      '<text:p text:style-name="Text_20_body">Ana',
+      note('Qual?', '2026-12-20T10:00:00', 'office:name="a"'),
+      if (answered)
+        note('O de casa.', '2026-12-26T09:00:00', 'loext:parent-name="a"'),
+      '.</text:p><text:p text:style-name="Text_20_body">$end</text:p>',
+    ].join();
+    final path = 'capitulos/001-um.odt';
+    late String engine;
+    setUp(() {
+      writeParasOdt('$dir/$path', body());
+      engine = body(answered: true);
+      h.kit.onConvert = (source, target, _) {
+        final last = h.kit.convertCommands.lastOrNull;
+        last != null &&
+                last.$1 == source &&
+                last.$2.contains('Comentarios') &&
+                !target.endsWith('.igual.odt')
+            ? writeParasOdt(target, engine)
+            : File(source).copySync(target);
+      };
+    });
+    int runs() => h.kit.convertCommands.length;
+
+    test('Dada uma resposta, então ela entra; o mesmo de novo não chama o '
+        'motor', () async {
+      const packet = ChangePacket('x1', comments: [reply]);
+      expect(await apply.apply(dir, packet), isEmpty);
+      expect(readThreads('$dir/$path')!.single.replies, hasLength(1));
+      expect(runs(), 1);
+      expect(await apply.apply(dir, packet), isEmpty);
+      expect(runs(), 1);
+      nothingLeft();
+    });
+
+    test('Dado um motor que mexe no texto, ou que não responde, então o '
+        'capítulo fica como era e a resposta volta num aviso', () async {
+      for (final bad in [body(answered: true, end: 'Outro.'), body()]) {
+        engine = bad;
+        final out = await apply.apply(
+          dir,
+          const ChangePacket('x1', comments: [reply]),
+        );
+        expect(out!.single.kind, ConflictKind.comment);
+        expect((out.single.title, out.single.text), ('Um', 'O de casa.'));
+        expect(readThreads('$dir/$path')!.single.replies, isEmpty);
+        expect(readParagraphs('$dir/$path')!.paras.last.text, 'Fim.');
+        nothingLeft();
+      }
+    });
+
+    test('Dado um comentário que sumiu, então a resposta volta num aviso, e '
+        'resolvê-lo não diz nada', () async {
+      writeParasOdt('$dir/$path', '<text:p>Só.</text:p>');
+      final out = await apply.apply(
+        dir,
+        ChangePacket(
+          'x1',
+          comments: [
+            reply,
+            (
+              id: 'k2',
+              doc: 'c1',
+              at: key,
+              action: CommentAction.resolve,
+              text: '',
+              when: reply.when,
+            ),
+            (
+              id: 'k3',
+              doc: 'sumiu',
+              at: key,
+              action: CommentAction.reply,
+              text: 'E esta?',
+              when: reply.when,
+            ),
+          ],
+        ),
+      );
+      expect([for (final c in out!) c.text], ['O de casa.', 'E esta?']);
+      expect(runs(), 0);
+    });
+
+    test('Dada uma versão guardada, quando o telefone a pede, então ela volta, '
+        'e a de agora fica guardada', () async {
+      final old = newSnapshotPath(dir, 'c1', DateTime(2026, 12, 20));
+      writeParasOdt(old, paraXml('Text body', const [ParaRun('Era assim.')]));
+      final file = recordSnapshot(dir, 'c1', old, at: DateTime(2026, 12, 20));
+      expect(await apply.restore(dir, 'c1', 'nada.odt'), isFalse);
+      expect(await apply.restore(dir, 'c1', file.file), isTrue);
+      expect(chapter().single.text, 'Era assim.');
+      expect(book().find('c1')!.$1.words, 2);
+      final all = listSnapshots(dir, 'c1');
+      expect([for (final s in all) s.name], ['Antes de voltar', '']);
+      final kept = readParagraphs(snapshotPath(dir, 'c1', all.first))!;
+      expect(kept.paras.last.text, 'Fim.');
+      nothingLeft();
+    });
+  });
 
   test('Dado o mesmo parágrafo mudado aqui, então fica o daqui, o resto do '
       'telefone entra, e a versão dele vira um instantâneo', () async {

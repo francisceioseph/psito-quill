@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As do `theme.dart` (primaryContainer), para o que o Android desenha. -->
+<resources>
+    <color name="widget_fundo">#D6E3FF</color>
+    <color name="widget_texto">#284777</color>
+</resources>

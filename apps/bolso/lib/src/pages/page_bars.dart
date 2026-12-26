@@ -1,5 +1,5 @@
 // As duas barras da página (D-139): em cima, voltar e o título; embaixo, ao
-// alcance do polegar, os capítulos vizinhos, o plano e a letra. As duas ficam
+// alcance do polegar, os capítulos vizinhos, o plano, a busca e a letra. As duas ficam
 // por cima do texto, somem ao rolar para a frente e voltam ao rolar para trás:
 // o texto não anda com elas.
 import 'package:flutter/material.dart';
@@ -56,6 +56,7 @@ class TopBar extends StatelessWidget {
     required this.onBack,
     this.menu,
     this.problem,
+    this.count,
   });
   final String title;
 
@@ -63,6 +64,9 @@ class TopBar extends StatelessWidget {
   final ValueNotifier<double> progress;
   final VoidCallback onBack;
   final Widget? menu;
+
+  /// Embaixo do título: quanto se escreveu, só ao escrever.
+  final Widget? count;
 
   /// O que a pessoa precisa saber agora; quase sempre nada.
   final String? problem;
@@ -82,17 +86,23 @@ class TopBar extends StatelessWidget {
                 const SizedBox(width: 4),
                 BackButton(onPressed: onBack),
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                    ),
+                      ?count,
+                    ],
                   ),
                 ),
                 SizedBox(width: 48, child: menu),
@@ -137,10 +147,11 @@ class BottomPill extends StatelessWidget {
     this.after,
     this.onPlan,
     required this.onSize,
+    required this.onSearch,
   });
   final Neighbor? before, after;
   final VoidCallback? onPlan;
-  final VoidCallback onSize;
+  final VoidCallback onSize, onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +166,8 @@ class BottomPill extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        // Numa tela de 320, os cinco botões só cabem assim.
+        padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
         child: Center(
           heightFactor: 1,
           child: Material(
@@ -167,7 +179,7 @@ class BottomPill extends StatelessWidget {
               padding: const EdgeInsets.all(6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 16,
+                spacing: 12,
                 children: [
                   if (chapters)
                     go(
@@ -177,6 +189,7 @@ class BottomPill extends StatelessWidget {
                     ),
                   if (onPlan != null)
                     button(Icons.checklist, l10n.plan, onPlan),
+                  button(Icons.search, l10n.findInBook, onSearch),
                   button(Icons.format_size, l10n.textSize, onSize),
                   if (chapters)
                     go(

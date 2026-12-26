@@ -10,6 +10,7 @@ import '../phone.dart';
 import '../sync.dart';
 import 'book_page.dart';
 import 'computer_page.dart';
+import 'sync_strip.dart';
 
 class LibraryPage extends StatelessWidget {
   const LibraryPage({super.key, required this.library, required this.sync});
@@ -107,9 +108,7 @@ class LibraryPage extends StatelessWidget {
                 ),
           body: Column(
             children: [
-              if (paired)
-                if (_syncNews(l10n, sync) case final news?)
-                  _SyncStrip(text: news, onOpen: () => _computer(context)),
+              SyncStrip(sync: sync),
               Expanded(
                 child: library.books.isEmpty
                     ? _Empty(
@@ -118,7 +117,7 @@ class LibraryPage extends StatelessWidget {
                         onBring: () => _bring(context),
                         onPair: () => _computer(context),
                       )
-                    : _books(context, paired: paired),
+                    : SyncPull(sync: sync, child: _books(context)),
               ),
             ],
           ),
@@ -127,93 +126,21 @@ class LibraryPage extends StatelessWidget {
     );
   }
 
-  Widget _books(BuildContext context, {required bool paired}) {
-    final list = ListView.builder(
-      // Curta ou não, a lista desce para sincronizar.
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      itemCount: library.books.length,
-      itemBuilder: (context, i) {
-        final b = library.books[i];
-        return _BookCard(
-          book: b,
-          onOpen: b.title == null
-              ? null
-              : () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BookPage(library: library, dir: b.dir),
-                  ),
-                ),
-          onRemove: () => _remove(context, b),
-        );
-      },
-    );
-    if (!paired) return list;
-    return RefreshIndicator(
-      onRefresh: () async {
-        final l10n = AppLocalizations.of(context);
-        final messenger = ScaffoldMessenger.of(context);
-        await sync.sync(asked: false);
-        // Quem puxou a lista quer saber no que deu.
-        final last = lastSyncText(l10n, sync.computer?.lastSync);
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                sync.error == SyncError.unreachable
-                    ? l10n.syncAway(last)
-                    : syncProblem(l10n, sync) ?? last,
-              ),
-            ),
-          );
-      },
-      child: list,
-    );
-  }
-}
-
-/// O que a sincronização tem a dizer: um problema que pede a pessoa, nenhum
-/// livro escolhido, ou o que se escreveu e não tem como ir agora. Em dia, a
-/// caminho ou só longe de casa é o normal, e o normal não se diz (D-139).
-String? _syncNews(AppLocalizations l10n, PhoneSync sync) =>
-    switch (sync.error) {
-      _ when sync.diskFailed => l10n.syncDisk,
-      // Estes não passam sozinhos.
-      final SyncError e
-          when e == SyncError.impostor ||
-              e == SyncError.refused ||
-              e == SyncError.version =>
-        syncErrorText(l10n, e),
-      _ when sync.nothingShared => l10n.computerNothing,
-      final SyncError _ when sync.hasUnsent && !sync.busy => l10n.pendingHere(
-        lastSyncText(l10n, sync.computer?.lastSync),
-      ),
-      _ => null,
-    };
-
-/// Um toque abre a tela do computador, onde está o resto.
-class _SyncStrip extends StatelessWidget {
-  const _SyncStrip({required this.text, required this.onOpen});
-  final String text;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainer,
-    child: InkWell(
-      onTap: onOpen,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(text),
-          ),
-        ),
-      ),
-    ),
+  Widget _books(BuildContext context) => ListView.builder(
+    // Curta ou não, a lista desce para sincronizar.
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+    itemCount: library.books.length,
+    itemBuilder: (context, i) {
+      final b = library.books[i];
+      return _BookCard(
+        book: b,
+        onOpen: b.title == null
+            ? null
+            : () => Navigator.of(context).push(bookRoute(library, sync, b.dir)),
+        onRemove: () => _remove(context, b),
+      );
+    },
   );
 }
 

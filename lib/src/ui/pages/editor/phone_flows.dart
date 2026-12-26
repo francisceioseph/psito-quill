@@ -28,13 +28,21 @@ class PhoneFlows {
     final phone = _phone;
     if (phone == null) return;
     _seen = phone.lastArrival;
-    phone.applier = _apply.apply;
+    phone
+      ..applier = _apply.apply
+      ..day = _apply.day
+      ..restorer = _apply.restore;
     phone.addListener(_onPhone);
   }
 
   void dispose() {
     _phone?.removeListener(_onPhone);
-    if (_phone?.applier == _apply.apply) _phone?.applier = null;
+    if (_phone?.applier == _apply.apply) {
+      _phone
+        ?..applier = null
+        ..day = null
+        ..restorer = null;
+    }
   }
 
   late final _apply = PhoneApply(workspace, () {
@@ -42,6 +50,7 @@ class PhoneFlows {
     return (
       before: l10n.phoneSnapshotBefore,
       fromPhone: l10n.phoneSnapshotFrom,
+      restored: l10n.phoneSnapshotRestored,
       rescued: (t) => t.isEmpty ? l10n.phoneSnapshotFrom : l10n.phoneRescued(t),
     );
   });

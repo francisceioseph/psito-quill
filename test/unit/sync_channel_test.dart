@@ -18,7 +18,7 @@ import 'package:psito_quill_sync/manifest.dart';
 import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
 
-class FakeHost implements SyncHost {
+class FakeHost with SyncHost {
   final phones = <List<int>>[];
   final asked = <String>[];
   bool accept = true;
@@ -55,6 +55,25 @@ class FakeHost implements SyncHost {
   File? fontFile(String hash) => fontFiles[hash];
   List<BookFont> fonts = [];
   final fontFiles = <String, File>{};
+
+  DayWords? day;
+  @override
+  Future<DayWords?> dayOf(SharedBook book) async => day;
+
+  final versions = <String, File>{};
+  final restored = <String>[];
+  @override
+  List<DocVersion> versionsOf(SharedBook book, String doc) => [
+    for (final v in versions.keys)
+      (file: v, at: DateTime(2026, 12, 20), name: 'Antes', words: 3),
+  ];
+  @override
+  File? versionFile(SharedBook book, String doc, String file) => versions[file];
+  @override
+  Future<bool> restoreVersion(SharedBook book, String doc, String file) async {
+    restored.add('$doc/$file');
+    return accept;
+  }
 
   @override
   void phoneSynced(List<int> d) => syncs++;
@@ -319,6 +338,38 @@ void main() {
       await c.done();
       return n;
     }
+
+    test('Dado um documento com versões, então elas se listam, uma se lê e uma '
+        'se pede de volta; um caminho de fora se recusa', () async {
+      host
+        ..versions['v1.odt'] = (File('${tmp.path}/v1.odt')
+          ..writeAsStringSync('era assim'))
+        ..day = (day: '2026-12-26', base: {'c1': 7});
+      final c = await dial();
+      await c.hello(key);
+      expect(c.can('comentarios') && c.can('versoes'), isTrue);
+      final day = (await c.day('l1'))!;
+      expect((day.day, day.base['c1']), ('2026-12-26', 7));
+      final v = (await c.versions('l1', 'c1')).single;
+      expect((v.file, v.name, v.words), ('v1.odt', 'Antes', 3));
+      expect(utf8.decode(await c.version('l1', 'c1', v.file)), 'era assim');
+      await c.restore('l1', 'c1', v.file);
+      expect(host.restored, ['c1/v1.odt']);
+      for (final bad in ['../v1.odt', 'v2.odt']) {
+        await expectLater(
+          c.version('l1', 'c1', bad),
+          throwsA(isA<SyncException>()),
+        );
+      }
+      host.accept = false;
+      await expectLater(
+        c.restore('l1', 'c1', v.file),
+        throwsA(
+          isA<SyncException>().having((e) => e.error, 'erro', SyncError.busy),
+        ),
+      );
+      c.close();
+    });
 
     test('Dado um livro escolhido, então vêm o livro.json e os documentos '
         'dele, e nada mais da pasta', () async {

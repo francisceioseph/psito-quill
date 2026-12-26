@@ -33,7 +33,7 @@ TextEdit edit(List<Para> base, List<(int?, String)> now) =>
     TextEdit(base, [for (final (o, t) in now) (origin: o, para: p(t))]);
 
 /// O computador que junta de verdade o plano, no `livro.json`.
-class Joiner implements SyncHost {
+class Joiner with SyncHost {
   Joiner(this.dir);
   final String dir;
   final phones = <List<int>>[];
@@ -808,7 +808,7 @@ void main() {
         );
         await tester.tap(find.text('Terra de Poeira'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Sem texto'), findsOneWidget);
+        expect(find.text('Pronto · Sem texto'), findsOneWidget);
         expect(find.textContaining('1 palavra'), findsNothing);
         await tester.tap(find.text('O poço').last);
         for (
@@ -869,9 +869,7 @@ void main() {
     testWidgets('Dado um rascunho novo, então a página abre pronta, e ele fica '
         'na lista até ir', (tester) async {
       final (library, folder) = await open(tester);
-      await tester.tap(find.text('Outros'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Novo rascunho'));
+      await tester.tap(find.byTooltip('Novo rascunho'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'A torre');
       await tester.tap(find.text('Criar'));

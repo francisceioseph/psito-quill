@@ -20,7 +20,7 @@ import 'package:psito_quill_sync/server.dart';
 import '../../../lib/src/sync/identity.dart';
 import 'support.dart';
 
-class Desk implements SyncHost {
+class Desk with SyncHost {
   final phones = <List<int>>[];
   final numbers = <String>[];
   bool accept = true;
@@ -341,6 +341,7 @@ void main() {
     ) async {
       final semantics = tester.ensureSemantics();
       await openPaired(tester);
+      await toShelf(tester);
       expect(find.textContaining('Atualizado às'), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -390,6 +391,7 @@ void main() {
     testWidgets('Dado um livro tirado, então a tela do computador o traz de '
         'volta a pedido', (tester) async {
       await openPaired(tester);
+      await toShelf(tester);
       scripted.computer!.books['l1'] = null;
       await tester.tap(find.byTooltip('Computador'));
       await tester.pumpAndSettle();

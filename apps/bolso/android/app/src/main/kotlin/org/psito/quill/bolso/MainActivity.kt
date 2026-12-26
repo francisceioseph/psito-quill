@@ -59,7 +59,7 @@ class MainActivity : FlutterActivity() {
         linkOf(intent)?.let { channel?.invokeMethod("link", it) }
     }
 
-    /** O link de parear de [intent]; o de uma volta pelos recentes já foi usado. */
+    /** O link de parear ou de anotar de [intent]; o de uma volta pelos recentes já foi usado. */
     private fun linkOf(intent: Intent?): String? {
         if (intent?.action != Intent.ACTION_VIEW) return null
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null

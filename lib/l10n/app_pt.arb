@@ -2071,6 +2071,8 @@
   "phoneConflictBeat": "uma batida",
   "phoneConflictText": "o texto; a versão do telefone está nos instantâneos, como “Do telefone”",
   "phoneConflictDeleted": "foi apagado aqui; o que era texto está nos rascunhos",
+  "phoneConflictComment": "uma resposta a um comentário que não está mais no texto",
+  "phoneSnapshotRestored": "Antes de voltar pelo telefone",
   "phoneConflictCopy": "Copiar",
   "phoneConflictsDismiss": "Já vi, limpar a lista"
 }

@@ -8048,6 +8048,18 @@ abstract class AppLocalizations {
   /// **'foi apagado aqui; o que era texto está nos rascunhos'**
   String get phoneConflictDeleted;
 
+  /// No description provided for @phoneConflictComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma resposta a um comentário que não está mais no texto'**
+  String get phoneConflictComment;
+
+  /// No description provided for @phoneSnapshotRestored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes de voltar pelo telefone'**
+  String get phoneSnapshotRestored;
+
   /// No description provided for @phoneConflictCopy.
   ///
   /// In pt, this message translates to:

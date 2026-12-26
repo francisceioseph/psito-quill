@@ -6,7 +6,6 @@
 // o livro não guarda o texto de nenhum deles.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -24,6 +23,7 @@ import 'docx_import.dart';
 import 'fodt_writer.dart';
 import 'goals.dart';
 import 'notes.dart';
+import 'word_count.dart';
 
 /// Por que o livro não abriu.
 enum BookError { missing, invalid, newerFormat, exists, writeFailed }
@@ -315,16 +315,7 @@ class BookController extends ChangeNotifier {
   Future<void> refreshWords() async {
     final book = _book;
     if (book == null) return;
-    final stale = <String, BookNode>{};
-    for (final c in book.chapters) {
-      final p = pathOf(c);
-      if (p == null) continue;
-      final f = File(p);
-      if (!f.existsSync()) continue;
-      if (f.lastModifiedSync().millisecondsSinceEpoch != c.wordsStamp) {
-        stale[p] = c;
-      }
-    }
+    final stale = staleChapters(book, _dir!);
     if (stale.isEmpty) {
       if (_recordGoals()) _changed(save: false);
       return;
@@ -332,24 +323,7 @@ class BookController extends ChangeNotifier {
     final counts = await countChapterWords(stale.keys.toList());
     if (_disposed || _book != book) return;
     final log = _log ?? _pendingLog;
-    var rebased = false;
-    for (final MapEntry(:key, :value) in counts.entries) {
-      final node = stale[key]!;
-      // Contado antes com outra regra (a data zerada, e já havia palavras):
-      // a base do dia anda junto, para o que se escreveu hoje não mudar.
-      if (node.wordsStamp == 0 && node.words > 0 && log != null) {
-        final base = log.base[node.id];
-        if (base != null) {
-          log.base[node.id] = math.max(0, base + value.words - node.words);
-          rebased = true;
-        }
-      }
-      node
-        ..words = value.words
-        ..wordsStamp = value.stamp
-        ..scenes = value.scenes
-        ..comments = value.comments;
-    }
+    final rebased = applyCounts(stale, counts, log);
     if (rebased && log != null && _dir != null) {
       try {
         log.write(_dir!);
@@ -371,14 +345,7 @@ class BookController extends ChangeNotifier {
     if (book == null || dir == null || log == null) return false;
     final first = _log == null;
     _log = log;
-    final now = clock();
-    var changed = log.roll(book, now);
-    changed = log.adopt(book) || changed;
-    final key = dayKey(now), today = log.written(book);
-    if (log.days[key] != today && (today > 0 || log.days.containsKey(key))) {
-      log.days[key] = today;
-      changed = true;
-    }
+    final changed = recordDay(book, log, clock());
     if (changed) {
       try {
         log.write(dir);

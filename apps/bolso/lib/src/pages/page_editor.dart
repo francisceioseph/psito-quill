@@ -16,6 +16,7 @@ import 'package:psito_quill_book/overlay.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 
 import '../library.dart';
+import '../pending.dart' show wordsIn;
 import 'runs_controller.dart';
 
 /// O corpo do texto, para quem não diz o estilo.
@@ -110,6 +111,12 @@ class PageEditor extends ChangeNotifier implements LiveText {
   /// teclado não se liga ao novo.
   FocusNode? focus;
 
+  /// As palavras do texto de agora, e as de quando se começou a escrever nesta
+  /// página.
+  int get words => wordsIn(items.map((i) => i.para));
+  int? _wordsBefore;
+  int get wordsNow => words - (_wordsBefore ?? words);
+
   final _done = <_Step>[], _undone = <_Step>[];
 
   /// O parágrafo do campo, e o cursor, antes do que se está digitando; null
@@ -188,6 +195,7 @@ class PageEditor extends ChangeNotifier implements LiveText {
   void _enter() {
     if (writing) return;
     writing = true;
+    _wordsBefore ??= words;
     _library.live = this;
     final edit = _library.pending.textOf(_folder, _id);
     if (edit == null) return rebase();

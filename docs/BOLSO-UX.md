@@ -1,6 +1,6 @@
 # Quill de bolso: estudo de UI e UX
 
-De 26/12/2026, sobre a versão 0.8.0. É um estudo com uma proposta: nada daqui está no app ainda. As telas e o protótipo estão no Claude Design, no quadro "Quill de bolso: estudo de UI e UX" (<https://claude.ai/artifact/9UZ19XBx9RSDDJcyf2bN3o>, privado).
+De 26/12/2026, sobre a versão 0.8.0. É um estudo com uma proposta. As cinco etapas (seção 6) estão construídas desde o mesmo dia, na 0.10.0, e a seção 2 descreve o app de antes delas. As telas e o protótipo estão no Claude Design, no quadro "Quill de bolso: estudo de UI e UX" (<https://claude.ai/artifact/9UZ19XBx9RSDDJcyf2bN3o>, privado).
 
 **Como foi feito.** O app foi percorrido no emulador, com um livro de mentira, contando os toques. Os outros apps foram vistos pela documentação e por resenhas, não em uso. Falta o teste com uma pessoa e um telefone de verdade.
 
@@ -69,11 +69,11 @@ Cada uma sai sozinha num APK.
 
 | Etapa | O que entra | Hoje | Pronta quando |
 |---|---|---|---|
-| **U1. Uma página só** (feita, D-139; falta o telefone de verdade) | `reader_page` e `writer_page` viram uma tela; barras que somem; texto à esquerda, com a opção de seguir o livro; silêncio na sincronização; o plural | 4 toques até voltar a escrever | 3 toques (2 com a U2), e um teste prova que o texto não anda ao abrir o campo |
-| **U2. O livro é a entrada** | Abre no último livro, com "Continuar em"; rascunhos na mesma lista; estados com forma e nome; fim de "Outros" | 2 toques até o último capítulo | 1 toque |
-| **U3. Anotar e buscar** | O botão de anotar, sem título obrigatório; a busca no manuscrito, nas notas e nas batidas; o widget do Android | 4 toques e um título; sem busca | 2 toques; busca em menos de 1 s num livro de 42 capítulos |
-| **U4. Quanto escrevi** | As palavras de agora e as de hoje; o foco no parágrafo | Não mostra | A conta bate com a do computador |
-| **U5. Revisar** | Comentários (ler, responder, resolver) e versões | Não mostra | Nenhum comentário se perde com a conexão cortada em cada ponto |
+| **U1. Uma página só** (feita, D-139) | `reader_page` e `writer_page` viram uma tela; barras que somem; texto à esquerda, com a opção de seguir o livro; silêncio na sincronização; o plural | 4 toques até voltar a escrever | 3 toques (2 com a U2), e um teste prova que o texto não anda ao abrir o campo |
+| **U2. O livro é a entrada** (feita, D-140) | Abre no último livro, com "Continuar em"; rascunhos na mesma lista; estados com forma e nome; fim de "Outros" | 2 toques até o último capítulo | 1 toque |
+| **U3. Anotar e buscar** (feita, D-140) | O botão de anotar, sem título obrigatório; a busca no manuscrito, nas notas e nas batidas; o widget do Android | 4 toques e um título; sem busca | 2 toques; busca em menos de 1 s num livro de 42 capítulos |
+| **U4. Quanto escrevi** (feita, D-141) | As palavras de agora e as de hoje; o foco no parágrafo | Não mostra | A conta bate com a do computador |
+| **U5. Revisar** (feita, D-142) | Comentários (ler, responder, resolver) e versões | Não mostra | Nenhum comentário se perde com a conexão cortada em cada ponto |
 
 A U1 a U3 mudam quase só o telefone; criar uma nota pede uma mudança nova no protocolo. A U4 e a U5 mudam também o computador.
 

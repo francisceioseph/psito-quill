@@ -1,6 +1,7 @@
 // As trocas de parágrafos que a macro `AplicarParagrafos` recebe (D-133), no
 // próprio argumento (o Basic do Quill não abre arquivo): separadas por `|`, só
 // em ASCII, com os textos em hexadecimal.
+import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 
@@ -38,3 +39,21 @@ String paragraphOps(List<ParaOp> ops, List<Para> computer) {
   }
   return out.join('|');
 }
+
+/// As linhas da macro `Comentarios` (D-142): os textos vão em hexadecimal, e a
+/// data só com os números.
+String commentOps(List<CommentChange> changes) => [
+  for (final c in changes)
+    [
+      switch (c.action) {
+        CommentAction.reply => 'R',
+        CommentAction.resolve => 'S',
+        CommentAction.reopen => 'A',
+      },
+      basicHex(c.at.author),
+      c.at.date.replaceAll(RegExp(r'\D'), ''),
+      basicHex(c.at.text),
+      basicHex(c.text),
+      c.when.replaceAll(RegExp(r'\D'), ''),
+    ].join(';'),
+].join('|');

@@ -23,6 +23,7 @@ import 'package:psito_quill/src/kit/lok/lo_profile.dart';
 import 'package:psito_quill/src/kit/lok/lok_quill_kit.dart';
 import 'package:psito_quill/src/settings/settings.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
+import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_sync/packet.dart';
@@ -131,7 +132,12 @@ void main() {
     );
     final apply = PhoneApply(
       workspace,
-      () => (before: 'Antes', fromPhone: 'Do telefone', rescued: (t) => t),
+      () => (
+        before: 'Antes',
+        fromPhone: 'Do telefone',
+        restored: 'Antes de voltar',
+        rescued: (t) => t,
+      ),
       quiet: Duration.zero,
     );
     ParaDoc read() => readParagraphs(path)!;
@@ -250,10 +256,120 @@ void main() {
     expect(doc.path, path);
     expect(doc.readOnly, isFalse);
 
+    // Os comentários (D-142): um com trecho e resposta, um num ponto e sem
+    // nome, um numa tabela e um numa nota de rodapé.
+    String note(String text, String attrs) =>
+        '<office:annotation $attrs><dc:creator>Bia</dc:creator>'
+        '<dc:date>2026-12-20T10:00:00</dc:date><text:p>$text</text:p>'
+        '</office:annotation>';
+    final body = _body
+        .replaceFirst(
+          'Primeiro, com',
+          '${note('Qual?', 'office:name="a"')}Primeiro<office:annotation-end office:name="a"/>${note('Este.', 'loext:parent-name="a"')}, com',
+        )
+        .replaceFirst('no meio.', 'no meio${note('Ponto “só”.', '')}.')
+        .replaceFirst(
+          '<text:p>a</text:p>',
+          '<text:p>a${note('Na tabela', '')}</text:p>',
+        )
+        .replaceFirst(
+          'O corpo da nota.',
+          'O corpo${note('No rodapé', '')} da nota.',
+        );
+    final src2 = File('${tmp.path}/b.fodt')
+      ..writeAsStringSync(
+        _chapter
+            .replaceFirst(_body, body)
+            .replaceFirst(
+              'xmlns:xlink=',
+              'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0" xmlns:xlink=',
+            ),
+      );
+    doc.author = 'Ana da Silva';
+    final fresh = '${tmp.path}/fresco.odt';
+    expect(
+      await alive(KitConverter(kit).convert(src2.path, fresh, 'odt')),
+      isTrue,
+    );
+    for (final open in [true, false]) {
+      Future<bool> swap() async {
+        File(fresh).copySync(path);
+        return true;
+      }
+
+      if (open) {
+        await alive(doc.reloadTab(doc.currentTab!, path, between: swap));
+        await until(() => doc.docStatus == DocStatus.open, 'reabrir');
+      } else {
+        doc.closeTab(doc.currentTab!);
+        await until(() => workspace.tabOf(path) == null, 'fechar a aba');
+        await swap();
+      }
+      final before = readThreads(path)!;
+      debugPrint(
+        '${[for (final x in before) (x.root.key.text, x.para, x.replies.length)]}',
+      );
+      expect(before, hasLength(4));
+      final changes = <CommentChange>[
+        for (final (i, x) in before.indexed) ...[
+          for (final n in [1, 2])
+            (
+              id: 'k$i$n',
+              doc: 'c1',
+              at: x.root.key,
+              action: CommentAction.reply,
+              text: 'Resposta $n — “sim”\ne mais 😀',
+              when: '2026-12-26T09:0$i:0$n',
+            ),
+          if (i.isEven)
+            (
+              id: 'r$i',
+              doc: 'c1',
+              at: x.root.key,
+              action: CommentAction.resolve,
+              text: '',
+              when: '2026-12-26T09:00:00',
+            ),
+        ],
+      ];
+      t.reset();
+      expect(
+        await alive(
+          apply.apply(dir, ChangePacket('c$open', comments: changes)),
+        ),
+        isEmpty,
+      );
+      debugPrint('os comentários: ${t.elapsedMilliseconds} ms');
+      final now = readThreads(path)!;
+      expect(
+        [for (final x in now) x.root.key],
+        [for (final x in before) x.root.key],
+      );
+      for (final (i, x) in now.indexed) {
+        expect(x.resolved, i.isEven);
+        final mine = x.replies.skip(before[i].replies.length).toList();
+        expect(
+          [for (final r in mine) r.key.text],
+          ['Resposta 1 — “sim”\ne mais 😀', 'Resposta 2 — “sim”\ne mais 😀'],
+        );
+        expect({for (final r in mine) r.key.author}, {'Ana da Silva'});
+      }
+      if (open) {
+        await until(() => doc.docStatus == DocStatus.open, 'a aba voltar');
+      }
+    }
+
+    // Voltar uma versão.
+    final old = listSnapshots(dir, 'c1').last;
+    final oldText = [
+      for (final x in readParagraphs(snapshotPath(dir, 'c1', old))!.paras)
+        x.text,
+    ];
+    expect(await alive(apply.restore(dir, 'c1', old.file)), isTrue);
+    expect([for (final x in read().paras) x.text], oldText);
+
     // Sorteados, sempre do mesmo capítulo: ou entra igual ao esperado, ou o
     // capítulo não muda e a versão do telefone vira um instantâneo.
-    doc.closeTab(doc.currentTab!);
-    await until(() => workspace.tabOf(path) == null, 'fechar a aba');
     final r = Random(11);
     var fine = 0;
     const cases = 60;

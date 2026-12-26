@@ -4542,6 +4542,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'was deleted here; any chapter text is in the drafts';
 
   @override
+  String get phoneConflictComment =>
+      'a reply to a comment that is no longer in the text';
+
+  @override
+  String get phoneSnapshotRestored => 'Before restoring from the phone';
+
+  @override
   String get phoneConflictCopy => 'Copy';
 
   @override

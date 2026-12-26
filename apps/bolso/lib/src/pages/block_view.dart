@@ -14,7 +14,11 @@ class BlockView extends StatefulWidget {
     this.typeset,
     this.onLink,
     this.onNote,
+    this.marks = const [],
   });
+
+  /// Os trechos comentados: de onde até onde, no texto do bloco.
+  final List<(int, int)> marks;
   final TextBlock block;
   final TextStyle style;
 
@@ -142,7 +146,7 @@ class _BlockViewState extends State<BlockView> {
     return t;
   }
 
-  InlineSpan _span(TextRun r, ColorScheme colors) {
+  InlineSpan _span(TextRun r, ColorScheme colors, {bool marked = false}) {
     final note = r.note;
     if (note != null) {
       final onNote = widget.onNote;
@@ -179,6 +183,9 @@ class _BlockViewState extends State<BlockView> {
             ? null
             : FontStyle.normal,
         color: live ? colors.primary : page?.colorOf(r.color),
+        backgroundColor: marked
+            ? colors.tertiary.withValues(alpha: 0.16)
+            : null,
         decoration: r.underline || r.strike || live
             ? TextDecoration.combine([
                 if (r.underline || live) TextDecoration.underline,
@@ -188,6 +195,32 @@ class _BlockViewState extends State<BlockView> {
       ),
       recognizer: live ? _tap(() => onLink(href)) : null,
     );
+  }
+
+  /// Os trechos do bloco, cortados nas marcas.
+  Iterable<InlineSpan> _spans(TextBlock b, ColorScheme colors) sync* {
+    var at = 0;
+    for (final r in b.runs) {
+      final end = at + r.text.length;
+      final cuts = {
+        at,
+        end,
+        if (r.note == null)
+          for (final (from, to) in widget.marks) ...[
+            if (from > at && from < end) from,
+            if (to > at && to < end) to,
+          ],
+      }.toList()..sort();
+      for (var i = 0; i + 1 < cuts.length; i++) {
+        final from = cuts[i], to = cuts[i + 1];
+        yield _span(
+          cuts.length == 2 ? r : r.cut(from - at, to - at),
+          colors,
+          marked: widget.marks.any((m) => from >= m.$1 && to <= m.$2),
+        );
+      }
+      at = end;
+    }
   }
 
   @override
@@ -212,12 +245,7 @@ class _BlockViewState extends State<BlockView> {
       );
     }
     final body = Text.rich(
-      TextSpan(
-        children: [
-          ?BlockView.indentOf(b, page),
-          for (final r in b.runs) _span(r, colors),
-        ],
-      ),
+      TextSpan(children: [?BlockView.indentOf(b, page), ..._spans(b, colors)]),
       style: style,
       textAlign: BlockView.alignOf(b, page),
     );

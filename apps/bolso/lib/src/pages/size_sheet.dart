@@ -71,6 +71,13 @@ class SizeSheet extends StatelessWidget {
                   value: library.smartMarks,
                   onChanged: library.setSmartMarks,
                 ),
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  title: Text(l10n.focusMode),
+                  subtitle: Text(l10n.focusModeNote),
+                  value: library.focusMode,
+                  onChanged: library.setFocusMode,
+                ),
               ],
             ),
           ),

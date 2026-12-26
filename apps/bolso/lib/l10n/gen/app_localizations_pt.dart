@@ -63,16 +63,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get bookUnreadable => 'Este livro não abre. Traga-o de novo.';
 
   @override
-  String get tabManuscript => 'Manuscrito';
-
-  @override
   String get tabNotes => 'Notas';
-
-  @override
-  String get tabOthers => 'Outros';
-
-  @override
-  String get continueReading => 'Continuar lendo';
 
   @override
   String words(int count) {
@@ -115,9 +106,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get noNotes => 'O livro ainda não tem notas.';
-
-  @override
-  String get noOthers => 'O livro não tem rascunhos nem referência.';
 
   @override
   String get kindCharacter => 'Personagens';
@@ -559,4 +547,272 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get styleNoSpacing => 'Sem espaço';
+
+  @override
+  String get continueIn => 'Continuar em';
+
+  @override
+  String get tabBook => 'Livro';
+
+  @override
+  String get find => 'Buscar';
+
+  @override
+  String get findInBook => 'Buscar no livro';
+
+  @override
+  String get findHint => 'Capítulos, notas e batidas';
+
+  @override
+  String get findClear => 'Limpar a busca';
+
+  @override
+  String findCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString resultados',
+      one: '1 resultado',
+      zero: 'Nada encontrado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String findMany(int shown, int total) {
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Os primeiros $shownString de $totalString resultados';
+  }
+
+  @override
+  String get findInTitle => 'no título';
+
+  @override
+  String get ideaNew => 'Anotar uma ideia';
+
+  @override
+  String get ideaDraft => 'Rascunho';
+
+  @override
+  String get ideaNote => 'Nota';
+
+  @override
+  String get ideaBeat => 'Batida';
+
+  @override
+  String get ideaDraftHow =>
+      'Fica nos rascunhos do livro. O título sai das primeiras palavras.';
+
+  @override
+  String ideaBeatHow(String title) {
+    return 'Entra no plano de $title.';
+  }
+
+  @override
+  String get ideaKeep => 'Guardar';
+
+  @override
+  String get ideaOpen => 'Abrir';
+
+  @override
+  String get ideaInDrafts => 'Guardada nos rascunhos';
+
+  @override
+  String get ideaInNotes => 'Guardada nas notas';
+
+  @override
+  String ideaInBeats(String title) {
+    return 'Guardada nas batidas de $title';
+  }
+
+  @override
+  String get ideaNoBook => 'Para anotar, traga um livro do computador pareado.';
+
+  @override
+  String colorLabel(String name) {
+    return 'Rótulo $name';
+  }
+
+  @override
+  String get colorRed => 'vermelho';
+
+  @override
+  String get colorOrange => 'laranja';
+
+  @override
+  String get colorGreen => 'verde';
+
+  @override
+  String get colorBlue => 'azul';
+
+  @override
+  String get colorPurple => 'roxo';
+
+  @override
+  String wordsToday(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString hoje';
+  }
+
+  @override
+  String wordsTodayOf(int count, int goal) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat goalNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String goalString = goalNumberFormat.format(goal);
+
+    return '$countString de $goalString hoje';
+  }
+
+  @override
+  String wordsNow(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString agora';
+  }
+
+  @override
+  String get focusMode => 'Foco no parágrafo';
+
+  @override
+  String get focusModeNote => 'Ao escrever, os outros parágrafos se apagam.';
+
+  @override
+  String get lostComment =>
+      'a resposta a um comentário que não está mais no texto';
+
+  @override
+  String commentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comentários',
+      one: '1 comentário',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get commentsOldComputer =>
+      'Para responder daqui, abra a versão nova do Quill no computador.';
+
+  @override
+  String get commentResolve => 'Resolver';
+
+  @override
+  String get commentReopen => 'Reabrir';
+
+  @override
+  String get commentResolved => 'Resolvido';
+
+  @override
+  String get commentReply => 'Responder';
+
+  @override
+  String get commentKeepReply => 'Guardar a resposta';
+
+  @override
+  String get commentDelete => 'Apagar a resposta';
+
+  @override
+  String get commentYou => 'Você';
+
+  @override
+  String get commentWaiting => 'vai na próxima sincronização';
+
+  @override
+  String get commentGo => 'Ver no texto';
+
+  @override
+  String get commentGoHint => 'leva ao parágrafo';
+
+  @override
+  String whenToday(String hour) {
+    return 'hoje, $hour';
+  }
+
+  @override
+  String whenYesterday(String hour) {
+    return 'ontem, $hour';
+  }
+
+  @override
+  String get versions => 'Versões';
+
+  @override
+  String versionsOf(String title) {
+    return 'Versões de $title';
+  }
+
+  @override
+  String get versionsNone =>
+      'O computador ainda não guardou nenhuma versão deste texto.';
+
+  @override
+  String get versionAuto => 'Guardada sozinha';
+
+  @override
+  String get versionGone =>
+      'O computador não tem mais essa versão, ou ela não se lê.';
+
+  @override
+  String get versionRetry => 'Tentar de novo';
+
+  @override
+  String get versionSame => 'Esta versão é igual ao texto de agora.';
+
+  @override
+  String versionFolded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parágrafos iguais',
+      one: '1 parágrafo igual',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionLegendBack => 'O que volta';
+
+  @override
+  String get versionLegendGone => 'O que sai';
+
+  @override
+  String get versionRestore => 'Voltar a esta versão';
+
+  @override
+  String get versionRestoreAsk => 'Voltar a esta versão?';
+
+  @override
+  String get versionRestoreHow =>
+      'O computador troca o texto e guarda o de agora entre as versões.';
+
+  @override
+  String get versionRestoreYes => 'Voltar';
+
+  @override
+  String get versionRestored => 'O texto voltou. O de antes está nas versões.';
+
+  @override
+  String get versionBusy =>
+      'O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.';
 }

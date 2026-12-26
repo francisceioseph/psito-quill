@@ -13,11 +13,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_book/comments.dart' show CommentKey;
+import 'package:psito_quill_book/goals.dart' show dayKey;
+import 'package:psito_quill_sync/packet.dart' show DayWords;
 
+import 'desk.dart';
 import 'fonts.dart';
 import 'pending.dart';
 import 'phone.dart';
@@ -50,6 +55,15 @@ class Library extends ChangeNotifier {
   /// escreve, porque só dele o texto tem para onde ir.
   bool Function(String folder) isLinked = (_) => false;
 
+  /// O computador pareado, para o que só ele tem.
+  Desk? desk;
+
+  /// As respostas começadas e não guardadas, enquanto o app está aberto.
+  final _replies = <CommentKey, String>{};
+  String replyOf(CommentKey k) => _replies[k] ?? '';
+  void keepReply(CommentKey k, String text) =>
+      text.isEmpty ? _replies.remove(k) : _replies[k] = text;
+
   List<ShelfBook> books = const [];
 
   /// Uma cópia em andamento: o botão espera.
@@ -71,7 +85,14 @@ class Library extends ChangeNotifier {
   bool smartMarks = true;
 
   /// Por livro (o nome da pasta): o último capítulo e o parágrafo de cada um.
-  final _places = <String, ({String last, Map<String, int> points})>{};
+  final _places =
+      <String, ({String last, Map<String, int> points, String excerpt})>{};
+
+  /// O livro aberto por último (o nome da pasta): o app abre nele (D-140).
+  String? _lastBook;
+
+  /// Uma ideia começada e não guardada: a folha de anotar a mostra de novo.
+  String jot = '';
 
   String get _shelf => '$_root/livros';
   static const _stateFile = 'estado.json';
@@ -323,13 +344,81 @@ class Library extends ChangeNotifier {
   void remove(String dir) {
     Directory(dir).deleteSync(recursive: true);
     _places.remove(nameOf(dir));
+    _days.remove(nameOf(dir));
     pending.drop(nameOf(dir));
     fonts.drop(nameOf(dir));
     _writeState();
     _readShelf();
   }
 
+  // ---------------------------------------------------- quanto se escreveu --
+
+  /// De onde se contam as palavras de hoje, por livro (D-141): a base é a do
+  /// computador; num dia em que ele ainda não respondeu, a daqui.
+  final _days = <String, DayWords>{};
+
+  /// As palavras do capítulo [node], com as escritas aqui.
+  int wordsOf(String folder, BookNode node) =>
+      max(0, node.words + pending.grewOf(folder, node.id));
+
+  /// As de hoje no livro: o que cada capítulo cresceu desde a base do dia.
+  int writtenToday(String folder, Book book, {DateTime? now}) {
+    final today = dayKey(now ?? DateTime.now());
+    var day = _days[folder];
+    if (day?.day != today) {
+      day = _days[folder] = (
+        day: today,
+        base: {for (final c in book.chapters) c.id: wordsOf(folder, c)},
+      );
+      _writeState();
+    }
+    var sum = 0;
+    for (final c in book.chapters) {
+      // Cortar não é escrever ao contrário: quem encolheu conta zero.
+      sum += max(0, wordsOf(folder, c) - (day!.base[c.id] ?? c.words));
+    }
+    return sum;
+  }
+
+  /// A base que o computador diz. A de outro dia não serve.
+  void keepDay(String folder, DayWords day, {DateTime? now}) {
+    final old = _days[folder];
+    if (day.day != dayKey(now ?? DateTime.now()) ||
+        old?.day == day.day && mapEquals(old!.base, day.base)) {
+      return;
+    }
+    _days[folder] = day;
+    _writeState();
+    notifyListeners();
+  }
+
   // ------------------------------------------------- onde a leitura parou --
+
+  /// O livro em que o app abre: o último ou, se só há um, ele. null: a
+  /// estante.
+  ShelfBook? get entry {
+    final good = [
+      for (final b in books)
+        if (b.title != null) b,
+    ];
+    return good.where((b) => nameOf(b.dir) == _lastBook).firstOrNull ??
+        (good.length == 1 ? good.single : null);
+  }
+
+  void opened(String dir) {
+    if (_lastBook == nameOf(dir)) return;
+    _lastBook = nameOf(dir);
+    _writeState();
+  }
+
+  void keepJot(String text) {
+    if (text == jot) return;
+    jot = text;
+    _writeState();
+  }
+
+  /// O começo do parágrafo em que a leitura parou no último capítulo.
+  String excerptOf(String dir) => _places[nameOf(dir)]?.excerpt ?? '';
 
   /// O último capítulo lido no livro [dir]; null se nenhum.
   String? lastRead(String dir) => _places[nameOf(dir)]?.last;
@@ -343,17 +432,29 @@ class Library extends ChangeNotifier {
     String id,
     int paragraph, {
     required bool isChapter,
+    String text = '',
   }) {
     final before = _places[nameOf(dir)];
     if (before == null && !isChapter) return;
     final last = isChapter ? id : before!.last;
-    if (before?.last == last && before?.points[id] == paragraph) return;
+    final excerpt = isChapter ? _cut(text) : before!.excerpt;
+    if (before?.last == last &&
+        before?.points[id] == paragraph &&
+        before?.excerpt == excerpt) {
+      return;
+    }
     _places[nameOf(dir)] = (
       last: last,
       points: {...?before?.points, id: paragraph},
+      excerpt: excerpt,
     );
     _writeState();
-    if (before?.last != last) notifyListeners();
+    if (before?.last != last || before?.excerpt != excerpt) notifyListeners();
+  }
+
+  static String _cut(String text) {
+    final t = text.trim();
+    return t.length <= 140 ? t : t.substring(0, 140);
   }
 
   void setTextStep(int step) {
@@ -378,6 +479,16 @@ class Library extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Escrevendo, os outros parágrafos se apagam.
+  bool focusMode = false;
+
+  void setFocusMode(bool on) {
+    if (on == focusMode) return;
+    focusMode = on;
+    _writeState();
+    notifyListeners();
+  }
+
   void setSmartMarks(bool on) {
     if (on == smartMarks) return;
     smartMarks = on;
@@ -393,6 +504,25 @@ class Library extends ChangeNotifier {
       bookLook = j['letra_do_livro'] != false;
       bookAlign = j['alinhar_como_no_livro'] == true;
       smartMarks = j['pontuacao'] != false;
+      focusMode = j['foco'] == true;
+      if (j['dias'] case final Map<String, Object?> all) {
+        for (final MapEntry(:key, :value) in all.entries) {
+          if (value case {
+            'dia': final String day,
+            'base': final Map<String, Object?> base,
+          }) {
+            _days[key] = (
+              day: day,
+              base: {
+                for (final b in base.entries)
+                  if (b.value case final int n) b.key: n,
+              },
+            );
+          }
+        }
+      }
+      if (j['ultimo_livro'] case final String b) _lastBook = b;
+      if (j['ideia'] case final String t) jot = t;
       if (j['lugares'] case final Map<String, Object?> all) {
         for (final MapEntry(:key, :value) in all.entries) {
           if (value case {
@@ -404,6 +534,10 @@ class Library extends ChangeNotifier {
               points: {
                 for (final p in points.entries)
                   if (p.value case final int n when n >= 0) p.key: n,
+              },
+              excerpt: switch (value['trecho']) {
+                final String t => _cut(t),
+                _ => '',
               },
             );
           }
@@ -425,9 +559,20 @@ class Library extends ChangeNotifier {
         'letra_do_livro': bookLook,
         'alinhar_como_no_livro': bookAlign,
         'pontuacao': smartMarks,
+        'foco': focusMode,
+        'dias': {
+          for (final MapEntry(:key, :value) in _days.entries)
+            key: {'dia': value.day, 'base': value.base},
+        },
+        'ultimo_livro': ?_lastBook,
+        if (jot.isNotEmpty) 'ideia': jot,
         'lugares': {
           for (final MapEntry(:key, :value) in _places.entries)
-            key: {'ultimo': value.last, 'pontos': value.points},
+            key: {
+              'ultimo': value.last,
+              'pontos': value.points,
+              'trecho': value.excerpt,
+            },
         },
       }),
       flush: true,

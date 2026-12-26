@@ -27,7 +27,7 @@ import '../../../lib/src/sync/identity.dart';
 import '../../../test/support/odt_stub.dart';
 import 'support.dart';
 
-class _Desk implements SyncHost {
+class _Desk with SyncHost {
   _Desk(this.dir);
   final String dir;
   final phones = <List<int>>[];

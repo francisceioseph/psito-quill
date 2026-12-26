@@ -45,6 +45,20 @@ class TextRun {
   /// [text] é o número que o documento mostra.
   final int? note;
 
+  /// Um pedaço dele, com a mesma cara.
+  TextRun cut(int from, int to) => TextRun(
+    text.substring(from, to),
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strike: strike,
+    href: href,
+    note: note,
+    font: font,
+    size: size,
+    color: color,
+  );
+
   bool _sameLook(TextRun o) => note == null && o.note == null && _look(o);
 
   bool _look(TextRun o) =>

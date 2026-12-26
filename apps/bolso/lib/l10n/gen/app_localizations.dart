@@ -188,29 +188,11 @@ abstract class AppLocalizations {
   /// **'Este livro não abre. Traga-o de novo.'**
   String get bookUnreadable;
 
-  /// No description provided for @tabManuscript.
-  ///
-  /// In pt, this message translates to:
-  /// **'Manuscrito'**
-  String get tabManuscript;
-
   /// No description provided for @tabNotes.
   ///
   /// In pt, this message translates to:
   /// **'Notas'**
   String get tabNotes;
-
-  /// No description provided for @tabOthers.
-  ///
-  /// In pt, this message translates to:
-  /// **'Outros'**
-  String get tabOthers;
-
-  /// No description provided for @continueReading.
-  ///
-  /// In pt, this message translates to:
-  /// **'Continuar lendo'**
-  String get continueReading;
 
   /// No description provided for @words.
   ///
@@ -265,12 +247,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O livro ainda não tem notas.'**
   String get noNotes;
-
-  /// No description provided for @noOthers.
-  ///
-  /// In pt, this message translates to:
-  /// **'O livro não tem rascunhos nem referência.'**
-  String get noOthers;
 
   /// No description provided for @kindCharacter.
   ///
@@ -1021,6 +997,384 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Sem espaço'**
   String get styleNoSpacing;
+
+  /// No description provided for @continueIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar em'**
+  String get continueIn;
+
+  /// No description provided for @tabBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Livro'**
+  String get tabBook;
+
+  /// No description provided for @find.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar'**
+  String get find;
+
+  /// No description provided for @findInBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar no livro'**
+  String get findInBook;
+
+  /// No description provided for @findHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capítulos, notas e batidas'**
+  String get findHint;
+
+  /// No description provided for @findClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar a busca'**
+  String get findClear;
+
+  /// No description provided for @findCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Nada encontrado} =1{1 resultado} other{{count} resultados}}'**
+  String findCount(int count);
+
+  /// No description provided for @findMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os primeiros {shown} de {total} resultados'**
+  String findMany(int shown, int total);
+
+  /// No description provided for @findInTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'no título'**
+  String get findInTitle;
+
+  /// No description provided for @ideaNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anotar uma ideia'**
+  String get ideaNew;
+
+  /// No description provided for @ideaDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunho'**
+  String get ideaDraft;
+
+  /// No description provided for @ideaNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota'**
+  String get ideaNote;
+
+  /// No description provided for @ideaBeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batida'**
+  String get ideaBeat;
+
+  /// No description provided for @ideaDraftHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fica nos rascunhos do livro. O título sai das primeiras palavras.'**
+  String get ideaDraftHow;
+
+  /// No description provided for @ideaBeatHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entra no plano de {title}.'**
+  String ideaBeatHow(String title);
+
+  /// No description provided for @ideaKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar'**
+  String get ideaKeep;
+
+  /// No description provided for @ideaOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir'**
+  String get ideaOpen;
+
+  /// No description provided for @ideaInDrafts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada nos rascunhos'**
+  String get ideaInDrafts;
+
+  /// No description provided for @ideaInNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada nas notas'**
+  String get ideaInNotes;
+
+  /// No description provided for @ideaInBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada nas batidas de {title}'**
+  String ideaInBeats(String title);
+
+  /// No description provided for @ideaNoBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para anotar, traga um livro do computador pareado.'**
+  String get ideaNoBook;
+
+  /// No description provided for @colorLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rótulo {name}'**
+  String colorLabel(String name);
+
+  /// No description provided for @colorRed.
+  ///
+  /// In pt, this message translates to:
+  /// **'vermelho'**
+  String get colorRed;
+
+  /// No description provided for @colorOrange.
+  ///
+  /// In pt, this message translates to:
+  /// **'laranja'**
+  String get colorOrange;
+
+  /// No description provided for @colorGreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'verde'**
+  String get colorGreen;
+
+  /// No description provided for @colorBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'azul'**
+  String get colorBlue;
+
+  /// No description provided for @colorPurple.
+  ///
+  /// In pt, this message translates to:
+  /// **'roxo'**
+  String get colorPurple;
+
+  /// No description provided for @wordsToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} hoje'**
+  String wordsToday(int count);
+
+  /// No description provided for @wordsTodayOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} de {goal} hoje'**
+  String wordsTodayOf(int count, int goal);
+
+  /// No description provided for @wordsNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} agora'**
+  String wordsNow(int count);
+
+  /// No description provided for @focusMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foco no parágrafo'**
+  String get focusMode;
+
+  /// No description provided for @focusModeNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao escrever, os outros parágrafos se apagam.'**
+  String get focusModeNote;
+
+  /// No description provided for @lostComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'a resposta a um comentário que não está mais no texto'**
+  String get lostComment;
+
+  /// No description provided for @commentCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 comentário} other{{count} comentários}}'**
+  String commentCount(int count);
+
+  /// No description provided for @commentsOldComputer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para responder daqui, abra a versão nova do Quill no computador.'**
+  String get commentsOldComputer;
+
+  /// No description provided for @commentResolve.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolver'**
+  String get commentResolve;
+
+  /// No description provided for @commentReopen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabrir'**
+  String get commentReopen;
+
+  /// No description provided for @commentResolved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolvido'**
+  String get commentResolved;
+
+  /// No description provided for @commentReply.
+  ///
+  /// In pt, this message translates to:
+  /// **'Responder'**
+  String get commentReply;
+
+  /// No description provided for @commentKeepReply.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar a resposta'**
+  String get commentKeepReply;
+
+  /// No description provided for @commentDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar a resposta'**
+  String get commentDelete;
+
+  /// No description provided for @commentYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você'**
+  String get commentYou;
+
+  /// No description provided for @commentWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'vai na próxima sincronização'**
+  String get commentWaiting;
+
+  /// No description provided for @commentGo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver no texto'**
+  String get commentGo;
+
+  /// No description provided for @commentGoHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'leva ao parágrafo'**
+  String get commentGoHint;
+
+  /// No description provided for @whenToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'hoje, {hour}'**
+  String whenToday(String hour);
+
+  /// No description provided for @whenYesterday.
+  ///
+  /// In pt, this message translates to:
+  /// **'ontem, {hour}'**
+  String whenYesterday(String hour);
+
+  /// No description provided for @versions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versões'**
+  String get versions;
+
+  /// No description provided for @versionsOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versões de {title}'**
+  String versionsOf(String title);
+
+  /// No description provided for @versionsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador ainda não guardou nenhuma versão deste texto.'**
+  String get versionsNone;
+
+  /// No description provided for @versionAuto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada sozinha'**
+  String get versionAuto;
+
+  /// No description provided for @versionGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador não tem mais essa versão, ou ela não se lê.'**
+  String get versionGone;
+
+  /// No description provided for @versionRetry.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar de novo'**
+  String get versionRetry;
+
+  /// No description provided for @versionSame.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta versão é igual ao texto de agora.'**
+  String get versionSame;
+
+  /// No description provided for @versionFolded.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 parágrafo igual} other{{count} parágrafos iguais}}'**
+  String versionFolded(int count);
+
+  /// No description provided for @versionLegendBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que volta'**
+  String get versionLegendBack;
+
+  /// No description provided for @versionLegendGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que sai'**
+  String get versionLegendGone;
+
+  /// No description provided for @versionRestore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar a esta versão'**
+  String get versionRestore;
+
+  /// No description provided for @versionRestoreAsk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar a esta versão?'**
+  String get versionRestoreAsk;
+
+  /// No description provided for @versionRestoreHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador troca o texto e guarda o de agora entre as versões.'**
+  String get versionRestoreHow;
+
+  /// No description provided for @versionRestoreYes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar'**
+  String get versionRestoreYes;
+
+  /// No description provided for @versionRestored.
+  ///
+  /// In pt, this message translates to:
+  /// **'O texto voltou. O de antes está nas versões.'**
+  String get versionRestored;
+
+  /// No description provided for @versionBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.'**
+  String get versionBusy;
 }
 
 class _AppLocalizationsDelegate

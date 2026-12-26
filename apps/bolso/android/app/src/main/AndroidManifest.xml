@@ -51,7 +51,23 @@
               android:name="flutter_deeplinking_enabled"
               android:value="false"
               />
+            <!-- Segurar o ícone: "Anotar uma ideia" (D-140). -->
+            <meta-data
+              android:name="android.app.shortcuts"
+              android:resource="@xml/atalhos"
+              />
         </activity>
+        <receiver
+            android:name=".CaptureWidget"
+            android:label="@string/anotar"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_anotar"/>
+        </receiver>
         <activity
             android:name=".ScanActivity"
             android:exported="false"

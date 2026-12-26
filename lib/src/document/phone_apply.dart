@@ -11,6 +11,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_sync/packet.dart';
@@ -18,7 +19,10 @@ import 'package:psito_quill_sync/packet.dart';
 import '../book/book.dart';
 import '../book/book_io.dart';
 import '../book/docx_import.dart' show KitConverter;
+import '../book/goals.dart' show GoalLog;
+import '../book/notes.dart' show notesDir;
 import '../book/snapshots.dart';
+import '../book/word_count.dart';
 import '../diagnostics/diagnostic_log.dart';
 import '../files/lo_lock.dart';
 import '../kit/lok/quill_macros.dart';
@@ -32,6 +36,9 @@ typedef PhoneApplyNames = ({
 
   /// O instantâneo com a versão do telefone.
   String fromPhone,
+
+  /// O instantâneo do que havia antes de voltar uma versão pelo telefone.
+  String restored,
 
   /// O título do rascunho com o texto de um capítulo apagado aqui.
   String Function(String title) rescued,
@@ -87,19 +94,32 @@ class PhoneApply {
   Future<PacketAnswer?> apply(String dir, ChangePacket packet) async {
     try {
       final out = <Conflict>[];
-      if (packet.drafts.isNotEmpty || packet.texts.isNotEmpty) {
+      final texts = packet.texts.isNotEmpty || packet.comments.isNotEmpty;
+      // A base do dia é a de antes do que chega (D-141).
+      if (texts) await day(dir);
+      if (packet.drafts.isNotEmpty ||
+          packet.notes.isNotEmpty ||
+          packet.comments.isNotEmpty ||
+          packet.texts.isNotEmpty) {
         await _pause();
       }
       for (final d in packet.drafts) {
         await _draft(dir, d);
       }
+      for (final n in packet.notes) {
+        await _note(dir, n);
+      }
       for (final t in packet.texts) {
         await _text(dir, t, out);
       }
-      if (packet.plans.isNotEmpty) _plans(dir, packet.plans, out);
-      if (_isOpen(dir) && packet.texts.isNotEmpty) {
-        await workspace.book.refreshWords();
+      for (final id in {for (final c in packet.comments) c.doc}) {
+        await _comments(dir, id, [
+          for (final c in packet.comments)
+            if (c.doc == id) c,
+        ], out);
       }
+      if (packet.plans.isNotEmpty) _plans(dir, packet.plans, out);
+      if (texts) await day(dir);
       return out;
     } on _NotNow {
       return null;
@@ -111,6 +131,26 @@ class PhoneApply {
       diagnostics?.error(e, st);
       return null;
     }
+  }
+
+  /// Reconta o livro da pasta [dir], aberto ou não, e diz de onde se contam as
+  /// palavras de hoje; null se ainda não se sabe.
+  Future<DayWords?> day(String dir) async {
+    final books = workspace.book;
+    GoalLog? log;
+    if (!_isOpen(dir)) {
+      log = await recountClosed(
+        dir,
+        books.clock(),
+        closed: () => !_isOpen(dir),
+      );
+    }
+    if (_isOpen(dir)) {
+      await books.refreshWords();
+      log = books.goalLog;
+    }
+    final at = log?.baseDay;
+    return at == null ? null : (day: at, base: {...log!.base});
   }
 
   /// O texto não muda debaixo de quem escreve.
@@ -178,15 +218,46 @@ class PhoneApply {
     out.addAll(lost);
   }
 
-  // -------------------------------------------------------- os rascunhos --
+  // ----------------------------------------------- os rascunhos e as notas --
 
-  Future<void> _draft(String dir, NewDraft d) async {
+  Future<void> _draft(String dir, NewDraft d) => _loose(
+    dir,
+    draftsDir,
+    d.title,
+    d.paras,
+    has: (book) => book.findAny(d.id) != null,
+    add: (book, title, file) => book.drafts.add(
+      BookNode(id: d.id, kind: BookNodeKind.chapter, title: title, file: file),
+    ),
+  );
+
+  /// Uma nota nascida no telefone (D-140): o ODT em `notas/` e a ficha.
+  Future<void> _note(String dir, NewNote n) => _loose(
+    dir,
+    notesDir,
+    n.name,
+    n.paras,
+    has: (book) => book.notes.any((x) => x.id == n.id),
+    add: (book, title, file) => book.notes.add(
+      BookNote(id: n.id, name: title, kind: n.kind, file: file),
+    ),
+  );
+
+  /// Um documento novo na pasta [folder] do livro, com o texto do telefone.
+  Future<void> _loose(
+    String dir,
+    String folder,
+    String name,
+    List<Para> text, {
+    required bool Function(Book) has,
+    required void Function(Book, String title, String file) add,
+  }) async {
     final book = _book(dir);
     // Já entrou: o pacote veio outra vez.
-    if (book.findAny(d.id) != null) return;
-    Directory('$dir/$draftsDir').createSync(recursive: true);
-    final title = d.title.isEmpty ? names().fromPhone : d.title;
-    final file = newLooseFile(dir, draftsDir, title);
+    if (has(book)) return;
+    Directory('$dir/$folder').createSync(recursive: true);
+    final title = name.isEmpty ? names().fromPhone : name;
+    final file = newLooseFile(dir, folder, title);
     final path = '$dir/$file';
     if (!await workspace.book.convertNewIn(dir, book, path)) {
       throw const _NotNow();
@@ -194,19 +265,12 @@ class PhoneApply {
     try {
       final blank = await _read(path);
       if (blank == null) throw const _NotNow();
-      final paras = d.paras.isEmpty ? [Para('Text body', const [])] : d.paras;
+      final paras = text.isEmpty ? [Para('Text body', const [])] : text;
       final merge = overwriteText(blank.paras, paras);
       if (!await _rewrite(path, path, blank, merge)) throw const _NotNow();
       _mutate(dir, (book) {
-        if (book.findAny(d.id) != null) return false;
-        book.drafts.add(
-          BookNode(
-            id: d.id,
-            kind: BookNodeKind.chapter,
-            title: title,
-            file: file,
-          ),
-        );
+        if (has(book)) return false;
+        add(book, title, file);
         return true;
       });
     } on Object {
@@ -236,20 +300,7 @@ class PhoneApply {
       return _rescue(dir, t, out);
     }
     final path = '$dir/${at.file}';
-    final doc = workspace.doc;
-    var tab = workspace.tabOf(path);
-    // Aberto em outro programa: não é nosso para mudar.
-    if (tab == null && workspace.locks.inspect(path) is LockedBy) {
-      throw const _NotNow();
-    }
-    // O texto que só está na aba entra no arquivo antes.
-    if (tab != null && doc.tabModified(tab)) {
-      final screen = doc.currentTab;
-      if (tab != screen) doc.activateTab(tab);
-      if (doc.readOnly || !await workspace.save()) throw const _NotNow();
-      if (screen != null && doc.tabs.contains(screen)) doc.activateTab(screen);
-      await _pause();
-    }
+    await _ready(path);
     final before = await _read(path);
     if (before == null) throw const _NotNow();
     final merge = mergeText(t.edit, before.paras);
@@ -259,22 +310,7 @@ class PhoneApply {
       final tmp = _beside(path);
       try {
         if (await _rewrite(path, tmp, before, merge)) {
-          await doc.whileWorking(() async {
-            // O capítulo pode ter aberto enquanto o motor trabalhava.
-            tab = workspace.tabOf(path);
-            if (tab != null && doc.tabModified(tab!)) throw const _NotNow();
-            Future<bool> swap() async {
-              _snapshotBefore(dir, t.id, path);
-              File(tmp).renameSync(path);
-              _remember(path);
-              return true;
-            }
-
-            final ok = tab == null
-                ? await swap()
-                : await doc.reloadTab(tab!, path, between: swap);
-            if (!ok) throw const _NotNow();
-          });
+          await _swap(dir, t.id, path, tmp);
         } else {
           lost = true;
         }
@@ -285,6 +321,172 @@ class PhoneApply {
     if (lost) {
       await _keepPhoneVersion(dir, t, path);
       out.add(Conflict(ConflictKind.text, at.title, _newTextOf(t.edit)));
+    }
+  }
+
+  /// O arquivo em [path] está pronto para mudar: ninguém de fora o tem aberto,
+  /// e o texto que só está na aba entra nele antes.
+  Future<void> _ready(String path) async {
+    final doc = workspace.doc, tab = workspace.tabOf(path);
+    // Aberto em outro programa: não é nosso para mudar.
+    if (tab == null && workspace.locks.inspect(path) is LockedBy) {
+      throw const _NotNow();
+    }
+    if (tab == null || !doc.tabModified(tab)) return;
+    final screen = doc.currentTab;
+    if (tab != screen) doc.activateTab(tab);
+    if (doc.readOnly || !await workspace.save()) throw const _NotNow();
+    if (screen != null && doc.tabs.contains(screen)) doc.activateTab(screen);
+    await _pause();
+  }
+
+  /// Troca o documento [id] em [path] pelo arquivo conferido [tmp], com a aba
+  /// dele junto.
+  Future<void> _swap(String dir, String id, String path, String tmp) {
+    final doc = workspace.doc;
+    return doc.whileWorking(() async {
+      // O documento pode ter aberto enquanto o motor trabalhava.
+      final tab = workspace.tabOf(path);
+      if (tab != null && doc.tabModified(tab)) throw const _NotNow();
+      Future<bool> swap() async {
+        _snapshotBefore(dir, id, path);
+        File(tmp).renameSync(path);
+        _remember(path);
+        return true;
+      }
+
+      final ok = tab == null
+          ? await swap()
+          : await doc.reloadTab(tab, path, between: swap);
+      if (!ok) throw const _NotNow();
+    });
+  }
+
+  // ------------------------------------------------ os comentários (D-142) --
+
+  /// Responde, resolve e reabre os comentários do documento [id]: o motor num
+  /// arquivo ao lado, a conferência, e só então a troca. O que já está feito
+  /// não se repete.
+  Future<void> _comments(
+    String dir,
+    String id,
+    List<CommentChange> changes,
+    List<Conflict> out,
+  ) async {
+    final at = _docOf(_book(dir), id);
+    void lose(CommentChange c) {
+      // Resolver o que sumiu já está resolvido.
+      if (c.action != CommentAction.reply) return;
+      out.add(Conflict(ConflictKind.comment, at?.title ?? '', c.text));
+    }
+
+    if (at == null || !File('$dir/${at.file}').existsSync()) {
+      return changes.forEach(lose);
+    }
+    final path = '$dir/${at.file}';
+    await _ready(path);
+    final before = await Isolate.run(() => readThreads(path));
+    if (before == null) throw const _NotNow();
+    final todo = <CommentChange>[];
+    for (final c in changes) {
+      final t = before.where((t) => t.root.key == c.at).firstOrNull;
+      if (t == null) {
+        lose(c);
+      } else if (c.action != CommentAction.reply || !commentDone(t, c)) {
+        todo.add(c);
+      }
+    }
+    // Resolver o que já se resolveu lá: nada a fazer.
+    final want = withChanges(before, todo, '');
+    if (todo.every(
+      (c) => before.any((t) => t.root.key == c.at && commentDone(t, c)),
+    )) {
+      return;
+    }
+    final tmp = _beside(path);
+    try {
+      final ran = await _convert.convertWith(
+        path,
+        tmp,
+        'odt',
+        command: quillMacro('Comentarios', [
+          MacroText(workspace.doc.author),
+          MacroOps(commentOps(todo)),
+        ]),
+        args: '',
+      );
+      if (!ran) throw const _NotNow();
+      final got = await Isolate.run(() => readThreads(tmp));
+      if (got == null ||
+          !_sameThreads(want, got) ||
+          !await _sameText(path, tmp)) {
+        return todo.forEach(lose);
+      }
+      await _swap(dir, id, path, tmp);
+    } finally {
+      _delete(tmp);
+    }
+  }
+
+  static bool _sameThreads(List<BookThread> want, List<BookThread> got) {
+    if (want.length != got.length) return false;
+    for (final (i, w) in want.indexed) {
+      final g = got[i];
+      if (w.root.key != g.root.key ||
+          w.resolved != g.resolved ||
+          w.replies.length != g.replies.length) {
+        return false;
+      }
+      for (final r in w.replies) {
+        if (!g.replies.any(
+          (x) => x.key.date == r.key.date && x.key.text == r.key.text,
+        )) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /// Fora os comentários, [after] é [before]. Um arquivo que não nasceu deste
+  /// motor muda só de ser regravado: compara-se com ele regravado.
+  Future<bool> _sameText(String before, String after) async {
+    if (await Isolate.run(() => sameBesideComments(before, after))) return true;
+    final plain = '$after.igual.odt';
+    try {
+      return await _convert.convert(before, plain, 'odt') &&
+          await Isolate.run(() => sameBesideComments(plain, after));
+    } finally {
+      _delete(plain);
+    }
+  }
+
+  // -------------------------------------------------- as versões (D-142) --
+
+  /// Volta o documento [id] à versão [file], guardando a de agora antes.
+  /// false: agora não dá, e nada mudou.
+  Future<bool> restore(String dir, String id, String file) async {
+    final at = _docOf(_book(dir), id);
+    final source = '${snapshotDir(dir, id)}/$file';
+    if (at == null || !File(source).existsSync()) return false;
+    final path = '$dir/${at.file}', tmp = _beside(path);
+    try {
+      await _pause();
+      await _ready(path);
+      await day(dir);
+      _snapshot(dir, id, path, names().restored);
+      File(source).copySync(tmp);
+      // O "antes" desta troca é o que acabou de se guardar.
+      _left.remove(path);
+      _remember(path);
+      await _swap(dir, id, path, tmp);
+      _left.remove(path);
+      await day(dir);
+      return true;
+    } on _NotNow {
+      return false;
+    } finally {
+      _delete(tmp);
     }
   }
 

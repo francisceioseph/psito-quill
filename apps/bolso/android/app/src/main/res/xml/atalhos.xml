@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="anotar"
+        android:enabled="true"
+        android:icon="@drawable/ic_anotar"
+        android:shortcutShortLabel="@string/anotar_curto"
+        android:shortcutLongLabel="@string/anotar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="psitoquill://anotar"
+            android:targetPackage="org.psito.quill.bolso"
+            android:targetClass="org.psito.quill.bolso.MainActivity"/>
+    </shortcut>
+</shortcuts>

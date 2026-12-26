@@ -1,23 +1,37 @@
-// O livro: o manuscrito em árvore, as notas e o que fica fora do manuscrito.
+// O livro, a primeira tela do app (D-140): onde se parou, o manuscrito, os
+// rascunhos e a referência numa lista só; a busca; as notas.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:psito_quill_book/book.dart';
-import 'package:psito_quill_book/merge.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
-import '../pending.dart';
-import '../theme.dart';
-import 'doc_state.dart';
+import '../sync.dart';
+import 'book_tiles.dart';
+import 'capture_sheet.dart';
 import 'lost_page.dart';
 import 'page_text.dart';
-import 'plan_sheet.dart';
 import 'reader_page.dart';
+import 'search_view.dart';
+import 'sync_strip.dart';
+
+Route<void> bookRoute(Library library, PhoneSync sync, String dir) =>
+    MaterialPageRoute(
+      builder: (_) => BookPage(library: library, sync: sync, dir: dir),
+    );
+
+typedef _Open = void Function(ReadingDoc doc, {int? at, bool write});
 
 class BookPage extends StatefulWidget {
-  const BookPage({super.key, required this.library, required this.dir});
+  const BookPage({
+    super.key,
+    required this.library,
+    required this.sync,
+    required this.dir,
+  });
   final Library library;
+  final PhoneSync sync;
   final String dir;
 
   @override
@@ -28,8 +42,10 @@ class _BookPageState extends State<BookPage> {
   late Book? _book;
   late int _version;
   int _tab = 0;
+  static const _bookTab = 0, _findTab = 1;
 
-  int get _currentVersion => widget.library.versions[nameOf(widget.dir)] ?? 0;
+  String get _folder => nameOf(widget.dir);
+  int get _currentVersion => widget.library.versions[_folder] ?? 0;
 
   @override
   void initState() {
@@ -37,7 +53,9 @@ class _BookPageState extends State<BookPage> {
     // Já: um `late` com valor só se leria no primeiro aviso, tarde demais.
     _version = _currentVersion;
     _book = widget.library.open(widget.dir);
-    widget.library.addListener(_onLibrary);
+    widget.library
+      ..opened(widget.dir)
+      ..addListener(_onLibrary);
   }
 
   @override
@@ -55,29 +73,29 @@ class _BookPageState extends State<BookPage> {
     });
   }
 
-  void _read(ReadingDoc doc, {bool write = false}) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ReaderPage(
-            library: widget.library,
-            book: _book!,
-            dir: widget.dir,
-            doc: doc,
-            write: write,
-          ),
+  void _read(ReadingDoc doc, {int? at, bool write = false}) => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReaderPage(
+          library: widget.library,
+          book: _book!,
+          dir: widget.dir,
+          doc: doc,
+          at: at,
+          write: write,
         ),
-      );
+      ),
+    ),
+  );
 
-  /// Um rascunho novo: o título, e a página já pronta para escrever.
-  Future<void> _newDraft() async {
-    final title = await showDialog<String>(
-      context: context,
-      builder: (_) => const _DraftDialog(),
-    );
-    if (title == null || !mounted) return;
-    final id = widget.library.pending.addDraft(nameOf(widget.dir), title);
-    _read(ReadingDoc.fresh(id, title), write: true);
-  }
+  Future<void> _capture() => captureIdea(
+    context,
+    library: widget.library,
+    dir: widget.dir,
+    messenger: ScaffoldMessenger.of(context),
+    push: Navigator.of(context).push,
+    kind: _tab == _bookTab ? IdeaKind.draft : IdeaKind.note,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -89,21 +107,40 @@ class _BookPageState extends State<BookPage> {
         body: Center(child: Text(l10n.bookUnreadable)),
       );
     }
+    final linked = widget.library.isLinked(_folder);
     return Scaffold(
-      appBar: AppBar(title: Text(book.title)),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            _Count(library: widget.library, folder: _folder, book: book),
+          ],
+        ),
+      ),
       body: Column(
         children: [
-          LostBanner(library: widget.library, folder: nameOf(widget.dir)),
+          SyncStrip(sync: widget.sync),
+          LostBanner(library: widget.library, folder: _folder),
           Expanded(
             child: switch (_tab) {
-              0 => _Manuscript(
+              _bookTab => SyncPull(
+                sync: widget.sync,
+                child: _BookList(
+                  library: widget.library,
+                  dir: widget.dir,
+                  book: book,
+                  linked: linked,
+                  onRead: _read,
+                ),
+              ),
+              _findTab => SearchView(
                 library: widget.library,
                 dir: widget.dir,
                 book: book,
-                onRead: _read,
+                onOpen: _read,
               ),
-              1 => _Notes(book: book, onRead: _read),
-              _ => _Others(
+              _ => _Notes(
                 library: widget.library,
                 dir: widget.dir,
                 book: book,
@@ -113,12 +150,12 @@ class _BookPageState extends State<BookPage> {
           ),
         ],
       ),
-      floatingActionButton:
-          _tab == 2 && widget.library.isLinked(nameOf(widget.dir))
+      // Numa cópia solta, uma ideia não teria para onde ir.
+      floatingActionButton: linked && _tab != _findTab
           ? FloatingActionButton.extended(
-              onPressed: () => unawaited(_newDraft()),
-              icon: const Icon(Icons.add),
-              label: Text(AppLocalizations.of(context).draftNew),
+              onPressed: () => unawaited(_capture()),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(l10n.ideaNew),
             )
           : null,
       bottomNavigationBar: NavigationBar(
@@ -128,17 +165,16 @@ class _BookPageState extends State<BookPage> {
           NavigationDestination(
             icon: const Icon(Icons.menu_book_outlined),
             selectedIcon: const Icon(Icons.menu_book),
-            label: l10n.tabManuscript,
+            label: l10n.tabBook,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.search),
+            label: l10n.find,
           ),
           NavigationDestination(
             icon: const Icon(Icons.sticky_note_2_outlined),
             selectedIcon: const Icon(Icons.sticky_note_2),
             label: l10n.tabNotes,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.folder_outlined),
-            selectedIcon: const Icon(Icons.folder),
-            label: l10n.tabOthers,
           ),
         ],
       ),
@@ -146,71 +182,151 @@ class _BookPageState extends State<BookPage> {
   }
 }
 
-String _kindLabel(AppLocalizations l10n, NoteKind k) => switch (k) {
-  NoteKind.character => l10n.kindCharacter,
-  NoteKind.place => l10n.kindPlace,
-  NoteKind.faction => l10n.kindFaction,
-  NoteKind.term => l10n.kindTerm,
-  NoteKind.timeline => l10n.kindTimeline,
-};
+/// As palavras do livro e, num livro em que se escreve daqui, as de hoje.
+class _Count extends StatelessWidget {
+  const _Count({
+    required this.library,
+    required this.folder,
+    required this.book,
+  });
+  final Library library;
+  final String folder;
+  final Book book;
 
-class _Manuscript extends StatelessWidget {
-  const _Manuscript({
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([library, library.pending]),
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context);
+      final theme = Theme.of(context);
+      final words = book.chapters.fold(
+        0,
+        (n, c) => n + library.wordsOf(folder, c),
+      );
+      final goal = book.goals.daily;
+      final today = library.isLinked(folder)
+          ? library.writtenToday(folder, book)
+          : 0;
+      return Text(
+        [
+          l10n.words(words),
+          if (goal != null && library.isLinked(folder))
+            l10n.wordsTodayOf(today, goal)
+          else if (today > 0)
+            l10n.wordsToday(today),
+        ].join(' · '),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    },
+  );
+}
+
+class _BookList extends StatelessWidget {
+  const _BookList({
     required this.library,
     required this.dir,
     required this.book,
+    required this.linked,
     required this.onRead,
   });
   final Library library;
   final String dir;
   final Book book;
-  final void Function(ReadingDoc) onRead;
+  final bool linked;
+  final _Open onRead;
+
+  /// Um rascunho novo: o título, e a página já pronta para escrever.
+  Future<void> _newDraft(BuildContext context) async {
+    final title = await showDialog<String>(
+      context: context,
+      builder: (_) => const _DraftDialog(),
+    );
+    if (title == null) return;
+    final id = library.pending.addDraft(nameOf(dir), title);
+    onRead(ReadingDoc.fresh(id, title), write: true);
+  }
 
   @override
-  Widget build(BuildContext context) {
-    if (book.chapters.isEmpty) {
-      return _Nothing(AppLocalizations.of(context).noChapters);
-    }
-    // A árvore numa lista só: a parte, os capítulos dela.
-    final rows = [
-      for (final n in book.nodes) ...[n, ...n.children],
-    ];
-    return ListenableBuilder(
-      listenable: Listenable.merge([library, library.pending]),
-      builder: (context, _) {
-        final lastId = library.lastRead(dir);
-        final last = lastId == null ? null : book.find(lastId)?.$1;
-        return ListView.builder(
-          padding: const EdgeInsets.only(bottom: 24),
-          itemCount: rows.length + 1,
-          itemBuilder: (context, i) {
-            if (i == 0) {
-              return last == null
-                  ? const SizedBox.shrink()
-                  : _Continue(
-                      title: last.title,
-                      onTap: () => onRead(ReadingDoc.chapter(last)),
-                    );
-            }
-            final n = rows[i - 1];
-            return n.isPart
-                ? _Section(n.title)
-                : _ChapterTile(
-                    node: n,
-                    plan: library.pending.planOf(nameOf(dir), n),
-                    state: library.pending.stateOf(nameOf(dir), n.id),
-                    onTap: () => onRead(ReadingDoc.chapter(n)),
-                  );
-          },
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([library, library.pending]),
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context);
+      final folder = nameOf(dir), pending = library.pending;
+      final lastId = library.lastRead(dir);
+      final last = lastId == null ? null : book.find(lastId)?.$1;
+      // Os nascidos aqui, até a cópia nova os trazer.
+      final fresh = [
+        for (final d in pending.draftsOf(folder))
+          if (book.findAny(d.id) == null) d,
+      ];
+      Widget tile(BookNode n, ReadingDoc doc) => ChapterTile(
+        node: n,
+        plan: pending.planOf(folder, n),
+        state: pending.stateOf(folder, n.id),
+        words: library.wordsOf(folder, n),
+        loose: !doc.inManuscript,
+        onTap: () => onRead(doc),
+      );
+      // Uma lista só; as linhas se montam ao aparecer.
+      final rows = <Widget Function()>[
+        if (last != null)
+          () => _Continue(
+            title: last.title,
+            excerpt: library.excerptOf(dir),
+            onTap: () => onRead(ReadingDoc.chapter(last)),
+          ),
+        if (book.chapters.isEmpty) () => _Nothing(l10n.noChapters),
+        for (final n in book.nodes) ...[
+          if (n.isPart)
+            () => BookSection(n.title)
+          else
+            () => tile(n, ReadingDoc.chapter(n)),
+          for (final c in n.children) () => tile(c, ReadingDoc.chapter(c)),
+        ],
+        if (linked || book.drafts.isNotEmpty || fresh.isNotEmpty)
+          () => BookSection(
+            l10n.drafts,
+            action: !linked
+                ? null
+                : IconButton(
+                    tooltip: l10n.draftNew,
+                    onPressed: () => unawaited(_newDraft(context)),
+                    icon: const Icon(Icons.add),
+                  ),
+          ),
+        for (final d in fresh)
+          () => ListTile(
+            title: Text(d.title),
+            subtitle: Text(l10n.draftFresh),
+            onTap: () => onRead(ReadingDoc.fresh(d.id, d.title)),
+          ),
+        for (final n in book.drafts) () => tile(n, ReadingDoc.loose(n)),
+        if (book.references.isNotEmpty) () => BookSection(l10n.references),
+        for (final n in book.references) () => tile(n, ReadingDoc.loose(n)),
+      ];
+      return ListView.builder(
+        // Curta ou não, a lista desce para sincronizar.
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 88),
+        itemCount: rows.length,
+        itemBuilder: (context, i) => rows[i](),
+      );
+    },
+  );
 }
 
 class _Continue extends StatelessWidget {
-  const _Continue({required this.title, required this.onTap});
+  const _Continue({
+    required this.title,
+    required this.excerpt,
+    required this.onTap,
+  });
   final String title;
+
+  /// O começo do parágrafo em que se parou.
+  final String excerpt;
   final VoidCallback onTap;
 
   @override
@@ -231,13 +347,22 @@ class _Continue extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppLocalizations.of(context).continueReading,
+                  AppLocalizations.of(context).continueIn,
                   style: theme.textTheme.labelLarge?.copyWith(color: on),
                 ),
                 Text(
                   title,
-                  style: theme.textTheme.titleMedium?.copyWith(color: on),
+                  style: theme.textTheme.titleLarge?.copyWith(color: on),
                 ),
+                if (excerpt.isNotEmpty && excerpt != title) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    excerpt,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: on),
+                  ),
+                ],
               ],
             ),
           ),
@@ -247,113 +372,8 @@ class _Continue extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section(this.title);
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleSmall
-            ?.copyWith(color: Theme.of(context).colorScheme.primary),
-      ),
-    ),
-  );
-}
-
-class _ChapterTile extends StatelessWidget {
-  const _ChapterTile({
-    required this.node,
-    required this.plan,
-    required this.state,
-    required this.onTap,
-  });
-  final BookNode node;
-
-  /// O da cópia, com o que se mudou aqui.
-  final NodePlan plan;
-  final DocState state;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final beats = plan.beats;
-    final color = labelColor(theme.colorScheme, node.label);
-    return ListTile(
-      onTap: onTap,
-      title: Text(node.title),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            [
-              statusLabel(l10n, plan.status),
-              l10n.words(node.words),
-              if (beats.isNotEmpty)
-                l10n.beatsProgress(
-                  beats.where((b) => b.done).length,
-                  beats.length,
-                ),
-            ].join(' · '),
-          ),
-          if (docStateText(l10n, state) case final s?) Text(s),
-          if (plan.synopsis.isNotEmpty)
-            Text(
-              plan.synopsis,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
-            ),
-        ],
-      ),
-      trailing: color == null
-          ? null
-          : DecoratedBox(
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: const SizedBox.square(dimension: 12),
-            ),
-    );
-  }
-}
-
 class _Notes extends StatelessWidget {
-  const _Notes({required this.book, required this.onRead});
-  final Book book;
-  final void Function(ReadingDoc) onRead;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    if (book.notes.isEmpty) return _Nothing(l10n.noNotes);
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        for (final kind in NoteKind.values)
-          if (book.notes.where((n) => n.kind == kind).toList() case final notes
-              when notes.isNotEmpty) ...[
-            _Section(_kindLabel(l10n, kind)),
-            for (final n in notes)
-              ListTile(
-                title: Text(n.name),
-                subtitle: n.aliases.isEmpty
-                    ? null
-                    : Text(l10n.aliases(n.aliases.join(', '))),
-                onTap: () => onRead(ReadingDoc.note(n)),
-              ),
-          ],
-      ],
-    );
-  }
-}
-
-class _Others extends StatelessWidget {
-  const _Others({
+  const _Notes({
     required this.library,
     required this.dir,
     required this.book,
@@ -362,46 +382,48 @@ class _Others extends StatelessWidget {
   final Library library;
   final String dir;
   final Book book;
-  final void Function(ReadingDoc) onRead;
+  final _Open onRead;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: library.pending,
-      builder: (context, _) {
-        // Os nascidos aqui, até a cópia nova os trazer.
-        final fresh = [
-          for (final d in library.pending.draftsOf(nameOf(dir)))
-            if (book.findAny(d.id) == null) d,
-        ];
-        if (book.drafts.isEmpty && book.references.isEmpty && fresh.isEmpty) {
-          return _Nothing(l10n.noOthers);
-        }
-        Widget loose(BookNode n) => ListTile(
-          title: Text(n.title),
-          subtitle: Text(l10n.words(n.words)),
-          onTap: () => onRead(ReadingDoc.loose(n)),
-        );
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 88),
-          children: [
-            if (book.drafts.isNotEmpty || fresh.isNotEmpty)
-              _Section(l10n.drafts),
-            for (final d in fresh)
-              ListTile(
-                title: Text(d.title),
-                subtitle: Text(l10n.draftFresh),
-                onTap: () => onRead(ReadingDoc.fresh(d.id, d.title)),
-              ),
-            for (final n in book.drafts) loose(n),
-            if (book.references.isNotEmpty) _Section(l10n.references),
-            for (final n in book.references) loose(n),
-          ],
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: library.pending,
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context);
+      final fresh = [
+        for (final n in library.pending.notesOf(nameOf(dir)))
+          if (!book.notes.any((x) => x.id == n.id)) n,
+      ];
+      if (book.notes.isEmpty && fresh.isEmpty) return _Nothing(l10n.noNotes);
+      return ListView(
+        padding: const EdgeInsets.only(bottom: 88),
+        children: [
+          for (final kind in NoteKind.values)
+            if ([
+                  for (final n in fresh)
+                    if (n.kind == kind)
+                      ListTile(
+                        title: Text(n.name),
+                        subtitle: Text(l10n.draftFresh),
+                        onTap: () => onRead(ReadingDoc.fresh(n.id, n.name)),
+                      ),
+                  for (final n in book.notes)
+                    if (n.kind == kind)
+                      ListTile(
+                        title: Text(n.name),
+                        subtitle: n.aliases.isEmpty
+                            ? null
+                            : Text(l10n.aliases(n.aliases.join(', '))),
+                        onTap: () => onRead(ReadingDoc.note(n)),
+                      ),
+                ]
+                case final tiles when tiles.isNotEmpty) ...[
+              BookSection(kindLabel(l10n, kind)),
+              ...tiles,
+            ],
+        ],
+      );
+    },
+  );
 }
 
 class _DraftDialog extends StatefulWidget {

@@ -7,6 +7,7 @@
 // lista travam o parágrafo: ele se lê, serve de âncora e nunca muda.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'odf_text.dart';
 import 'odt_zip.dart';
@@ -126,13 +127,18 @@ class ParaDoc {
 /// Lê o ODT em [path]; null se não se lê. É trabalho para um isolate.
 ParaDoc? readParagraphs(String path) {
   try {
-    final content = readZipEntry(File(path).readAsBytesSync(), 'content.xml');
-    return content == null
-        ? null
-        : parseParagraphs(utf8.decode(content, allowMalformed: true));
+    return readParagraphsOf(File(path).readAsBytesSync());
   } on FileSystemException {
     return null;
   }
+}
+
+/// O mesmo, com o ODT na memória.
+ParaDoc? readParagraphsOf(Uint8List odt) {
+  final content = readZipEntry(odt, 'content.xml');
+  return content == null
+      ? null
+      : parseParagraphs(utf8.decode(content, allowMalformed: true));
 }
 
 final _style = RegExp(
@@ -241,8 +247,9 @@ const _wrappers = {
   'text:numbered-paragraph',
 };
 
-/// Lê os elementos do corpo de [xml] (um `content.xml`).
-ParaDoc parseParagraphs(String xml) {
+/// Lê os elementos do corpo de [xml] (um `content.xml`). [spans] recebe onde
+/// cada um começa e acaba.
+ParaDoc parseParagraphs(String xml, {List<(int, int)>? spans}) {
   final body = xml.indexOf('<office:text');
   final open = body < 0 ? -1 : xml.indexOf('>', body);
   final end = xml.lastIndexOf('</office:text>');
@@ -289,6 +296,7 @@ ParaDoc parseParagraphs(String xml) {
                 '${[for (final r in para.runs) '${r.flags}:${r.text}']}',
     );
     paras.add(para ?? _lockedOf(name, inner));
+    spans?.add((m.start, stop));
     at = stop;
   }
   return ParaDoc(paras, signatures, tracked: tracked);

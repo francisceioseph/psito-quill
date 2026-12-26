@@ -5,7 +5,7 @@ import 'package:bolso/src/app.dart';
 import 'package:bolso/src/library.dart';
 import 'package:bolso/src/phone.dart';
 import 'package:bolso/src/sync.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
@@ -163,6 +163,12 @@ Future<Library> pumpBolso(
   );
   await tester.pumpAndSettle();
   return library;
+}
+
+/// O app abre no livro (D-140): a estante fica um voltar atrás.
+Future<void> toShelf(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton).last);
+  await tester.pumpAndSettle();
 }
 
 /// Toca em [f] e espera a leitura abrir.

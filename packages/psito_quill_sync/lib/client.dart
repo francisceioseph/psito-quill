@@ -61,6 +61,7 @@ class SyncClient {
   /// O que o computador sabe fazer além da versão (`abilities`).
   Set<String> _can = const {};
   bool can(String what) => _can.contains(what);
+  Set<String> get abilities => _can;
 
   /// A lista do último [bringBook]: o que o livro tem agora.
   List<BookFile> lastList = const [];
@@ -236,6 +237,74 @@ class SyncClient {
     final bytes = out.takeBytes();
     return sha256.convert(bytes).toString() == f.hash ? bytes : null;
   }
+
+  /// De onde se contam as palavras de hoje no livro [id]; null: não se sabe.
+  Future<DayWords?> day(String id) async {
+    // O computador pode ter de recontar o livro.
+    final r = await _ask({
+      'pede': 'metas',
+      'livro': id,
+    }, const Duration(minutes: 2));
+    if (r
+        case {'dia': final String day, 'base': final Map<String, Object?> base}
+        when day.length == 10 && base.length <= maxFiles) {
+      return (
+        day: day,
+        base: {
+          for (final MapEntry(:key, :value) in base.entries)
+            if (value case final int n when n >= 0) key: n,
+        },
+      );
+    }
+    return null;
+  }
+
+  /// As versões guardadas do documento [doc] do livro [id] (D-142).
+  Future<List<DocVersion>> versions(String id, String doc) async {
+    final r = await _ask({'pede': 'versoes', 'livro': id, 'doc': doc});
+    final list = r['versoes'];
+    if (list is! List<Object?>) throw const SyncException(SyncError.broken);
+    return [
+      for (final v in list)
+        if (v case {
+          'a': final String file,
+          'em': final int at,
+          'nome': final String name,
+          'palavras': final int words,
+        })
+          (
+            file: file,
+            at: DateTime.fromMillisecondsSinceEpoch(at),
+            name: cleanName(name, max: maxTitle),
+            words: words,
+          ),
+    ];
+  }
+
+  /// O arquivo de uma versão.
+  Future<Uint8List> version(String id, String doc, String file) async {
+    final head = await _ask({
+      'pede': 'versao',
+      'livro': id,
+      'doc': doc,
+      'a': file,
+    });
+    final size = head['t'];
+    if (size is! int || size < 0 || size > maxFileBytes) {
+      throw const SyncException(SyncError.broken);
+    }
+    final out = BytesBuilder(copy: true);
+    await _guard(() => _wire.readBytes(size, out.add, timeout: _wait));
+    return out.takeBytes();
+  }
+
+  /// Pede ao computador que volte o documento à versão [file].
+  Future<void> restore(String id, String doc, String file) => _ask({
+    'pede': 'voltar',
+    'livro': id,
+    'doc': doc,
+    'a': file,
+  }, const Duration(minutes: 2));
 
   /// Espera um livro mudar desde a marca [seen] (a primeira é vazia). Devolve
   /// a marca nova, ou a mesma se o prazo passou.

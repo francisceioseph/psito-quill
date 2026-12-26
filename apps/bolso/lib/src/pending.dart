@@ -12,7 +12,9 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:psito_quill_book/book.dart';
+import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_book/odf_text.dart' show textWordCount;
 import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_sync/packet.dart';
 
@@ -48,6 +50,13 @@ enum DocState {
   /// O computador já o tem.
   there,
 }
+
+final _wordsOf = Expando<int>();
+
+/// As palavras de [paras], pela conta do computador. Um parágrafo não muda: o
+/// dele se conta uma vez.
+int wordsIn(Iterable<Para> paras) =>
+    paras.fold(0, (n, p) => n + (_wordsOf[p] ??= textWordCount(p.text)));
 
 class Pending extends ChangeNotifier {
   Pending(String root) : _dir = '$root/escrito';
@@ -107,7 +116,49 @@ class Pending extends ChangeNotifier {
     return id;
   }
 
+  // ----------------------------------------------------------- as notas --
+
+  /// As notas nascidas aqui, que a cópia ainda não tem.
+  List<NewNote> notesOf(String folder) {
+    final b = _of(folder);
+    return [...?b.sent?.notes, ...b.now.notes];
+  }
+
+  /// Uma ideia guardada (D-140): um rascunho ou, com [kind], uma nota.
+  String addIdea(
+    String folder,
+    String title,
+    List<Para> paras, {
+    NoteKind? kind,
+  }) {
+    final id = _newId(kind == null ? 'd' : 'n'), now = _of(folder).now;
+    if (kind == null) {
+      _replace(
+        folder,
+        drafts: [...now.drafts, (id: id, title: title, paras: paras)],
+      );
+    } else {
+      _replace(
+        folder,
+        notes: [...now.notes, (id: id, name: title, kind: kind, paras: paras)],
+      );
+    }
+    return id;
+  }
+
   // ------------------------------------------------------------- o texto --
+
+  /// Quantas palavras o documento [id] ganhou aqui desde a cópia (D-141).
+  int grewOf(String folder, String id) {
+    final b = _of(folder);
+    var n = 0;
+    for (final p in [?b.sent, b.now]) {
+      for (final t in p.texts) {
+        if (t.id == id) n += wordsIn(t.edit.paras) - wordsIn(t.edit.base);
+      }
+    }
+    return n;
+  }
 
   /// O texto de [id] como está agora, e de onde ele partiu; null: vale o da
   /// cópia.
@@ -116,20 +167,32 @@ class Pending extends ChangeNotifier {
     TextEdit same(List<Para> paras) => TextEdit(paras, [
       for (final (i, p) in paras.indexed) (origin: i, para: p),
     ]);
-    NewDraft? draft(ChangePacket? p) =>
-        p?.drafts.where((d) => d.id == id).firstOrNull;
+    List<Para>? born(ChangePacket? p) =>
+        p?.drafts.where((d) => d.id == id).firstOrNull?.paras ??
+        p?.notes.where((n) => n.id == id).firstOrNull?.paras;
     TextEdit? text(ChangePacket? p) =>
         p?.texts.where((t) => t.id == id).firstOrNull?.edit;
     if (text(b.now) case final t?) return t;
-    if (draft(b.now) case final d?) return same(d.paras);
+    if (born(b.now) case final p?) return same(p);
     if (text(b.sent) case final t?) return same(t.paras);
-    if (draft(b.sent) case final d?) return same(d.paras);
+    if (born(b.sent) case final p?) return same(p);
     return null;
   }
 
   void putText(String folder, String id, TextEdit edit) {
     final now = _of(folder).now;
-    // Um rascunho que ainda não foi é o próprio texto.
+    // Um rascunho ou uma nota que ainda não foi é o próprio texto.
+    if (now.notes.any((n) => n.id == id)) {
+      return _replace(
+        folder,
+        notes: [
+          for (final n in now.notes)
+            n.id == id
+                ? (id: id, name: n.name, kind: n.kind, paras: edit.paras)
+                : n,
+        ],
+      );
+    }
     if (now.drafts.any((d) => d.id == id)) {
       return _replace(
         folder,
@@ -153,7 +216,8 @@ class Pending extends ChangeNotifier {
   bool canDiscard(String folder, String id) {
     final now = _of(folder).now;
     return now.texts.any((t) => t.id == id) ||
-        now.drafts.any((d) => d.id == id);
+        now.drafts.any((d) => d.id == id) ||
+        now.notes.any((n) => n.id == id);
   }
 
   void discard(String folder, String id) {
@@ -168,8 +232,94 @@ class Pending extends ChangeNotifier {
         for (final d in now.drafts)
           if (d.id != id) d,
       ],
+      notes: [
+        for (final n in now.notes)
+          if (n.id != id) n,
+      ],
     );
   }
+
+  // ----------------------------------------------------- os comentários --
+
+  /// As conversas [threads] da cópia, com o que se fez aqui por cima (D-142).
+  /// As respostas daqui vêm sem autor: quem assina é o computador.
+  List<BookThread> commentsOver(
+    String folder,
+    String doc,
+    List<BookThread> threads,
+  ) {
+    final b = _of(folder);
+    final mine = [
+      for (final p in [?b.sent, b.now])
+        for (final c in p.comments)
+          if (c.doc == doc) c,
+    ];
+    return mine.isEmpty ? threads : withChanges(threads, mine, '');
+  }
+
+  /// Faz [action] na conversa [t] (a da cópia) do documento [doc].
+  void putComment(
+    String folder,
+    String doc,
+    BookThread t,
+    CommentAction action, {
+    String text = '',
+    DateTime? at,
+  }) {
+    final b = _of(folder), when = at ?? DateTime.now();
+    final reply = action == CommentAction.reply;
+    CommentChange change(int late) => (
+      id: _newId('k'),
+      doc: doc,
+      at: t.root.key,
+      action: action,
+      text: text.trim(),
+      // Duas iguais no mesmo segundo seriam a mesma.
+      when: commentDate(when.add(Duration(seconds: late)).toIso8601String()),
+    );
+    var c = change(0);
+    // Resolver e reabrir antes de ir se anulam.
+    final rest = [
+      for (final x in b.now.comments)
+        if (reply ||
+            x.action == CommentAction.reply ||
+            x.doc != doc ||
+            x.at != t.root.key)
+          x,
+    ];
+    BookThread over(Iterable<CommentChange> now) => withChanges(
+      [t],
+      [
+        for (final x in [...?b.sent?.comments, ...now])
+          if (x.doc == doc) x,
+      ],
+      '',
+    ).single;
+    final there = over(rest);
+    for (var i = 1; reply && commentDone(there, c); i++) {
+      c = change(i);
+    }
+    _replace(
+      folder,
+      comments: [...rest, if (reply || !commentDone(there, c)) c],
+    );
+  }
+
+  /// O id da resposta daqui, se ela ainda não foi; vazio se está a caminho.
+  String replyId(String folder, String doc, String when, String text) =>
+      _of(folder).now.comments
+          .where((c) => c.doc == doc && c.when == when && c.text == text)
+          .firstOrNull
+          ?.id ??
+      '';
+
+  void dropComment(String folder, String id) => _replace(
+    folder,
+    comments: [
+      for (final c in _of(folder).now.comments)
+        if (c.id != id) c,
+    ],
+  );
 
   // ------------------------------------------------------------- a troca --
 
@@ -181,11 +331,17 @@ class Pending extends ChangeNotifier {
   /// Há algo novo, ainda fora de um pacote.
   bool hasFresh(String folder) => !_of(folder).now.isEmpty;
 
+  /// O mesmo, sem contar os comentários: eles não têm base.
+  bool hasFreshText(String folder) =>
+      !_of(folder).now.copyWith(comments: const []).isEmpty;
+
   DocState stateOf(String folder, String id) {
     bool has(ChangePacket? p) =>
         p != null &&
         (p.texts.any((x) => x.id == id) ||
             p.drafts.any((x) => x.id == id) ||
+            p.notes.any((x) => x.id == id) ||
+            p.comments.any((x) => x.doc == id) ||
             p.plans.any((x) => x.id == id));
     final b = _of(folder);
     return has(b.now)
@@ -196,33 +352,48 @@ class Pending extends ChangeNotifier {
   }
 
   /// O pacote a mandar: o que ficou de antes ou, com [fresh], o de agora, que
-  /// se congela. null: nada.
-  ChangePacket? toSend(String folder, {bool fresh = true}) {
+  /// se congela. null: nada. Um computador que não sabe de [notes] as recebe
+  /// como rascunhos: cair caladas, nunca. Um que não sabe de [comments] não os
+  /// recebe, e eles esperam aqui.
+  ChangePacket? toSend(
+    String folder, {
+    bool fresh = true,
+    bool notes = true,
+    bool comments = true,
+  }) {
     final b = _of(folder);
-    if (b.sent == null && fresh && !b.now.isEmpty) {
-      final sent = ChangePacket(
-        _newId('p'),
-        drafts: b.now.drafts,
-        texts: b.now.texts,
-        plans: b.now.plans,
+    final sent = b.sent, now = b.now;
+    var next = sent, rest = now;
+    if (sent == null && fresh && !now.isEmpty) {
+      next = now.copyWith(id: _newId('p'));
+      rest = _nothing;
+    }
+    if (next != null && !comments && next.comments.isNotEmpty) {
+      rest = rest.copyWith(comments: [...next.comments, ...rest.comments]);
+      next = next.copyWith(comments: const []);
+      if (next.isEmpty) next = null;
+    }
+    if (next != null && !notes && next.notes.isNotEmpty) {
+      next = next.copyWith(
+        drafts: [
+          ...next.drafts,
+          for (final n in next.notes) (id: n.id, title: n.name, paras: n.paras),
+        ],
+        notes: const [],
       );
+    }
+    if (identical(next, sent)) return sent;
+    b
+      ..sent = next
+      ..now = rest;
+    // Sem ficar gravado, mandá-lo podia aplicá-lo duas vezes com outro id.
+    if (!_write(folder)) {
       b
         ..sent = sent
-        ..now = _nothing;
-      // Sem ficar gravado, mandá-lo podia aplicá-lo duas vezes com outro id.
-      if (!_write(folder)) {
-        b
-          ..now = ChangePacket(
-            _nothing.id,
-            drafts: sent.drafts,
-            texts: sent.texts,
-            plans: sent.plans,
-          )
-          ..sent = null;
-        throw const FileSystemException('escrito');
-      }
+        ..now = now;
+      throw const FileSystemException('escrito');
     }
-    return b.sent;
+    return next;
   }
 
   /// O computador juntou o pacote enviado e a cópia nova já está aqui.
@@ -252,13 +423,16 @@ class Pending extends ChangeNotifier {
     List<NewDraft>? drafts,
     List<TextChange>? texts,
     List<PlanChange>? plans,
+    List<NewNote>? notes,
+    List<CommentChange>? comments,
   }) {
     final b = _of(folder);
-    b.now = ChangePacket(
-      _nothing.id,
-      drafts: drafts ?? b.now.drafts,
-      texts: texts ?? b.now.texts,
-      plans: plans ?? b.now.plans,
+    b.now = b.now.copyWith(
+      drafts: drafts,
+      texts: texts,
+      plans: plans,
+      notes: notes,
+      comments: comments,
     );
     _save(folder);
   }

@@ -24,13 +24,20 @@ const protocolVersion = 2;
 
 /// O que este lado sabe além da versão: o outro só pede o que está aqui, e um
 /// aparelho mais velho continua a funcionar.
-const abilities = ['fontes', 'espera'];
+const abilities = [
+  'fontes',
+  'espera',
+  'notas',
+  'metas',
+  'comentarios',
+  'versoes',
+];
 
 /// Um livro escolhido para ir ao telefone.
 typedef SharedBook = ({String id, String dir});
 
 /// Quem manda no serviço: guarda os telefones e pergunta à pessoa.
-abstract interface class SyncHost {
+abstract mixin class SyncHost {
   /// O nome que o telefone mostra para este computador.
   String get computerName;
   List<SharedBook> get sharedBooks;
@@ -53,6 +60,19 @@ abstract interface class SyncHost {
     List<int> keyDigest,
     ChangePacket packet,
   );
+
+  /// De onde se contam as palavras de hoje; null: não se sabe.
+  Future<DayWords?> dayOf(SharedBook book) async => null;
+
+  /// As versões guardadas do documento [doc], da mais nova à mais velha, e o
+  /// arquivo de uma (D-142).
+  List<DocVersion> versionsOf(SharedBook book, String doc) => const [];
+  File? versionFile(SharedBook book, String doc, String file) => null;
+
+  /// Volta o documento à versão [file], guardando a de agora. false: agora
+  /// não dá.
+  Future<bool> restoreVersion(SharedBook book, String doc, String file) async =>
+      false;
 
   /// As famílias que o livro usa, com os arquivos que podem ir.
   Future<List<BookFont>> fontsOf(SharedBook book);
@@ -325,6 +345,44 @@ class SyncServer {
         if (hash is! String) throw const WireException();
         final f = _host.fontFile(hash);
         if (f == null || !f.existsSync()) return wire.send({'erro': 'fonte'});
+        final bytes = await f.readAsBytes();
+        await wire.send({'t': bytes.length}, bytes);
+      case 'metas':
+        final book = asked();
+        if (book == null) return wire.send({'erro': 'livro'});
+        final d = await _host.dayOf(book);
+        await wire.send({
+          if (d != null) ...{'dia': d.day, 'base': d.base},
+        });
+      case 'versoes' || 'versao' || 'voltar':
+        final book = asked(), doc = m['doc'];
+        if (book == null) return wire.send({'erro': 'livro'});
+        if (doc is! String || !isDocId(doc)) throw const WireException();
+        final all = _host.versionsOf(book, doc);
+        if (m['pede'] == 'versoes') {
+          return wire.send({
+            'versoes': [
+              for (final v in all)
+                {
+                  'a': v.file,
+                  'em': v.at.millisecondsSinceEpoch,
+                  'nome': v.name,
+                  'palavras': v.words,
+                },
+            ],
+          });
+        }
+        // Só uma das que estão na lista: o telefone não escolhe um caminho.
+        final v = all.where((v) => v.file == m['a']).firstOrNull;
+        if (v == null) return wire.send({'erro': 'versao-sumiu'});
+        if (m['pede'] == 'voltar') {
+          final ok = await _host.restoreVersion(book, doc, v.file);
+          return wire.send(ok ? {'ok': true} : {'erro': 'ocupado'});
+        }
+        final f = _host.versionFile(book, doc, v.file);
+        if (f == null || !f.existsSync()) {
+          return wire.send({'erro': 'versao-sumiu'});
+        }
         final bytes = await f.readAsBytes();
         await wire.send({'t': bytes.length}, bytes);
       case 'espera':

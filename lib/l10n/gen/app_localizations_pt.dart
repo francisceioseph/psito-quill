@@ -4544,6 +4544,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'foi apagado aqui; o que era texto está nos rascunhos';
 
   @override
+  String get phoneConflictComment =>
+      'uma resposta a um comentário que não está mais no texto';
+
+  @override
+  String get phoneSnapshotRestored => 'Antes de voltar pelo telefone';
+
+  @override
   String get phoneConflictCopy => 'Copiar';
 
   @override

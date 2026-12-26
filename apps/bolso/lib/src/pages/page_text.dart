@@ -4,6 +4,8 @@ import 'dart:isolate';
 
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/chapter_text.dart';
+import 'package:psito_quill_book/comments.dart';
+import 'package:psito_quill_book/merge.dart' show alignParas;
 import 'package:psito_quill_book/overlay.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_book/text_look.dart' show isWritingStyle;
@@ -52,6 +54,7 @@ class PageText {
     this.doc,
     List<Para> now, {
     required this.offered,
+    this.threads = const [],
     double? bodySize,
   }) : notes = text.notes,
        styles = {for (final s in text.styles) s.name: s.look},
@@ -84,11 +87,20 @@ class PageText {
         }
         final text = readChapterText(path), doc = readParagraphs(path);
         if (text == null || doc == null) return null;
+        // Onde cada parágrafo do arquivo está no texto de agora.
+        final threads = readThreads(path) ?? const [];
+        final spot = now == null || threads.isEmpty
+            ? null
+            : alignParas(doc.paras, now);
         return PageText._(
           text,
           // As assinaturas são da conferência, no computador.
           ParaDoc(doc.paras, const [], tracked: doc.tracked),
           now ?? doc.paras,
+          threads: [
+            for (final t in threads)
+              t.para < 0 || spot == null ? t : t.copyWith(para: spot[t.para]),
+          ],
           offered: [
             for (final s in text.styles)
               if (isWritingStyle(s.name)) s.name,
@@ -98,6 +110,9 @@ class PageText {
 
   final ParaDoc doc;
   final List<List<TextRun>> notes;
+
+  /// As conversas da cópia, com o parágrafo de agora.
+  final List<BookThread> threads;
 
   /// O que cada parágrafo mostra, e a cara dele.
   late final List<List<TextBlock>> blocks;

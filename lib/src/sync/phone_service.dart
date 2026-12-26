@@ -22,6 +22,7 @@ import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
 
+import '../book/snapshots.dart';
 import '../diagnostics/diagnostic_log.dart';
 import 'avahi.dart';
 import 'book_fonts.dart';
@@ -46,7 +47,7 @@ typedef PhoneArrival = ({String dir, int conflicts, int serial});
 
 enum PhoneServiceState { off, starting, on, failed }
 
-class PhoneService extends ChangeNotifier implements SyncHost {
+class PhoneService extends ChangeNotifier with SyncHost {
   PhoneService(this.dir, {this.isBusy, this.address, this.announce = true}) {
     _load();
     _loadPackets();
@@ -56,6 +57,12 @@ class PhoneService extends ChangeNotifier implements SyncHost {
 
   /// Quem junta o que chega ao livro (o `PhoneApply`); null: agora não dá.
   Future<PacketAnswer?> Function(String bookDir, ChangePacket packet)? applier;
+
+  /// De onde se contam as palavras de hoje (o `PhoneApply`).
+  Future<DayWords?> Function(String bookDir)? day;
+
+  /// Volta um documento a uma versão guardada (o `PhoneApply`).
+  Future<bool> Function(String bookDir, String doc, String file)? restorer;
 
   /// O motor está gravando ou abrindo: a lista do livro espera.
   final bool Function()? isBusy;
@@ -263,6 +270,41 @@ class PhoneService extends ChangeNotifier implements SyncHost {
     p.lastSync = DateTime.now();
     _save();
     notifyListeners();
+  }
+
+  @override
+  Future<DayWords?> dayOf(SharedBook book) async {
+    try {
+      return await day?.call(book.dir);
+    } on Object catch (e, st) {
+      diagnostics?.error(e, st);
+      return null;
+    }
+  }
+
+  @override
+  List<DocVersion> versionsOf(SharedBook book, String doc) => [
+    for (final s in listSnapshots(book.dir, doc))
+      (file: s.file, at: s.at, name: s.name, words: s.words),
+  ];
+
+  @override
+  File? versionFile(SharedBook book, String doc, String file) =>
+      File('${snapshotDir(book.dir, doc)}/$file');
+
+  /// Um de cada vez com os pacotes: os dois mexem nos mesmos arquivos.
+  @override
+  Future<bool> restoreVersion(SharedBook book, String doc, String file) {
+    final done = Completer<bool>();
+    _applying = _applying.then((_) async {
+      try {
+        done.complete(await restorer?.call(book.dir, doc, file) ?? false);
+      } on Object catch (e, st) {
+        diagnostics?.error(e, st);
+        done.complete(false);
+      }
+    });
+    return done.future;
   }
 
   final _fonts = BookFonts();
