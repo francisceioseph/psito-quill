@@ -1,13 +1,15 @@
 # O Quill de bolso
 
-O app Android do Psito Quill: leva uma cópia do livro para reler longe do computador. O plano é o `docs/BOLSO-PLANO.md`.
+O app Android do Psito Quill: leva uma cópia do livro para reler e escrever longe do computador. O plano é o `docs/BOLSO-PLANO.md`.
 
-Hoje ele só lê. O livro chega de dois jeitos:
+O livro chega de dois jeitos:
 
-- **Pareado com o computador** (D-129): no Psito Quill, com o livro aberto, escolha Compartilhar, "Levar para o telefone…" (D-130), e aponte a câmera para o código QR. Com o app aberto e os dois na mesma rede, o que mudou vem sozinho.
-- **À mão:** copie a pasta `.psitobook` para o telefone e escolha-a em "Abrir uma pasta do telefone". O app guarda uma cópia e não mexe na pasta escolhida.
+- **Pareado com o computador** (D-129): no Psito Quill, com o livro aberto, escolha Compartilhar, "Levar para o telefone…" (D-130), e aponte a câmera para o código QR. Com os dois na mesma rede, o que mudou vai e vem sozinho, também com o app fechado (D-134; há uma chave para desligar).
+- **À mão:** copie a pasta `.psitobook` para o telefone e escolha-a em "Abrir uma pasta do telefone". O app guarda uma cópia, só para ler, e não mexe na pasta escolhida.
 
-A única permissão é a de rede, usada só para falar com o computador pareado, na rede local.
+Num livro que veio do computador, dá para mudar a sinopse, o status e as batidas, criar rascunhos e escrever nos capítulos e nas notas (D-132, D-133). Um parágrafo com nota de rodapé, link, lista, imagem ou tabela aparece com um cadeado: só se muda no computador. Quem junta as mudanças é o computador; se os dois mexeram no mesmo ponto, fica o de lá, e o que se escreveu aqui não se perde.
+
+As permissões são a de rede, usada só para falar com o computador pareado, na rede local, a de saber se há Wi-Fi e a de continuar depois de religar o telefone. O Android não pergunta nenhuma delas.
 
     flutter test
     flutter run

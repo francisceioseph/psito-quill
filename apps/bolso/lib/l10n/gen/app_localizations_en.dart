@@ -323,4 +323,149 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncDisk => 'Could not save the book. Check the free space.';
+
+  @override
+  String get write => 'Write';
+
+  @override
+  String get writeDone => 'Done';
+
+  @override
+  String get writeAppend => 'New paragraph at the end';
+
+  @override
+  String get writeTapHint => 'Tap to write here';
+
+  @override
+  String get writeEmpty => 'Empty paragraph';
+
+  @override
+  String get writeLocked =>
+      'This paragraph can only be changed on the computer: it has a footnote, a link, a list, an image or a table.';
+
+  @override
+  String get writeTracked =>
+      'This text has tracked changes to accept. Accept or reject them on the computer to write here.';
+
+  @override
+  String get writeBold => 'Bold';
+
+  @override
+  String get writeItalic => 'Italic';
+
+  @override
+  String get writeStyle => 'Paragraph style';
+
+  @override
+  String get writeBody => 'Text';
+
+  @override
+  String writeHeading(int level) {
+    return 'Heading $level';
+  }
+
+  @override
+  String get writeScene => 'Scene break';
+
+  @override
+  String get writeHideKeyboard => 'Close the field';
+
+  @override
+  String get writeDisk =>
+      'Could not save what you wrote. Free some space on the phone before leaving.';
+
+  @override
+  String get writeDiscard => 'Discard changes';
+
+  @override
+  String get writeDiscardTitle => 'Discard what you wrote here?';
+
+  @override
+  String get writeDiscardBody =>
+      'The text goes back to what came from the computer. What you wrote and has not been sent is lost.';
+
+  @override
+  String get beatNew => 'New beat';
+
+  @override
+  String get beatDo => 'Mark as done';
+
+  @override
+  String get beatUndo => 'Mark as pending';
+
+  @override
+  String get beatRemove => 'Delete the beat';
+
+  @override
+  String get beatMove => 'Move';
+
+  @override
+  String get draftNew => 'New draft';
+
+  @override
+  String get draftTitle => 'Title';
+
+  @override
+  String get draftCreate => 'Create';
+
+  @override
+  String get draftFresh => 'Written here, not on the computer yet';
+
+  @override
+  String lostBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes were left out of the book',
+      one: 'One change was left out of the book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lostTitle => 'Left out of the book';
+
+  @override
+  String get lostBody =>
+      'This changed here and on the computer. What was there stayed, and what you wrote is here to copy.';
+
+  @override
+  String get lostSynopsis => 'the synopsis';
+
+  @override
+  String get lostBeat => 'a beat';
+
+  @override
+  String get lostText =>
+      'the text; your whole version is in the chapter\'s snapshots, on the computer';
+
+  @override
+  String get lostDeleted =>
+      'was deleted on the computer; a chapter\'s text stays in the drafts there';
+
+  @override
+  String get lostDismiss => 'Got it, clear the list';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String pendingHere(String last) {
+    return 'There are changes to send to the computer. $last';
+  }
+
+  @override
+  String get removeBookUnsent =>
+      'Some changes made here have not reached the computer. They will be lost.';
+
+  @override
+  String get syncBusy =>
+      'The computer could not merge the changes now. What you wrote is still saved here and will go next time.';
+
+  @override
+  String get computerBackground => 'Sync with the app closed';
+
+  @override
+  String get computerBackgroundNote =>
+      'From time to time, only on Wi-Fi and with enough battery. Android picks the moment.';
 }

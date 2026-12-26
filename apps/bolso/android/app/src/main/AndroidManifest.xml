@@ -2,6 +2,10 @@
     <!-- Só para falar com o computador pareado, na rede local (D-129): o
          código recusa qualquer endereço de fora dela. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- O acerto no fundo (D-134): só no Wi-Fi, e de novo depois de religar
+         o telefone. Nenhuma das duas pergunta nada nem dá acesso a nada. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="Psito Quill"
         android:allowBackup="false"
@@ -43,6 +47,10 @@
               android:value="false"
               />
         </activity>
+        <service
+            android:name=".SyncJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

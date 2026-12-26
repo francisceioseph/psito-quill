@@ -84,6 +84,7 @@ String syncErrorText(AppLocalizations l10n, SyncError e) => switch (e) {
   SyncError.version => l10n.syncVersion,
   SyncError.broken => l10n.syncBroken,
   SyncError.changed => l10n.syncChanged,
+  SyncError.busy => l10n.syncBusy,
 };
 
 Route<void> computerRoute(PhoneSync sync) =>
@@ -201,6 +202,14 @@ class ComputerPage extends StatelessWidget {
         ),
         gap,
         Text(l10n.computerAuto, style: text.bodyMedium),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.computerBackground),
+          subtitle: Text(l10n.computerBackgroundNote),
+          value: me.background,
+          onChanged: sync.setBackground,
+        ),
         const SizedBox(height: 32),
         if (sync.hasRemoved) ...[
           OutlinedButton(

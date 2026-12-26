@@ -4,12 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.net.nsd.NsdManager
-import android.net.nsd.NsdServiceInfo
-import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import io.flutter.embedding.android.FlutterActivity
@@ -17,15 +12,14 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
-import java.net.Inet4Address
 import java.util.concurrent.Executors
 
 /**
  * A ponte com o Android (a porta `Phone`, em `lib/src/phone.dart`): a pasta
  * particular do app e o seletor de pastas do sistema, que dá acesso só à pasta
  * escolhida e dispensa permissão. O livro é copiado e a original não muda.
- * E, para o acerto com o computador (D-129), o link do QR e a busca do
- * endereço dele na rede local (mDNS).
+ * E o link do QR do computador (D-129). O que não precisa da tela está no
+ * [PhoneBridge].
  */
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
@@ -35,19 +29,20 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        // Dois acertos na mesma pasta, nunca: o do fundo sai antes deste começar.
+        SyncJob.stopHeadless()
+        val bridge = PhoneBridge(applicationContext)
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PhoneBridge.CHANNEL)
         this.channel = channel
+        live = channel
         channel.setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "filesDir" -> result.success(filesDir.path)
                     "pickBook" -> pick(result)
-                    "deviceName" -> result.success(deviceName())
                     "takeLink" -> {
                         result.success(link)
                         link = null
                     }
-                    "findComputer" -> find(call.arguments as String, result)
-                    else -> result.notImplemented()
+                    else -> if (!bridge.handle(call, result)) result.notImplemented()
                 }
             }
     }
@@ -69,58 +64,8 @@ class MainActivity : FlutterActivity() {
         return intent.data?.takeIf { it.scheme == "psitoquill" }?.toString()
     }
 
-    /** A marca e o modelo, e não o nome que a pessoa deu ao aparelho. */
-    private fun deviceName(): String {
-        val maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
-        return if (Build.MODEL.startsWith(maker, ignoreCase = true)) Build.MODEL else "$maker ${Build.MODEL}"
-    }
-
-    /** O endereço ("192.168.0.5:48231") do serviço [name]; null se não aparece a tempo. */
-    private fun find(name: String, result: MethodChannel.Result) {
-        val nsd = getSystemService(NSD_SERVICE) as NsdManager
-        val main = Handler(Looper.getMainLooper())
-        var listener: NsdManager.DiscoveryListener? = null
-        var answered = false
-        fun finish(address: String?) = main.post {
-            if (!answered) {
-                answered = true
-                main.removeCallbacksAndMessages(null)
-                try {
-                    listener?.let { nsd.stopServiceDiscovery(it) }
-                } catch (e: IllegalArgumentException) {
-                    // A busca nem começou.
-                }
-                result.success(address)
-            }
-        }
-        val resolver = object : NsdManager.ResolveListener {
-            override fun onResolveFailed(info: NsdServiceInfo, error: Int) { finish(null) }
-
-            @Suppress("DEPRECATION")
-            override fun onServiceResolved(info: NsdServiceInfo) {
-                val host = info.host as? Inet4Address
-                finish(host?.let { "${it.hostAddress}:${info.port}" })
-            }
-        }
-        listener = object : NsdManager.DiscoveryListener {
-            private var resolving = false
-            override fun onDiscoveryStarted(type: String) {}
-            override fun onDiscoveryStopped(type: String) {}
-            override fun onStartDiscoveryFailed(type: String, error: Int) { finish(null) }
-            override fun onStopDiscoveryFailed(type: String, error: Int) {}
-            override fun onServiceLost(info: NsdServiceInfo) {}
-            override fun onServiceFound(info: NsdServiceInfo) {
-                if (resolving || info.serviceName != name) return
-                resolving = true
-                @Suppress("DEPRECATION")
-                nsd.resolveService(info, resolver)
-            }
-        }
-        main.postDelayed({ finish(null) }, FIND_MS)
-        nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, listener)
-    }
-
     override fun onDestroy() {
+        if (live === channel) live = null
         copier.shutdown()
         super.onDestroy()
     }
@@ -231,11 +176,11 @@ class MainActivity : FlutterActivity() {
         return ""
     }
 
-    private companion object {
-        const val CHANNEL = "org.psito.quill.bolso/telefone"
-        const val PICK = 4201
-        const val SERVICE = "_psitoquill._tcp"
-        const val FIND_MS = 5000L
-        val FOLDERS = setOf("capitulos", "rascunhos", "referencia", "notas")
+    companion object {
+        /** O canal do app na memória; null se a tela não existe. */
+        var live: MethodChannel? = null
+            private set
+        private const val PICK = 4201
+        private val FOLDERS = setOf("capitulos", "rascunhos", "referencia", "notas")
     }
 }

@@ -619,6 +619,252 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível gravar o livro. Confira o espaço livre.'**
   String get syncDisk;
+
+  /// No description provided for @write.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escrever'**
+  String get write;
+
+  /// No description provided for @writeDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto'**
+  String get writeDone;
+
+  /// No description provided for @writeAppend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo parágrafo no fim'**
+  String get writeAppend;
+
+  /// No description provided for @writeTapHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque para escrever aqui'**
+  String get writeTapHint;
+
+  /// No description provided for @writeEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parágrafo vazio'**
+  String get writeEmpty;
+
+  /// No description provided for @writeLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este parágrafo só se muda no computador: tem uma nota, um link, uma lista, uma imagem ou uma tabela.'**
+  String get writeLocked;
+
+  /// No description provided for @writeTracked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este texto tem alterações por aceitar na Revisão. Aceite-as ou rejeite-as no computador para escrever aqui.'**
+  String get writeTracked;
+
+  /// No description provided for @writeBold.
+  ///
+  /// In pt, this message translates to:
+  /// **'Negrito'**
+  String get writeBold;
+
+  /// No description provided for @writeItalic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Itálico'**
+  String get writeItalic;
+
+  /// No description provided for @writeStyle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estilo do parágrafo'**
+  String get writeStyle;
+
+  /// No description provided for @writeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get writeBody;
+
+  /// No description provided for @writeHeading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título {level}'**
+  String writeHeading(int level);
+
+  /// No description provided for @writeScene.
+  ///
+  /// In pt, this message translates to:
+  /// **'Separador de cena'**
+  String get writeScene;
+
+  /// No description provided for @writeHideKeyboard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar o campo'**
+  String get writeHideKeyboard;
+
+  /// No description provided for @writeDisk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível guardar o que você escreveu. Libere espaço no telefone antes de sair daqui.'**
+  String get writeDisk;
+
+  /// No description provided for @writeDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desistir das mudanças'**
+  String get writeDiscard;
+
+  /// No description provided for @writeDiscardTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desistir do que você escreveu aqui?'**
+  String get writeDiscardTitle;
+
+  /// No description provided for @writeDiscardBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O texto volta a ser o que veio do computador. O que você escreveu e ainda não foi para lá se perde.'**
+  String get writeDiscardBody;
+
+  /// No description provided for @beatNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova batida'**
+  String get beatNew;
+
+  /// No description provided for @beatDo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marcar como feita'**
+  String get beatDo;
+
+  /// No description provided for @beatUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marcar como por fazer'**
+  String get beatUndo;
+
+  /// No description provided for @beatRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar a batida'**
+  String get beatRemove;
+
+  /// No description provided for @beatMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudar de lugar'**
+  String get beatMove;
+
+  /// No description provided for @draftNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo rascunho'**
+  String get draftNew;
+
+  /// No description provided for @draftTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título'**
+  String get draftTitle;
+
+  /// No description provided for @draftCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get draftCreate;
+
+  /// No description provided for @draftFresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escrito aqui, ainda não foi para o computador'**
+  String get draftFresh;
+
+  /// No description provided for @lostBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Uma mudança não entrou no livro} other{{count} mudanças não entraram no livro}}'**
+  String lostBanner(int count);
+
+  /// No description provided for @lostTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não entrou no livro'**
+  String get lostTitle;
+
+  /// No description provided for @lostBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Isto mudou aqui e no computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.'**
+  String get lostBody;
+
+  /// No description provided for @lostSynopsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'a sinopse'**
+  String get lostSynopsis;
+
+  /// No description provided for @lostBeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma batida'**
+  String get lostBeat;
+
+  /// No description provided for @lostText.
+  ///
+  /// In pt, this message translates to:
+  /// **'o texto; a sua versão inteira está nos instantâneos do capítulo, no computador'**
+  String get lostText;
+
+  /// No description provided for @lostDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'foi apagado no computador; o texto de um capítulo fica nos rascunhos de lá'**
+  String get lostDeleted;
+
+  /// No description provided for @lostDismiss.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já vi, limpar a lista'**
+  String get lostDismiss;
+
+  /// No description provided for @copy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar'**
+  String get copy;
+
+  /// No description provided for @pendingHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há mudanças para mandar ao computador. {last}'**
+  String pendingHere(String last);
+
+  /// No description provided for @removeBookUnsent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há mudanças feitas aqui que ainda não foram para o computador. Elas se perdem.'**
+  String get removeBookUnsent;
+
+  /// No description provided for @syncBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador não pôde juntar as mudanças agora. O que você escreveu continua guardado aqui, e vai na próxima vez.'**
+  String get syncBusy;
+
+  /// No description provided for @computerBackground.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar com o app fechado'**
+  String get computerBackground;
+
+  /// No description provided for @computerBackgroundNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'De tempos em tempos, só no Wi-Fi e com a bateria boa. Quem escolhe a hora é o Android.'**
+  String get computerBackgroundNote;
 }
 
 class _AppLocalizationsDelegate

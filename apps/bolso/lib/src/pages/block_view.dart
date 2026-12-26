@@ -18,6 +18,22 @@ class BlockView extends StatefulWidget {
   final void Function(String href)? onLink;
   final void Function(int index, String label)? onNote;
 
+  /// A letra do bloco [b], a partir da leitura.
+  static TextStyle styleOf(TextBlock b, TextStyle style) =>
+      b.kind != BlockKind.heading
+      ? style
+      : style.copyWith(
+          fontSize:
+              style.fontSize! *
+              switch (b.level) {
+                1 => 1.5,
+                2 => 1.25,
+                _ => 1.1,
+              },
+          fontWeight: FontWeight.w600,
+          height: 1.3,
+        );
+
   @override
   State<BlockView> createState() => _BlockViewState();
 }
@@ -85,20 +101,7 @@ class _BlockViewState extends State<BlockView> {
     final b = widget.block;
     final colors = Theme.of(context).colorScheme;
     final size = widget.style.fontSize!;
-    final style = switch (b.kind) {
-      BlockKind.heading => widget.style.copyWith(
-        fontSize:
-            size *
-            switch (b.level) {
-              1 => 1.5,
-              2 => 1.25,
-              _ => 1.1,
-            },
-        fontWeight: FontWeight.w600,
-        height: 1.3,
-      ),
-      _ => widget.style,
-    };
+    final style = BlockView.styleOf(b, widget.style);
     if (b.kind == BlockKind.image) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: size),

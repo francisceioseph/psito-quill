@@ -3,6 +3,11 @@
 // A lista é montada aos poucos (só os parágrafos da tela), e abre no ponto em
 // que a leitura parou sem medir o que vem antes: o parágrafo guardado é o
 // `center` do CustomScrollView, os de antes crescem para cima.
+//
+// Num livro do computador pareado, o que se escreveu aqui aparece por cima da
+// cópia, e o lápis abre a escrita (`writer_page.dart`) no mesmo ponto.
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -10,12 +15,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/chapter_text.dart';
+import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_book/odf_text.dart' show sceneStyleName;
+import 'package:psito_quill_book/odt_zip.dart';
+import 'package:psito_quill_book/overlay.dart';
+import 'package:psito_quill_book/paragraphs.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
 import '../theme.dart';
 import 'block_view.dart';
 import 'plan_sheet.dart';
+import 'writer_page.dart';
 
 /// O que se lê: o id e o arquivo (relativo à pasta do livro), e a ficha do
 /// capítulo, se é um.
@@ -23,14 +34,24 @@ class ReadingDoc {
   ReadingDoc.chapter(BookNode this.node)
     : id = node.id,
       note = null,
+      _title = null,
       inManuscript = true;
   ReadingDoc.loose(BookNode this.node)
     : id = node.id,
       note = null,
+      _title = null,
       inManuscript = false;
   ReadingDoc.note(BookNote this.note)
     : id = note.id,
       node = null,
+      _title = null,
+      inManuscript = false;
+
+  /// Um rascunho nascido aqui, que a cópia do livro ainda não tem.
+  ReadingDoc.fresh(this.id, String title)
+    : node = null,
+      note = null,
+      _title = title,
       inManuscript = false;
 
   final String id;
@@ -38,8 +59,10 @@ class ReadingDoc {
   final BookNode? node;
   final BookNote? note;
 
-  String get title => node?.title ?? note!.name;
-  String? get file => node != null ? node!.file : note!.file;
+  final String? _title;
+
+  String get title => node?.title ?? note?.name ?? _title!;
+  String? get file => node != null ? node!.file : note?.file;
 }
 
 class ReaderPage extends StatefulWidget {
@@ -49,11 +72,15 @@ class ReaderPage extends StatefulWidget {
     required this.book,
     required this.dir,
     required this.doc,
+    this.write = false,
   });
   final Library library;
   final Book book;
   final String dir;
   final ReadingDoc doc;
+
+  /// Já abre a escrita por cima (um rascunho novo).
+  final bool write;
 
   @override
   State<ReaderPage> createState() => _ReaderPageState();
@@ -70,41 +97,74 @@ class _ReaderPageState extends State<ReaderPage> {
   final _progress = ValueNotifier<double>(0);
 
   ChapterText? _text;
+  _Read? _read;
   bool _failed = false;
 
   /// Os caracteres até o fim de cada bloco (para o progresso).
   List<int> _ends = const [];
   int _start = 0;
+  int? _firstShown;
 
   @override
   void initState() {
     super.initState();
     widget.library.readerOpened();
-    _load();
+    widget.library.addListener(_onLibrary);
+    unawaited(_load().then((_) => widget.write && mounted ? _write() : null));
   }
 
   @override
   void dispose() {
+    widget.library.removeListener(_onLibrary);
     widget.library.readerClosed();
     _scroll.dispose();
     _progress.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final file = widget.doc.file;
+  String get _folder => nameOf(widget.dir);
+
+  /// Qual cópia do livro se leu: o acerto no fundo pode trocá-la com a leitura
+  /// esquecida aberta.
+  late int _version = _currentVersion;
+  int get _currentVersion => widget.library.versions[_folder] ?? 0;
+  late String? _file = widget.doc.file;
+
+  void _onLibrary() {
+    if (_version == _currentVersion) return;
+    _version = _currentVersion;
+    // O computador pode ter mudado o nome do arquivo, e o rascunho nascido
+    // aqui agora tem um.
+    final book = widget.library.open(widget.dir), id = widget.doc.id;
+    _file =
+        book?.findAny(id)?.file ??
+        book?.notes.where((n) => n.id == id).firstOrNull?.file ??
+        _file;
+    unawaited(_load(at: _firstShown));
+  }
+
+  /// Lê o arquivo e põe por cima o que se escreveu aqui. [at]: o parágrafo em
+  /// que se fica; null é onde a leitura parou.
+  Future<void> _load({int? at}) async {
+    final file = _file;
     // O caminho vem do `livro.json`: não sai da pasta do livro.
     final safe = file != null && !file.startsWith('/') && !file.contains('..');
     final path = '${widget.dir}/$file';
-    final text = safe && File(path).existsSync() ? await _parse(path) : null;
+    final edit = widget.library.pending.textOf(_folder, widget.doc.id);
+    final here = safe && File(path).existsSync();
+    final read = here || edit != null
+        ? await _parse(here ? path : null, edit?.paras)
+        : null;
     if (!mounted) return;
+    final text = read?.text;
     setState(() {
+      _read = read;
       _text = text;
       _failed = text == null;
       if (text == null) return;
       var sum = 0;
       _ends = [for (final b in text.blocks) sum += b.text.length + 1];
-      final point = widget.library.pointOf(widget.dir, widget.doc.id);
+      final point = at ?? widget.library.pointOf(widget.dir, widget.doc.id);
       _start = point < text.blocks.length ? point : 0;
     });
     if (text != null) {
@@ -113,8 +173,103 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   /// Estático, para o isolate não levar o State junto.
-  static Future<ChapterText?> _parse(String path) =>
-      Isolate.run(() => readChapterText(path));
+  static Future<_Read?> _parse(String? path, List<Para>? now) =>
+      Isolate.run(() {
+        if (path == null) {
+          return _Read(
+            overlayText(ChapterText.empty, const [], now!),
+            const ParaDoc([], [], tracked: false),
+            hasScenes: false,
+          );
+        }
+        final text = readChapterText(path), doc = readParagraphs(path);
+        if (text == null || doc == null) return null;
+        final styles = readZipEntry(File(path).readAsBytesSync(), 'styles.xml');
+        return _Read(
+          now == null ? text : overlayText(text, doc.paras, now),
+          // As assinaturas são da conferência, no computador.
+          ParaDoc(doc.paras, const [], tracked: doc.tracked),
+          hasScenes:
+              styles != null &&
+              utf8
+                  .decode(styles, allowMalformed: true)
+                  .contains('style:name="$sceneStyleName"'),
+        );
+      });
+
+  /// Escrever aqui: num livro do computador, fora de um capítulo com
+  /// alterações por aceitar na Revisão.
+  bool get _canWrite => widget.library.isLinked(_folder) && _read != null;
+
+  Future<void> _write() async {
+    final read = _read;
+    if (read == null) return;
+    final l10n = AppLocalizations.of(context);
+    if (read.doc.tracked) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.writeTracked)));
+      return;
+    }
+    final paras = read.doc.paras;
+    final edit =
+        widget.library.pending.textOf(_folder, widget.doc.id) ??
+        TextEdit(paras, [
+          for (final (i, p) in paras.indexed) (origin: i, para: p),
+        ]);
+    // O parágrafo do alto da tela: o que tem o mesmo texto, contando os
+    // vazios que a leitura não mostra.
+    final top = _firstShown ?? _start;
+    var start = 0, shown = -1;
+    for (final (i, p) in edit.paras.indexed) {
+      if (p.text.trim().isEmpty) continue;
+      if (++shown > top) break;
+      start = i;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WriterPage(
+          library: widget.library,
+          dir: widget.dir,
+          id: widget.doc.id,
+          title: widget.doc.title,
+          edit: edit,
+          start: start,
+          hasScenes: read.hasScenes,
+        ),
+      ),
+    );
+    if (mounted) await _load(at: top);
+  }
+
+  Future<void> _discard() async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.writeDiscardTitle),
+        content: Text(l10n.writeDiscardBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.writeDiscard),
+          ),
+        ],
+      ),
+    );
+    if (!(sure ?? false) || !mounted) return;
+    widget.library.pending.discard(_folder, widget.doc.id);
+    // Um rascunho que nunca foi deixa de existir.
+    if (_file == null &&
+        widget.library.pending.textOf(_folder, widget.doc.id) == null) {
+      return Navigator.pop(context);
+    }
+    await _load();
+  }
 
   /// O fim da rolagem chega antes do quadro que põe os parágrafos no lugar.
   void _settleAfterFrame() => WidgetsBinding.instance
@@ -139,6 +294,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (last == null || i > last) last = i;
     }
     if (first == null || last == null) return;
+    _firstShown = first;
     _progress.value = _ends[last] / _ends.last;
     widget.library.keepPoint(
       widget.dir,
@@ -241,14 +397,31 @@ class _ReaderPageState extends State<ReaderPage> {
           if (node != null)
             IconButton(
               tooltip: l10n.plan,
-              onPressed: () => showPlanSheet(context, node),
+              onPressed: () => showPlanSheet(
+                context,
+                library: widget.library,
+                dir: widget.dir,
+                node: node,
+              ),
               icon: const Icon(Icons.checklist),
             ),
-          IconButton(
-            tooltip: l10n.textSize,
-            onPressed: _showSize,
-            icon: const Icon(Icons.format_size),
-          ),
+          if (widget.library.pending.canDiscard(_folder, widget.doc.id))
+            PopupMenuButton<void>(
+              tooltip: l10n.moreOptions,
+              itemBuilder: (_) => [
+                PopupMenuItem(onTap: _showSize, child: Text(l10n.textSize)),
+                PopupMenuItem(
+                  onTap: () => unawaited(_discard()),
+                  child: Text(l10n.writeDiscard),
+                ),
+              ],
+            )
+          else
+            IconButton(
+              tooltip: l10n.textSize,
+              onPressed: _showSize,
+              icon: const Icon(Icons.format_size),
+            ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(2),
@@ -261,6 +434,13 @@ class _ReaderPageState extends State<ReaderPage> {
           ),
         ),
       ),
+      floatingActionButton: _canWrite
+          ? FloatingActionButton(
+              tooltip: l10n.write,
+              onPressed: () => unawaited(_write()),
+              child: const Icon(Icons.edit_outlined),
+            )
+          : null,
       body: _body(context, l10n),
     );
   }
@@ -316,7 +496,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   SliverToBoxAdapter(child: _neighbors(l10n)),
                 const SliverSafeArea(
                   top: false,
-                  sliver: SliverToBoxAdapter(child: SizedBox(height: 32)),
+                  sliver: SliverToBoxAdapter(child: SizedBox(height: 88)),
                 ),
               ],
             ),
@@ -356,6 +536,14 @@ class _ReaderPageState extends State<ReaderPage> {
       ),
     );
   }
+}
+
+/// O que se leu do arquivo, já com o que se escreveu aqui.
+class _Read {
+  const _Read(this.text, this.doc, {required this.hasScenes});
+  final ChapterText text;
+  final ParaDoc doc;
+  final bool hasScenes;
 }
 
 /// Um parágrafo que se registra enquanto está montado, para o [_settle] achar

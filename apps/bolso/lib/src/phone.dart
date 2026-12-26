@@ -31,6 +31,12 @@ abstract interface class Phone {
   /// O endereço do computador que anuncia [name] na rede local; null se
   /// ninguém responde.
   Future<({String host, int port})?> findComputer(String name);
+
+  /// Liga ou desliga o acerto de tempos em tempos com o app fechado (D-134).
+  Future<void> scheduleSync(bool on);
+
+  /// Quem acerta quando o sistema chama, com o app na memória.
+  void onBackground(Future<void> Function() sync);
 }
 
 class AndroidPhone implements Phone {
@@ -57,11 +63,40 @@ class AndroidPhone implements Phone {
   Future<String> deviceName() async =>
       await _channel.invokeMethod<String>('deviceName') ?? 'Android';
 
+  static void Function(String)? _link;
+  static Future<void> Function()? _sync;
+
+  static void _listen() => _channel.setMethodCallHandler((call) async {
+    switch (call.method) {
+      case 'link':
+        _link?.call(call.arguments as String);
+      case 'sync':
+        await _sync?.call();
+    }
+  });
+
+  @override
+  Future<void> scheduleSync(bool on) async {
+    try {
+      await _channel.invokeMethod<void>('scheduleSync', on);
+    } on PlatformException {
+      // Sem o fundo, o acerto com o app aberto continua.
+    }
+  }
+
+  @override
+  void onBackground(Future<void> Function() sync) {
+    _sync = sync;
+    _listen();
+  }
+
+  /// O motor sem tela terminou: o sistema pode encerrar o trabalho.
+  Future<void> backgroundDone() => _channel.invokeMethod<void>('syncDone');
+
   @override
   void onLink(void Function(String) listener) {
-    _channel.setMethodCallHandler((call) async {
-      if (call.method == 'link') listener(call.arguments as String);
-    });
+    _link = listener;
+    _listen();
     unawaited(
       _channel.invokeMethod<String>('takeLink').then((l) {
         if (l != null) listener(l);

@@ -28,6 +28,14 @@ class FakePhone implements Phone {
   @override
   Future<String> deviceName() async => 'Pixel 8';
 
+  /// Se o acerto no fundo está marcado, e o que o sistema chama.
+  bool? scheduled;
+  Future<void> Function() background = () async {};
+  @override
+  Future<void> scheduleSync(bool on) async => scheduled = on;
+  @override
+  void onBackground(Future<void> Function() sync) => background = sync;
+
   /// Um link que chega (a câmera).
   void Function(String) sendLink = (_) {};
 

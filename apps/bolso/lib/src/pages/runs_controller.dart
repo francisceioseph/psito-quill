@@ -1,0 +1,196 @@
+// O campo de um parágrafo com negrito e itálico. O TextField só conhece texto
+// puro: aqui cada unidade do texto tem as marcas dela, que acompanham o que a
+// pessoa (ou o teclado) muda.
+//
+// O começo guarda um caractere invisível: os teclados de tela não avisam o
+// apagar num campo vazio ou no começo, e é a falta dele que diz.
+import 'package:flutter/material.dart';
+import 'package:psito_quill_book/paragraphs.dart';
+
+const _mark = '\u200b';
+
+class RunsController extends TextEditingController {
+  RunsController(List<ParaRun> runs, {int offset = 0}) {
+    final text = runs.map((r) => r.text).join();
+    _flags = [0, for (final r in runs) ...List.filled(r.text.length, r.flags)];
+    _known = '$_mark$text';
+    super.value = TextEditingValue(
+      text: _known,
+      selection: TextSelection.collapsed(offset: offset + 1),
+    );
+  }
+
+  /// O texto quebrou: os pedaços, em ordem.
+  void Function(List<List<ParaRun>> parts)? onNewLine;
+
+  /// Apagaram o começo; false se não há com o que juntar.
+  bool Function()? onStartDeleted;
+
+  /// As marcas de cada unidade de [text], a do caractere invisível junto.
+  late List<int> _flags;
+  late String _known;
+
+  /// As marcas para o que se escrever a seguir, se a pessoa as escolheu.
+  int? _next;
+  int _changes = 0;
+
+  /// Muda quando o texto ou as marcas mudam (e não com o cursor).
+  String get version => '$_changes';
+
+  List<ParaRun> get runs => _runs(1, _known.length);
+
+  List<ParaRun> _runs(int from, int to) => normalRuns([
+    for (var i = from; i < to; i++)
+      ParaRun(_known[i], bold: _flags[i] & 1 != 0, italic: _flags[i] & 2 != 0),
+  ]);
+
+  @override
+  set value(TextEditingValue v) {
+    if (v.text == _known) {
+      // O cursor não fica antes do caractere invisível.
+      final s = v.selection;
+      if (s.isValid && s.start < 1) {
+        v = v.copyWith(
+          selection: s.copyWith(
+            baseOffset: s.baseOffset < 1 ? 1 : s.baseOffset,
+            extentOffset: s.extentOffset < 1 ? 1 : s.extentOffset,
+          ),
+        );
+      }
+      if (v.selection != value.selection) _next = null;
+      super.value = v;
+      return;
+    }
+    final old = _known, now = v.text;
+    // O trecho trocado: o que há entre o começo e o fim iguais. O cursor
+    // desempata as letras repetidas.
+    var a = 0;
+    final most = v.selection.isValid && v.selection.isCollapsed
+        ? v.selection.baseOffset
+        : now.length;
+    while (a < old.length && a < now.length && a < most && old[a] == now[a]) {
+      a++;
+    }
+    var z = 0;
+    while (z < old.length - a &&
+        z < now.length - a &&
+        old[old.length - 1 - z] == now[now.length - 1 - z]) {
+      z++;
+    }
+    final added = now.length - z - a;
+    final look = _next ?? _lookAt(a, old.length - z);
+    _flags = [
+      ..._flags.take(a),
+      ...List.filled(added, look),
+      ..._flags.skip(old.length - z),
+    ];
+    _known = now;
+    _changes++;
+    if (!now.startsWith(_mark)) {
+      // Some o começo: juntar com o de cima, ou pô-lo de volta.
+      final only = now == old.substring(1);
+      _known = '$_mark$now';
+      _flags.insert(0, 0);
+      if (only && (onStartDeleted?.call() ?? false)) return;
+      final s = v.selection;
+      v = TextEditingValue(
+        text: _known,
+        selection: s.isValid
+            ? TextSelection(
+                baseOffset: s.baseOffset + 1,
+                extentOffset: s.extentOffset + 1,
+              )
+            : TextSelection.collapsed(offset: _known.length),
+      );
+    }
+    final fresh = now.substring(a, a + added);
+    if (fresh.contains('\n') && onNewLine != null) {
+      final shift = _known.length - now.length;
+      final cuts = [
+        for (var i = a; i < a + added; i++)
+          if (now[i] == '\n') i + shift,
+      ];
+      var from = 1;
+      final parts = <List<ParaRun>>[];
+      for (final c in cuts) {
+        parts.add(_runs(from, c));
+        from = c + 1;
+      }
+      parts.add(_runs(from, _known.length));
+      onNewLine!(parts);
+      return;
+    }
+    super.value = v;
+  }
+
+  /// As marcas de quem escreve em [at]: as do trecho trocado ou as da letra
+  /// de antes; no começo, as da primeira.
+  int _lookAt(int at, int end) => at < end && at > 0
+      ? _flags[at]
+      : at > 1
+      ? _flags[at - 1]
+      : _flags.length > 1
+      ? _flags[1]
+      : 0;
+
+  int get _bitsNow {
+    final s = selection;
+    if (!s.isValid) return 0;
+    if (s.isCollapsed) return _next ?? _lookAt(s.start, s.start);
+    var all = 3;
+    for (var i = s.start < 1 ? 1 : s.start; i < s.end; i++) {
+      all &= _flags[i];
+    }
+    return all;
+  }
+
+  bool isOn({required bool bold}) => _bitsNow & (bold ? 1 : 2) != 0;
+
+  /// Liga ou desliga na seleção; sem seleção, para o que vier.
+  void toggle({required bool bold}) {
+    final bit = bold ? 1 : 2, s = selection;
+    if (!s.isValid) return;
+    final on = !isOn(bold: bold);
+    if (s.isCollapsed) {
+      _next = on ? _bitsNow | bit : _bitsNow & ~bit;
+    } else {
+      for (var i = s.start < 1 ? 1 : s.start; i < s.end; i++) {
+        _flags[i] = on ? _flags[i] | bit : _flags[i] & ~bit;
+      }
+      _changes++;
+    }
+    notifyListeners();
+  }
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final c = withComposing && value.isComposingRangeValid
+        ? value.composing
+        : TextRange.empty;
+    int kind(int i) => _flags[i] | (i >= c.start && i < c.end ? 4 : 0);
+    final out = <TextSpan>[];
+    for (var i = 0; i < _known.length;) {
+      final k = kind(i);
+      var to = i + 1;
+      while (to < _known.length && kind(to) == k) {
+        to++;
+      }
+      out.add(
+        TextSpan(
+          text: _known.substring(i, to),
+          style: TextStyle(
+            fontWeight: k & 1 != 0 ? FontWeight.bold : null,
+            fontStyle: k & 2 != 0 ? FontStyle.italic : null,
+            decoration: k & 4 != 0 ? TextDecoration.underline : null,
+          ),
+        ),
+      );
+      i = to;
+    }
+    return TextSpan(style: style, children: out);
+  }
+}

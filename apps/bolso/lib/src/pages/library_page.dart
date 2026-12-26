@@ -45,7 +45,11 @@ class LibraryPage extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.removeBookTitle(book.title ?? nameOf(book.dir))),
-        content: Text(l10n.removeBookBody),
+        content: Text(
+          library.pending.hasUnsent(nameOf(book.dir))
+              ? '${l10n.removeBookBody}\n\n${l10n.removeBookUnsent}'
+              : l10n.removeBookBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -65,7 +69,7 @@ class LibraryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([library, sync]),
+      listenable: Listenable.merge([library, sync, library.pending]),
       builder: (context, _) {
         final paired = sync.computer != null;
         final bringLabel = Text(
@@ -173,6 +177,8 @@ class _SyncStrip extends StatelessWidget {
                   ? l10n.syncAway(last)
                   : sync.nothingShared
                   ? l10n.computerNothing
+                  : sync.hasUnsent
+                  ? l10n.pendingHere(last)
                   : last);
     return Material(
       color: theme.colorScheme.surfaceContainer,

@@ -38,7 +38,9 @@ class _BolsoAppState extends State<BolsoApp> {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      widget.phone.onLink((l) => unawaited(_onLink(l)));
+      widget.phone
+        ..onLink((l) => unawaited(_onLink(l)))
+        ..onBackground(widget.sync.syncInBackground);
       widget.sync.resume();
     });
   }

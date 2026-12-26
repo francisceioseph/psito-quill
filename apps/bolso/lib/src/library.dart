@@ -4,6 +4,8 @@
 //     livros/<nome>.psitobook/   a cópia, como veio do computador
 //     estado.json                o tamanho do texto e o ponto de cada capítulo
 //
+//     escrito/<nome>.json        o que se escreveu aqui (`pending.dart`)
+//
 // Padrão Repository. A cópia é só para ler (B2): o que muda aqui é trocá-la
 // inteira ou tirá-la. Quem a troca é a pessoa ou o acerto com o computador
 // (`sync.dart`).
@@ -15,6 +17,7 @@ import 'package:flutter/foundation.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
 
+import 'pending.dart';
 import 'phone.dart';
 
 /// Um livro na lista: a pasta e o que se mostra dele. [title] é null se o
@@ -26,6 +29,13 @@ class Library extends ChangeNotifier {
 
   final Phone _phone;
   final String _root;
+
+  /// O que se escreveu aqui e ainda não foi para o computador.
+  late final pending = Pending(_root);
+
+  /// Se o livro da pasta de nome dado veio do computador pareado: só nele se
+  /// escreve, porque só dele o texto tem para onde ir.
+  bool Function(String folder) isLinked = (_) => false;
 
   List<ShelfBook> books = const [];
 
@@ -201,16 +211,31 @@ class Library extends ChangeNotifier {
   /// As leituras abertas: o texto não muda debaixo de quem lê.
   int _readers = 0;
   bool get isReading => _readers > 0;
+
+  /// Os campos abertos: o que se escreve parte de uma base, e o pacote não se
+  /// congela no meio.
+  int _writers = 0;
+  bool get isWriting => _writers > 0;
+  void writerOpened() => _writers++;
+  void writerClosed() => _writers--;
+
+  /// A última leitura fechou.
+  void Function()? onQuiet;
   void readerOpened() => _readers++;
   void readerClosed() {
     _readers--;
-    if (_readers == 0) scheduleMicrotask(notifyListeners);
+    if (_readers > 0) return;
+    scheduleMicrotask(() {
+      notifyListeners();
+      onQuiet?.call();
+    });
   }
 
   /// Apaga a cópia de [dir] e o ponto da leitura dela.
   void remove(String dir) {
     Directory(dir).deleteSync(recursive: true);
     _places.remove(nameOf(dir));
+    pending.drop(nameOf(dir));
     _writeState();
     _readShelf();
   }

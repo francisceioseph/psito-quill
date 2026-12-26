@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:psito_quill_book/book_io.dart';
 import 'package:psito_quill_sync/link.dart';
+import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
 
 // O desktop não é um pacote do app, e a identidade só existe nele.
@@ -32,6 +33,24 @@ class Desk implements SyncHost {
     numbers.add(checkNumber(d));
     if (accept) phones.add(d);
     return accept;
+  }
+
+  /// O que chegou, e quem junta (null na resposta: agora não dá).
+  final packets = <ChangePacket>[];
+  Future<PacketAnswer?> Function(ChangePacket) join = (_) async => const [];
+  final _answers = <String, PacketAnswer>{};
+  @override
+  Future<PacketAnswer?> applyChanges(
+    SharedBook book,
+    List<int> d,
+    ChangePacket packet,
+  ) async {
+    packets.add(packet);
+    final known = _answers[packet.id];
+    if (known != null) return known;
+    final a = await join(packet);
+    if (a != null) _answers[packet.id] = a;
+    return a;
   }
 
   @override
