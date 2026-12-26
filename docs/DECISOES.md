@@ -2176,7 +2176,7 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **A leitura mostra o que se escreveu** por cima da cópia, com os links e as notas do resto (`overlay.dart`).
 - **Medido:** 251 de 252 casos sorteados saíram exatos no motor real. No que sobrou (apagar os últimos parágrafos depois de uma seção), fica um parágrafo vazio a mais no fim, que a conferência aceita; o `integration_test/phone_apply_test.dart` guarda 60 deles. Um capítulo leva uns 0,7 s; um de 400 parágrafos, todo novo, 4,2 s.
 - **O desktop não pesa mais** (`tool/ab.py`, 6 rodadas): a memória com um capítulo aberto fica a menos de 1,5 MB da de antes, e abrir, nos mesmos ~0,5 s.
-- **Fora, por ora:** desfazer além do que o campo dá (há o "Desistir das mudanças"), notas de rodapé, listas e links novos no telefone.
+- **Fora, por ora:** notas de rodapé, listas e links novos no telefone.
 
 ## D-134 · A sincronização com o app fechado (B6)
 
@@ -2186,3 +2186,13 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Ligada ao parear, com uma chave na tela Computador.** Sem computador pareado, nada fica agendado.
 - **Duas permissões a mais**, das que o Android não pergunta: ver o estado da rede (para esperar o Wi-Fi) e voltar depois de religar o telefone.
 - **Medido no emulador** (Android 16, um livro pequeno): uns 0,65 s do pedido do sistema ao fim da sincronização, com o processo encerrado antes, e uns 54 MB de pico, soltos em seguida. **A bateria não foi medida:** só um telefone de verdade diz.
+
+## D-135 · Desfazer na escrita e o leitor de QR no telefone
+
+- **O pedido** (Francisco, 26/12/2026): os dois itens que ficaram fora do D-130 e do D-133.
+- **Desfazer e refazer**, no alto da escrita. Um passo é uma frase, o que se digitou até uma pausa de 1 s, um Enter, uma junção, um estilo ou um negrito; apagar não se mistura com escrever. O cursor volta para onde estava, e a lista vai até lá se estiver longe.
+- **Cada passo guarda só os parágrafos mudados** (o padrão Memento, por trecho), até 200 passos, enquanto a tela está aberta. Desfeito tudo, não sobra nada para mandar ao computador. O Ctrl+Z de um teclado de verdade faz o mesmo: o do campo não conhece os parágrafos nem o negrito.
+- **O leitor de QR** é uma tela nativa (`ScanActivity.kt`): a câmera do próprio Android (Camera2) e o **ZXing** (`core` 3.5.3, Apache 2.0) só para decodificar. **Descartados:** o leitor do Google (ML Kit), fechado e com coleta de uso, e os pacotes do Flutter, que o usam ou trazem o CameraX.
+- **A permissão da câmera** só se pede ao tocar em "Ler o código QR"; nenhuma imagem se grava. Sem ela, ficam a câmera do telefone e o "Colar o código".
+- **Lido dentro do app, pareia sem perguntar de novo:** a pergunta protege de um link aberto por uma página. Trocar de computador ainda pergunta, e o número igual nos dois lados continua. Um QR que não é do Quill se explica na própria câmera.
+- **Provado no emulador** com o QR na parede da cena virtual: um código alheio, o do Quill, o pareamento e a permissão negada.

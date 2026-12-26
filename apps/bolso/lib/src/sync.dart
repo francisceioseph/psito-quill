@@ -155,7 +155,14 @@ class PhoneSync extends ChangeNotifier {
 
   /// Pareia pelo [link] do QR e já traz os livros. O [error] diz se falhou; o
   /// computador de antes só é trocado se der certo.
+  /// Lê o código com a câmera, sem sair do app.
+  Future<String?> scanCode(ScanTexts texts) => _phone.scanCode(texts);
+
   Future<bool> pair(PairingLink link) async {
+    // Voltar ao app já começou uma sincronização com o computador de antes.
+    for (var i = 0; busy && i < 100; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
     if (busy) return false;
     final key = newSecret();
     _start();

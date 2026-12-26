@@ -200,14 +200,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get computerPairHow =>
-      'On the computer, with the book open in Psito Quill, choose Share, “Take to the phone…”, and point the phone camera at the code. Both must be on the same network.';
+      'On the computer, with the book open in Psito Quill, choose Share, “Take to the phone…”, and scan the code that appears. Both must be on the same network.';
 
   @override
   String get computerPaste => 'Paste the code';
 
   @override
+  String get computerScan => 'Scan the QR code';
+
+  @override
+  String get computerScanOther => 'Pair another computer';
+
+  @override
+  String get computerScanAim => 'Point at the code on the computer screen.';
+
+  @override
+  String get computerScanWrong =>
+      'That code is not from Quill. On the computer, choose Share, “Take to the phone…”.';
+
+  @override
+  String get computerScanDenied =>
+      'No access to the camera. Allow it in the Android settings, scan the code with the phone camera, or paste it here.';
+
+  @override
+  String get computerScanFailed =>
+      'The camera could not be used. Scan the code with the phone camera, or paste it here.';
+
+  @override
   String get computerPasteHow =>
-      'If the camera only shows the text of the code, copy it and paste it here.';
+      'If you cannot use the camera, copy the text of the code and paste it here.';
 
   @override
   String get computerBadCode => 'That is not a Quill pairing code.';
@@ -352,6 +373,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get writeItalic => 'Italic';
+
+  @override
+  String get writeUndo => 'Undo';
+
+  @override
+  String get writeRedo => 'Redo';
 
   @override
   String get writeStyle => 'Paragraph style';

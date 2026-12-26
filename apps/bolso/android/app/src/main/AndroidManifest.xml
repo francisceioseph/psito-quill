@@ -6,6 +6,11 @@
          o telefone. Nenhuma das duas pergunta nada nem dá acesso a nada. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- O leitor do QR de parear (D-135). O Android pergunta na hora; sem ela,
+         o resto do app funciona. Nenhuma imagem é guardada. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <application
         android:label="Psito Quill"
         android:allowBackup="false"
@@ -47,6 +52,12 @@
               android:value="false"
               />
         </activity>
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|density|uiMode"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"/>
         <service
             android:name=".SyncJob"
             android:permission="android.permission.BIND_JOB_SERVICE"

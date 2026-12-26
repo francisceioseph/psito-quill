@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bolso/l10n/gen/app_localizations_pt.dart';
 import 'package:bolso/src/library.dart';
 import 'package:bolso/src/pages/computer_page.dart';
+import 'package:bolso/src/phone.dart';
 import 'package:bolso/src/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -400,6 +401,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(desk.numbers, isEmpty);
       expect(find.text('Parear com o computador'), findsOneWidget);
+    });
+
+    testWidgets('Dado o código lido dentro do app, então pareia sem perguntar '
+        'de novo; para trocar de computador, pergunta', (tester) async {
+      final fake = FakePhone(tempRoot());
+      late ScriptedSync s;
+      await pumpBolso(
+        tester,
+        fake,
+        sync: (l) => s = ScriptedSync(fake, l, fake.root),
+      );
+      final l = (await tester.runAsync(() async => link()))!;
+      fake.onScan = () async => '$l';
+      s.onPair = () => s.nothingShared = true;
+      await tester.tap(find.byTooltip('Computador'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ler o código QR'));
+      await tester.pumpAndSettle();
+      expect(find.text('Parear com este computador?'), findsNothing);
+      expect(find.text('Pareado com mesa'), findsOneWidget);
+      await tester.tap(find.text('Parear outro computador'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('deixa de se acertar'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Dada a câmera negada, então o app diz os outros caminhos; '
+        'desistir da leitura não diz nada', (tester) async {
+      final fake = FakePhone(tempRoot());
+      await pumpBolso(tester, fake);
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        computerRoute(PhoneSync(fake, Library(fake, fake.root), fake.root)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ler o código QR'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+      fake.onScan = () async => throw const NoCameraException(denied: true);
+      await tester.tap(find.text('Ler o código QR'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sem acesso à câmera'), findsOneWidget);
     });
 
     testWidgets('Dado um link que não é nosso, então o app diz', (

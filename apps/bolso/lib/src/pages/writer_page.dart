@@ -6,6 +6,7 @@
 // Só o campo aberto existe; os outros são texto. Cada mudança vai ao diário
 // (`pending.dart`) numa pausa curta, e ao sair.
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:psito_quill_book/chapter_text.dart';
@@ -29,6 +30,24 @@ class _Item {
   Para para;
   final key = GlobalKey();
 }
+
+/// Onde estava o cursor: o parágrafo e a posição; null sem campo aberto.
+typedef _Caret = ({int at, int offset})?;
+
+typedef _Was = (_Item, Para);
+
+/// Um passo do desfazer: os parágrafos [before] viraram [after] em [at]. Só o
+/// trecho mudado: um capítulo longo não se copia a cada passo.
+typedef _Step = ({
+  int at,
+  List<_Was> before,
+  List<_Was> after,
+  _Caret from,
+  _Caret to,
+});
+
+/// Quantos passos se desfazem.
+const _maxSteps = 200;
 
 class WriterPage extends StatefulWidget {
   const WriterPage({
@@ -73,6 +92,17 @@ class _WriterPageState extends State<WriterPage> {
   /// teclado não se liga ao novo.
   FocusNode? _focus;
   final _center = GlobalKey();
+  final _scroll = ScrollController();
+
+  final _done = <_Step>[], _undone = <_Step>[];
+
+  /// O parágrafo do campo, e o cursor, antes do que se está digitando; null
+  /// se nada mudou desde o último passo.
+  _Was? _typing;
+  int _typingFrom = 0;
+  int _offset = 0;
+  bool _shrinking = false;
+  Timer? _pause;
   late int _start = _items.isEmpty
       ? 0
       : widget.start.clamp(0, _items.length - 1);
@@ -96,7 +126,9 @@ class _WriterPageState extends State<WriterPage> {
   @override
   void dispose() {
     _flush();
+    _pause?.cancel();
     _life.dispose();
+    _scroll.dispose();
     _field?.dispose();
     _focus?.dispose();
     widget.library.writerClosed();
@@ -128,7 +160,6 @@ class _WriterPageState extends State<WriterPage> {
     if (_save == null) return;
     _save!.cancel();
     _save = null;
-    _take();
     final before = widget.library.pending.failed;
     widget.library.pending.putText(
       nameOf(widget.dir),
@@ -140,11 +171,75 @@ class _WriterPageState extends State<WriterPage> {
     if (before != widget.library.pending.failed && mounted) setState(() {});
   }
 
-  /// O que está no campo volta ao parágrafo dele.
-  void _take() {
-    final i = _active, f = _field;
-    if (i == null || f == null) return;
-    _items[i].para = Para(_items[i].para.style, f.runs);
+  // ------------------------------------------------------------ desfazer --
+
+  void _push(_Step s) {
+    _undone.clear();
+    _done.add(s);
+    if (_done.length > _maxSteps) _done.removeAt(0);
+  }
+
+  /// O que se digitou até aqui vira um passo.
+  void _commit() {
+    _pause?.cancel();
+    final was = _typing;
+    _typing = null;
+    if (was == null || was.$1.para == was.$2) return;
+    final i = _active!;
+    _push((
+      at: i,
+      before: [was],
+      after: [(was.$1, was.$1.para)],
+      from: (at: i, offset: _typingFrom),
+      to: (at: i, offset: _offset),
+    ));
+  }
+
+  _Caret get _caret => _active == null ? null : (at: _active!, offset: _offset);
+
+  bool get _canUndo => _done.isNotEmpty || _typing != null;
+
+  void _undo() {
+    _commit();
+    if (_done.isEmpty) return setState(() {});
+    final s = _done.removeLast();
+    _undone.add(s);
+    _put(s.at, s.after.length, s.before, s.from);
+  }
+
+  void _redo() {
+    _commit();
+    if (_undone.isEmpty) return;
+    final s = _undone.removeLast();
+    _done.add(s);
+    _put(s.at, s.before.length, s.after, s.to);
+  }
+
+  /// Põe [now] no lugar dos [count] parágrafos em [at], com o cursor em
+  /// [caret], à vista.
+  void _put(int at, int count, List<_Was> now, _Caret caret) {
+    bool built(int i) =>
+        i >= 0 && i < _items.length && _items[i].key.currentContext != null;
+    var near = false;
+    for (var i = at - 1; i <= at + count; i++) {
+      near |= built(i);
+    }
+    setState(() {
+      _drop();
+      _items.replaceRange(at, at + count, [for (final (i, _) in now) i]);
+      for (final (i, p) in now) {
+        i.para = p;
+      }
+      if (at < _start) _start += now.length - count;
+      _start = _start.clamp(0, _items.length);
+      if (!near) {
+        // Longe da tela: a lista recomeça ali.
+        _start = at.clamp(0, _items.length);
+        _scroll.jumpTo(0);
+      }
+      if (caret != null) _open(caret.at, caret.offset);
+    });
+    _changed();
   }
 
   // -------------------------------------------------------------- editar --
@@ -164,9 +259,10 @@ class _WriterPageState extends State<WriterPage> {
 
   /// Abre o campo no parágrafo [i], com o cursor em [offset].
   void _open(int i, int offset) {
-    _take();
+    _commit();
     _drop();
     _active = i;
+    _offset = offset;
     _field = RunsController(_items[i].para.runs, offset: offset)
       ..onNewLine = _split
       ..onStartDeleted = _joinUp
@@ -180,24 +276,60 @@ class _WriterPageState extends State<WriterPage> {
 
   String _last = '';
   void _onField() {
-    final f = _field!;
+    final f = _field!, i = _items[_active!];
+    final before = _offset;
+    if (f.selection.isValid) _offset = max(0, f.selection.extentOffset - 1);
     if (f.version == _last) {
       setState(() {}); // o cursor andou: os botões
       return;
     }
     _last = f.version;
+    final was = i.para, now = Para(was.style, f.runs);
+    // Um passo é uma frase, ou o que se fez até uma pausa; apagar não se
+    // mistura com escrever.
+    final shrinks = now.text.length < was.text.length;
+    if (_typing != null && shrinks != _shrinking) {
+      final at = _offset;
+      _offset = before;
+      _commit();
+      _offset = at;
+    }
+    _shrinking = shrinks;
+    if (_typing == null) {
+      _typing = (i, was);
+      _typingFrom = before;
+      _undone.clear();
+    }
+    i.para = now;
+    _pause?.cancel();
+    if (!shrinks &&
+        _offset - _typingFrom > 2 &&
+        _offset <= now.text.length &&
+        now.text[_offset - 1] == ' ' &&
+        '.!?…'.contains(now.text[_offset - 2])) {
+      _commit();
+    } else {
+      _pause = Timer(const Duration(seconds: 1), _commit);
+    }
     _changed();
     setState(() {});
   }
 
-  void _close() {
-    _take();
-    setState(_drop);
+  void _toggle({required bool bold}) {
+    _commit();
+    _field!.toggle(bold: bold);
+    _commit();
   }
+
+  void _close() => setState(() {
+    _commit();
+    _drop();
+  });
 
   /// O campo pediu uma quebra: o que está depois vira parágrafos novos.
   void _split(List<List<ParaRun>> parts) {
-    final i = _active!;
+    _commit();
+    final i = _active!, from = _caret, was = (_items[i], _items[i].para);
     final style = _items[i].para.style;
     // Depois de um título ou de uma cena vem o texto.
     final next = headingLevel(style) != null || style == sceneStyleName
@@ -211,7 +343,15 @@ class _WriterPageState extends State<WriterPage> {
       ]);
       final at = i + parts.length - 1;
       if (i < _start) _start += parts.length - 1;
-      _open(at, parts.length > 2 ? _items[at].para.text.length : 0);
+      final offset = parts.length > 2 ? _items[at].para.text.length : 0;
+      _push((
+        at: i,
+        before: [was],
+        after: [for (final x in _items.getRange(i, at + 1)) (x, x.para)],
+        from: from,
+        to: (at: at, offset: offset),
+      ));
+      _open(at, offset);
     });
     _changed();
   }
@@ -221,17 +361,27 @@ class _WriterPageState extends State<WriterPage> {
     final i = _active!;
     if (i == 0) return false;
     final above = _items[i - 1];
-    _take();
+    _commit();
     final mine = _items[i].para;
+    final before = [(above, above.para), (_items[i], mine)], from = _caret;
     if (above.para.locked && mine.text.isNotEmpty) return false;
     setState(() {
       _drop();
       _items.removeAt(i);
       if (i <= _start && _start > 0) _start--;
-      if (above.para.locked) return;
-      final at = above.para.text.length;
-      above.para = Para(above.para.style, [...above.para.runs, ...mine.runs]);
-      _open(i - 1, at);
+      final at = above.para.text.length, locked = above.para.locked;
+      if (!locked) {
+        above.para = Para(above.para.style, [...above.para.runs, ...mine.runs]);
+      }
+      final to = locked ? null : (at: i - 1, offset: at);
+      _push((
+        at: i - 1,
+        before: before,
+        after: [(above, above.para)],
+        from: from,
+        to: to,
+      ));
+      if (to != null) _open(to.at, to.offset);
     });
     _changed();
     return true;
@@ -240,14 +390,32 @@ class _WriterPageState extends State<WriterPage> {
   void _setStyle(String style) {
     final i = _active;
     if (i == null) return;
-    _take();
-    setState(() => _items[i].para = Para(style, _items[i].para.runs));
+    _commit();
+    final x = _items[i], was = x.para;
+    if (style == was.style) return;
+    setState(() => x.para = Para(style, was.runs));
+    _push((
+      at: i,
+      before: [(x, was)],
+      after: [(x, x.para)],
+      from: _caret,
+      to: _caret,
+    ));
     _changed();
   }
 
   void _append() => setState(() {
-    _items.add(_Item(null, Para(_body, const [])));
-    _open(_items.length - 1, 0);
+    _commit();
+    final x = _Item(null, Para(_body, const [])), at = _items.length;
+    _items.add(x);
+    _push((
+      at: at,
+      before: const [],
+      after: [(x, x.para)],
+      from: _caret,
+      to: (at: at, offset: 0),
+    ));
+    _open(at, 0);
   });
 
   // --------------------------------------------------------------- a tela --
@@ -263,6 +431,16 @@ class _WriterPageState extends State<WriterPage> {
         appBar: AppBar(
           title: Text(widget.title),
           actions: [
+            IconButton(
+              tooltip: l10n.writeUndo,
+              onPressed: _canUndo ? _undo : null,
+              icon: const Icon(Icons.undo),
+            ),
+            IconButton(
+              tooltip: l10n.writeRedo,
+              onPressed: _undone.isEmpty ? null : _redo,
+              icon: const Icon(Icons.redo),
+            ),
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(l10n.writeDone),
@@ -284,7 +462,21 @@ class _WriterPageState extends State<WriterPage> {
                   ),
                 ),
               ),
-            Expanded(child: _list(context, l10n)),
+            Expanded(
+              // O Ctrl+Z de um teclado de verdade: o do campo não conhece os
+              // parágrafos nem o negrito.
+              child: Actions(
+                actions: {
+                  UndoTextIntent: CallbackAction<UndoTextIntent>(
+                    onInvoke: (_) => _undo(),
+                  ),
+                  RedoTextIntent: CallbackAction<RedoTextIntent>(
+                    onInvoke: (_) => _redo(),
+                  ),
+                },
+                child: _list(context, l10n),
+              ),
+            ),
             if (_field != null) _tools(context, l10n),
           ],
         ),
@@ -304,6 +496,7 @@ class _WriterPageState extends State<WriterPage> {
     // Abre no parágrafo de antes, sem medir o que vem acima.
     return CustomScrollView(
       key: const Key('escrita'),
+      controller: _scroll,
       center: _center,
       slivers: [
         SliverPadding(
@@ -471,13 +664,13 @@ class _WriterPageState extends State<WriterPage> {
               IconButton(
                 tooltip: l10n.writeBold,
                 isSelected: f.isOn(bold: true),
-                onPressed: () => f.toggle(bold: true),
+                onPressed: () => _toggle(bold: true),
                 icon: const Icon(Icons.format_bold),
               ),
               IconButton(
                 tooltip: l10n.writeItalic,
                 isSelected: f.isOn(bold: false),
-                onPressed: () => f.toggle(bold: false),
+                onPressed: () => _toggle(bold: false),
                 icon: const Icon(Icons.format_italic),
               ),
               PopupMenuButton<String>(

@@ -13,6 +13,15 @@ class NotABookException implements Exception {
   const NotABookException();
 }
 
+/// O que a tela da câmera diz.
+typedef ScanTexts = ({String aim, String wrong, String cancel});
+
+/// A câmera não abriu; [denied] se a pessoa não deu a permissão.
+class NoCameraException implements Exception {
+  const NoCameraException({required this.denied});
+  final bool denied;
+}
+
 abstract interface class Phone {
   /// A pasta particular do app: nenhum outro app a lê.
   Future<String> filesDir();
@@ -24,6 +33,10 @@ abstract interface class Phone {
 
   /// A marca e o modelo: é o que o computador mostra ao parear.
   Future<String> deviceName();
+
+  /// Lê um código de parear com a câmera; null se a pessoa desistiu. Lança
+  /// [NoCameraException].
+  Future<String?> scanCode(ScanTexts texts);
 
   /// Quem recebe um link de parear, o que abriu o app e os seguintes.
   void onLink(void Function(String) listener);
@@ -62,6 +75,19 @@ class AndroidPhone implements Phone {
   @override
   Future<String> deviceName() async =>
       await _channel.invokeMethod<String>('deviceName') ?? 'Android';
+
+  @override
+  Future<String?> scanCode(ScanTexts texts) async {
+    try {
+      return await _channel.invokeMethod<String>('scanCode', {
+        'aim': texts.aim,
+        'wrong': texts.wrong,
+        'cancel': texts.cancel,
+      });
+    } on PlatformException catch (e) {
+      throw NoCameraException(denied: e.code == 'camera-denied');
+    }
+  }
 
   static void Function(String)? _link;
   static Future<void> Function()? _sync;

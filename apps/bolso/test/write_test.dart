@@ -491,6 +491,117 @@ void main() {
       expect(library.pending.hasUnsent(folder), isFalse);
     });
 
+    testWidgets('Dado o que se escreveu, dividiu, juntou e mudou de estilo, '
+        'então desfazer volta tudo, e refazer traz tudo', (tester) async {
+      final (library, folder) = await open(tester);
+      await tapAndRead(tester, find.text('O poço').last);
+      await tester.tap(find.byTooltip('Escrever'));
+      await tester.pumpAndSettle();
+      final undo = find.byTooltip('Desfazer'), redo = find.byTooltip('Refazer');
+      bool can(Finder f) =>
+          tester
+              .widget<IconButton>(
+                find.ancestor(of: f, matching: find.byType(IconButton)).first,
+              )
+              .onPressed !=
+          null;
+      expect(can(find.byIcon(Icons.undo)), isFalse);
+      await tester.tap(find.text('Parágrafo 1 do poço.'));
+      await tester.pumpAndSettle();
+      final m = ctl(tester).text[0];
+      Future<void> write(String t) async {
+        await tester.enterText(field(), '$m$t');
+        await tester.pump();
+      }
+
+      // Duas frases são dois passos; o Enter, o estilo e o juntar, um cada.
+      await write('Ana desceu. ');
+      await write('Ana desceu. Olhou');
+      await write('Ana desceu. Olhou\n');
+      await write('Teo.');
+      ctl(tester).selection = const TextSelection(
+        baseOffset: 1,
+        extentOffset: 5,
+      );
+      await tester.tap(find.byTooltip('Negrito'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Estilo do parágrafo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Título 2').last);
+      await tester.pumpAndSettle();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'Teo.',
+          selection: TextSelection.collapsed(offset: 0),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(ctl(tester).text, '${m}Ana desceu. OlhouTeo.');
+      await tester.pump(const Duration(milliseconds: 500));
+      final last = library.pending.textOf(folder, 'c2')!.paras;
+      expect(last, hasLength(200));
+      expect(last[1].runs.last.bold, isTrue);
+
+      final seen = <String>[];
+      while (can(find.byIcon(Icons.undo))) {
+        await tester.tap(undo);
+        await tester.pumpAndSettle();
+        seen.add(ctl(tester).text.substring(1));
+        expect(tester.testTextInput.isVisible, isTrue);
+      }
+      expect(seen, [
+        'Teo.',
+        'Teo.',
+        'Teo.',
+        '',
+        'Ana desceu. Olhou',
+        'Ana desceu. ',
+        'Parágrafo 1 do poço.',
+      ]);
+      // Desfeito tudo, não há o que mandar ao computador.
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(library.pending.hasUnsent(folder), isFalse);
+
+      while (can(find.byIcon(Icons.redo))) {
+        await tester.tap(redo);
+        await tester.pumpAndSettle();
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(library.pending.textOf(folder, 'c2')!.paras, last);
+
+      // Escrever de novo esquece o que se desfez.
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(can(find.byIcon(Icons.redo)), isTrue);
+      await write('Outro.');
+      expect(can(find.byIcon(Icons.redo)), isFalse);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('Dado o que se mudou longe da tela, então desfazer leva até '
+        'lá', (tester) async {
+      await open(tester);
+      await tapAndRead(tester, find.text('O poço').last);
+      await tester.tap(find.byTooltip('Escrever'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Parágrafo 1 do poço.'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field(), '${ctl(tester).text[0]}Mudou.');
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.byTooltip('Fechar o campo'));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const Key('escrita')),
+        const Offset(0, -4000),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Mudou.'), findsNothing);
+      await tester.tap(find.byTooltip('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(field().hitTestable(), findsOneWidget);
+      expect(ctl(tester).text, endsWith('Parágrafo 1 do poço.'));
+    });
+
     testWidgets('Dado o apagar no começo, então o parágrafo junta com o de '
         'cima, e um travado não muda', (tester) async {
       final (library, folder) = await open(tester);

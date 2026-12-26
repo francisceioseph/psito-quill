@@ -36,6 +36,11 @@ class FakePhone implements Phone {
   @override
   void onBackground(Future<void> Function() sync) => background = sync;
 
+  /// O que a câmera do app lê.
+  Future<String?> Function() onScan = () async => null;
+  @override
+  Future<String?> scanCode(ScanTexts texts) => onScan();
+
   /// Um link que chega (a câmera).
   void Function(String) sendLink = (_) {};
 

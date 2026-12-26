@@ -425,7 +425,7 @@ abstract class AppLocalizations {
   /// No description provided for @computerPairHow.
   ///
   /// In pt, this message translates to:
-  /// **'No computador, com o livro aberto no Psito Quill, escolha Compartilhar, “Levar para o telefone…”, e aponte a câmera do telefone para o código. Os dois precisam estar na mesma rede.'**
+  /// **'No computador, com o livro aberto no Psito Quill, escolha Compartilhar, “Levar para o telefone…”, e leia o código que aparece. Os dois precisam estar na mesma rede.'**
   String get computerPairHow;
 
   /// No description provided for @computerPaste.
@@ -434,10 +434,46 @@ abstract class AppLocalizations {
   /// **'Colar o código'**
   String get computerPaste;
 
+  /// No description provided for @computerScan.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler o código QR'**
+  String get computerScan;
+
+  /// No description provided for @computerScanOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear outro computador'**
+  String get computerScanOther;
+
+  /// No description provided for @computerScanAim.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aponte para o código na tela do computador.'**
+  String get computerScanAim;
+
+  /// No description provided for @computerScanWrong.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esse código não é do Quill. No computador, escolha Compartilhar, “Levar para o telefone…”.'**
+  String get computerScanWrong;
+
+  /// No description provided for @computerScanDenied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem acesso à câmera. Dê a permissão nas configurações do Android, leia o código com a câmera do telefone ou cole-o aqui.'**
+  String get computerScanDenied;
+
+  /// No description provided for @computerScanFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível usar a câmera. Leia o código com a câmera do telefone ou cole-o aqui.'**
+  String get computerScanFailed;
+
   /// No description provided for @computerPasteHow.
   ///
   /// In pt, this message translates to:
-  /// **'Se a câmera só mostrar o texto do código, copie-o e cole aqui.'**
+  /// **'Se não der para usar a câmera, copie o texto do código e cole aqui.'**
   String get computerPasteHow;
 
   /// No description provided for @computerBadCode.
@@ -673,6 +709,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Itálico'**
   String get writeItalic;
+
+  /// No description provided for @writeUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfazer'**
+  String get writeUndo;
+
+  /// No description provided for @writeRedo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Refazer'**
+  String get writeRedo;
 
   /// No description provided for @writeStyle.
   ///

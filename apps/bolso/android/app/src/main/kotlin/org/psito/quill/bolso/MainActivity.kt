@@ -23,6 +23,7 @@ import java.util.concurrent.Executors
  */
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
+    private var pendingScan: MethodChannel.Result? = null
     private var channel: MethodChannel? = null
     private var link: String? = null
     private val copier = Executors.newSingleThreadExecutor()
@@ -38,6 +39,7 @@ class MainActivity : FlutterActivity() {
         channel.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "pickBook" -> pick(result)
+                    "scanCode" -> scan(call.arguments as Map<*, *>, result)
                     "takeLink" -> {
                         result.success(link)
                         link = null
@@ -85,8 +87,31 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** A tela da câmera ([ScanActivity]), com os textos [texts] já na língua da pessoa. */
+    private fun scan(texts: Map<*, *>, result: MethodChannel.Result) {
+        if (pendingScan != null) {
+            result.error("busy", null, null)
+            return
+        }
+        pendingScan = result
+        val intent = Intent(this, ScanActivity::class.java)
+        for ((k, v) in texts) intent.putExtra(k as String, v as String)
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, SCAN)
+    }
+
     @Deprecated("A FlutterActivity não é uma ComponentActivity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == SCAN) {
+            val scan = pendingScan ?: return
+            pendingScan = null
+            when (resultCode) {
+                ScanActivity.DENIED -> scan.error("camera-denied", null, null)
+                ScanActivity.FAILED -> scan.error("camera-failed", null, null)
+                else -> scan.success(data?.getStringExtra(ScanActivity.CODE))
+            }
+            return
+        }
         if (requestCode != PICK) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
@@ -181,6 +206,7 @@ class MainActivity : FlutterActivity() {
         var live: MethodChannel? = null
             private set
         private const val PICK = 4201
+        private const val SCAN = 4202
         private val FOLDERS = setOf("capitulos", "rascunhos", "referencia", "notas")
     }
 }

@@ -146,7 +146,8 @@ lib/src/sync/                o lado do computador: phone_service.dart, identity.
                              mudanças é o src/document/phone_apply.dart, com o paragraph_ops.dart
 apps/bolso/                  o app Android (D-128): lib/src/library.dart (os livros e o ponto da leitura),
                              pending.dart (o que ainda não foi, D-132), phone.dart (a porta do Android), pages/;
-                             MainActivity.kt, PhoneBridge.kt, SyncJob.kt (o fundo, D-134); tool/medir.dart
+                             MainActivity.kt, PhoneBridge.kt, SyncJob.kt (o fundo, D-134),
+                             ScanActivity.kt (o QR, D-135); tool/medir.dart
 packages/psito_quill_kit/
   ffigen.yaml                bindings → lib/src/quill_kit_bindings.g.dart
   linux/include/             psito_quill_kit_plugin.h, quill_kit_api.h
