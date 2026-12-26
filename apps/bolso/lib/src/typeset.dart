@@ -12,6 +12,7 @@ class Typeset {
     required this.fontSize,
     required this.bodyPt,
     required this.fontOf,
+    this.justify = false,
   });
   final ColorScheme scheme;
 
@@ -20,6 +21,10 @@ class Typeset {
 
   /// O nome que o Flutter conhece de uma família do livro.
   final String Function(String family) fontOf;
+
+  /// Justificar o que o livro justifica. Numa coluna estreita e sem hifenização
+  /// isso abre buracos entre as palavras (D-139).
+  final bool justify;
 
   /// Uma medida do papel (cm) na tela.
   double _px(double? cm) => (cm ?? 0) * 72 / 2.54 * fontSize / bodyPt;
@@ -44,7 +49,7 @@ class Typeset {
     null || BlockAlign.start => TextAlign.start,
     BlockAlign.center => TextAlign.center,
     BlockAlign.end => TextAlign.end,
-    BlockAlign.justify => TextAlign.justify,
+    BlockAlign.justify => justify ? TextAlign.justify : TextAlign.start,
   };
 
   double indentOf(TextLook l) => _px(l.indent).clamp(0, fontSize * 3);

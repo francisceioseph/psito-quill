@@ -9,18 +9,35 @@ import 'paragraphs.dart';
 /// [file] são os parágrafos do arquivo de onde [text] saiu, e [now] os que
 /// valem.
 ChapterText overlayText(ChapterText text, List<Para> file, List<Para> now) {
-  final (:where, :frames) = _match(text, file, now);
-  final bySource = _bySource(text);
+  final (:blocks, frames: _) = blocksByPara(text, file, now);
   return ChapterText(
-    [
-      for (final (i, p) in now.indexed)
-        if (where[i] >= 0 && p == file[where[i]])
-          ...?bySource[where[i]]
-        else if (p.text.trim().isNotEmpty)
-          frames[i].withRuns(runsOf(p, frames[i].look)),
-    ],
+    [for (final b in blocks) ...b],
     text.notes,
     styles: text.styles,
+  );
+}
+
+/// Para cada parágrafo de [now], os blocos que ele mostra (nenhum, se é vazio;
+/// vários, se é uma tabela) e um bloco vazio com a cara dele.
+({List<List<TextBlock>> blocks, List<TextBlock> frames}) blocksByPara(
+  ChapterText text,
+  List<Para> file,
+  List<Para> now,
+) {
+  final (:where, :frames) = _match(text, file, now);
+  final bySource = _bySource(text);
+  return (
+    blocks: [
+      for (final (i, p) in now.indexed)
+        if (where[i] >= 0 && p == file[where[i]])
+          bySource[where[i]] ?? const []
+        else
+          [
+            if (p.text.trim().isNotEmpty)
+              frames[i].withRuns(runsOf(p, frames[i].look)),
+          ],
+    ],
+    frames: frames,
   );
 }
 
@@ -31,8 +48,11 @@ List<TextBlock> framesOf(ChapterText text, List<Para> file, List<Para> now) =>
 
 Map<int, List<TextBlock>> _bySource(ChapterText text) {
   final out = <int, List<TextBlock>>{};
+  // O que está numa caixa não é um parágrafo do corpo: fica com o de antes.
+  var last = 0;
   for (final b in text.blocks) {
-    if (b.source >= 0) (out[b.source] ??= []).add(b);
+    if (b.source >= 0) last = b.source;
+    (out[last] ??= []).add(b);
   }
   return out;
 }
@@ -72,7 +92,10 @@ Map<int, List<TextBlock>> _bySource(ChapterText text) {
     frames: [
       for (final (i, p) in now.indexed)
         if (where[i] >= 0 && file[where[i]].style == p.style)
-          bySource[where[i]]?.first.withRuns(const []) ??
+          bySource[where[i]]
+                  ?.where((b) => b.source >= 0)
+                  .firstOrNull
+                  ?.withRuns(const []) ??
               blockOfStyle(p.style, styles[p.style])
         else
           blockOfStyle(p.style, styles[p.style]),

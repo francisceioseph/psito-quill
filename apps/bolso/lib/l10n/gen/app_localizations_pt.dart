@@ -85,6 +85,7 @@ class AppLocalizationsPt extends AppLocalizations {
       locale: localeName,
       other: '$countString palavras',
       one: '1 palavra',
+      zero: 'Sem texto',
     );
     return '$_temp0';
   }
@@ -350,9 +351,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get write => 'Escrever';
 
   @override
-  String get writeDone => 'Pronto';
-
-  @override
   String get writeAppend => 'Novo parágrafo no fim';
 
   @override
@@ -396,7 +394,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get writeScene => 'Separador de cena';
 
   @override
-  String get writeHideKeyboard => 'Fechar o campo';
+  String get writeHideKeyboard => 'Fechar o teclado';
 
   @override
   String get writeDisk =>
@@ -519,6 +517,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get alignBook => 'Alinhar como no livro';
+
+  @override
+  String get alignBookNote =>
+      'Um texto justificado abre buracos entre as palavras numa tela estreita.';
+
+  @override
   String get smartMarks => 'Pontuação de livro';
 
   @override
@@ -530,9 +535,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get docGoing => 'Indo para o computador…';
-
-  @override
-  String get docThere => 'No computador';
 
   @override
   String get writeDash => 'Travessão';

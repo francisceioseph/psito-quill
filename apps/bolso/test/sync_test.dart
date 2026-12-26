@@ -335,40 +335,40 @@ void main() {
       expect(find.text('Seus livros'), findsOneWidget);
     });
 
-    testWidgets('Dado o telefone pareado, então os livros dizem se estão em '
-        'dia; o botão e puxar a lista sincronizam sem trazer os tirados', (
+    testWidgets('Dado o telefone pareado, então os livros só falam da '
+        'sincronização se algo pede a pessoa; puxar a lista sincroniza', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
       await openPaired(tester);
-      expect(find.textContaining('Atualizado às'), findsOneWidget);
+      expect(find.textContaining('Atualizado às'), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
 
-      await tester.tap(find.byTooltip('Sincronizar agora'));
       await tester.fling(
         find.text('Terra de Poeira'),
         const Offset(0, 400),
         1000,
       );
       await tester.pumpAndSettle();
-      expect(scripted.asked, [false, false]);
+      expect(scripted.asked, [false]);
+      // Quem pediu ouve no que deu.
+      expect(find.textContaining('Atualizado às'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
 
       scripted.say(() => scripted.step = SyncStep.bringing);
       await tester.pump();
-      expect(find.text('Sincronizando…'), findsOneWidget);
+      expect(find.text('Sincronizando…'), findsNothing);
       scripted.say(
         () => scripted
           ..step = SyncStep.idle
           ..error = SyncError.unreachable,
       );
       await tester.pump();
-      expect(
-        find.textContaining('Computador fora de alcance. Atualizado às'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Atualizado às'), findsNothing);
       scripted.say(() => scripted.error = SyncError.refused);
       await tester.pump();
       await tester.tap(find.textContaining('não aceitou este telefone'));

@@ -1,4 +1,5 @@
 import 'package:bolso/src/library.dart';
+import 'package:bolso/src/pages/page_bars.dart';
 import 'package:bolso/src/phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,13 +118,16 @@ void main() {
     final point = library.pointOf(dir, 'c2');
     expect(point, greaterThan(20));
 
-    await tester.tap(find.byType(BackButton));
+    // As barras saíram ao rolar: volta-se pelo sistema.
+    expect(find.byType(BackButton).hitTestable(), findsNothing);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Continuar lendo'), findsOneWidget);
     await tapAndRead(tester, find.text('Continuar lendo'));
     final top = tester.getTopLeft(find.byKey(const Key('leitura'))).dy;
     final line = find.text('Parágrafo $point do poço.', findRichText: true);
-    expect(tester.getTopLeft(line).dy, closeTo(top, 2));
+    // Logo abaixo da barra.
+    expect(tester.getTopLeft(line).dy, closeTo(top + topBarHeight, 4));
     // Só abrir não anda com o ponto.
     expect(library.pointOf(dir, 'c2'), point);
 

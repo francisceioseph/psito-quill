@@ -215,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @words.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =1{1 palavra} other{{count} palavras}}'**
+  /// **'{count, plural, =0{Sem texto} =1{1 palavra} other{{count} palavras}}'**
   String words(int count);
 
   /// No description provided for @beatsProgress.
@@ -662,12 +662,6 @@ abstract class AppLocalizations {
   /// **'Escrever'**
   String get write;
 
-  /// No description provided for @writeDone.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pronto'**
-  String get writeDone;
-
   /// No description provided for @writeAppend.
   ///
   /// In pt, this message translates to:
@@ -749,7 +743,7 @@ abstract class AppLocalizations {
   /// No description provided for @writeHideKeyboard.
   ///
   /// In pt, this message translates to:
-  /// **'Fechar o campo'**
+  /// **'Fechar o teclado'**
   String get writeHideKeyboard;
 
   /// No description provided for @writeDisk.
@@ -944,6 +938,18 @@ abstract class AppLocalizations {
   /// **'A fonte {name} ainda não veio do computador. Por ora, aparece uma parecida.'**
   String fontNotYet(String name);
 
+  /// No description provided for @alignBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alinhar como no livro'**
+  String get alignBook;
+
+  /// No description provided for @alignBookNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um texto justificado abre buracos entre as palavras numa tela estreita.'**
+  String get alignBookNote;
+
   /// No description provided for @smartMarks.
   ///
   /// In pt, this message translates to:
@@ -967,12 +973,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Indo para o computador…'**
   String get docGoing;
-
-  /// No description provided for @docThere.
-  ///
-  /// In pt, this message translates to:
-  /// **'No computador'**
-  String get docThere;
 
   /// No description provided for @writeDash.
   ///

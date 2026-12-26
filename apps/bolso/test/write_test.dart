@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:bolso/src/library.dart';
+import 'package:bolso/src/pages/page_bars.dart';
 import 'package:bolso/src/pages/runs_controller.dart';
 import 'package:bolso/src/pending.dart';
 import 'package:bolso/src/sync.dart';
@@ -23,6 +24,7 @@ import 'package:psito_quill_sync/server.dart';
 // O desktop não é um pacote do app, e a identidade só existe nele.
 // ignore: avoid_relative_lib_imports
 import '../../../lib/src/sync/identity.dart';
+import '../../../test/support/odt_stub.dart';
 import 'support.dart';
 
 Para p(String t, {bool i = false}) =>
@@ -453,6 +455,10 @@ void main() {
       return (library, folder);
     }
 
+    Finder para(String t) => find.byWidgetPredicate(
+      (w) =>
+          w is RichText && w.text.toPlainText(includePlaceholders: false) == t,
+    );
     Finder field() => find.byKey(const Key('campo'));
     TextEditingController ctl(WidgetTester t) =>
         t.widget<TextField>(field()).controller!;
@@ -461,9 +467,7 @@ void main() {
         'leitura mostra o novo, e o diário o guarda', (tester) async {
       final (library, folder) = await open(tester);
       await tapAndRead(tester, find.text('O poço').last);
-      await tester.tap(find.byTooltip('Escrever'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Parágrafo 1 do poço.'));
+      await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
       final m = ctl(tester).text[0];
       // Muda, divide com o Enter e escreve no novo.
@@ -483,11 +487,11 @@ void main() {
       expect(now.now[1].origin, 1);
       expect(now.now[2].origin, isNull);
       expect(now.paras[2].runs.single.italic, isTrue);
-      await tester.tap(find.text('Pronto'));
+      await tester.tap(find.byTooltip('Fechar o teclado'));
       await waitReading(tester);
-      expect(find.text('Ana desceu.'), findsOneWidget);
-      expect(find.text('Escuro.'), findsOneWidget);
-      expect(find.text('Parágrafo 2 do poço.'), findsOneWidget);
+      expect(para('Ana desceu.'), findsOneWidget);
+      expect(para('Escuro.'), findsOneWidget);
+      expect(para('Parágrafo 2 do poço.'), findsOneWidget);
       // Desistir volta ao que veio.
       await tester.tap(find.byTooltip('Mais opções'));
       await tester.pumpAndSettle();
@@ -495,7 +499,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Desistir das mudanças').last);
       await waitReading(tester);
-      expect(find.text('Parágrafo 1 do poço.'), findsOneWidget);
+      expect(para('Parágrafo 1 do poço.'), findsOneWidget);
       expect(library.pending.hasUnsent(folder), isFalse);
     });
 
@@ -503,18 +507,18 @@ void main() {
         'então desfazer volta tudo, e refazer traz tudo', (tester) async {
       final (library, folder) = await open(tester);
       await tapAndRead(tester, find.text('O poço').last);
-      await tester.tap(find.byTooltip('Escrever'));
-      await tester.pumpAndSettle();
       final undo = find.byTooltip('Desfazer'), redo = find.byTooltip('Refazer');
       bool can(Finder f) =>
+          f.evaluate().isNotEmpty &&
           tester
-              .widget<IconButton>(
-                find.ancestor(of: f, matching: find.byType(IconButton)).first,
-              )
-              .onPressed !=
-          null;
-      expect(can(find.byIcon(Icons.undo)), isFalse);
-      await tester.tap(find.text('Parágrafo 1 do poço.'));
+                  .widget<IconButton>(
+                    find
+                        .ancestor(of: f, matching: find.byType(IconButton))
+                        .first,
+                  )
+                  .onPressed !=
+              null;
+      await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
       final m = ctl(tester).text[0];
       Future<void> write(String t) async {
@@ -590,20 +594,33 @@ void main() {
         'lá', (tester) async {
       await open(tester);
       await tapAndRead(tester, find.text('O poço').last);
-      await tester.tap(find.byTooltip('Escrever'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Parágrafo 1 do poço.'));
+      await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
       await tester.enterText(field(), '${ctl(tester).text[0]}Mudou.');
       await tester.pump(const Duration(seconds: 2));
-      await tester.tap(find.byTooltip('Fechar o campo'));
+      await tester.tap(find.byTooltip('Fechar o teclado'));
       await tester.pumpAndSettle();
       await tester.drag(
-        find.byKey(const Key('escrita')),
+        find.byKey(const Key('leitura')),
         const Offset(0, -4000),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Mudou.'), findsNothing);
+      expect(para('Mudou.'), findsNothing);
+      // O que se desfaz continua com o teclado fechado e aberto de novo. O
+      // primeiro toque traz as barras; o segundo escreve.
+      final far = find
+          .byWidgetPredicate(
+            (w) =>
+                w is RichText && w.text.toPlainText().startsWith('Parágrafo'),
+          )
+          .hitTestable()
+          .at(3);
+      await tester.tap(far);
+      await tester.pumpAndSettle();
+      expect(field(), findsNothing);
+      await tester.tap(far);
+      await tester.pumpAndSettle();
+      expect(field(), findsOneWidget);
       await tester.tap(find.byTooltip('Desfazer'));
       await tester.pumpAndSettle();
       expect(field().hitTestable(), findsOneWidget);
@@ -614,9 +631,7 @@ void main() {
         'cima, e um travado não muda', (tester) async {
       final (library, folder) = await open(tester);
       await tapAndRead(tester, find.text('O poço').last);
-      await tester.tap(find.byTooltip('Escrever'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Parágrafo 1 do poço.'));
+      await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
       tester.testTextInput.updateEditingValue(
         const TextEditingValue(
@@ -629,16 +644,194 @@ void main() {
         ctl(tester).text,
         endsWith('Parágrafo 0 do poço.Parágrafo 1 do poço.'),
       );
-      await tester.tap(find.text('Pronto'));
+      await tester.tap(find.byTooltip('Fechar o teclado'));
       await waitReading(tester);
       expect(library.pending.textOf(folder, 'c2')!.paras, hasLength(199));
       await tester.tap(find.byType(BackButton).last);
       await tester.pumpAndSettle();
       await tapAndRead(tester, find.text('A poeira').last);
-      await tester.tap(find.byTooltip('Escrever'));
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+      await tester.tap(para('A poeira').first);
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.lock_outline), findsNWidgets(3));
+      // Um travado diz por quê.
+      await tester.tapAt(
+        tester.getTopRight(find.byIcon(Icons.lock_outline).first) -
+            const Offset(80, -8),
+      );
+      await tester.pump();
+      expect(find.textContaining('só se muda no computador'), findsOneWidget);
     });
+
+    testWidgets('Dado o que já foi ao computador, quando volto a escrever, '
+        'então a mudança parte do que foi, e o desfazer continua', (
+      tester,
+    ) async {
+      final (library, folder) = await open(tester);
+      await tapAndRead(tester, find.text('O poço').last);
+      await tester.tap(para('Parágrafo 1 do poço.'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field(), '${ctl(tester).text[0]}Ana.');
+      await tester.tap(find.byTooltip('Fechar o teclado'));
+      await tester.pumpAndSettle();
+      expect(library.live, isNull);
+      expect(library.pending.toSend(folder), isNotNull);
+
+      await tester.tap(para('Parágrafo 2 do poço.'));
+      await tester.pumpAndSettle();
+      expect(library.live, isNotNull);
+      await tester.enterText(field(), '${ctl(tester).text[0]}Teo.');
+      await tester.pump(const Duration(seconds: 2));
+      final next = library.pending.textOf(folder, 'c2')!;
+      expect(next.base[1].text, 'Ana.');
+      expect(next.base[2].text, 'Parágrafo 2 do poço.');
+      expect(next.now[2].origin, 2);
+
+      await tester.tap(find.byTooltip('Desfazer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(ctl(tester).text, endsWith('Parágrafo 1 do poço.'));
+      await tester.pump(const Duration(seconds: 2));
+      final back = library.pending.textOf(folder, 'c2')!;
+      expect(back.base[1].text, 'Ana.');
+      expect(back.paras[1].text, 'Parágrafo 1 do poço.');
+    });
+
+    testWidgets('Dado um capítulo que muda no computador enquanto escrevo, '
+        'então o meu texto fica, e a mudança aparece ao parar', (tester) async {
+      final (library, folder) = await open(tester);
+      await tapAndRead(tester, find.text('O poço').last);
+      await tester.tap(para('Parágrafo 1 do poço.'));
+      await tester.pumpAndSettle();
+      final from = library.newIncoming();
+      Directory('$from/capitulos').createSync(recursive: true);
+      writeOdtStub('$from/capitulos/002-o-poco.odt', [
+        for (var i = 0; i < 200; i++)
+          i == 3 ? 'De lá.' : 'Parágrafo $i do poço.',
+      ]);
+      library.patch(from, folder, [
+        'livro.json',
+        'capitulos/001-a-poeira.odt',
+        'capitulos/002-o-poco.odt',
+      ]);
+      await waitReading(tester);
+      expect(field(), findsOneWidget);
+      expect(para('De lá.'), findsNothing);
+      await tester.tap(find.byTooltip('Fechar o teclado'));
+      await waitReading(tester);
+      expect(para('De lá.'), findsOneWidget);
+      expect(library.pending.hasUnsent(folder), isFalse);
+    });
+
+    testWidgets('Dado o dedo que rola, então as barras somem para a frente e '
+        'voltam para trás, e um tremor não as mexe', (tester) async {
+      await open(tester);
+      await tapAndRead(tester, find.text('O poço').last);
+      bool shown() =>
+          tester.widget<SlidingBar>(find.byType(SlidingBar).first).shown.value;
+      final list = find.byKey(const Key('leitura'));
+      Future<void> drag(List<double> steps) async {
+        final g = await tester.startGesture(tester.getCenter(list));
+        for (final dy in steps) {
+          await g.moveBy(Offset(0, dy));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.pump(const Duration(milliseconds: 200));
+        await g.up();
+        await tester.pumpAndSettle();
+      }
+
+      expect(shown(), isTrue);
+      await drag([-30, -40, -40, 0.4]);
+      expect(shown(), isFalse);
+      await drag([-30, 5, -30]);
+      expect(shown(), isFalse);
+      // Com elas escondidas, o toque só as traz.
+      await tester.tapAt(tester.getCenter(list));
+      await tester.pumpAndSettle();
+      expect((shown(), field().evaluate().length), (true, 0));
+      await drag([-30, -40]);
+      await drag([30, 40]);
+      expect(shown(), isTrue);
+    });
+
+    testWidgets('Dado o voltar do Android, então ele para de escrever antes de '
+        'sair; e o teclado que some também para', (tester) async {
+      await open(tester);
+      await tapAndRead(tester, find.text('O poço').last);
+      addTearDown(tester.view.reset);
+      await tester.tap(para('Parágrafo 1 do poço.'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(field(), findsNothing);
+      expect(para('Parágrafo 1 do poço.'), findsOneWidget);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.tap(para('Parágrafo 1 do poço.'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pumpAndSettle();
+      // Um pisco, na troca de campo, não fecha.
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pump(const Duration(seconds: 1));
+      expect(field(), findsOneWidget);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(field(), findsNothing);
+    });
+
+    testWidgets(
+      'Dado um capítulo sem texto, então a lista diz isso, e um botão '
+      'começa a escrever',
+      (tester) async {
+        final phone = FakePhone(tempRoot());
+        const folder = 'Terra.psitobook';
+        final home = '${phone.root}/livros/$folder';
+        final book = writeSmallBook(home);
+        writeOdtStub('$home/capitulos/002-o-poco.odt', ['']);
+        book.findAny('c2')!.words = 0;
+        writeBook(home, book);
+        final library = await pumpBolso(
+          tester,
+          phone,
+          sync: (l) => PhoneSync(phone, l, phone.root)
+            ..computer = (Computer(
+              key: 'k',
+              fingerprint: List.filled(32, 1),
+              hosts: const [],
+              port: 1,
+            )..books['l1'] = folder),
+        );
+        await tester.tap(find.text('Terra de Poeira'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Sem texto'), findsOneWidget);
+        expect(find.textContaining('1 palavra'), findsNothing);
+        await tester.tap(find.text('O poço').last);
+        for (
+          var i = 0;
+          i < 50 && find.text('Escrever').evaluate().isEmpty;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Escrever'));
+        await tester.pumpAndSettle();
+        await tester.enterText(field(), '${ctl(tester).text}Um farol.');
+        await tester.pump(const Duration(seconds: 2));
+        expect(
+          library.pending.textOf(folder, 'c2')!.paras.single.text,
+          'Um farol.',
+        );
+      },
+    );
 
     testWidgets('Dado o plano, quando mudo a sinopse, o status e as batidas, '
         'então tudo vai para o diário e para a lista', (tester) async {
@@ -690,9 +883,9 @@ void main() {
         await tester.pumpAndSettle();
       }
       await tester.enterText(field(), '${ctl(tester).text}Um farol.');
-      await tester.tap(find.text('Pronto'));
+      await tester.tap(find.byTooltip('Fechar o teclado'));
       await waitReading(tester);
-      expect(find.text('Um farol.'), findsOneWidget);
+      expect(para('Um farol.'), findsOneWidget);
       await tester.tap(find.byType(BackButton).last);
       await tester.pumpAndSettle();
       expect(find.text('A torre'), findsOneWidget);
@@ -727,7 +920,9 @@ void main() {
       await tester.tap(find.text('Terra de Poeira'));
       await tester.pumpAndSettle();
       await tapAndRead(tester, find.text('O poço').last);
-      expect(find.byTooltip('Escrever'), findsNothing);
+      await tester.tap(para('Parágrafo 1 do poço.'));
+      await tester.pumpAndSettle();
+      expect(field(), findsNothing);
     });
   });
 }

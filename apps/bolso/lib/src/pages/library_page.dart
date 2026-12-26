@@ -108,7 +108,8 @@ class LibraryPage extends StatelessWidget {
           body: Column(
             children: [
               if (paired)
-                _SyncStrip(sync: sync, onOpen: () => _computer(context)),
+                if (_syncNews(l10n, sync) case final news?)
+                  _SyncStrip(text: news, onOpen: () => _computer(context)),
               Expanded(
                 child: library.books.isEmpty
                     ? _Empty(
@@ -149,77 +150,71 @@ class LibraryPage extends StatelessWidget {
     );
     if (!paired) return list;
     return RefreshIndicator(
-      onRefresh: () => sync.sync(asked: false),
+      onRefresh: () async {
+        final l10n = AppLocalizations.of(context);
+        final messenger = ScaffoldMessenger.of(context);
+        await sync.sync(asked: false);
+        // Quem puxou a lista quer saber no que deu.
+        final last = lastSyncText(l10n, sync.computer?.lastSync);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                sync.error == SyncError.unreachable
+                    ? l10n.syncAway(last)
+                    : syncProblem(l10n, sync) ?? last,
+              ),
+            ),
+          );
+      },
       child: list,
     );
   }
 }
 
-/// Se os livros estão em dia com o computador, e o botão de sincronizar. O
-/// toque no texto abre a tela do computador.
+/// O que a sincronização tem a dizer: um problema que pede a pessoa, nenhum
+/// livro escolhido, ou o que se escreveu e não tem como ir agora. Em dia, a
+/// caminho ou só longe de casa é o normal, e o normal não se diz (D-139).
+String? _syncNews(AppLocalizations l10n, PhoneSync sync) =>
+    switch (sync.error) {
+      _ when sync.diskFailed => l10n.syncDisk,
+      // Estes não passam sozinhos.
+      final SyncError e
+          when e == SyncError.impostor ||
+              e == SyncError.refused ||
+              e == SyncError.version =>
+        syncErrorText(l10n, e),
+      _ when sync.nothingShared => l10n.computerNothing,
+      final SyncError _ when sync.hasUnsent && !sync.busy => l10n.pendingHere(
+        lastSyncText(l10n, sync.computer?.lastSync),
+      ),
+      _ => null,
+    };
+
+/// Um toque abre a tela do computador, onde está o resto.
 class _SyncStrip extends StatelessWidget {
-  const _SyncStrip({required this.sync, required this.onOpen});
-  final PhoneSync sync;
+  const _SyncStrip({required this.text, required this.onOpen});
+  final String text;
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final last = lastSyncText(l10n, sync.computer?.lastSync);
-    // Longe de casa, não achar o computador é o normal: não é um alarme.
-    final away = sync.error == SyncError.unreachable;
-    final problem = away ? null : syncProblem(l10n, sync);
-    final text = sync.busy
-        ? l10n.computerSyncing
-        : problem ??
-              (away
-                  ? l10n.syncAway(last)
-                  : sync.nothingShared
-                  ? l10n.computerNothing
-                  : sync.hasUnsent
-                  ? l10n.pendingHere(last)
-                  : last);
-    return Material(
-      color: theme.colorScheme.surfaceContainer,
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: onOpen,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      text,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: problem == null || sync.busy
-                            ? null
-                            : theme.colorScheme.error,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainer,
+    child: InkWell(
+      onTap: onOpen,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(text),
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 4),
-            child: IconButton(
-              tooltip: l10n.computerSyncNow,
-              onPressed: sync.busy
-                  ? null
-                  : () => unawaited(sync.sync(asked: false)),
-              icon: const Icon(Icons.sync),
-            ),
-          ),
-        ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _Empty extends StatelessWidget {

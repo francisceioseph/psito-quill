@@ -23,6 +23,10 @@ class RunsController extends TextEditingController {
   /// O texto quebrou: os pedaços, em ordem.
   void Function(List<List<ParaRun>> parts)? onNewLine;
 
+  /// O que se desenha no lugar do caractere invisível: o recuo da primeira
+  /// linha. Tem de valer um caractere.
+  InlineSpan? lead;
+
   /// Trocar as aspas retas, os hífens e os três pontos pelos do livro.
   bool smart = false;
 
@@ -229,8 +233,21 @@ class RunsController extends TextEditingController {
         ? value.composing
         : TextRange.empty;
     int kind(int i) => _flags[i] | (i >= c.start && i < c.end ? 4 : 0);
-    final out = <TextSpan>[];
-    for (var i = 0; i < _known.length;) {
+    final out = <InlineSpan>[];
+    final lead = this.lead;
+    if (lead != null) {
+      out.add(switch (lead) {
+        // Só um espaço não dá altura à linha: num campo vazio, o recuo é o
+        // espaço depois do caractere invisível.
+        WidgetSpan(child: SizedBox(:final width?)) when _known.length == 1 =>
+          TextSpan(
+            text: _mark,
+            style: TextStyle(letterSpacing: width),
+          ),
+        _ => lead,
+      });
+    }
+    for (var i = lead == null ? 0 : 1; i < _known.length;) {
       final k = kind(i);
       var to = i + 1;
       while (to < _known.length && kind(to) == k) {

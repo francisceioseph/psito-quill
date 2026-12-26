@@ -11,6 +11,7 @@ import '../pending.dart';
 import '../theme.dart';
 import 'doc_state.dart';
 import 'lost_page.dart';
+import 'page_text.dart';
 import 'plan_sheet.dart';
 import 'reader_page.dart';
 
@@ -301,7 +302,7 @@ class _ChapterTile extends StatelessWidget {
                 ),
             ].join(' · '),
           ),
-          if (state != DocState.there) Text(docStateText(l10n, state)),
+          if (docStateText(l10n, state) case final s?) Text(s),
           if (plan.synopsis.isNotEmpty)
             Text(
               plan.synopsis,

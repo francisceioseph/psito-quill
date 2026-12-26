@@ -90,6 +90,11 @@ TextStyle readingStyle(ColorScheme scheme, int step) => TextStyle(
   color: scheme.onSurface,
 );
 
+/// O fundo do que flutua por cima do texto.
+Color floatingColor(ColorScheme s) => s.brightness == Brightness.dark
+    ? s.surfaceContainerHigh
+    : s.surfaceContainerLowest;
+
 ThemeData bolsoTheme(Brightness brightness) {
   final scheme = brightness == Brightness.dark ? _dark : _light;
   return ThemeData(

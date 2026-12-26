@@ -2227,3 +2227,15 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Enquanto se digita** (`runs_controller.dart`): as aspas retas ficam curvas, `--` vira travessão, também o hífen com espaço no começo do parágrafo, e `...` vira reticências. É o que o motor já faz no computador (D-076); o telefone não tem o motor.
 - **Só o que se digita, nunca o que se cola,** e o desfazer volta ao que foi digitado. Há uma chave para desligar.
 - **O botão do travessão** na barra, porque muitos teclados de tela o escondem.
+
+## D-139 · Uma página só no telefone
+
+- **O pedido** (Francisco, 26/12/2026): a etapa U1 do estudo de uso (`BOLSO-UX.md`).
+- **Ler e escrever são a mesma tela** (`reader_page.dart`): o parágrafo que se toca vira o campo, no lugar, com o cursor no ponto do toque. **Revê o D-133**, das duas telas e do lápis. A escrita mora no `PageEditor` (`page_editor.dart`), sem widgets.
+- **O texto não anda ao abrir o campo.** O campo do Flutter guarda 3 pontos para o cursor e usa a própria altura de linha; os dois são compensados. O `still_test` confere cada letra, antes e depois, em nove parágrafos, com a fonte do livro, com o texto justificado e com a de leitura. A exceção é a fonte "só ver" (D-136): o campo usa a parecida.
+- **As barras ficam por cima do texto** e somem ao rolar para a frente. Com elas escondidas, um toque só as traz; à vista, escreve. Elas só obedecem depois de 24 pontos no mesmo sentido, porque o Android devolve uma fração para trás no fim do arrasto (visto no emulador). Com o leitor de tela, nunca somem.
+- **Fechar o teclado para de escrever,** pelo botão ou pelo voltar do Android.
+- **O silêncio** (revê "a situação à vista" do D-137): a tela só fala do que não se resolve sozinho. Puxar a estante diz o resultado.
+- **O texto justificado aparece à esquerda** no telefone, com a chave "Alinhar como no livro". O livro não muda.
+- **Se o capítulo muda no computador enquanto se escreve,** a página só o relê ao parar.
+- **Fica por resolver:** ao trocar o claro pelo escuro com o app aberto, a barra de botões do Android fica na cor de antes até o app reabrir.

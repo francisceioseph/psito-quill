@@ -85,6 +85,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$countString words',
       one: '1 word',
+      zero: 'No text',
     );
     return '$_temp0';
   }
@@ -349,9 +350,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get write => 'Write';
 
   @override
-  String get writeDone => 'Done';
-
-  @override
   String get writeAppend => 'New paragraph at the end';
 
   @override
@@ -395,7 +393,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get writeScene => 'Scene break';
 
   @override
-  String get writeHideKeyboard => 'Close the field';
+  String get writeHideKeyboard => 'Close the keyboard';
 
   @override
   String get writeDisk =>
@@ -518,6 +516,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get alignBook => 'Align as in the book';
+
+  @override
+  String get alignBookNote =>
+      'Justified text opens gaps between words on a narrow screen.';
+
+  @override
   String get smartMarks => 'Book punctuation';
 
   @override
@@ -529,9 +534,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docGoing => 'On its way to the computer…';
-
-  @override
-  String get docThere => 'On the computer';
 
   @override
   String get writeDash => 'Dash';

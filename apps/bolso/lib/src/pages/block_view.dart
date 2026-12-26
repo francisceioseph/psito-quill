@@ -41,6 +41,80 @@ class BlockView extends StatefulWidget {
           height: 1.3,
         );
 
+  /// A letra de um campo no lugar do bloco vazio [b]: a de um trecho sem
+  /// marcas próprias, que na leitura herda o que o estilo já é.
+  static TextStyle fieldStyle(TextBlock b, TextStyle style, Typeset? page) {
+    final l = b.look;
+    final underline = l.underline ?? false, strike = l.strike ?? false;
+    return styleOf(b, style, page).copyWith(
+      fontWeight: l.bold ?? false ? FontWeight.bold : null,
+      fontStyle: l.italic ?? false ? FontStyle.italic : null,
+      decoration: underline || strike
+          ? TextDecoration.combine([
+              if (underline) TextDecoration.underline,
+              if (strike) TextDecoration.lineThrough,
+            ])
+          : null,
+    );
+  }
+
+  static TextAlign alignOf(TextBlock b, Typeset? page) =>
+      b.kind == BlockKind.scene
+      ? TextAlign.center
+      : page != null
+      ? page.alignOf(b.look)
+      : switch (b.align) {
+          BlockAlign.start || BlockAlign.justify => TextAlign.start,
+          BlockAlign.center => TextAlign.center,
+          BlockAlign.end => TextAlign.end,
+        };
+
+  /// O recuo da primeira linha, como na página; null sem recuo. Vale por um
+  /// caractere: na escrita, fica no lugar do invisível do começo.
+  static InlineSpan? indentOf(TextBlock b, Typeset? page) =>
+      !b.firstLineIndent || b.kind != BlockKind.paragraph
+      ? null
+      : page == null
+      ? const TextSpan(text: '\u2003', semanticsLabel: '')
+      : WidgetSpan(child: SizedBox(width: page.indentOf(b.look)));
+
+  /// O lugar do bloco na página: os espaços e o papel dele. O campo da escrita
+  /// usa o mesmo, e por isso o texto não anda (D-139).
+  static Widget place(TextBlock b, double size, Typeset? page, Widget body) {
+    if (page != null && b.kind != BlockKind.listItem) {
+      return Semantics(
+        header: b.kind == BlockKind.heading,
+        child: Padding(
+          padding: page.spaceOf(b.look),
+          // Um centralizado ou justificado precisa da largura toda.
+          child: SizedBox(width: double.infinity, child: body),
+        ),
+      );
+    }
+    return switch (b.kind) {
+      BlockKind.heading => Semantics(
+        header: true,
+        child: Padding(
+          padding: EdgeInsets.only(top: size * 1.2, bottom: size * 0.8),
+          child: SizedBox(width: double.infinity, child: body),
+        ),
+      ),
+      BlockKind.scene => Padding(
+        padding: EdgeInsets.symmetric(vertical: size * 1.2),
+        child: SizedBox(width: double.infinity, child: body),
+      ),
+      // Com a primeira linha recuada, os parágrafos se encostam (o romance);
+      // sem ela, um espaço os separa.
+      _ => Padding(
+        padding: EdgeInsets.only(
+          left: b.inset ? size * 1.4 : 0,
+          bottom: b.firstLineIndent ? size * 0.15 : size * 0.7,
+        ),
+        child: SizedBox(width: double.infinity, child: body),
+      ),
+    };
+  }
+
   @override
   State<BlockView> createState() => _BlockViewState();
 }
@@ -140,72 +214,31 @@ class _BlockViewState extends State<BlockView> {
     final body = Text.rich(
       TextSpan(
         children: [
-          // O recuo da primeira linha, como na página.
-          if (b.firstLineIndent && b.kind == BlockKind.paragraph)
-            page == null
-                ? const TextSpan(text: '\u2003', semanticsLabel: '')
-                : WidgetSpan(child: SizedBox(width: page.indentOf(b.look))),
+          ?BlockView.indentOf(b, page),
           for (final r in b.runs) _span(r, colors),
         ],
       ),
       style: style,
-      textAlign: b.kind == BlockKind.scene
-          ? TextAlign.center
-          : page != null
-          ? page.alignOf(b.look)
-          : switch (b.align) {
-              BlockAlign.start || BlockAlign.justify => TextAlign.start,
-              BlockAlign.center => TextAlign.center,
-              BlockAlign.end => TextAlign.end,
-            },
+      textAlign: BlockView.alignOf(b, page),
     );
-    if (page != null && b.kind != BlockKind.listItem) {
-      return Semantics(
-        header: b.kind == BlockKind.heading,
-        child: Padding(
-          padding: page.spaceOf(b.look),
-          // Um centralizado ou justificado precisa da largura toda.
-          child: SizedBox(width: double.infinity, child: body),
-        ),
-      );
+    if (b.kind != BlockKind.listItem) {
+      return BlockView.place(b, size, page, body);
     }
-    return switch (b.kind) {
-      BlockKind.heading => Semantics(
-        header: true,
-        child: Padding(
-          padding: EdgeInsets.only(top: size * 1.2, bottom: size * 0.8),
-          child: body,
-        ),
+    return Padding(
+      padding: EdgeInsets.only(
+        left: size * 1.4 * (b.level - 1),
+        bottom: size * 0.3,
       ),
-      BlockKind.scene => Padding(
-        padding: EdgeInsets.symmetric(vertical: size * 1.2),
-        child: body,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: size * 1.6,
+            child: Text(b.marker, style: style),
+          ),
+          Expanded(child: body),
+        ],
       ),
-      BlockKind.listItem => Padding(
-        padding: EdgeInsets.only(
-          left: size * 1.4 * (b.level - 1),
-          bottom: size * 0.3,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: size * 1.6,
-              child: Text(b.marker, style: style),
-            ),
-            Expanded(child: body),
-          ],
-        ),
-      ),
-      // Com a primeira linha recuada, os parágrafos se encostam (o romance);
-      // sem ela, um espaço os separa.
-      _ => Padding(
-        padding: EdgeInsets.only(
-          left: b.inset ? size * 1.4 : 0,
-          bottom: b.firstLineIndent ? size * 0.15 : size * 0.7,
-        ),
-        child: body,
-      ),
-    };
+    );
   }
 }

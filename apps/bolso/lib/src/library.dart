@@ -64,6 +64,9 @@ class Library extends ChangeNotifier {
   /// leitura do app.
   bool bookLook = true;
 
+  /// Alinhar como no livro: justificado, se ele é.
+  bool bookAlign = false;
+
   /// Trocar as aspas, os hífens e os três pontos ao escrever.
   bool smartMarks = true;
 
@@ -368,6 +371,13 @@ class Library extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setBookAlign(bool on) {
+    if (on == bookAlign) return;
+    bookAlign = on;
+    _writeState();
+    notifyListeners();
+  }
+
   void setSmartMarks(bool on) {
     if (on == smartMarks) return;
     smartMarks = on;
@@ -381,6 +391,7 @@ class Library extends ChangeNotifier {
       if (j is! Map<String, Object?>) return;
       if (j['texto'] case final int s) textStep = s.clamp(0, maxTextStep);
       bookLook = j['letra_do_livro'] != false;
+      bookAlign = j['alinhar_como_no_livro'] == true;
       smartMarks = j['pontuacao'] != false;
       if (j['lugares'] case final Map<String, Object?> all) {
         for (final MapEntry(:key, :value) in all.entries) {
@@ -412,6 +423,7 @@ class Library extends ChangeNotifier {
         'versao': 1,
         'texto': textStep,
         'letra_do_livro': bookLook,
+        'alinhar_como_no_livro': bookAlign,
         'pontuacao': smartMarks,
         'lugares': {
           for (final MapEntry(:key, :value) in _places.entries)
