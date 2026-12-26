@@ -4,6 +4,8 @@
 //   ~/.config/psito-quill/telefone/     (só esta conta lê)
 //     quill.crt, quill.key   a identidade deste computador
 //     telefone.json          ligado, a porta, os telefones e os livros
+//     pacotes.json           a resposta do último pacote de cada telefone, e o
+//                            que não entrou no livro (D-132)
 //
 // Desligado (o padrão), nenhuma porta é aberta e nada é anunciado. Do
 // telefone fica só o resumo da chave dele: com este arquivo na mão, ninguém se
@@ -14,7 +16,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_sync/link.dart';
+import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
 
 import '../diagnostics/diagnostic_log.dart';
@@ -31,14 +35,25 @@ class PairedPhone {
 /// Um telefone que leu o QR e espera a pessoa conferir o número.
 typedef PhoneRequest = ({String name, String number});
 
+/// Algo que o telefone escreveu e não entrou no livro da pasta [dir].
+typedef PhoneConflict = ({String dir, DateTime at, Conflict conflict});
+
+/// O que acabou de chegar: o livro, e quantas coisas não entraram. O [serial]
+/// separa duas chegadas iguais.
+typedef PhoneArrival = ({String dir, int conflicts, int serial});
+
 enum PhoneServiceState { off, starting, on, failed }
 
 class PhoneService extends ChangeNotifier implements SyncHost {
   PhoneService(this.dir, {this.isBusy, this.address, this.announce = true}) {
     _load();
+    _loadPackets();
   }
 
   final Directory dir;
+
+  /// Quem junta o que chega ao livro (o `PhoneApply`); null: agora não dá.
+  Future<PacketAnswer?> Function(String bookDir, ChangePacket packet)? applier;
 
   /// O motor está gravando ou abrindo: a lista do livro espera.
   final bool Function()? isBusy;
@@ -183,6 +198,8 @@ class PhoneService extends ChangeNotifier implements SyncHost {
 
   void forget(PairedPhone p) {
     _phones.remove(p);
+    _answers.removeWhere((k, _) => k.startsWith(encodeBytes(p.digest)));
+    _savePackets();
     _server?.drop(p.digest);
     _save();
     notifyListeners();
@@ -246,6 +263,132 @@ class PhoneService extends ChangeNotifier implements SyncHost {
     notifyListeners();
   }
 
+  // ------------------------------------- o que o telefone mudou (D-132) --
+
+  /// Por telefone e livro, o último pacote aplicado e a resposta dele.
+  final _answers = <String, ({String packet, PacketAnswer answer})>{};
+
+  /// O que não entrou, do mais novo ao mais velho, até a pessoa dispensar.
+  List<PhoneConflict> conflicts = const [];
+  static const _maxConflicts = 200;
+
+  /// O último pacote que mudou algo; quem o mostra compara com o que já viu.
+  PhoneArrival? lastArrival;
+
+  /// Um pacote de cada vez: o mesmo telefone pode voltar antes de o primeiro
+  /// acabar.
+  Future<void> _applying = Future.value();
+
+  @override
+  Future<PacketAnswer?> applyChanges(
+    SharedBook book,
+    List<int> keyDigest,
+    ChangePacket packet,
+  ) {
+    final done = Completer<PacketAnswer?>();
+    _applying = _applying.then((_) async {
+      try {
+        done.complete(await _applyOne(book, keyDigest, packet));
+      } on Object catch (e, st) {
+        diagnostics?.error(e, st);
+        done.complete(null);
+      }
+    });
+    return done.future;
+  }
+
+  Future<PacketAnswer?> _applyOne(
+    SharedBook book,
+    List<int> keyDigest,
+    ChangePacket packet,
+  ) async {
+    final slot = '${encodeBytes(keyDigest)}/${book.id}';
+    final last = _answers[slot];
+    if (last != null && last.packet == packet.id) return last.answer;
+    if (packet.isEmpty) return const [];
+    final answer = await applier?.call(book.dir, packet);
+    if (answer == null) return null;
+    _answers[slot] = (packet: packet.id, answer: answer);
+    final now = DateTime.now();
+    conflicts = [
+      for (final c in answer) (dir: book.dir, at: now, conflict: c),
+      ...conflicts,
+    ].take(_maxConflicts).toList();
+    lastArrival = (
+      dir: book.dir,
+      conflicts: answer.length,
+      serial: (lastArrival?.serial ?? 0) + 1,
+    );
+    _savePackets();
+    notifyListeners();
+    return answer;
+  }
+
+  void dismissConflicts() {
+    if (conflicts.isEmpty) return;
+    conflicts = const [];
+    _savePackets();
+    notifyListeners();
+  }
+
+  File get _packetsFile => File('${dir.path}/pacotes.json');
+
+  void _loadPackets() {
+    try {
+      final j = jsonDecode(_packetsFile.readAsStringSync());
+      if (j is! Map<String, Object?>) return;
+      if (j['respostas'] case final Map<String, Object?> all) {
+        for (final MapEntry(:key, :value) in all.entries) {
+          if (value case {'pacote': final String id}) {
+            final answer = answerFromJson(value as Map<String, Object?>);
+            if (answer != null) _answers[key] = (packet: id, answer: answer);
+          }
+        }
+      }
+      if (j['conflitos'] case final List<Object?> all) {
+        conflicts = [
+          for (final c in all)
+            if (c case {
+              'livro': final String dir,
+              'em': final int at,
+              'aviso': final Object raw,
+            })
+              if (Conflict.fromJson(raw) case final conflict?)
+                (
+                  dir: dir,
+                  at: DateTime.fromMillisecondsSinceEpoch(at),
+                  conflict: conflict,
+                ),
+        ];
+      }
+    } on FileSystemException {
+      return;
+    } on FormatException {
+      return;
+    }
+  }
+
+  void _savePackets() {
+    if (_answers.isEmpty && conflicts.isEmpty && !_packetsFile.existsSync()) {
+      return;
+    }
+    _write(_packetsFile, {
+      'versao': 1,
+      'respostas': {
+        for (final MapEntry(:key, :value) in _answers.entries)
+          key: {'pacote': value.packet, ...answerToJson(value.answer)},
+      },
+      'conflitos': [
+        for (final c in conflicts)
+          {
+            'livro': c.dir,
+            'em': c.at.millisecondsSinceEpoch,
+            'aviso': c.conflict.toJson(),
+          },
+      ],
+    });
+  }
+
   @override
   Future<void> settled() async {
     for (var i = 0; i < 100 && (isBusy?.call() ?? false); i++) {
@@ -293,30 +436,31 @@ class PhoneService extends ChangeNotifier implements SyncHost {
     }
   }
 
-  void _save() {
+  void _save() => _write(_file, {
+    'versao': 1,
+    'ligado': _enabled,
+    'porta': _port,
+    'telefones': [
+      for (final p in _phones)
+        {
+          'nome': p.name,
+          'chave': encodeBytes(p.digest),
+          'acerto': ?p.lastSync?.millisecondsSinceEpoch,
+        },
+    ],
+    'livros': [
+      for (final b in _books) {'id': b.id, 'pasta': b.dir},
+    ],
+  });
+
+  /// Grava ao lado e troca, numa pasta que só esta conta lê.
+  void _write(File file, Map<String, Object?> json) {
     try {
       if (!dir.existsSync()) makePrivate(dir);
-      final tmp = File('${dir.path}/.telefone.json.tmp');
-      tmp.writeAsStringSync(
-        jsonEncode({
-          'versao': 1,
-          'ligado': _enabled,
-          'porta': _port,
-          'telefones': [
-            for (final p in _phones)
-              {
-                'nome': p.name,
-                'chave': encodeBytes(p.digest),
-                'acerto': ?p.lastSync?.millisecondsSinceEpoch,
-              },
-          ],
-          'livros': [
-            for (final b in _books) {'id': b.id, 'pasta': b.dir},
-          ],
-        }),
-        flush: true,
-      );
-      tmp.renameSync(_file.path);
+      final name = file.path.substring(file.path.lastIndexOf('/') + 1);
+      final tmp = File('${dir.path}/.$name.tmp');
+      tmp.writeAsStringSync(jsonEncode(json), flush: true);
+      tmp.renameSync(file.path);
     } on FileSystemException catch (e, st) {
       diagnostics?.error(e, st);
     }

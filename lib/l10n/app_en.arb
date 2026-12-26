@@ -1334,5 +1334,18 @@
   "phonePairRefuse": "Refuse",
   "phonePairDone": "{name} is paired",
   "phonePairDoneBody": "{book} is on its way…",
-  "phonePairNoBooks": "Now choose, in Preferences, the books that go to it."
+  "phonePairNoBooks": "Now choose, in Preferences, the books that go to it.",
+  "phoneSnapshotBefore": "Before the phone's changes",
+  "phoneSnapshotFrom": "From the phone",
+  "phoneRescued": "{title} (from the phone)",
+  "phoneArrived": "From the phone: {book} was updated.",
+  "phoneArrivedConflicts": "From the phone: {book} was updated, and {count, plural, =1{one change was left out} other{{count} changes were left out}}. See Preferences, Phone.",
+  "phoneConflicts": "Left out of the book",
+  "phoneConflictsNote": "It changed here and on the phone. What was on this computer stayed, and nothing written on the phone was lost.",
+  "phoneConflictSynopsis": "the synopsis",
+  "phoneConflictBeat": "a beat",
+  "phoneConflictText": "the text; the phone's version is in the snapshots, as “From the phone”",
+  "phoneConflictDeleted": "was deleted here; any chapter text is in the drafts",
+  "phoneConflictCopy": "Copy",
+  "phoneConflictsDismiss": "Got it, clear the list"
 }

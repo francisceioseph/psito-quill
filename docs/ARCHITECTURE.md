@@ -137,12 +137,16 @@ lib/
   src/ui/style_labels.dart, theme_labels.dart   os nomes dos estilos e dos temas
   src/ui/{atoms,molecules,organisms,templates,pages}/
 packages/psito_quill_book/   o livro em Dart puro (D-127): book.dart, beats.dart, goals.dart, book_io.dart,
-                             odf_text.dart, chapter_text.dart (o leitor do telefone), odt_zip.dart, accents.dart
+                             odf_text.dart, chapter_text.dart (o leitor do telefone), odt_zip.dart, accents.dart,
+                             paragraphs.dart e merge.dart (a junção com o telefone, D-132, D-133), overlay.dart
 packages/psito_quill_sync/   o canal com o telefone (D-129): link.dart (o QR), wire.dart (as mensagens), manifest.dart
-                             (os arquivos do livro), server.dart (o computador), client.dart (o telefone)
-lib/src/sync/                o lado do computador: phone_service.dart, identity.dart (GnuTLS), avahi.dart (mDNS)
+                             (os arquivos do livro), server.dart (o computador), client.dart (o telefone),
+                             packet.dart (o que o telefone mudou, D-132)
+lib/src/sync/                o lado do computador: phone_service.dart, identity.dart (GnuTLS), avahi.dart (mDNS); quem aplica as
+                             mudanças é o src/document/phone_apply.dart, com o paragraph_ops.dart
 apps/bolso/                  o app Android (D-128): lib/src/library.dart (os livros e o ponto da leitura),
-                             phone.dart (a porta do Android), pages/; MainActivity.kt; tool/medir.dart
+                             pending.dart (o que ainda não foi, D-132), phone.dart (a porta do Android), pages/;
+                             MainActivity.kt, PhoneBridge.kt, SyncJob.kt (o fundo, D-134); tool/medir.dart
 packages/psito_quill_kit/
   ffigen.yaml                bindings → lib/src/quill_kit_bindings.g.dart
   linux/include/             psito_quill_kit_plugin.h, quill_kit_api.h

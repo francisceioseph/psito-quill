@@ -41,6 +41,7 @@ class PreferencesView extends StatefulWidget {
     this.commands,
     this.phone,
     this.openBookDir,
+    this.onCopy,
     this.initial = PreferencesSection.general,
   });
 
@@ -52,6 +53,7 @@ class PreferencesView extends StatefulWidget {
   /// O acerto com o telefone (D-129); null: a seção não aparece.
   final PhoneService? phone;
   final String? openBookDir;
+  final ValueChanged<String>? onCopy;
   final PreferencesSection initial;
 
   @override
@@ -108,7 +110,11 @@ class _PreferencesViewState extends State<PreferencesView> {
             PreferencesSection.privacy => _privacy(l10n, s),
             PreferencesSection.phone => [
               if (widget.phone case final p?)
-                PhoneSection(service: p, openBookDir: widget.openBookDir),
+                PhoneSection(
+                  service: p,
+                  openBookDir: widget.openBookDir,
+                  onCopy: widget.onCopy,
+                ),
             ],
             PreferencesSection.quickAccess => _quickAccess(l10n, s),
             PreferencesSection.shortcuts => _shortcuts(l10n, s),

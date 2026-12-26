@@ -893,15 +893,18 @@ class BookController extends ChangeNotifier {
   /// o `estilos.ott`, se ele tem; senão, os estilos do primeiro capítulo (o
   /// motor o converte em FODT, sem abrir a aba, e o Dart tira o texto,
   /// `stylesOnly`). Sem nenhum dos dois, um documento em branco.
-  Future<bool> _convertNew(String target) async {
-    final dir = _dir;
+  Future<bool> _convertNew(String target) => convertNewIn(_dir, _book, target);
+
+  /// O mesmo, para o livro [book] da pasta [dir], aberto ou não (um rascunho
+  /// que veio do telefone, D-132).
+  Future<bool> convertNewIn(String? dir, Book? book, String target) async {
     if (dir == null) return _convert.convert('', target, 'odt');
     final template = bookTemplatePath(dir);
     if (File(template).existsSync()) {
       return _convert.convert(template, target, 'odt');
     }
     final base = [
-      for (final c in _book?.chapters ?? const <BookNode>[])
+      for (final c in book?.chapters ?? const <BookNode>[])
         if (File('$dir/${c.file}').existsSync()) '$dir/${c.file}',
     ].firstOrNull;
     if (base == null) return _convert.convert('', target, 'odt');

@@ -2147,3 +2147,42 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Onde fica:** no moderno, um botão na ponta direita das abas, antes da pesquisa, que não some com a faixa recolhida; numa janela estreita, ou com a aba Tabela ou Imagem numa tela menor, só o ícone. No Clássico, um menu entre Livro e Revisar.
 - **Os itens antigos ficam onde estavam** (Arquivo e Livro): quem já sabe o caminho não o perde. O "Levar para o telefone…" não entra no menu Livro.
 - **O nome não promete internet:** nada ali manda um arquivo para fora do computador, a não ser para o telefone pareado (D-129).
+
+## D-132 · O que o telefone muda volta para o computador (B4)
+
+- **O que volta:** a sinopse, o status e as batidas de um capítulo, os rascunhos novos e (D-133) o texto. O desenho está na seção 9 do `BOLSO-PLANO.md`.
+- **Estados, e não operações.** O telefone manda, por documento, a **base** de onde partiu e o valor **novo**; a junção é de três vias. Uma lista de operações pediria uma ordem e um registro sem fim.
+- **Só o computador junta**, por uma função pura (`merge.dart`, no `psito_quill_book`). Mudou só de um lado, vale esse lado. Mudou nos dois, fica o do computador, e o do telefone volta num aviso, com o texto para copiar, nos dois aparelhos. **Nenhum texto escrito some em silêncio.**
+- **O diário do telefone** (`apps/bolso/lib/src/pending.dart`) guarda dois pacotes por livro: o enviado, congelado, e o de agora, que parte dele. A cópia do livro nunca muda; a tela mostra o diário por cima dela. O enviado só se esquece depois de a cópia nova chegar.
+- **Repetir um pacote é seguro duas vezes:** ele tem um id sorteado, e o computador guarda a resposta do último de cada telefone e livro (`telefone/pacotes.json`). Sem esse registro, a junção ainda reconhece o que já entrou. Os testes cortam a conexão depois da junção, depois da resposta e com o computador fora.
+- **O canal** ganha o pedido `mudancas`, com o corpo de até 32 MB e tudo conferido antes de tocar no livro (`packet.dart`): um id que vira nome de pasta só tem letras, números, `-` e `_`. O protocolo sobe para a versão 2: o computador e o telefone se atualizam juntos.
+- **O livro não precisa estar aberto no Quill** (`phone_apply.dart`): aberto, a mudança passa pelo `BookController`; fechado, pelo `livro.json`. A escolha e a gravação acontecem sem nada no meio.
+- **Se agora não dá** (o Quill ocupado, o capítulo aberto em outro programa, o motor falhou), o computador diz "ocupado", nada muda, e o telefone guarda tudo para a próxima.
+- **Um capítulo apagado aqui e mexido lá** vira um rascunho "(do telefone)".
+- **Só se escreve num livro que veio do computador pareado.** Uma cópia aberta à mão continua só para ler: o que se escrevesse nela não teria para onde ir.
+
+## D-133 · Escrever nos capítulos pelo telefone (B5)
+
+- **O que se edita:** parágrafos de texto puro, com negrito, itálico, quebra de linha e um estilo com nome. Um parágrafo com nota, link, campo, imagem, marcador ou comentário, uma tabela, uma lista e uma seção ficam **travados**: aparecem com um cadeado, servem de âncora na comparação e nunca mudam.
+- **Um texto com alterações por aceitar na Revisão é só para ler no telefone.** O texto apagado também conta na ordem do motor, e a troca cairia no parágrafo errado.
+- **Quem escreve no ODT é o motor** (a regra do D-120). A macro `AplicarParagrafos` recebe as trocas no próprio argumento (os índices de antes, os textos em hexadecimal; o Basic do Quill não abre arquivo) e muda só os parágrafos pedidos, num documento oculto. Achados na 24.2:
+  - contar os parágrafos antes: um `ReDim Preserve` dentro da enumeração faz o motor nunca acabar;
+  - o `dispose()` de um parágrafo leva junto a nota de rodapé do vizinho; apagar é juntar com o de cima pelo cursor;
+  - depois de uma tabela ou de uma seção, o texto novo entra antes do parágrafo de baixo, senão cai dentro dela;
+  - um erro sem dono no Basic pararia o motor: a macro tem o `On Error`, e o `pqk_convert_with` agora olha o `success` da resposta de uma macro.
+- **A conferência é a garantia.** O arquivo que sai é lido de novo: cada parágrafo tem de ser o esperado, e os não tocados têm de ter a mesma formatação de antes. Se não for assim, o capítulo não troca. Um arquivo que o motor muda só de regravar é comparado com ele mesmo regravado.
+- **Antes de trocar, um instantâneo** ("Antes do que veio do telefone"). Num conflito, ou se a conferência recusa, a versão inteira do telefone vira o instantâneo "Do telefone", e os dois aparelhos avisam. O que não conflita entra do mesmo jeito.
+- **A tela** (`writer_page.dart`): uma lista de parágrafos, e o que se toca vira um campo no lugar. Enter divide, apagar no começo junta (com um caractere invisível no começo, porque o teclado de tela não avisa esse apagar). Só o campo aberto existe; os outros são texto.
+- **A leitura mostra o que se escreveu** por cima da cópia, com os links e as notas do resto (`overlay.dart`).
+- **Medido:** 251 de 252 casos sorteados saíram exatos no motor real. No que sobrou (apagar os últimos parágrafos depois de uma seção), fica um parágrafo vazio a mais no fim, que a conferência aceita; o `integration_test/phone_apply_test.dart` guarda 60 deles. Um capítulo leva uns 0,7 s; um de 400 parágrafos, todo novo, 4,2 s.
+- **O desktop não pesa mais** (`tool/ab.py`, 6 rodadas): a memória com um capítulo aberto fica a menos de 1,5 MB da de antes, e abrir, nos mesmos ~0,5 s.
+- **Fora, por ora:** desfazer além do que o campo dá (há o "Desistir das mudanças"), notas de rodapé, listas e links novos no telefone.
+
+## D-134 · A sincronização com o app fechado (B6)
+
+- **O `JobScheduler` do Android**, em Kotlin, sem biblioteca (`SyncJob.kt`): a cada 15 minutos, o mínimo do sistema, só em rede sem tarifa e com a bateria boa. Quem escolhe a hora é o Android.
+- **Com o app na memória, quem sincroniza é ele;** senão, um motor do Flutter sem tela roda o `backgroundSync` do `main.dart` e sai. **Nunca os dois:** abrir o app encerra o do fundo, e toda gravação é atômica.
+- **Uma leitura esquecida aberta não segura a sincronização do fundo; um campo aberto, sim:** o que se escreve parte de uma base, e o pacote não se congela no meio.
+- **Ligada ao parear, com uma chave na tela Computador.** Sem computador pareado, nada fica agendado.
+- **Duas permissões a mais**, das que o Android não pergunta: ver o estado da rede (para esperar o Wi-Fi) e voltar depois de religar o telefone.
+- **Medido no emulador** (Android 16, um livro pequeno): uns 0,65 s do pedido do sistema ao fim da sincronização, com o processo encerrado antes, e uns 54 MB de pico, soltos em seguida. **A bateria não foi medida:** só um telefone de verdade diz.

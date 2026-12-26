@@ -31,10 +31,11 @@ String quillMacro(String sub, [List<Object> args = const []]) {
         bool() => a ? '"1"' : '"0"',
         MacroText(:final text) => '"${basicHex(text)}"',
         MacroName(:final name) => '"$name"',
+        MacroOps(:final ops) => '"$ops"',
         _ => throw ArgumentError.value(
           a,
           'args',
-          'só int, bool, MacroText e MacroName',
+          'só int, bool, MacroText, MacroName e MacroOps',
         ),
       },
   ];
@@ -56,6 +57,17 @@ class MacroName {
     }
   }
   final String name;
+}
+
+/// As trocas de parágrafos (`paragraph_ops.dart`): letras, números, `;`, `:`,
+/// `|` e `-` (o -1, antes do primeiro), com os textos da pessoa já em hexadecimal.
+class MacroOps {
+  MacroOps(this.ops) {
+    if (!RegExp(r'^[A-Za-z0-9;:|-]*$').hasMatch(ops)) {
+      throw ArgumentError('as trocas têm um caractere de fora');
+    }
+  }
+  final String ops;
 }
 
 /// Cada unidade UTF-16 em 4 dígitos hexadecimais (o `Chr` do Basic volta;
@@ -697,6 +709,152 @@ Sub RecuoNoBackspace()
     End If
   End If
   Voltar()
+End Sub
+
+REM Os parágrafos que vieram do telefone (D-133), num documento oculto. O
+REM arquivo tem uma troca por linha, só em ASCII:
+REM   T;índice;estilo;trechos   troca o texto (estilo vazio: o que está)
+REM   I;índice;estilo;trechos   põe um depois do índice (-1: no começo)
+REM   D;índice                  tira
+REM Um trecho é "f:hexa": f é 1 para negrito, 2 para itálico, 3 para os dois.
+REM Os índices são os de antes de qualquer troca.
+Sub AplicarParagrafos(trocas As String)
+  Dim txt As Object, e As Object, ps() As Object, n As Long, k As Long
+  Dim linhas As Variant, v As Variant, i As Long, x As Object
+  REM Um erro sem dono abriria uma janela que ninguém vê, e o motor pararia:
+  REM a macro só acaba, e o Quill confere o resultado.
+  On Error GoTo Fim
+  txt = ThisComponent.getText()
+  REM Conta antes: com um ReDim Preserve no laço, o Basic não anda na lista.
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    x = e.nextElement()
+    n = n + 1
+  Loop
+  ReDim ps(n)
+  n = 0
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    ps(n) = e.nextElement()
+    n = n + 1
+  Loop
+  linhas = Split(trocas, "|")
+  For k = 0 To UBound(linhas)
+    v = Split(linhas(k), ";")
+    i = CLng(v(1))
+    If v(0) = "T" Then
+      TrocarParagrafo(txt, ps(i), v)
+    ElseIf v(0) = "I" Then
+      PorNoIndice(txt, ps, i, n, v)
+    ElseIf v(0) = "D" Then
+      TirarParagrafo(txt, ps, i)
+    End If
+  Next k
+Fim:
+End Sub
+
+REM Junta com o de cima, que fica como está. O dispose() do parágrafo leva
+REM junto a nota de rodapé do de baixo (a 24.2).
+Sub TirarParagrafo(txt As Object, ps As Variant, i As Long)
+  Dim c As Object, sobe As Boolean
+  c = txt.createTextCursorByRange(ps(i).getStart())
+  If i > 0 Then sobe = Not (EhTabela(ps(i - 1)) Or NaSecao(ps(i - 1)))
+  REM O itálico do que sai não fica no fim do de cima.
+  ps(i).setPropertyToDefault("CharWeight")
+  ps(i).setPropertyToDefault("CharPosture")
+  If sobe Then
+    c.goLeft(1, False)
+    c.goRight(1, True)
+    c.gotoEndOfParagraph(True)
+  Else
+    c.gotoEndOfParagraph(True)
+    c.goRight(1, True)
+  End If
+  c.setString("")
+  REM Quem procura o de baixo acha o que ficou no lugar.
+  If i + 1 < UBound(ps) Then ps(i) = ps(i + 1)
+End Sub
+
+Sub TrocarParagrafo(txt As Object, p As Object, v As Variant)
+  Dim c As Object
+  If v(2) <> "" Then p.ParaStyleName = De(v(2))
+  c = txt.createTextCursorByRange(p.getStart())
+  c.gotoEndOfParagraph(True)
+  c.setString("")
+  REM O negrito do parágrafo inteiro mora no parágrafo, e não no texto.
+  p.setPropertyToDefault("CharWeight")
+  p.setPropertyToDefault("CharPosture")
+  PorTrechos(txt, c, v)
+End Sub
+
+REM Depois de uma tabela ou de uma seção (um sumário, colunas), o texto novo
+REM entra antes do parágrafo de baixo, para não cair dentro dela.
+Sub PorNoIndice(txt As Object, ps As Variant, i As Long, n As Long, v As Variant)
+  Dim baixo As Boolean
+  If i < 0 Then
+    ps(0) = PorParagrafo(txt, ps(0), v, True)
+    Exit Sub
+  End If
+  If i + 1 < n Then
+    If NaSecao(ps(i)) Then baixo = Not NaSecao(ps(i + 1))
+    If EhTabela(ps(i)) Then baixo = Not EhTabela(ps(i + 1))
+  End If
+  If baixo Then
+    ps(i + 1) = PorParagrafo(txt, ps(i + 1), v, True)
+  Else
+    ps(i) = PorParagrafo(txt, ps(i), v, False)
+  End If
+End Sub
+
+Function EhTabela(p As Object) As Boolean
+  EhTabela = p.supportsService("com.sun.star.text.TextTable")
+End Function
+
+Function NaSecao(p As Object) As Boolean
+  Dim d As Variant
+  d = p.TextSection
+  NaSecao = Not (IsNull(d) Or IsEmpty(d))
+End Function
+
+REM Põe um parágrafo antes ou depois de p e devolve o que o próximo usa: o
+REM novo (antes) ou o p (depois). Dividir um parágrafo deixa o objeto dele na
+REM metade de baixo, então o p é achado de novo.
+Function PorParagrafo(txt As Object, p As Object, v As Variant, antes As Boolean) As Object
+  Dim c As Object, d As Object
+  If EhTabela(p) Then
+    REM Só o texto novo antes da tabela que abre o documento.
+    d = ThisComponent.createInstance("com.sun.star.text.Paragraph")
+    txt.insertTextContentBefore(d, p)
+    c = txt.createTextCursor()
+    c.gotoStart(False)
+  ElseIf antes Then
+    c = txt.createTextCursorByRange(p.getStart())
+    txt.insertControlCharacter(c, com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+    c.goLeft(1, False)
+  Else
+    c = txt.createTextCursorByRange(p.getEnd())
+    txt.insertControlCharacter(c, com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+    d = txt.createTextCursorByRange(c.getStart())
+    d.goLeft(1, False)
+    PorParagrafo = d.createEnumeration().nextElement()
+  End If
+  c.NumberingStyleName = ""
+  c.ParaStyleName = De(v(2))
+  c.setPropertyToDefault("CharWeight")
+  c.setPropertyToDefault("CharPosture")
+  PorTrechos(txt, c, v)
+  If antes Then PorParagrafo = c.createEnumeration().nextElement()
+End Function
+
+Sub PorTrechos(txt As Object, c As Object, v As Variant)
+  Dim i As Integer, f As Integer
+  For i = 3 To UBound(v)
+    f = CInt(Left(v(i), 1))
+    c.collapseToEnd()
+    txt.insertString(c, De(Mid(v(i), 3)), True)
+    If f And 1 Then c.CharWeight = 150 Else c.setPropertyToDefault("CharWeight")
+    If f And 2 Then c.CharPosture = 2 Else c.setPropertyToDefault("CharPosture")
+  Next i
 End Sub
 
 REM As etiquetas vêm separadas por quebras de linha.

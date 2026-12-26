@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:psito_quill_book/merge.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
 import '../../sync/phone_service.dart';
@@ -15,9 +16,17 @@ import '../tokens/tokens.dart';
 import 'phone_pairing_dialog.dart';
 
 class PhoneSection extends StatelessWidget {
-  const PhoneSection({super.key, required this.service, this.openBookDir});
+  const PhoneSection({
+    super.key,
+    required this.service,
+    this.openBookDir,
+    this.onCopy,
+  });
   final PhoneService service;
   final String? openBookDir;
+
+  /// Escreve um texto na área de transferência.
+  final ValueChanged<String>? onCopy;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +48,10 @@ class PhoneSection extends StatelessWidget {
           SizedBox(height: t.space.lg),
           if (service.state == PhoneServiceState.failed)
             WLabel(l10n.phoneFailed, tone: WLabelTone.danger, maxLines: 3),
+          if (service.conflicts.isNotEmpty) ...[
+            ..._conflicts(context, l10n, t),
+            SizedBox(height: t.space.lg),
+          ],
           if (service.state == PhoneServiceState.on) ...[
             ..._phones(context, l10n, t),
             SizedBox(height: t.space.lg),
@@ -54,6 +67,59 @@ class PhoneSection extends StatelessWidget {
       ),
     );
   }
+
+  /// O que o telefone escreveu e perdeu para o que havia aqui.
+  List<Widget> _conflicts(
+    BuildContext context,
+    AppLocalizations l10n,
+    QuillTokens t,
+  ) => [
+    WLabel(l10n.phoneConflicts, tone: WLabelTone.muted),
+    SizedBox(height: t.space.xs),
+    WLabel(l10n.phoneConflictsNote, role: WLabelRole.meta, maxLines: 4),
+    SizedBox(height: t.space.sm),
+    for (final c in service.conflicts.take(20))
+      Padding(
+        padding: EdgeInsets.only(bottom: t.space.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  WLabel(
+                    [
+                      if (c.conflict.title.isNotEmpty) c.conflict.title,
+                      switch (c.conflict.kind) {
+                        ConflictKind.synopsis => l10n.phoneConflictSynopsis,
+                        ConflictKind.beat => l10n.phoneConflictBeat,
+                        ConflictKind.text => l10n.phoneConflictText,
+                        ConflictKind.deleted => l10n.phoneConflictDeleted,
+                      },
+                    ].join(': '),
+                    role: WLabelRole.meta,
+                    maxLines: 3,
+                  ),
+                  if (c.conflict.text.isNotEmpty)
+                    WLabel(c.conflict.text, maxLines: 6),
+                ],
+              ),
+            ),
+            if (onCopy != null && c.conflict.text.isNotEmpty)
+              WTextButton(
+                label: l10n.phoneConflictCopy,
+                pill: false,
+                onPressed: () => onCopy!(c.conflict.text),
+              ),
+          ],
+        ),
+      ),
+    WTextButton(
+      label: l10n.phoneConflictsDismiss,
+      onPressed: service.dismissConflicts,
+    ),
+  ];
 
   static Widget _switch(
     BuildContext context,

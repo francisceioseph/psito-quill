@@ -421,9 +421,14 @@ void LokEngine::convert(int id, const std::string& src, const std::string& dst,
         std::mutex m;
         std::condition_variable cv;
         bool done = false;
+        bool macro = false;
+        bool ok = false;
         std::string name;
       } wait;
-      wait.name = cmd;
+      // O motor devolve o nome escapado em JSON (`macro:\/\/\/`): de uma macro,
+      // o prefixo basta, porque este documento só roda uma.
+      wait.macro = cmd.rfind("macro:", 0) == 0;
+      wait.name = wait.macro ? "macro:" : cmd;
       doc->pClass->registerCallback(
           doc,
           [](int type, const char* payload, void* data) {
@@ -432,6 +437,8 @@ void LokEngine::convert(int id, const std::string& src, const std::string& dst,
                 !std::strstr(payload, w->name.c_str()))
               return;
             std::lock_guard<std::mutex> lock(w->m);
+            const char* success = std::strstr(payload, "\"success\":");
+            w->ok = success && std::strncmp(success + 10 + std::strspn(success + 10, " "), "true", 4) == 0;
             w->done = true;
             w->cv.notify_all();
           },
@@ -449,6 +456,13 @@ void LokEngine::convert(int id, const std::string& src, const std::string& dst,
         doc->pClass->destroy(doc);
         focusView();
         return reply(false, "o comando não respondeu");
+      }
+      // De um `.uno:`, o success não é confiável (D-029); de uma macro, é: a
+      // que não rodou deixaria o arquivo sem a mudança.
+      if (wait.macro && !wait.ok) {
+        doc->pClass->destroy(doc);
+        focusView();
+        return reply(false, "a macro não rodou");
       }
     }
     int ok = doc->pClass->saveAs(doc, toFileUrl(dst).c_str(), format.c_str(),

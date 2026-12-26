@@ -7981,6 +7981,84 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Escolha agora, nas Preferências, os livros que vão para ele.'**
   String get phonePairNoBooks;
+
+  /// No description provided for @phoneSnapshotBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes do que veio do telefone'**
+  String get phoneSnapshotBefore;
+
+  /// No description provided for @phoneSnapshotFrom.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do telefone'**
+  String get phoneSnapshotFrom;
+
+  /// No description provided for @phoneRescued.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} (do telefone)'**
+  String phoneRescued(String title);
+
+  /// No description provided for @phoneArrived.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veio do telefone: {book} foi atualizado.'**
+  String phoneArrived(String book);
+
+  /// No description provided for @phoneArrivedConflicts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veio do telefone: {book} foi atualizado, e {count, plural, =1{uma mudança não entrou} other{{count} mudanças não entraram}}. Veja em Preferências, Telefone.'**
+  String phoneArrivedConflicts(String book, int count);
+
+  /// No description provided for @phoneConflicts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não entrou no livro'**
+  String get phoneConflicts;
+
+  /// No description provided for @phoneConflictsNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudou aqui e no telefone. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.'**
+  String get phoneConflictsNote;
+
+  /// No description provided for @phoneConflictSynopsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'a sinopse'**
+  String get phoneConflictSynopsis;
+
+  /// No description provided for @phoneConflictBeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma batida'**
+  String get phoneConflictBeat;
+
+  /// No description provided for @phoneConflictText.
+  ///
+  /// In pt, this message translates to:
+  /// **'o texto; a versão do telefone está nos instantâneos, como “Do telefone”'**
+  String get phoneConflictText;
+
+  /// No description provided for @phoneConflictDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'foi apagado aqui; o que era texto está nos rascunhos'**
+  String get phoneConflictDeleted;
+
+  /// No description provided for @phoneConflictCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar'**
+  String get phoneConflictCopy;
+
+  /// No description provided for @phoneConflictsDismiss.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já vi, limpar a lista'**
+  String get phoneConflictsDismiss;
 }
 
 class _AppLocalizationsDelegate

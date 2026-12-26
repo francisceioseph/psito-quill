@@ -131,6 +131,7 @@ class _FilePanelState extends State<FilePanel> {
           commands: widget.commands,
           phone: widget.workspace.phone,
           openBookDir: widget.workspace.book.dir,
+          onCopy: widget.workspace.doc.clipboard.copyText,
         ),
       ),
     };

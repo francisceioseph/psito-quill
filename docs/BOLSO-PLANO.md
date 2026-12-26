@@ -1,6 +1,6 @@
 # O Quill de bolso: o plano
 
-Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. A B1 (D-127), a B2 (D-128) e a B3 (D-129) estão construídas, e a B2 e a B3 esperam um telefone de verdade. Das sondas da B0, as três primeiras passaram, e a quarta, pela metade. A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
+Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. As seis etapas estão construídas: B1 (D-127), B2 (D-128), B3 (D-129), B4 (D-132), B5 (D-133) e B6 (D-134). A B2 e a B3 já rodaram num telefone de verdade; a B4, a B5 e a B6, só no emulador, e falta medir a bateria. Das sondas da B0, as três primeiras passaram, e a quarta, pela metade. A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
 
 ## 1. O que é
 
@@ -145,3 +145,48 @@ Cada uma termina em algo que funciona sozinho.
 3. **No mesmo repositório?** **Respondido (22/12/2026):** sim, em `apps/bolso`, para o livro ter um código só. O telefone tem versões próprias: os commits com o escopo `bolso` não lançam versão do desktop (D-128).
 4. **A ordem com as Fases 5 e 6:** a B0 e a B1 cabem antes, porque a B1 também arruma o desktop. O resto disputa o tempo com os plugins.
 5. **Distribuir como?** Só para uso próprio no começo, ou já pensando em outras pessoas?
+
+
+## 9. O plano da B4, da B5 e da B6 (26/12/2026)
+
+O pedido do Francisco: planejar as três e executá-las em seguida. As regras das seções 2 e 4 valem; aqui está o que faltava decidir.
+
+### 9.1 O que vale para as três
+
+- **Estados, e não operações.** O telefone guarda, por documento, a **base** (o valor de quando a pessoa começou a mexer) e o valor **novo**. O computador compara os dois com o dele. Uma lista de operações pediria uma ordem; dois estados e uma base, não.
+- **Reenviar é seguro duas vezes.** O pacote tem um id sorteado, e o computador guarda a resposta do último de cada telefone e livro: o mesmo id recebe a mesma resposta. Se até esse registro se perder, a junção não faz nada quando o valor do telefone já é o do computador.
+- **O telefone só esquece depois de ter a cópia nova.** O pacote enviado fica congelado; o que se escreve durante a troca vai para o seguinte, com o valor enviado como base.
+- **Quem junta é uma função pura** (`merge.dart`, no `psito_quill_book`), sem disco e sem motor, testada com edições sorteadas.
+- **O livro pode não estar aberto no Quill.** Aberto, a mudança passa pelo `BookController`; fechado, pelo `livro.json` do disco. A escolha se faz na hora de gravar.
+- **A versão do protocolo sobe para 2.** Um telefone velho com um computador novo recebe "versão", como já está previsto.
+
+### 9.2 B4: planejar e anotar
+
+| Parte | O que faz |
+|---|---|
+| `merge.dart` | Junta a sinopse, o status e as batidas (por id: texto, feita, ordem, novas e apagadas) |
+| `pending.dart` (app) | O diário por livro, gravado de forma atômica: o enviado e o de agora. A tela mostra a base com ele por cima |
+| O canal | O pedido `mudancas`, com o pacote no corpo, teto de tamanho, só em livro escolhido |
+| `phone_apply.dart` (desktop) | Aplica, cria os rascunhos pelo motor (FODT → ODT) e responde com os avisos |
+| As telas do telefone | O plano do capítulo editável, "Novo rascunho" e os avisos do que não entrou, com o texto para copiar |
+| O desktop | "Veio do telefone": um aviso quando algo chega, e os conflitos nas Preferências |
+
+Pronta quando a tabela 4.4 passa em teste e uma conexão cortada em cada ponto da troca não perde nem duplica nada.
+
+### 9.3 B5: escrever nos capítulos
+
+- **O parágrafo editável** é o de texto puro com negrito, itálico e quebra de linha, num estilo com nome. Qualquer outra coisa (nota, link, campo, imagem, marcador, comentário, tabela, lista, alteração da Revisão) **trava o parágrafo**, que aparece com um cadeado e continua legível.
+- **A comparação é por parágrafos**, com um diff de três vias. Os travados entram nela, para servir de âncora, e nunca mudam.
+- **Os dois mexeram no mesmo parágrafo:** fica o do computador, e o capítulo do telefone inteiro vira um instantâneo "Do telefone".
+- **Aplicar** é uma macro do Quill num documento oculto (a sonda 1), que recebe as trocas no próprio argumento. Antes, o instantâneo. Depois, a **conferência**: o texto que saiu tem de ser igual ao esperado, parágrafo a parágrafo, e os não tocados iguais aos de antes. Se não for, o arquivo não troca.
+- **O `pqk_convert_with`** ganha os dois acertos da sonda 1: achar a resposta de uma macro e olhar o `success` dela.
+- **A tela** é uma lista de parágrafos; tocar num deles abre um campo no lugar. Enter divide, apagar no começo junta, e há botões para negrito, itálico e o estilo.
+
+Pronta quando um capítulo real vai e volta sem mudar os parágrafos não tocados.
+
+### 9.4 B6: no fundo
+
+- **O `JobScheduler` do Android**, sem biblioteca: a cada 15 minutos, no mínimo do sistema, só em rede sem tarifa e com a bateria boa. Com o app vivo, o trabalho é dele; senão, um motor do Flutter sem tela faz a mesma sincronização e sai.
+- **Nunca dois ao mesmo tempo:** abrir o app encerra o trabalho do fundo. Toda gravação é atômica, e o reparo ao abrir já existe.
+- **Uma chave para desligar** na tela Computador. Sem computador pareado, nada é agendado.
+- **Medir** o tempo e a memória de um trabalho no emulador. A bateria só se mede num telefone de verdade, e isso fica para o Francisco.

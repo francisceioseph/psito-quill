@@ -1,13 +1,16 @@
-// O lado do telefone (D-129): acha o computador, confere que é ele e traz o
-// que mudou do livro.
+// O lado do telefone (D-129): acha o computador, confere que é ele, manda o
+// que se mudou aqui (D-132) e traz o que mudou do livro.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:psito_quill_book/book_io.dart';
 
 import 'link.dart';
 import 'manifest.dart';
+import 'packet.dart';
 import 'server.dart' show cleanName, protocolVersion;
 import 'wire.dart';
 
@@ -29,6 +32,9 @@ enum SyncError {
 
   /// O livro mudou no meio: a próxima vez resolve.
   changed,
+
+  /// O computador não pôde juntar agora; o que se escreveu aqui continua.
+  busy,
 }
 
 class SyncException implements Exception {
@@ -126,6 +132,22 @@ class SyncClient {
     ];
   }
 
+  /// Manda o que se mudou no livro [book] e espera o computador juntar: ele
+  /// abre cada capítulo no motor, então pode demorar. Uma queda aqui não diz
+  /// se ele aplicou: mandar o mesmo pacote de novo é seguro.
+  Future<PacketAnswer> sendChanges(String book, ChangePacket packet) async {
+    final body = utf8.encode(jsonEncode(packet.toJson()));
+    if (body.length > maxPacketBytes) {
+      throw const SyncException(SyncError.broken);
+    }
+    final r = await _ask(
+      {'pede': 'mudancas', 'livro': book, 't': body.length},
+      const Duration(minutes: 10),
+      body,
+    );
+    return answerFromJson(r) ?? (throw const SyncException(SyncError.broken));
+  }
+
   /// Diz ao computador que terminou.
   Future<void> done() async {
     await _ask({'pede': 'fim'});
@@ -221,9 +243,10 @@ class SyncClient {
   Future<Map<String, Object?>> _ask(
     Map<String, Object?> m, [
     Duration wait = _wait,
+    Uint8List? body,
   ]) async {
     final r = await _guard(() async {
-      await _wire.send(m);
+      await _wire.send(m, body);
       return _wire.read(max: _maxAnswer, timeout: wait);
     });
     if (r == null) throw const SyncException(SyncError.broken);
@@ -234,6 +257,8 @@ class SyncClient {
         throw const SyncException(SyncError.refused);
       case 'versao':
         throw const SyncException(SyncError.version);
+      case 'ocupado':
+        throw const SyncException(SyncError.busy);
       default:
         throw const SyncException(SyncError.changed);
     }

@@ -4492,4 +4492,58 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get phonePairNoBooks =>
       'Now choose, in Preferences, the books that go to it.';
+
+  @override
+  String get phoneSnapshotBefore => 'Before the phone\'s changes';
+
+  @override
+  String get phoneSnapshotFrom => 'From the phone';
+
+  @override
+  String phoneRescued(String title) {
+    return '$title (from the phone)';
+  }
+
+  @override
+  String phoneArrived(String book) {
+    return 'From the phone: $book was updated.';
+  }
+
+  @override
+  String phoneArrivedConflicts(String book, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes were left out',
+      one: 'one change was left out',
+    );
+    return 'From the phone: $book was updated, and $_temp0. See Preferences, Phone.';
+  }
+
+  @override
+  String get phoneConflicts => 'Left out of the book';
+
+  @override
+  String get phoneConflictsNote =>
+      'It changed here and on the phone. What was on this computer stayed, and nothing written on the phone was lost.';
+
+  @override
+  String get phoneConflictSynopsis => 'the synopsis';
+
+  @override
+  String get phoneConflictBeat => 'a beat';
+
+  @override
+  String get phoneConflictText =>
+      'the text; the phone\'s version is in the snapshots, as “From the phone”';
+
+  @override
+  String get phoneConflictDeleted =>
+      'was deleted here; any chapter text is in the drafts';
+
+  @override
+  String get phoneConflictCopy => 'Copy';
+
+  @override
+  String get phoneConflictsDismiss => 'Got it, clear the list';
 }

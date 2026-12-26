@@ -2056,5 +2056,21 @@
   "phonePairDone": "{name} está pareado",
   "@phonePairDone": { "placeholders": { "name": { "type": "String" } } },
   "phonePairDoneBody": "{book} está a caminho…",
-  "phonePairNoBooks": "Escolha agora, nas Preferências, os livros que vão para ele."
+  "phonePairNoBooks": "Escolha agora, nas Preferências, os livros que vão para ele.",
+  "phoneSnapshotBefore": "Antes do que veio do telefone",
+  "phoneSnapshotFrom": "Do telefone",
+  "phoneRescued": "{title} (do telefone)",
+  "@phoneRescued": {"placeholders": {"title": {"type": "String"}}},
+  "phoneArrived": "Veio do telefone: {book} foi atualizado.",
+  "@phoneArrived": {"placeholders": {"book": {"type": "String"}}},
+  "phoneArrivedConflicts": "Veio do telefone: {book} foi atualizado, e {count, plural, =1{uma mudança não entrou} other{{count} mudanças não entraram}}. Veja em Preferências, Telefone.",
+  "@phoneArrivedConflicts": {"placeholders": {"book": {"type": "String"}, "count": {"type": "int"}}},
+  "phoneConflicts": "Não entrou no livro",
+  "phoneConflictsNote": "Mudou aqui e no telefone. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.",
+  "phoneConflictSynopsis": "a sinopse",
+  "phoneConflictBeat": "uma batida",
+  "phoneConflictText": "o texto; a versão do telefone está nos instantâneos, como “Do telefone”",
+  "phoneConflictDeleted": "foi apagado aqui; o que era texto está nos rascunhos",
+  "phoneConflictCopy": "Copiar",
+  "phoneConflictsDismiss": "Já vi, limpar a lista"
 }

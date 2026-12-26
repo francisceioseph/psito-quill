@@ -1,20 +1,24 @@
 // O lado do computador (D-129): atende os telefones pareados, só na rede
 // local, e só entrega os livros que a pessoa escolheu. Nada aqui grava no
-// livro.
+// livro: o que o telefone mudou (D-132) vai conferido para o [SyncHost].
 //
 // Quem conecta não é ninguém até provar: o TLS 1.3, o prazo curto, a primeira
 // mensagem pequena e o número de conexões limitado vêm antes de qualquer
 // resposta.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:psito_quill_book/book_io.dart' show bookFileName;
 
 import 'link.dart';
 import 'manifest.dart';
+import 'packet.dart';
 import 'wire.dart';
 
-const protocolVersion = 1;
+/// 2: o telefone também manda o que mudou (D-132).
+const protocolVersion = 2;
 
 /// Um livro escolhido para ir ao telefone.
 typedef SharedBook = ({String id, String dir});
@@ -34,6 +38,15 @@ abstract interface class SyncHost {
 
   /// Um telefone pareado acabou de se acertar.
   void phoneSynced(List<int> keyDigest);
+
+  /// Junta o que o telefone mudou no livro [book]. O mesmo pacote de novo
+  /// recebe a mesma resposta. null: agora não dá (o livro está ocupado, o
+  /// motor falhou), e o telefone guarda tudo para a próxima.
+  Future<PacketAnswer?> applyChanges(
+    SharedBook book,
+    List<int> keyDigest,
+    ChangePacket packet,
+  );
 
   /// Espera uma gravação em andamento terminar.
   Future<void> settled();
@@ -253,6 +266,28 @@ class SyncServer {
           final bytes = await f.readAsBytes();
           await wire.send({'c': p, 't': bytes.length}, bytes);
         }
+      case 'mudancas':
+        final size = m['t'];
+        if (size is! int || size <= 0 || size > maxPacketBytes) {
+          throw const WireException();
+        }
+        // O corpo já vem vindo: lê-se antes de responder qualquer coisa.
+        final body = BytesBuilder(copy: true);
+        await wire.readBytes(size, body.add, timeout: idleTimeout);
+        final book = asked();
+        if (book == null) return wire.send({'erro': 'livro'});
+        final ChangePacket packet;
+        try {
+          packet = ChangePacket.fromJson(
+            jsonDecode(utf8.decode(body.takeBytes())),
+          );
+        } on FormatException {
+          throw const WireException();
+        }
+        final answer = await _host.applyChanges(book, key, packet);
+        await wire.send(
+          answer == null ? {'erro': 'ocupado'} : answerToJson(answer),
+        );
       case 'fim':
         _host.phoneSynced(key);
         await wire.send({'ok': true});
@@ -264,7 +299,7 @@ class SyncServer {
 
 /// O nome que um aparelho diz ter, para mostrar: curto, numa linha, sem os
 /// caracteres que mudam a direção ou se escondem.
-String cleanName(String name) {
+String cleanName(String name, {int max = SyncServer.maxNameLength}) {
   final s = name
       .replaceAll(
         RegExp(
@@ -274,7 +309,5 @@ String cleanName(String name) {
       )
       .trim();
   final r = s.runes;
-  return r.length <= SyncServer.maxNameLength
-      ? s
-      : String.fromCharCodes(r.take(SyncServer.maxNameLength));
+  return r.length <= max ? s : String.fromCharCodes(r.take(max));
 }

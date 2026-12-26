@@ -58,6 +58,7 @@ class TextBlock {
     this.firstLineIndent = false,
     this.inset = false,
     this.marker = '',
+    this.source = -1,
   });
 
   final BlockKind kind;
@@ -75,6 +76,22 @@ class TextBlock {
 
   /// O marcador de um item de lista: "•" ou "3.".
   final String marker;
+
+  /// O índice dele nos parágrafos de `readParagraphs` (uma tabela conta um);
+  /// −1 se não está lá.
+  final int source;
+
+  /// O mesmo lugar no capítulo, com outro texto.
+  TextBlock withRuns(List<TextRun> runs) => TextBlock(
+    kind,
+    runs,
+    level: level,
+    align: align,
+    firstLineIndent: firstLineIndent,
+    inset: inset,
+    marker: marker,
+    source: source,
+  );
 
   String get text => runs.map((r) => r.note == null ? r.text : '').join();
 }
@@ -301,6 +318,9 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
   final lists = <_OpenList>[];
   // As notas abertas: o índice e quantos parágrafos havia abertos por fora.
   final noteStack = <({int index, int depth})>[];
+  // A contagem do `readParagraphs`: um por parágrafo do corpo, vazio ou não,
+  // e um por tabela. O que está solto fora deles não conta.
+  var source = -1, tables = 0, frames = 0;
   // Dentro da `text:note-citation`: o texto é o número da chamada.
   StringBuffer? citation;
 
@@ -342,6 +362,7 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         firstLineIndent: (look.indent ?? 0) > _minIndentCm,
         inset: (look.left ?? 0) > _minIndentCm,
         marker: marker,
+        source: frames > 0 && tables == 0 ? -1 : source,
       ),
     );
   }
@@ -392,6 +413,10 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
           if (open.isNotEmpty && open.last.links.isNotEmpty) {
             open.last.links.removeLast();
           }
+        case 'table:table':
+          if (tables > 0) tables--;
+        case 'draw:frame':
+          if (frames > 0) frames--;
         case 'text:list':
           if (lists.isNotEmpty) lists.removeLast();
         case 'text:note-citation':
@@ -419,7 +444,13 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
     Map<String, String> attrs() =>
         cut < 0 ? const {} : odfAttrs(inside.substring(cut));
     switch (name) {
+      case 'table:table':
+        if (tables == 0 && frames == 0 && open.isEmpty) source++;
+        if (!empty) tables++;
+      case 'draw:frame':
+        if (!empty) frames++;
       case 'text:p' || 'text:h':
+        if (tables == 0 && frames == 0 && open.isEmpty) source++;
         // Um parágrafo vazio é um espaço a mais no papel; aqui, nada.
         if (empty) continue;
         final a = attrs();
@@ -462,7 +493,7 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         if (!empty) citation = StringBuffer();
       case 'draw:image':
         if (noteStack.isEmpty) {
-          blocks.add(const TextBlock(BlockKind.image, []));
+          blocks.add(TextBlock(BlockKind.image, const [], source: source));
         }
     }
   }

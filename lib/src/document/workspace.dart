@@ -779,6 +779,12 @@ class Workspace extends ChangeNotifier {
   /// Sobe a cada instantâneo novo, restaurado ou apagado.
   int snapshotRevision = 0;
 
+  /// Um instantâneo entrou por fora do [takeSnapshot] (o telefone, D-133).
+  void snapshotsChanged() {
+    snapshotRevision++;
+    notifyListeners();
+  }
+
   /// Os instantâneos do capítulo [node], do mais novo ao mais velho.
   List<Snapshot> snapshotsOf(BookNode node) {
     final dir = book.dir;

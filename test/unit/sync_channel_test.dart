@@ -9,9 +9,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/sync/identity.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_sync/client.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/manifest.dart';
+import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
 
 class FakeHost implements SyncHost {
@@ -30,6 +33,19 @@ class FakeHost implements SyncHost {
     asked.add(name);
     if (accept) phones.add(d);
     return accept;
+  }
+
+  /// O que chegou, e o que se responde.
+  final packets = <ChangePacket>[];
+  PacketAnswer? answer = const [];
+  @override
+  Future<PacketAnswer?> applyChanges(
+    SharedBook book,
+    List<int> d,
+    ChangePacket packet,
+  ) async {
+    packets.add(packet);
+    return answer;
   }
 
   @override
@@ -264,7 +280,7 @@ void main() {
         'versoes/x.odt',
       ]) {
         final s = await raw();
-        s.write('${jsonEncode({'quill': 1, 'ola': key})}\n');
+        s.write('${jsonEncode({'quill': protocolVersion, 'ola': key})}\n');
         s.write(
           '${jsonEncode({
             'pede': 'arquivos',
@@ -439,6 +455,146 @@ void main() {
     final a = Identity.load(dir);
     expect(Identity.load(dir).fingerprint, a.fingerprint);
     expect(dir.statSync().modeString(), 'rwx------');
+  });
+
+  group('o que o telefone mudou', () {
+    late String key;
+    setUp(() async {
+      host.sharedBooks = [(id: 'l1', dir: _book(tmp.path))];
+      key = await paired();
+    });
+    final base = [
+      Para('Text body', const [ParaRun('Um.')]),
+    ];
+    ChangePacket packet() => ChangePacket(
+      'x1',
+      plans: [
+        (
+          id: 'c1',
+          base: const NodePlan(),
+          now: const NodePlan(synopsis: 'ação 😀'),
+        ),
+      ],
+      texts: [
+        (
+          id: 'c1',
+          edit: TextEdit(base, [
+            (
+              origin: 0,
+              para: Para('Text body', const [ParaRun('Dois.', italic: true)]),
+            ),
+          ]),
+        ),
+      ],
+      drafts: [(id: 'd1', title: 'Ideia\n', paras: base)],
+    );
+
+    test(
+      'Dado um pacote, então ele chega inteiro, e a resposta volta',
+      () async {
+        host.answer = const [Conflict(ConflictKind.beat, 'Um', 'perdida')];
+        final c = await dial();
+        await c.hello(key);
+        final r = await c.sendChanges('l1', packet());
+        expect(r.single.text, 'perdida');
+        final got = host.packets.single;
+        expect(
+          jsonEncode(got.toJson()),
+          jsonEncode(
+            (packet().toJson()
+              ..['rascunhos'] = [
+                {
+                  'id': 'd1',
+                  'titulo': 'Ideia',
+                  'texto': [base.single.toJson()],
+                },
+              ]),
+          ),
+        );
+        // A conversa continua na mesma conexão.
+        expect(await c.books(), hasLength(1));
+      },
+    );
+
+    test('Dado que o computador não pode agora, ou o livro não foi escolhido, '
+        'então o telefone sabe, e a conversa continua', () async {
+      host.answer = null;
+      final c = await dial();
+      await c.hello(key);
+      await expectLater(c.sendChanges('l1', packet()), fails(SyncError.busy));
+      await expectLater(
+        c.sendChanges('l9', packet()),
+        fails(SyncError.changed),
+      );
+      expect(host.packets, hasLength(1));
+      expect(await c.books(), hasLength(1));
+    });
+
+    test('Dado um pacote torto, enorme ou sem parear, então a conexão cai, e '
+        'nada chega ao livro', () async {
+      Future<void> refuse(
+        Map<String, Object?> ask,
+        List<int> body, {
+        String? as,
+      }) async {
+        final s = await SecureSocket.connect(
+          lo,
+          server.port,
+          context: SecurityContext(withTrustedRoots: false),
+          onBadCertificate: (_) => true,
+        );
+        s.write(
+          '${jsonEncode({'quill': protocolVersion, 'ola': as ?? key})}\n${jsonEncode(ask)}\n',
+        );
+        s.add(body);
+        final got = await utf8
+            .decodeStream(s.cast<List<int>>())
+            .catchError((Object _) => '');
+        expect(got.trim().split('\n').length, lessThanOrEqualTo(1));
+      }
+
+      Future<void> bad(Object? j, {String? as}) {
+        final b = utf8.encode(jsonEncode(j));
+        return refuse(
+          {'pede': 'mudancas', 'livro': 'l1', 't': b.length},
+          b,
+          as: as,
+        );
+      }
+
+      final ok = packet().toJson();
+      await bad([1]);
+      await bad({...ok, 'pacote': '../x'});
+      await bad({
+        ...ok,
+        'rascunhos': [
+          {'id': '../../x', 'titulo': '', 'texto': <Object?>[]},
+        ],
+      });
+      await bad({
+        ...ok,
+        'textos': [
+          {
+            'id': 'c1',
+            'base': <Object?>[],
+            'agora': [3],
+          },
+        ],
+      });
+      await bad({
+        ...ok,
+        'planos': [3],
+      });
+      await bad(ok, as: newSecret());
+      await refuse({
+        'pede': 'mudancas',
+        'livro': 'l1',
+        't': maxPacketBytes + 1,
+      }, const []);
+      await refuse({'pede': 'mudancas', 'livro': 'l1', 't': -1}, const []);
+      expect(host.packets, isEmpty);
+      await (await dial()).hello(key);
+    });
   });
 }
 
