@@ -68,7 +68,17 @@ class PhoneSync extends ChangeNotifier {
   /// O computador não tem nenhum livro escolhido.
   bool nothingShared = false;
 
+  /// Os títulos dos livros que chegaram ou mudaram no último acerto.
+  List<String> arrived = const [];
+
   bool get busy => step != SyncStep.idle;
+
+  /// Há livros do computador que a pessoa tirou daqui.
+  bool get hasRemoved =>
+      computer?.books.values.any(
+        (f) => f == null || _library.dirOf(f) == null,
+      ) ??
+      false;
 
   static const autoEvery = Duration(minutes: 2);
   Timer? _timer;
@@ -162,6 +172,7 @@ class PhoneSync extends ChangeNotifier {
   void _start() {
     error = null;
     diskFailed = false;
+    arrived = [];
     _go(SyncStep.connecting);
   }
 
@@ -244,6 +255,12 @@ class PhoneSync extends ChangeNotifier {
           ? folder ?? b.folder
           : _library.place(target, current: folder, wanted: b.folder);
       _save();
+      if (n != null) {
+        final dir = _library.dirOf(me.books[b.id]!);
+        for (final s in _library.books) {
+          if (s.dir == dir) arrived.add(s.title ?? nameOf(s.dir));
+        }
+      }
     } on NotABookException {
       throw const SyncException(SyncError.changed);
     } finally {

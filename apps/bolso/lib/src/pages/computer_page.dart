@@ -20,6 +20,7 @@ Future<void> pairWith(BuildContext context, PhoneSync sync, String code) async {
       ..showSnackBar(SnackBar(content: Text(l10n.computerBadCode)));
     return;
   }
+  final nav = Navigator.of(context), messenger = ScaffoldMessenger.of(context);
   final yes = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -41,8 +42,40 @@ Future<void> pairWith(BuildContext context, PhoneSync sync, String code) async {
       ],
     ),
   );
-  if (yes ?? false) await sync.pair(link);
+  if (!(yes ?? false) || !await sync.pair(link)) return;
+  // Sem livro nenhum para mostrar, a tela do computador diz o que falta.
+  if (sync.nothingShared || !nav.mounted) return;
+  nav.popUntil((r) => r.isFirst);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(switch (sync.arrived) {
+          [] => l10n.computerPaired(sync.computer!.name),
+          [final one] => l10n.syncArrived(one),
+          final many => l10n.syncArrivedMany('${many.length}'),
+        }),
+      ),
+    );
 }
+
+/// "Atualizado às 10:52", ou com o dia se não foi hoje.
+String lastSyncText(AppLocalizations l10n, DateTime? d, {DateTime? now}) {
+  if (d == null) return l10n.computerNever;
+  final today = now ?? DateTime.now();
+  final hour = DateFormat.Hm(l10n.localeName).format(d);
+  return DateUtils.isSameDay(d, today)
+      ? l10n.syncedAt(hour)
+      : l10n.syncedOn(DateFormat.MMMd(l10n.localeName).format(d), hour);
+}
+
+/// Por que a última sincronização não deu certo; null se deu.
+String? syncProblem(AppLocalizations l10n, PhoneSync sync) => sync.diskFailed
+    ? l10n.syncDisk
+    : switch (sync.error) {
+        null => null,
+        final e => syncErrorText(l10n, e),
+      };
 
 String syncErrorText(AppLocalizations l10n, SyncError e) => switch (e) {
   SyncError.unreachable => l10n.syncUnreachable,
@@ -130,12 +163,7 @@ class ComputerPage extends StatelessWidget {
     final text = theme.textTheme;
     const gap = SizedBox(height: 16);
     final me = sync.computer;
-    final problem = sync.diskFailed
-        ? l10n.syncDisk
-        : switch (sync.error) {
-            null => null,
-            final e => syncErrorText(l10n, e),
-          };
+    final problem = syncProblem(l10n, sync);
     return [
       if (problem != null) ...[
         Semantics(
@@ -161,27 +189,29 @@ class ComputerPage extends StatelessWidget {
       ] else ...[
         Text(l10n.computerPaired(me.name), style: text.headlineSmall),
         const SizedBox(height: 8),
-        Text(switch (me.lastSync) {
-          null => l10n.computerNever,
-          final d => l10n.computerLast(
-            DateFormat.MMMd(l10n.localeName).add_Hm().format(d),
-          ),
-        }, style: text.bodyMedium),
+        Text(lastSyncText(l10n, me.lastSync), style: text.bodyMedium),
         gap,
         if (sync.nothingShared) ...[
           Text(l10n.computerNothing, style: text.bodyLarge),
           gap,
         ],
         FilledButton(
-          onPressed: () => unawaited(sync.sync()),
+          onPressed: () => unawaited(sync.sync(asked: false)),
           child: Text(l10n.computerSyncNow),
         ),
         gap,
         Text(l10n.computerAuto, style: text.bodyMedium),
         const SizedBox(height: 32),
+        if (sync.hasRemoved) ...[
+          OutlinedButton(
+            onPressed: () => unawaited(sync.sync()),
+            child: Text(l10n.computerBringBack),
+          ),
+          const SizedBox(height: 8),
+        ],
         OutlinedButton(
           onPressed: () => unawaited(_paste(context)),
-          child: Text(l10n.computerPaste),
+          child: Text(l10n.computerPasteOther),
         ),
         TextButton(
           onPressed: () => unawaited(_forget(context)),

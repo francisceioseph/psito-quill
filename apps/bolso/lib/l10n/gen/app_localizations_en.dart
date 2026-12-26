@@ -20,10 +20,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryEmptyBody =>
-      'Pair with the computer and the books come by themselves. Or copy the .psitobook folder to the phone and choose it here: Quill keeps a copy and does not touch it.';
+      'Pair with the computer, and the books come by themselves. Or copy the .psitobook folder to the phone and open it here: Quill keeps a copy and does not touch it.';
 
   @override
-  String get bringBook => 'Bring a book';
+  String get bringBook => 'Open a folder on the phone';
 
   @override
   String get bringing => 'Copying the book…';
@@ -51,7 +51,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeBookBody =>
-      'Only this copy is deleted. The book stays on the computer. A book that comes from there by itself only returns when you tap “Bring now”.';
+      'Only this copy is deleted. The book stays on the computer. If it came from there, you can bring it back on the Computer screen.';
 
   @override
   String get cancel => 'Cancel';
@@ -200,7 +200,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get computerPairHow =>
-      'On the computer, open Psito Quill at File, Preferences, Phone, and turn on “Take books to the phone”. Choose “Pair a phone” there and point the phone camera at the code. Both must be on the same network.';
+      'On the computer, with the book open in Psito Quill, choose Share, “Take to the phone…”, and point the phone camera at the code. Both must be on the same network.';
 
   @override
   String get computerPaste => 'Paste the code';
@@ -239,22 +239,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get computerSyncing => 'Bringing what changed…';
+  String get computerSyncing => 'Syncing…';
 
   @override
-  String get computerSyncNow => 'Bring now';
+  String get computerSyncNow => 'Sync now';
 
   @override
-  String computerLast(String when) {
-    return 'Last sync: $when';
-  }
-
-  @override
-  String get computerNever => 'Has not brought anything yet.';
+  String get computerNever => 'Has not synced yet';
 
   @override
   String get computerNothing =>
-      'No book was chosen on the computer. Choose at File, Preferences, Phone.';
+      'No book was chosen on the computer. Open the book there and choose Share, “Take to the phone…”.';
 
   @override
   String get computerAuto =>
@@ -262,6 +257,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get computerForget => 'Forget the computer';
+
+  @override
+  String syncedAt(String hour) {
+    return 'Updated at $hour';
+  }
+
+  @override
+  String syncedOn(String day, String hour) {
+    return 'Updated on $day, at $hour';
+  }
+
+  @override
+  String syncAway(String last) {
+    return 'Computer out of reach. $last';
+  }
+
+  @override
+  String syncArrived(String title) {
+    return '$title is on the phone';
+  }
+
+  @override
+  String syncArrivedMany(String count) {
+    return '$count books are on the phone';
+  }
+
+  @override
+  String get computerBringBack => 'Bring back the removed books';
+
+  @override
+  String get computerPasteOther => 'Pair another computer with the code';
+
+  @override
+  String get libraryEmptyPaired =>
+      'On the computer, open the book in Psito Quill and choose Share, “Take to the phone…”. It arrives here by itself.';
 
   @override
   String get computerForgetBody =>

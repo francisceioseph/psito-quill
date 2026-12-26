@@ -38,7 +38,7 @@ void main() {
       ..onPick = () async => throw const NotABookException();
     await pumpBolso(tester, empty);
     expect(find.text('Nenhum livro aqui ainda'), findsOneWidget);
-    await tester.tap(find.text('Trazer um livro'));
+    await tester.tap(find.text('Abrir uma pasta do telefone'));
     await tester.pumpAndSettle();
     expect(find.textContaining('não é um livro do Quill'), findsOneWidget);
   });

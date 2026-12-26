@@ -119,13 +119,13 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmptyBody.
   ///
   /// In pt, this message translates to:
-  /// **'Pareie com o computador para os livros virem sozinhos. Ou copie a pasta .psitobook para o telefone e escolha-a aqui: o Quill guarda uma cópia e não mexe nela.'**
+  /// **'Pareie com o computador, e os livros vêm sozinhos. Ou copie a pasta .psitobook para o telefone e abra-a aqui: o Quill guarda uma cópia e não mexe nela.'**
   String get libraryEmptyBody;
 
   /// No description provided for @bringBook.
   ///
   /// In pt, this message translates to:
-  /// **'Trazer um livro'**
+  /// **'Abrir uma pasta do telefone'**
   String get bringBook;
 
   /// No description provided for @bringing.
@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeBookBody.
   ///
   /// In pt, this message translates to:
-  /// **'Só esta cópia é apagada. O livro continua no computador. Um livro que vem de lá sozinho só volta quando você tocar em “Trazer agora”.'**
+  /// **'Só esta cópia é apagada. O livro continua no computador. Se ele veio de lá, dá para trazê-lo de volta na tela Computador.'**
   String get removeBookBody;
 
   /// No description provided for @cancel.
@@ -425,7 +425,7 @@ abstract class AppLocalizations {
   /// No description provided for @computerPairHow.
   ///
   /// In pt, this message translates to:
-  /// **'No computador, abra o Psito Quill em Arquivo, Preferências, Telefone, e ligue “Levar os livros ao telefone”. Toque em “Parear um telefone” lá e aponte a câmera do telefone para o código. Os dois precisam estar na mesma rede.'**
+  /// **'No computador, com o livro aberto no Psito Quill, escolha Compartilhar, “Levar para o telefone…”, e aponte a câmera do telefone para o código. Os dois precisam estar na mesma rede.'**
   String get computerPairHow;
 
   /// No description provided for @computerPaste.
@@ -491,31 +491,25 @@ abstract class AppLocalizations {
   /// No description provided for @computerSyncing.
   ///
   /// In pt, this message translates to:
-  /// **'Trazendo o que mudou…'**
+  /// **'Sincronizando…'**
   String get computerSyncing;
 
   /// No description provided for @computerSyncNow.
   ///
   /// In pt, this message translates to:
-  /// **'Trazer agora'**
+  /// **'Sincronizar agora'**
   String get computerSyncNow;
-
-  /// No description provided for @computerLast.
-  ///
-  /// In pt, this message translates to:
-  /// **'Último acerto: {when}'**
-  String computerLast(String when);
 
   /// No description provided for @computerNever.
   ///
   /// In pt, this message translates to:
-  /// **'Ainda não trouxe nada.'**
+  /// **'Ainda não sincronizou'**
   String get computerNever;
 
   /// No description provided for @computerNothing.
   ///
   /// In pt, this message translates to:
-  /// **'Nenhum livro foi escolhido no computador. Escolha em Arquivo, Preferências, Telefone.'**
+  /// **'Nenhum livro foi escolhido no computador. Abra o livro lá e escolha Compartilhar, “Levar para o telefone…”.'**
   String get computerNothing;
 
   /// No description provided for @computerAuto.
@@ -529,6 +523,54 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Esquecer o computador'**
   String get computerForget;
+
+  /// No description provided for @syncedAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizado às {hour}'**
+  String syncedAt(String hour);
+
+  /// No description provided for @syncedOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizado em {day}, às {hour}'**
+  String syncedOn(String day, String hour);
+
+  /// No description provided for @syncAway.
+  ///
+  /// In pt, this message translates to:
+  /// **'Computador fora de alcance. {last}'**
+  String syncAway(String last);
+
+  /// No description provided for @syncArrived.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} chegou ao telefone'**
+  String syncArrived(String title);
+
+  /// No description provided for @syncArrivedMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} livros chegaram ao telefone'**
+  String syncArrivedMany(String count);
+
+  /// No description provided for @computerBringBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trazer de volta os livros tirados'**
+  String get computerBringBack;
+
+  /// No description provided for @computerPasteOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear outro computador pelo código'**
+  String get computerPasteOther;
+
+  /// No description provided for @libraryEmptyPaired.
+  ///
+  /// In pt, this message translates to:
+  /// **'No computador, abra o livro no Psito Quill e escolha Compartilhar, “Levar para o telefone…”. Ele chega aqui sozinho.'**
+  String get libraryEmptyPaired;
 
   /// No description provided for @computerForgetBody.
   ///

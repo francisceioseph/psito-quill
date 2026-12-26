@@ -1,9 +1,13 @@
 // O acerto com o computador (D-129), com o serviço de verdade no 127.0.0.1.
 import 'dart:io';
 
+import 'package:bolso/l10n/gen/app_localizations_pt.dart';
 import 'package:bolso/src/library.dart';
+import 'package:bolso/src/pages/computer_page.dart';
 import 'package:bolso/src/sync.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:psito_quill_book/book_io.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/server.dart';
@@ -34,6 +38,37 @@ class Desk implements SyncHost {
   void phoneSynced(List<int> d) {}
   @override
   Future<void> settled() async {}
+}
+
+/// Um acerto sem rede: o que ele deu já está dito.
+class ScriptedSync extends PhoneSync {
+  ScriptedSync(super.phone, super.library, super.root);
+  final asked = <bool>[];
+  void Function()? onPair;
+
+  void say(void Function() change) {
+    change();
+    notifyListeners();
+  }
+
+  void pairNow({DateTime? last}) => computer = Computer(
+    key: 'k',
+    fingerprint: List.filled(32, 1),
+    hosts: const ['127.0.0.1'],
+    port: 1,
+    name: 'mesa',
+  )..lastSync = last;
+
+  @override
+  Future<bool> pair(PairingLink link) async {
+    pairNow(last: DateTime.now());
+    onPair?.call();
+    notifyListeners();
+    return true;
+  }
+
+  @override
+  Future<void> sync({bool asked = true}) async => this.asked.add(asked);
 }
 
 void main() {
@@ -110,8 +145,10 @@ void main() {
       expect(library.books.single.title, 'Terra, segunda versão');
       expect(library.pointOf(dir, 'c2'), 40);
       expect(library.versions['Terra.psitobook'], 2);
+      expect(again.arrived, ['Terra, segunda versão']);
       // Nada novo: a cópia não é trocada.
       await again.sync(asked: false);
+      expect(again.arrived, isEmpty);
       expect(library.versions['Terra.psitobook'], 2);
     },
   );
@@ -133,13 +170,17 @@ void main() {
   test('Dado um livro tirado do telefone, então ele não volta sozinho, só '
       'quando a pessoa pede', () async {
     await sync.pair(link());
+    expect(sync.hasRemoved, isFalse);
     library.remove(library.books.single.dir);
+    expect(sync.hasRemoved, isTrue);
     await sync.sync(asked: false);
     expect(library.books, isEmpty);
     await sync.sync(asked: false);
     expect(library.books, isEmpty);
+    expect(sync.hasRemoved, isTrue);
     await sync.sync();
     expect(library.books, hasLength(1));
+    expect(sync.hasRemoved, isFalse);
   });
 
   test('Dado outro livro com o mesmo nome no telefone, então ele não é '
@@ -205,7 +246,129 @@ void main() {
     expect(library.books.single.title, 'Terra de Poeira');
   });
 
+  test('Dado o último acerto, então o texto diz a hora, e o dia se não foi '
+      'hoje', () async {
+    await initializeDateFormatting('pt');
+    final l10n = AppLocalizationsPt();
+    final now = DateTime(2026, 12, 26, 11);
+    String at(DateTime? d) => lastSyncText(l10n, d, now: now);
+    expect(at(null), 'Ainda não sincronizou');
+    expect(at(DateTime(2026, 12, 26, 10, 52)), 'Atualizado às 10:52');
+    expect(
+      at(DateTime(2026, 12, 25, 10, 52)),
+      'Atualizado em 25 de dez., às 10:52',
+    );
+  });
+
   group('as telas', () {
+    late FakePhone fake;
+    late ScriptedSync scripted;
+
+    /// O app pareado, com um livro (ou sem).
+    Future<void> openPaired(WidgetTester tester, {bool book = true}) async {
+      fake = FakePhone(tempRoot());
+      if (book) writeSmallBook('${fake.root}/livros/Terra.psitobook');
+      await pumpBolso(
+        tester,
+        fake,
+        sync: (l) =>
+            scripted = ScriptedSync(fake, l, fake.root)
+              ..pairNow(last: DateTime.now()),
+      );
+      scripted.asked.clear();
+    }
+
+    testWidgets('Dado o QR aceito, então o app volta aos livros e diz qual '
+        'chegou; sem livro escolhido, fica e diz o que falta', (tester) async {
+      final fake = FakePhone(tempRoot());
+      late ScriptedSync s;
+      await pumpBolso(
+        tester,
+        fake,
+        sync: (l) => s = ScriptedSync(fake, l, fake.root),
+      );
+      final l = (await tester.runAsync(() async => link()))!;
+      s.onPair = () => s.nothingShared = true;
+      fake.sendLink('$l');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Parear'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pareado com mesa'), findsOneWidget);
+      expect(find.textContaining('Nenhum livro foi escolhido'), findsOneWidget);
+
+      s.onPair = () => s
+        ..nothingShared = false
+        ..arrived = ['Dustland'];
+      fake.sendLink('$l');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Parear'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dustland chegou ao telefone'), findsOneWidget);
+      expect(find.text('Seus livros'), findsOneWidget);
+    });
+
+    testWidgets('Dado o telefone pareado, então os livros dizem se estão em '
+        'dia; o botão e puxar a lista sincronizam sem trazer os tirados', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await openPaired(tester);
+      expect(find.textContaining('Atualizado às'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+      await tester.tap(find.byTooltip('Sincronizar agora'));
+      await tester.fling(
+        find.text('Terra de Poeira'),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(scripted.asked, [false, false]);
+
+      scripted.say(() => scripted.step = SyncStep.bringing);
+      await tester.pump();
+      expect(find.text('Sincronizando…'), findsOneWidget);
+      scripted.say(
+        () => scripted
+          ..step = SyncStep.idle
+          ..error = SyncError.unreachable,
+      );
+      await tester.pump();
+      expect(
+        find.textContaining('Computador fora de alcance. Atualizado às'),
+        findsOneWidget,
+      );
+      scripted.say(() => scripted.error = SyncError.refused);
+      await tester.pump();
+      await tester.tap(find.textContaining('não aceitou este telefone'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pareado com mesa'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('Dado o telefone pareado sem livros, então a tela diz como '
+        'mandar um, e não pede para parear de novo', (tester) async {
+      await openPaired(tester, book: false);
+      expect(find.textContaining('Levar para o telefone'), findsOneWidget);
+      expect(find.text('Parear com o computador'), findsNothing);
+      await tester.tap(find.byTooltip('Mais opções'));
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir uma pasta do telefone'), findsOneWidget);
+    });
+
+    testWidgets('Dado um livro tirado, então a tela do computador o traz de '
+        'volta a pedido', (tester) async {
+      await openPaired(tester);
+      scripted.computer!.books['l1'] = null;
+      await tester.tap(find.byTooltip('Computador'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trazer de volta os livros tirados'));
+      expect(scripted.asked, [true]);
+    });
+
     testWidgets('Dado um link que chega, então o app pergunta antes de falar '
         'com alguém; cancelar não faz nada', (tester) async {
       final fake = FakePhone(tempRoot());

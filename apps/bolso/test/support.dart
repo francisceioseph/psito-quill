@@ -135,13 +135,17 @@ String tempRoot() {
 }
 
 /// O app com a biblioteca de [root], já lida.
-Future<Library> pumpBolso(WidgetTester tester, FakePhone phone) async {
+Future<Library> pumpBolso(
+  WidgetTester tester,
+  FakePhone phone, {
+  PhoneSync Function(Library)? sync,
+}) async {
   final library = Library(phone, phone.root)..load();
   await tester.pumpWidget(
     BolsoApp(
       phone: phone,
       library: library,
-      sync: PhoneSync(phone, library, phone.root),
+      sync: sync?.call(library) ?? PhoneSync(phone, library, phone.root),
     ),
   );
   await tester.pumpAndSettle();
