@@ -15,6 +15,7 @@ import 'package:psito_quill_book/chapter_text.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/overlay.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_sync/fonts.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
@@ -77,6 +78,13 @@ class Joiner implements SyncHost {
     await cut?.call();
     return lost;
   }
+
+  @override
+  Future<List<BookFont>> fontsOf(SharedBook book) async => fonts;
+  @override
+  File? fontFile(String hash) => fontFiles[hash];
+  List<BookFont> fonts = [];
+  final fontFiles = <String, File>{};
 
   @override
   void phoneSynced(List<int> d) {}

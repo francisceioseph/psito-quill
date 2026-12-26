@@ -23,6 +23,13 @@ class RunsController extends TextEditingController {
   /// O texto quebrou: os pedaços, em ordem.
   void Function(List<List<ParaRun>> parts)? onNewLine;
 
+  /// Trocar as aspas retas, os hífens e os três pontos pelos do livro.
+  bool smart = false;
+
+  /// Antes e depois de uma troca dessas: ela é um passo só do desfazer, e o
+  /// que a pessoa digitou volta com ele.
+  void Function()? onSmart;
+
   /// Apagaram o começo; false se não há com o que juntar.
   bool Function()? onStartDeleted;
 
@@ -121,6 +128,56 @@ class RunsController extends TextEditingController {
       return;
     }
     super.value = v;
+    if (smart &&
+        added == 1 &&
+        now.startsWith(_mark) &&
+        v.selection.isCollapsed &&
+        v.selection.baseOffset == a + 1) {
+      _refine(a);
+    }
+  }
+
+  static final _opens = RegExp(r'[\s(\[{—–«“‘/\u200b]');
+
+  /// Acabaram de escrever o caractere em [i].
+  void _refine(int i) {
+    final before = _known[i - 1];
+    String back(int n) => i - n < 0 ? '' : _known[i - n];
+    switch (_known[i]) {
+      case '"':
+        _swap(i, i + 1, _opens.hasMatch(before) ? '“' : '”');
+      case "'":
+        _swap(i, i + 1, _opens.hasMatch(before) ? '‘' : '’');
+      case '-' when before == '-' && back(2) != '-':
+        _swap(i - 1, i + 1, '—');
+      // O hífen e o espaço no começo do parágrafo: uma fala.
+      case ' ' when i == 2 && before == '-':
+        _swap(1, 2, '—');
+      case '.' when before == '.' && back(2) == '.' && back(3) != '.':
+        _swap(i - 2, i + 1, '…');
+    }
+  }
+
+  void _swap(int from, int to, String text) {
+    onSmart?.call();
+    final cursor = selection.baseOffset - (to - from) + text.length;
+    value = TextEditingValue(
+      text: _known.replaceRange(from, to, text),
+      selection: TextSelection.collapsed(offset: cursor),
+    );
+    onSmart?.call();
+  }
+
+  /// O travessão no cursor; no começo do parágrafo, com o espaço da fala.
+  void insertDash() {
+    final s = selection;
+    if (!s.isValid) return;
+    final from = s.start < 1 ? 1 : s.start, to = s.end < 1 ? 1 : s.end;
+    final text = from == 1 ? '— ' : '—';
+    value = TextEditingValue(
+      text: _known.replaceRange(from, to, text),
+      selection: TextSelection.collapsed(offset: from + text.length),
+    );
   }
 
   /// As marcas de quem escreve em [at]: as do trecho trocado ou as da letra

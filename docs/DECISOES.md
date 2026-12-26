@@ -2121,7 +2121,7 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O certificado** nasce no GnuTLS do sistema, e **o anúncio** (mDNS), no Avahi pelo GIO: os dois por FFI, em Dart, sem mudar o C++ e sem dependência nova no pacote. Sem o GnuTLS, o serviço não liga e diz; sem o Avahi, vale o último endereço. O nome anunciado não diz de quem é o computador, mas o Avahi responde com o nome da máquina na rede, como já faz sem o Quill.
 - **O livro vai por diferença:** a lista traz o tamanho e o resumo de cada arquivo, e o telefone pede só os que mudaram, confere cada um e só então troca a cópia inteira. Vão o `livro.json` e os ODTs que ele cita; o telefone não escolhe um caminho do disco. Vai o que está salvo, e a lista espera uma gravação terminar.
 - **Quais livros:** a pessoa escolhe nas Preferências. Um livro tirado do telefone só volta a pedido, e um livro diferente com o mesmo nome não é trocado.
-- **Quando:** com o app aberto, ao voltar para a frente e a cada 2 minutos. Nunca durante uma leitura: o texto não muda debaixo de quem lê. No fundo, só na B6.
+- **Quando:** com o app aberto, ao voltar para a frente e a cada 2 minutos. Nunca durante uma leitura: o texto não muda debaixo de quem lê (o D-137 mudou isto). No fundo, só na B6.
 - **O app do telefone ganha a permissão `INTERNET`**, sem a qual o Android não deixa abrir nem a rede local.
 - **Duas dependências pequenas, em Dart puro:** o `qr` (o desenho do código) e o `crypto` (o SHA-256, do time do Dart).
 - **Medido** (22/12/2026): ligado e parado, uns 5,6 MB a mais num processo de teste, que inclui carregar o GnuTLS (o app já o traz pelo GTK). No emulador, um livro de 42 capítulos chegou, atualizou-se sozinho e foi recusado depois do "Esquecer".
@@ -2196,3 +2196,34 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **A permissão da câmera** só se pede ao tocar em "Ler o código QR"; nenhuma imagem se grava. Sem ela, ficam a câmera do telefone e o "Colar o código".
 - **Lido dentro do app, pareia sem perguntar de novo:** a pergunta protege de um link aberto por uma página. Trocar de computador ainda pergunta, e o número igual nos dois lados continua. Um QR que não é do Quill se explica na própria câmera.
 - **Provado no emulador** com o QR na parede da cena virtual: um código alheio, o do Quill, o pareamento e a permissão negada.
+
+## D-136 · As fontes e os estilos do livro no telefone
+
+- **O pedido** (Francisco, 26/12/2026): ler e escrever no telefone com as fontes e os estilos que ele escolheu, como nos apps do Google Docs e do Office.
+- **O computador manda a fonte; o telefone nunca baixa nada.** O aplicativo do Google baixa as fontes do Google, e o D-041 não deixa. O computador já tem as que o livro usa (o fontconfig diz onde, por FFI), e elas vão pelo canal do D-129, uma vez, conferidas pelo resumo.
+- **A própria fonte diz se pode ir.** O `fsType` (a tabela OS/2 do arquivo) é lido na hora: a de instalação livre e a "editável" vão; a "só ver" vai, e só serve à leitura; a restrita, a que só deixa os bitmaps e a que não diz nada, não. É a mesma regra de quem põe a fonte dentro de um DOCX ou PDF.
+- **Sem a do livro, uma parecida, com o aviso** do motivo, em "Letra e escrita": não está no computador, ou não permite cópia. Quatro livres (OFL) vão dentro do app, do tamanho das comuns: Gelasio (Georgia), Tinos (Times), Arimo (Arial) e Cascadia Mono. A Verdana não tem uma livre igual e não pode ir no APK; ela vai do computador da pessoa.
+- **A página em proporção** (`typeset.dart`): o corpo do livro fica do tamanho que a pessoa escolheu para ler, e os títulos, os recuos, os espaços e o entrelinhas seguem dele. As cores do livro se ajustam até o contraste de 4,5 no claro e no escuro (a regra do D-109).
+- **Na escrita, a mesma cara**, e o menu de estilo oferece os do documento, cada um desenhado como é. Um rascunho novo se parece com o primeiro capítulo.
+- **"Fonte de leitura"**, na mesma folha, volta à letra de antes.
+- **O canal continua na versão 2:** cada lado diz o que sabe (`pode`: `fontes`, `espera`), e um app mais velho continua a sincronizar.
+- **Medido no livro do Francisco** (215 documentos, só lidos): a primeira resposta das fontes leva 1,7 s, e as seguintes, 7 ms; Georgia e Verdana somam uns 500 KB cada. A Cascadia Mono não está no computador dele: vai a do app.
+- **Provado no LibreOffice de verdade:** os 15 estilos do livro dele, aplicados pelo telefone em parágrafos antigos e novos, voltaram exatos.
+
+## D-137 · Sincronizar em segundos, com a situação à vista
+
+- **Revê o "nunca durante uma leitura" do D-129.** Com o app aberto, a mudança chega e aparece; em troca, **a leitura não sai do lugar**: o parágrafo do alto da tela fica onde está (o `anchor_test`).
+- **Do computador para o telefone:** o telefone deixa um pedido esperando (*long polling*, 45 s, um por telefone), e o computador responde quando um arquivo do livro muda. O disco só é vigiado (inotify) enquanto há quem espere. **Descartado:** perguntar a cada poucos segundos, que gasta bateria nos dois lados.
+- **Do telefone para o computador:** o que se escreve vai numa pausa de 4 s, sem fechar o texto, e não mais que a cada 10 s. Enviado, o texto aberto passa a contar a partir do que foi (o `rebase`), e o desfazer continua.
+- **Um conflito para o envio** até o texto fechar: insistir guardaria uma versão nova no computador a cada pausa.
+- **Um instantâneo por sessão de escrita** (30 min), e não um por envio, e um aviso no computador a cada 10 min. Se alguém mexeu no capítulo no computador no meio, sai outro instantâneo.
+- **A situação** embaixo do título: guardado no telefone, indo para o computador ou no computador. Na lista de capítulos, só o que ainda não foi.
+- **Só com o app à vista.** Fechado, valem os 15 minutos do D-134.
+- **O desktop não pesa mais** (`tool/ab.py`, 6 rodadas, com o serviço desligado): de −2,4 a +3,1 MB de memória anônima, e abrir e a tecla iguais.
+- **Provado no emulador:** a mudança salva no computador chegou em 1,4 s, com a página parada; o que se digitou chegou ao computador sem fechar o texto.
+
+## D-138 · A pontuação do livro na escrita do telefone
+
+- **Enquanto se digita** (`runs_controller.dart`): as aspas retas ficam curvas, `--` vira travessão, também o hífen com espaço no começo do parágrafo, e `...` vira reticências. É o que o motor já faz no computador (D-076); o telefone não tem o motor.
+- **Só o que se digita, nunca o que se cola,** e o desfazer volta ao que foi digitado. Há uma chave para desligar.
+- **O botão do travessão** na barra, porque muitos teclados de tela o escondem.

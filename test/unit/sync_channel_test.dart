@@ -12,6 +12,7 @@ import 'package:psito_quill_book/book_io.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_sync/client.dart';
+import 'package:psito_quill_sync/fonts.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/manifest.dart';
 import 'package:psito_quill_sync/packet.dart';
@@ -47,6 +48,13 @@ class FakeHost implements SyncHost {
     packets.add(packet);
     return answer;
   }
+
+  @override
+  Future<List<BookFont>> fontsOf(SharedBook book) async => fonts;
+  @override
+  File? fontFile(String hash) => fontFiles[hash];
+  List<BookFont> fonts = [];
+  final fontFiles = <String, File>{};
 
   @override
   void phoneSynced(List<int> d) => syncs++;

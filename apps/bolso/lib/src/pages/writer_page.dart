@@ -18,16 +18,26 @@ import 'package:psito_quill_book/paragraphs.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
 import '../theme.dart';
+import '../typeset.dart';
 import 'block_view.dart';
+import 'doc_state.dart';
 import 'runs_controller.dart';
 
 /// O corpo do texto, para quem não diz o estilo.
 const bodyStyle = 'Text body';
 
 class _Item {
-  _Item(this.origin, this.para);
-  final int? origin;
+  _Item(this.origin, this.para, [this.frame]) : _style = para.style;
+
+  /// O lugar dele na base; null é novo. Muda quando o texto vai ao computador
+  /// no meio da escrita.
+  int? origin;
   Para para;
+
+  /// A cara do parágrafo como veio, enquanto o estilo dele for o mesmo.
+  final TextBlock? frame;
+  final String _style;
+  TextBlock? get ownFrame => para.style == _style ? frame : null;
   final key = GlobalKey();
 }
 
@@ -58,7 +68,10 @@ class WriterPage extends StatefulWidget {
     required this.title,
     required this.edit,
     this.start = 0,
-    this.hasScenes = false,
+    this.frames = const [],
+    this.styles = const {},
+    this.offered = const [],
+    this.bodySize = 12,
   });
   final Library library;
   final String dir, id, title;
@@ -69,17 +82,32 @@ class WriterPage extends StatefulWidget {
   /// O parágrafo em que se começa.
   final int start;
 
-  /// O livro tem o estilo das cenas.
-  final bool hasScenes;
+  /// A cara de cada parágrafo de [edit].
+  final List<TextBlock> frames;
+
+  /// Os estilos do documento, os que se oferecem, e o corpo em pontos.
+  final Map<String, TextLook> styles;
+  final List<String> offered;
+  final double bodySize;
 
   @override
   State<WriterPage> createState() => _WriterPageState();
 }
 
-class _WriterPageState extends State<WriterPage> {
+class _WriterPageState extends State<WriterPage> implements LiveText {
   late final _items = [
-    for (final e in widget.edit.now) _Item(e.origin, e.para),
+    for (final (i, e) in widget.edit.now.indexed)
+      _Item(
+        e.origin,
+        e.para,
+        i < widget.frames.length ? widget.frames[i] : null,
+      ),
   ];
+
+  /// De onde o texto partiu; o que já foi ao computador vira a base nova.
+  late var _base = widget.edit.base;
+
+  String get _folder => nameOf(widget.dir);
 
   /// O estilo do texto corrido deste documento: o editável mais usado.
   late final _body = _mostUsed();
@@ -112,7 +140,7 @@ class _WriterPageState extends State<WriterPage> {
   @override
   void initState() {
     super.initState();
-    widget.library.writerOpened();
+    widget.library.live = this;
     _life = AppLifecycleListener(onHide: _flush);
     // Um texto vazio já abre pronto para escrever.
     if (_items.length == 1 && !_items.first.para.locked) {
@@ -131,8 +159,27 @@ class _WriterPageState extends State<WriterPage> {
     _scroll.dispose();
     _field?.dispose();
     _focus?.dispose();
-    widget.library.writerClosed();
+    if (identical(widget.library.live, this)) widget.library.live = null;
     super.dispose();
+  }
+
+  @override
+  void flush() => _flush();
+
+  /// O que está na tela acabou de ir: daqui em diante, muda-se a partir dele.
+  @override
+  void rebase() {
+    final here = _items.toSet();
+    for (final s in [..._done, ..._undone]) {
+      for (final (i, _) in [...s.before, ...s.after]) {
+        // Um que o desfazer traga de volta é novo para esta base.
+        if (!here.contains(i)) i.origin = null;
+      }
+    }
+    for (final (i, x) in _items.indexed) {
+      x.origin = i;
+    }
+    _base = [for (final x in _items) x.para];
   }
 
   String _mostUsed() {
@@ -162,9 +209,9 @@ class _WriterPageState extends State<WriterPage> {
     _save = null;
     final before = widget.library.pending.failed;
     widget.library.pending.putText(
-      nameOf(widget.dir),
+      _folder,
       widget.id,
-      TextEdit(widget.edit.base, [
+      TextEdit(_base, [
         for (final i in _items) (origin: i.origin, para: i.para),
       ]),
     );
@@ -264,6 +311,8 @@ class _WriterPageState extends State<WriterPage> {
     _active = i;
     _offset = offset;
     _field = RunsController(_items[i].para.runs, offset: offset)
+      ..smart = widget.library.smartMarks
+      ..onSmart = _commit
       ..onNewLine = _split
       ..onStartDeleted = _joinUp
       ..addListener(_onField);
@@ -429,7 +478,12 @@ class _WriterPageState extends State<WriterPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.title),
+          title: DocTitle(
+            widget.title,
+            library: widget.library,
+            folder: _folder,
+            id: widget.id,
+          ),
           actions: [
             IconButton(
               tooltip: l10n.writeUndo,
@@ -484,14 +538,29 @@ class _WriterPageState extends State<WriterPage> {
     );
   }
 
+  Typeset? _typeset(BuildContext context) => widget.library.bookLook
+      ? Typeset(
+          Theme.of(context).colorScheme,
+          fontSize: readingSizes[widget.library.textStep],
+          bodyPt: widget.bodySize,
+          fontOf: (f) =>
+              widget.library.fonts.nameFor(_folder, f, writing: true),
+        )
+      : null;
+
+  /// Um bloco vazio com a cara de [x].
+  TextBlock _frameOf(_Item x) =>
+      x.ownFrame ?? blockOfStyle(x.para.style, widget.styles[x.para.style]);
+
   Widget _list(BuildContext context, AppLocalizations l10n) {
+    final typeset = _typeset(context);
     final style = readingStyle(
       Theme.of(context).colorScheme,
       widget.library.textStep,
     );
     Widget item(int i) => KeyedSubtree(
       key: _items[i].key,
-      child: _paragraph(context, l10n, i, style),
+      child: _paragraph(context, l10n, i, style, typeset),
     );
     // Abre no parágrafo de antes, sem medir o que vem acima.
     return CustomScrollView(
@@ -536,8 +605,9 @@ class _WriterPageState extends State<WriterPage> {
     AppLocalizations l10n,
     int i,
     TextStyle style,
+    Typeset? typeset,
   ) {
-    final p = _items[i].para;
+    final p = _items[i].para, look = _frameOf(_items[i]);
     final colors = Theme.of(context).colorScheme;
     if (p.locked) {
       return Padding(
@@ -549,7 +619,11 @@ class _WriterPageState extends State<WriterPage> {
               Expanded(
                 child: Text(
                   p.text.isEmpty ? '—' : p.text,
-                  style: style.copyWith(color: colors.onSurfaceVariant),
+                  style: BlockView.styleOf(
+                    look,
+                    style,
+                    typeset,
+                  ).copyWith(color: colors.onSurfaceVariant),
                 ),
               ),
               Padding(
@@ -570,7 +644,6 @@ class _WriterPageState extends State<WriterPage> {
         ),
       );
     }
-    final look = blockOfStyle(p.style);
     if (i == _active) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -586,11 +659,11 @@ class _WriterPageState extends State<WriterPage> {
             maxLines: null,
             textAlign: look.align == BlockAlign.center
                 ? TextAlign.center
-                : TextAlign.start,
+                : typeset?.alignOf(look.look) ?? TextAlign.start,
             keyboardType: TextInputType.multiline,
             textInputAction: TextInputAction.newline,
             textCapitalization: TextCapitalization.sentences,
-            style: BlockView.styleOf(look, style),
+            style: BlockView.styleOf(look, style, typeset),
             decoration: const InputDecoration(
               border: InputBorder.none,
               isDense: true,
@@ -620,11 +693,14 @@ class _WriterPageState extends State<WriterPage> {
                       semanticsLabel: l10n.writeEmpty,
                     )
                   : BlockView(
-                      block: look.withRuns([
-                        for (final r in p.runs)
-                          TextRun(r.text, bold: r.bold, italic: r.italic),
-                      ]),
+                      block: look.withRuns(
+                        runsOf(
+                          p,
+                          typeset == null ? const TextLook() : look.look,
+                        ),
+                      ),
                       style: style,
+                      typeset: typeset,
                     ),
             ),
           ),
@@ -638,20 +714,52 @@ class _WriterPageState extends State<WriterPage> {
         final int n => l10n.writeHeading(n),
         null when style == sceneStyleName => l10n.writeScene,
         null when style == _body => l10n.writeBody,
-        null => style,
+        null => switch (style) {
+          'Text body' => l10n.styleTextBody,
+          'Title' => l10n.styleTitle,
+          'Subtitle' => l10n.styleSubtitle,
+          'Quote' || 'Quotations' => l10n.styleQuote,
+          'Intense Quote' => l10n.styleStrongQuote,
+          'Standard' => l10n.styleStandard,
+          'No Spacing' => l10n.styleNoSpacing,
+          _ => style,
+        },
       };
 
-  Widget _tools(BuildContext context, AppLocalizations l10n) {
-    final f = _field!;
-    final now = _items[_active!].para.style;
-    final styles = {
+  /// Os estilos do menu: o texto, os títulos, a cena e os outros do livro.
+  List<String> _offered(AppLocalizations l10n, String now) {
+    final first = [
       _body,
       'Heading 1',
       'Heading 2',
       'Heading 3',
-      if (widget.hasScenes) sceneStyleName,
-      now,
-    };
+      if (widget.offered.contains(sceneStyleName)) sceneStyleName,
+    ];
+    final rest =
+        {...widget.offered, now}.where((s) => !first.contains(s)).toList()
+          ..sort(
+            (a, b) => _styleName(
+              l10n,
+              a,
+            ).toLowerCase().compareTo(_styleName(l10n, b).toLowerCase()),
+          );
+    return [...first, ...rest];
+  }
+
+  Widget _tools(BuildContext context, AppLocalizations l10n) {
+    final f = _field!;
+    final now = _items[_active!].para.style;
+    final typeset = _typeset(context);
+    final plain = Theme.of(context).textTheme.bodyLarge!;
+
+    /// O nome do estilo com a letra dele, num tamanho que cabe no menu.
+    TextStyle look(String s) {
+      final l = widget.styles[s];
+      if (typeset == null || l == null) return plain;
+      final t = typeset.styleOf(l);
+      return t.copyWith(fontSize: t.fontSize!.clamp(14, 22), height: 1.2);
+    }
+
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: SafeArea(
@@ -673,23 +781,37 @@ class _WriterPageState extends State<WriterPage> {
                 onPressed: () => _toggle(bold: false),
                 icon: const Icon(Icons.format_italic),
               ),
-              PopupMenuButton<String>(
-                tooltip: l10n.writeStyle,
-                onSelected: _setStyle,
-                itemBuilder: (_) => [
-                  for (final s in styles)
-                    CheckedPopupMenuItem(
-                      value: s,
-                      checked: s == now,
-                      child: Text(_styleName(l10n, s)),
+              IconButton(
+                tooltip: l10n.writeDash,
+                onPressed: () {
+                  _commit();
+                  f.insertDash();
+                },
+                icon: const Icon(Icons.horizontal_rule),
+              ),
+              Flexible(
+                child: PopupMenuButton<String>(
+                  tooltip: l10n.writeStyle,
+                  onSelected: _setStyle,
+                  itemBuilder: (_) => [
+                    for (final s in _offered(l10n, now))
+                      CheckedPopupMenuItem(
+                        value: s,
+                        checked: s == now,
+                        child: Text(_styleName(l10n, s), style: look(s)),
+                      ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      _styleName(l10n, now),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(_styleName(l10n, now)),
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               IconButton(
                 tooltip: l10n.writeHideKeyboard,
                 onPressed: _close,

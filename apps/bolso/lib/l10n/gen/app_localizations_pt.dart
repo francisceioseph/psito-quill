@@ -157,7 +157,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get textSize => 'Tamanho do texto';
+  String get textSize => 'Letra e escrita';
 
   @override
   String get smaller => 'Diminuir o texto';
@@ -496,4 +496,65 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get computerBackgroundNote =>
       'De tempos em tempos, só no Wi-Fi e com a bateria boa. Quem escolhe a hora é o Android.';
+
+  @override
+  String get lookBook => 'Fonte do livro';
+
+  @override
+  String get lookReading => 'Fonte de leitura';
+
+  @override
+  String fontAbsent(String name) {
+    return 'A fonte $name não está no computador. Aqui aparece uma parecida.';
+  }
+
+  @override
+  String fontForbidden(String name) {
+    return 'A fonte $name não permite cópia. Aqui aparece uma parecida.';
+  }
+
+  @override
+  String fontNotYet(String name) {
+    return 'A fonte $name ainda não veio do computador. Por ora, aparece uma parecida.';
+  }
+
+  @override
+  String get smartMarks => 'Pontuação de livro';
+
+  @override
+  String get smartMarksNote =>
+      'Ao escrever, “aspas” curvas, -- vira travessão e ... vira reticências. Desfazer volta ao que você digitou.';
+
+  @override
+  String get docHere => 'Guardado no telefone';
+
+  @override
+  String get docGoing => 'Indo para o computador…';
+
+  @override
+  String get docThere => 'No computador';
+
+  @override
+  String get writeDash => 'Travessão';
+
+  @override
+  String get styleTextBody => 'Corpo do texto';
+
+  @override
+  String get styleTitle => 'Título do livro';
+
+  @override
+  String get styleSubtitle => 'Subtítulo';
+
+  @override
+  String get styleQuote => 'Citação';
+
+  @override
+  String get styleStrongQuote => 'Citação forte';
+
+  @override
+  String get styleStandard => 'Padrão';
+
+  @override
+  String get styleNoSpacing => 'Sem espaço';
 }

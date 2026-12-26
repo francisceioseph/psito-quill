@@ -2,7 +2,7 @@ name: bolso
 description: "O Quill de bolso: ler e escrever no telefone o livro que se escreve no Psito Quill."
 publish_to: 'none'
 # Versão própria: a do desktop é do semantic-release (docs/DECISOES.md, D-128).
-version: 0.7.0+6
+version: 0.8.0+7
 
 environment:
   sdk: ^3.13.3
@@ -29,3 +29,30 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/fontes/OFL.txt
+  # Para o que o computador não puder mandar (D-136).
+  fonts:
+    - family: Gelasio
+      fonts:
+        - asset: assets/fontes/Gelasio.ttf
+        - asset: assets/fontes/Gelasio-Italic.ttf
+          style: italic
+    - family: Arimo
+      fonts:
+        - asset: assets/fontes/Arimo.ttf
+        - asset: assets/fontes/Arimo-Italic.ttf
+          style: italic
+    - family: Cascadia Mono
+      fonts:
+        - asset: assets/fontes/CascadiaMono.ttf
+    - family: Tinos
+      fonts:
+        - asset: assets/fontes/Tinos-Regular.ttf
+        - asset: assets/fontes/Tinos-Bold.ttf
+          weight: 700
+        - asset: assets/fontes/Tinos-Italic.ttf
+          style: italic
+        - asset: assets/fontes/Tinos-BoldItalic.ttf
+          weight: 700
+          style: italic

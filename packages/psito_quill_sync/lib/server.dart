@@ -12,13 +12,19 @@ import 'dart:typed_data';
 
 import 'package:psito_quill_book/book_io.dart' show bookFileName;
 
+import 'fonts.dart';
 import 'link.dart';
 import 'manifest.dart';
 import 'packet.dart';
+import 'watch.dart';
 import 'wire.dart';
 
 /// 2: o telefone também manda o que mudou (D-132).
 const protocolVersion = 2;
+
+/// O que este lado sabe além da versão: o outro só pede o que está aqui, e um
+/// aparelho mais velho continua a funcionar.
+const abilities = ['fontes', 'espera'];
 
 /// Um livro escolhido para ir ao telefone.
 typedef SharedBook = ({String id, String dir});
@@ -48,6 +54,12 @@ abstract interface class SyncHost {
     ChangePacket packet,
   );
 
+  /// As famílias que o livro usa, com os arquivos que podem ir.
+  Future<List<BookFont>> fontsOf(SharedBook book);
+
+  /// O arquivo da fonte de resumo [hash], se um [fontsOf] o citou.
+  File? fontFile(String hash);
+
   /// Espera uma gravação em andamento terminar.
   Future<void> settled();
 }
@@ -67,6 +79,12 @@ class SyncServer {
   static const maxRequest = 2 << 20;
   static const idleTimeout = Duration(seconds: 60);
   static const maxNameLength = 40;
+
+  /// Quanto um pedido espera uma mudança; menos que o [idleTimeout].
+  static const waitTime = Duration(seconds: 45);
+
+  /// Os que esperam uma mudança, pela chave: um por telefone.
+  final _waiting = <String, Completer<void>>{};
 
   /// As conexões abertas, com a chave de quem já provou quem é.
   final _open = <RawSocket, List<int>?>{};
@@ -119,6 +137,9 @@ class SyncServer {
   Future<void> close() async {
     _closed = true;
     _secret = null;
+    for (final w in _waiting.values) {
+      if (!w.isCompleted) w.complete();
+    }
     await _server.close();
     for (final s in _open.keys.toList()) {
       unawaited(_shut(s));
@@ -176,7 +197,11 @@ class SyncServer {
     final key = await _identify(hello);
     if (key == null) return wire.send({'erro': 'recusado'});
     _open[raw] = key;
-    await wire.send({'ok': true, 'nome': _host.computerName});
+    await wire.send({
+      'ok': true,
+      'nome': _host.computerName,
+      'pode': abilities,
+    });
     while (true) {
       final m = await wire.read(max: maxRequest, timeout: idleTimeout);
       // Esquecido no meio da conversa: nada mais sai.
@@ -288,12 +313,45 @@ class SyncServer {
         await wire.send(
           answer == null ? {'erro': 'ocupado'} : answerToJson(answer),
         );
+      case 'fontes':
+        final book = asked();
+        if (book == null) return wire.send({'erro': 'livro'});
+        final fonts = await _host.fontsOf(book);
+        await wire.send({
+          'fontes': [for (final f in fonts) f.toJson()],
+        });
+      case 'fonte':
+        final hash = m['h'];
+        if (hash is! String) throw const WireException();
+        final f = _host.fontFile(hash);
+        if (f == null || !f.existsSync()) return wire.send({'erro': 'fonte'});
+        final bytes = await f.readAsBytes();
+        await wire.send({'t': bytes.length}, bytes);
+      case 'espera':
+        await _wait(wire, m['marca'], key);
       case 'fim':
         _host.phoneSynced(key);
         await wire.send({'ok': true});
       default:
         throw const WireException();
     }
+  }
+
+  /// Responde quando um livro muda. A marca que o telefone traz é a do último
+  /// estado que ele viu: o que mudou entre dois pedidos não se perde.
+  Future<void> _wait(Wire wire, Object? seen, List<int> key) async {
+    List<String> dirs() => [for (final b in _host.sharedBooks) b.dir];
+    var mark = booksMark(dirs());
+    if (mark == seen) {
+      final id = encodeBytes(key);
+      final before = _waiting[id];
+      if (before != null && !before.isCompleted) before.complete();
+      final me = _waiting[id] = Completer<void>();
+      await waitBooks(dirs(), stop: me.future, limit: waitTime);
+      if (identical(_waiting[id], me)) _waiting.remove(id);
+      mark = booksMark(dirs());
+    }
+    await wire.send({'marca': mark});
   }
 }
 

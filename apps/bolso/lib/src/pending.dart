@@ -37,6 +37,18 @@ String _newId(String prefix) {
       ].join();
 }
 
+/// Onde está o que se escreveu num documento.
+enum DocState {
+  /// Só no telefone.
+  here,
+
+  /// Foi mandado, e a cópia nova ainda não voltou.
+  going,
+
+  /// O computador já o tem.
+  there,
+}
+
 class Pending extends ChangeNotifier {
   Pending(String root) : _dir = '$root/escrito';
   final String _dir;
@@ -164,6 +176,23 @@ class Pending extends ChangeNotifier {
   bool hasUnsent(String folder) {
     final b = _of(folder);
     return b.sent != null || !b.now.isEmpty;
+  }
+
+  /// Há algo novo, ainda fora de um pacote.
+  bool hasFresh(String folder) => !_of(folder).now.isEmpty;
+
+  DocState stateOf(String folder, String id) {
+    bool has(ChangePacket? p) =>
+        p != null &&
+        (p.texts.any((x) => x.id == id) ||
+            p.drafts.any((x) => x.id == id) ||
+            p.plans.any((x) => x.id == id));
+    final b = _of(folder);
+    return has(b.now)
+        ? DocState.here
+        : has(b.sent)
+        ? DocState.going
+        : DocState.there;
   }
 
   /// O pacote a mandar: o que ficou de antes ou, com [fresh], o de agora, que

@@ -51,6 +51,35 @@ class PhoneApply {
   final Duration quiet;
   static const _quiet = Duration(seconds: 3);
 
+  /// Como cada capítulo ficou depois da última troca, e quando a sessão de
+  /// escrita dele começou.
+  final _left = <String, ({int size, DateTime at, DateTime since})>{};
+  static const _session = Duration(minutes: 30);
+
+  /// O telefone manda a cada pausa (D-137). O instantâneo "antes" é do começo
+  /// da sessão: sai outro se alguém mexeu no capítulo no meio, ou depois de
+  /// meia hora.
+  void _snapshotBefore(String dir, String id, String path) {
+    final s = File(path).statSync(), left = _left[path];
+    if (left != null &&
+        left.size == s.size &&
+        left.at == s.modified &&
+        DateTime.now().difference(left.since) < _session) {
+      return;
+    }
+    _left.remove(path);
+    _snapshot(dir, id, path, names().before);
+  }
+
+  void _remember(String path) {
+    final s = File(path).statSync();
+    _left[path] = (
+      size: s.size,
+      at: s.modified,
+      since: _left[path]?.since ?? DateTime.now(),
+    );
+  }
+
   KitConverter get _convert => KitConverter(workspace.doc.kit);
 
   /// Aplica [packet] ao livro da pasta [dir]. null: agora não dá. Repetir um
@@ -235,8 +264,9 @@ class PhoneApply {
             tab = workspace.tabOf(path);
             if (tab != null && doc.tabModified(tab!)) throw const _NotNow();
             Future<bool> swap() async {
-              _snapshot(dir, t.id, path, names().before);
+              _snapshotBefore(dir, t.id, path);
               File(tmp).renameSync(path);
+              _remember(path);
               return true;
             }
 

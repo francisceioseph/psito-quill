@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_sync/fonts.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
@@ -53,6 +54,13 @@ class Desk implements SyncHost {
     if (a != null) _answers[packet.id] = a;
     return a;
   }
+
+  List<BookFont> fonts = [];
+  final fontFiles = <String, File>{};
+  @override
+  Future<List<BookFont>> fontsOf(SharedBook book) async => fonts;
+  @override
+  File? fontFile(String hash) => fontFiles[hash];
 
   @override
   void phoneSynced(List<int> d) {}

@@ -80,7 +80,7 @@
       }
     }
   },
-  "textSize": "Tamanho do texto",
+  "textSize": "Letra e escrita",
   "smaller": "Diminuir o texto",
   "larger": "Aumentar o texto",
   "image": "Imagem",
@@ -190,5 +190,26 @@
   "removeBookUnsent": "Há mudanças feitas aqui que ainda não foram para o computador. Elas se perdem.",
   "syncBusy": "O computador não pôde juntar as mudanças agora. O que você escreveu continua guardado aqui, e vai na próxima vez.",
   "computerBackground": "Sincronizar com o app fechado",
-  "computerBackgroundNote": "De tempos em tempos, só no Wi-Fi e com a bateria boa. Quem escolhe a hora é o Android."
+  "computerBackgroundNote": "De tempos em tempos, só no Wi-Fi e com a bateria boa. Quem escolhe a hora é o Android.",
+  "lookBook": "Fonte do livro",
+  "lookReading": "Fonte de leitura",
+  "fontAbsent": "A fonte {name} não está no computador. Aqui aparece uma parecida.",
+  "@fontAbsent": {"placeholders": {"name": {"type": "String"}}},
+  "fontForbidden": "A fonte {name} não permite cópia. Aqui aparece uma parecida.",
+  "@fontForbidden": {"placeholders": {"name": {"type": "String"}}},
+  "fontNotYet": "A fonte {name} ainda não veio do computador. Por ora, aparece uma parecida.",
+  "@fontNotYet": {"placeholders": {"name": {"type": "String"}}},
+  "smartMarks": "Pontuação de livro",
+  "smartMarksNote": "Ao escrever, “aspas” curvas, -- vira travessão e ... vira reticências. Desfazer volta ao que você digitou.",
+  "docHere": "Guardado no telefone",
+  "docGoing": "Indo para o computador…",
+  "docThere": "No computador",
+  "writeDash": "Travessão",
+  "styleTextBody": "Corpo do texto",
+  "styleTitle": "Título do livro",
+  "styleSubtitle": "Subtítulo",
+  "styleQuote": "Citação",
+  "styleStrongQuote": "Citação forte",
+  "styleStandard": "Padrão",
+  "styleNoSpacing": "Sem espaço"
 }

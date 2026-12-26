@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'src/app.dart';
 import 'src/library.dart';
@@ -25,6 +27,14 @@ Future<void> main() async {
   const phone = AndroidPhone();
   final root = await phone.filesDir();
   final library = Library(phone, root)..load();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Gelasio',
+      'Tinos',
+      'Arimo',
+      'Cascadia Mono',
+    ], await rootBundle.loadString('assets/fontes/OFL.txt'));
+  });
   runApp(
     BolsoApp(
       phone: phone,

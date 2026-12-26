@@ -8,10 +8,11 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:psito_quill_book/book_io.dart';
 
+import 'fonts.dart';
 import 'link.dart';
 import 'manifest.dart';
 import 'packet.dart';
-import 'server.dart' show cleanName, protocolVersion;
+import 'server.dart' show SyncServer, cleanName, protocolVersion;
 import 'wire.dart';
 
 enum SyncError {
@@ -56,6 +57,13 @@ class SyncClient {
 
   /// O nome do computador, depois do [pair] ou do [hello].
   String computerName = '';
+
+  /// O que o computador sabe fazer além da versão (`abilities`).
+  Set<String> _can = const {};
+  bool can(String what) => _can.contains(what);
+
+  /// A lista do último [bringBook]: o que o livro tem agora.
+  List<BookFile> lastList = const [];
 
   static const _wait = Duration(seconds: 30);
   static const _maxAnswer = 4 << 20;
@@ -119,6 +127,7 @@ class SyncClient {
   Future<void> _enter(Map<String, Object?> m, Duration wait) async {
     final r = await _ask(m, wait);
     if (r['nome'] case final String n) computerName = cleanName(n);
+    if (r['pode'] case final List<Object?> l) _can = {...l.whereType<String>()};
   }
 
   Future<List<RemoteBook>> books() async {
@@ -158,17 +167,28 @@ class SyncClient {
   /// pela rede; null se nada mudou, e aí [target] não é criada. Lança
   /// [SyncException] ou [FileSystemException]; [target] pode sobrar pela
   /// metade, e quem chama a apaga.
-  Future<int?> bringBook(String id, String target, {String? current}) async {
-    final files = _checkedList(await _ask({'pede': 'lista', 'livro': id}));
+  ///
+  /// [onlyChanged]: só o que mudou fica em [target], para trocar no lugar.
+  /// [known]: os resumos do que está em [current], se já se sabem.
+  Future<int?> bringBook(
+    String id,
+    String target, {
+    String? current,
+    bool onlyChanged = false,
+    Map<String, String>? known,
+  }) async {
+    final files = lastList = _checkedList(
+      await _ask({'pede': 'lista', 'livro': id}),
+    );
     final have = current == null
         ? const <String, String>{}
-        : await hashFiles(current, [for (final f in files) f.path]);
+        : known ?? await hashFiles(current, [for (final f in files) f.path]);
     final wanted = [
       for (final f in files)
         if (have[f.path] != f.hash) f,
     ];
     if (wanted.isEmpty) return null;
-    for (final f in files) {
+    for (final f in onlyChanged ? wanted : files) {
       final to = File('$target/${f.path}')..parent.createSync(recursive: true);
       if (have[f.path] == f.hash) {
         await File('$current/${f.path}').copy(to.path);
@@ -185,6 +205,49 @@ class SyncClient {
       await _receive(f, target);
     }
     return wanted.length;
+  }
+
+  /// As fontes que o livro [id] usa.
+  Future<List<BookFont>> fonts(String id) async {
+    // O computador lê o livro inteiro na primeira vez.
+    final r = await _ask({
+      'pede': 'fontes',
+      'livro': id,
+    }, const Duration(minutes: 2));
+    final list = r['fontes'];
+    if (list is! List<Object?> || list.length > BookFont.maxFamilies) {
+      throw const SyncException(SyncError.broken);
+    }
+    return [for (final f in list) ?BookFont.fromJson(f)];
+  }
+
+  /// Traz o arquivo [f] de uma fonte; null se o computador não o tem mais.
+  Future<Uint8List?> font(FontFile f) async {
+    final Map<String, Object?> head;
+    try {
+      head = await _ask({'pede': 'fonte', 'h': f.hash});
+    } on SyncException catch (e) {
+      if (e.error == SyncError.changed) return null;
+      rethrow;
+    }
+    if (head['t'] != f.size) throw const SyncException(SyncError.broken);
+    final out = BytesBuilder(copy: true);
+    await _guard(() => _wire.readBytes(f.size, out.add, timeout: _wait));
+    final bytes = out.takeBytes();
+    return sha256.convert(bytes).toString() == f.hash ? bytes : null;
+  }
+
+  /// Espera um livro mudar desde a marca [seen] (a primeira é vazia). Devolve
+  /// a marca nova, ou a mesma se o prazo passou.
+  Future<String> waitChange(String seen) async {
+    final r = await _ask({
+      'pede': 'espera',
+      'marca': seen,
+    }, SyncServer.waitTime + _wait);
+    return switch (r['marca']) {
+      final String m => m,
+      _ => throw const SyncException(SyncError.broken),
+    };
   }
 
   static List<BookFile> _checkedList(Map<String, Object?> r) {

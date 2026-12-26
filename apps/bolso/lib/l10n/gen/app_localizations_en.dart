@@ -157,7 +157,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get textSize => 'Text size';
+  String get textSize => 'Type and writing';
 
   @override
   String get smaller => 'Smaller text';
@@ -495,4 +495,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get computerBackgroundNote =>
       'From time to time, only on Wi-Fi and with enough battery. Android picks the moment.';
+
+  @override
+  String get lookBook => 'Book font';
+
+  @override
+  String get lookReading => 'Reading font';
+
+  @override
+  String fontAbsent(String name) {
+    return 'The font $name is not on the computer. A similar one is shown here.';
+  }
+
+  @override
+  String fontForbidden(String name) {
+    return 'The font $name does not allow copying. A similar one is shown here.';
+  }
+
+  @override
+  String fontNotYet(String name) {
+    return 'The font $name has not come from the computer yet. A similar one is shown for now.';
+  }
+
+  @override
+  String get smartMarks => 'Book punctuation';
+
+  @override
+  String get smartMarksNote =>
+      'As you write, “quotes” curl, -- becomes a dash and ... becomes an ellipsis. Undo goes back to what you typed.';
+
+  @override
+  String get docHere => 'Saved on the phone';
+
+  @override
+  String get docGoing => 'On its way to the computer…';
+
+  @override
+  String get docThere => 'On the computer';
+
+  @override
+  String get writeDash => 'Dash';
+
+  @override
+  String get styleTextBody => 'Body text';
+
+  @override
+  String get styleTitle => 'Book title';
+
+  @override
+  String get styleSubtitle => 'Subtitle';
+
+  @override
+  String get styleQuote => 'Quote';
+
+  @override
+  String get styleStrongQuote => 'Strong quote';
+
+  @override
+  String get styleStandard => 'Default';
+
+  @override
+  String get styleNoSpacing => 'No spacing';
 }

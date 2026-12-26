@@ -7,7 +7,9 @@ import 'package:psito_quill_book/merge.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
+import '../pending.dart';
 import '../theme.dart';
+import 'doc_state.dart';
 import 'lost_page.dart';
 import 'plan_sheet.dart';
 import 'reader_page.dart';
@@ -22,8 +24,8 @@ class BookPage extends StatefulWidget {
 }
 
 class _BookPageState extends State<BookPage> {
-  late Book? _book = widget.library.open(widget.dir);
-  late int _version = _currentVersion;
+  late Book? _book;
+  late int _version;
   int _tab = 0;
 
   int get _currentVersion => widget.library.versions[nameOf(widget.dir)] ?? 0;
@@ -31,6 +33,9 @@ class _BookPageState extends State<BookPage> {
   @override
   void initState() {
     super.initState();
+    // Já: um `late` com valor só se leria no primeiro aviso, tarde demais.
+    _version = _currentVersion;
+    _book = widget.library.open(widget.dir);
     widget.library.addListener(_onLibrary);
   }
 
@@ -192,6 +197,7 @@ class _Manuscript extends StatelessWidget {
                 : _ChapterTile(
                     node: n,
                     plan: library.pending.planOf(nameOf(dir), n),
+                    state: library.pending.stateOf(nameOf(dir), n.id),
                     onTap: () => onRead(ReadingDoc.chapter(n)),
                   );
           },
@@ -262,12 +268,14 @@ class _ChapterTile extends StatelessWidget {
   const _ChapterTile({
     required this.node,
     required this.plan,
+    required this.state,
     required this.onTap,
   });
   final BookNode node;
 
   /// O da cópia, com o que se mudou aqui.
   final NodePlan plan;
+  final DocState state;
   final VoidCallback onTap;
 
   @override
@@ -293,6 +301,7 @@ class _ChapterTile extends StatelessWidget {
                 ),
             ].join(' · '),
           ),
+          if (state != DocState.there) Text(docStateText(l10n, state)),
           if (plan.synopsis.isNotEmpty)
             Text(
               plan.synopsis,

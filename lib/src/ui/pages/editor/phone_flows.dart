@@ -16,6 +16,12 @@ class PhoneFlows {
   late final _phone = workspace.phone;
   PhoneArrival? _seen;
 
+  /// Com o telefone escrevendo, chega algo a cada pausa (D-137): um aviso por
+  /// sessão, a não ser que algo não tenha entrado.
+  DateTime? _lastArrival;
+  String? _lastBook;
+  static const _session = Duration(minutes: 10);
+
   AppLocalizations get _l10n => AppLocalizations.of(scope.context());
 
   void start() {
@@ -44,6 +50,12 @@ class PhoneFlows {
     final now = _phone?.lastArrival;
     if (now == null || now == _seen || !scope.mounted()) return;
     _seen = now;
+    final at = DateTime.now(), last = _lastArrival;
+    final going =
+        last != null && _lastBook == now.dir && at.difference(last) < _session;
+    _lastArrival = at;
+    _lastBook = now.dir;
+    if (going && now.conflicts == 0) return;
     final l10n = _l10n, book = sharedBookName(now.dir);
     // Só o último interessa: não fazem fila.
     ScaffoldMessenger.maybeOf(scope.context())

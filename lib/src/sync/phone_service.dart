@@ -17,12 +17,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:psito_quill_book/book_io.dart';
 import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_sync/fonts.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/packet.dart';
 import 'package:psito_quill_sync/server.dart';
 
 import '../diagnostics/diagnostic_log.dart';
 import 'avahi.dart';
+import 'book_fonts.dart';
 import 'identity.dart';
 
 class PairedPhone {
@@ -262,6 +264,22 @@ class PhoneService extends ChangeNotifier implements SyncHost {
     _save();
     notifyListeners();
   }
+
+  final _fonts = BookFonts();
+
+  @override
+  Future<List<BookFont>> fontsOf(SharedBook book) async {
+    try {
+      return await _fonts.of(book.dir);
+    } on Object catch (e, st) {
+      // Sem as fontes, o texto vai do mesmo jeito.
+      diagnostics?.error(e, st);
+      return const [];
+    }
+  }
+
+  @override
+  File? fontFile(String hash) => _fonts.file(hash);
 
   // ------------------------------------- o que o telefone mudou (D-132) --
 

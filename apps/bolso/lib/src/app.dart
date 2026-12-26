@@ -34,7 +34,7 @@ class _BolsoAppState extends State<BolsoApp> {
     super.initState();
     _life = AppLifecycleListener(
       onResume: widget.sync.resume,
-      onHide: widget.sync.pause,
+      onHide: widget.sync.rest,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -48,7 +48,7 @@ class _BolsoAppState extends State<BolsoApp> {
   @override
   void dispose() {
     _life.dispose();
-    widget.sync.pause();
+    widget.sync.rest();
     super.dispose();
   }
 

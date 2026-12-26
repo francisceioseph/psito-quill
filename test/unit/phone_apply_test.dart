@@ -190,6 +190,39 @@ void main() {
     nothingLeft();
   });
 
+  test('Dado o telefone que manda a cada pausa, então a sessão tem um só '
+      'instantâneo; se alguém mexe aqui no meio, sai outro', () async {
+    Future<void> send(int i) async {
+      final now = readParagraphs('$dir/capitulos/001-um.odt')!.paras;
+      final edit = TextEdit(now, [
+        for (final (k, x) in now.indexed)
+          (origin: k, para: k == 1 ? p('Versão $i.') : x),
+      ]);
+      expect(
+        await apply.apply(
+          dir,
+          ChangePacket('s$i', texts: [(id: 'c1', edit: edit)]),
+        ),
+        isEmpty,
+      );
+      expect(chapter()[1].text, 'Versão $i.');
+    }
+
+    for (var i = 0; i < 4; i++) {
+      await send(i);
+    }
+    expect(listSnapshots(dir, 'c1'), hasLength(1));
+    writeParasOdt(
+      '$dir/capitulos/001-um.odt',
+      [
+        paraXml('Heading 1', const [ParaRun('Um')]),
+        paraXml('Text body', const [ParaRun('Escrito aqui.')]),
+      ].join(),
+    );
+    await send(9);
+    expect(listSnapshots(dir, 'c1'), hasLength(2));
+  });
+
   test('Dado um motor que estraga o arquivo, então o capítulo fica como '
       'estava, e o telefone guarda o pacote', () async {
     final before = File('$dir/capitulos/001-um.odt').readAsBytesSync();

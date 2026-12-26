@@ -7,24 +7,26 @@
 // Num livro do computador pareado, o que se escreveu aqui aparece por cima da
 // cópia, e o lápis abre a escrita (`writer_page.dart`) no mesmo ponto.
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/chapter_text.dart';
 import 'package:psito_quill_book/merge.dart';
-import 'package:psito_quill_book/odf_text.dart' show sceneStyleName;
-import 'package:psito_quill_book/odt_zip.dart';
 import 'package:psito_quill_book/overlay.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/text_look.dart' show isWritingStyle;
 
 import '../../l10n/gen/app_localizations.dart';
+import '../fonts.dart';
 import '../library.dart';
 import '../theme.dart';
+import '../typeset.dart';
 import 'block_view.dart';
+import 'doc_state.dart';
 import 'plan_sheet.dart';
 import 'writer_page.dart';
 
@@ -87,6 +89,9 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
+  /// O espaço antes do primeiro parágrafo.
+  static const _headSpace = 16.0;
+
   final _center = GlobalKey();
   final _scroll = ScrollController();
 
@@ -103,19 +108,27 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Os caracteres até o fim de cada bloco (para o progresso).
   List<int> _ends = const [];
   int _start = 0;
+
+  /// Cada texto tem as suas listas: uma lista reaproveitada guardaria o lugar
+  /// dos parágrafos de antes, e a tela andaria.
+  int _lists = 0;
   int? _firstShown;
 
   @override
   void initState() {
     super.initState();
+    // Já: `late` com valor só o leria no primeiro aviso, tarde demais.
+    _version = _currentVersion;
     widget.library.readerOpened();
     widget.library.addListener(_onLibrary);
+    widget.library.fonts.addListener(_onFonts);
     unawaited(_load().then((_) => widget.write && mounted ? _write() : null));
   }
 
   @override
   void dispose() {
     widget.library.removeListener(_onLibrary);
+    widget.library.fonts.removeListener(_onFonts);
     widget.library.readerClosed();
     _scroll.dispose();
     _progress.dispose();
@@ -126,7 +139,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   /// Qual cópia do livro se leu: o acerto no fundo pode trocá-la com a leitura
   /// esquecida aberta.
-  late int _version = _currentVersion;
+  late int _version;
   int get _currentVersion => widget.library.versions[_folder] ?? 0;
   late String? _file = widget.doc.file;
 
@@ -140,12 +153,56 @@ class _ReaderPageState extends State<ReaderPage> {
         book?.findAny(id)?.file ??
         book?.notes.where((n) => n.id == id).firstOrNull?.file ??
         _file;
-    unawaited(_load(at: _firstShown));
+    unawaited(_load(keep: true));
+  }
+
+  /// As fontes do livro chegaram com ele aberto.
+  Future<void> _onFonts() async {
+    final text = _text;
+    if (text == null) return;
+    await widget.library.fonts.prepare(_folder, text.fonts);
+    if (mounted) setState(() {});
+  }
+
+  /// O primeiro parágrafo da tela, e quanto dele já passou do alto.
+  (int, double)? _top() {
+    final at = _firstShown, box = _built[at]?.findRenderObject();
+    if (at == null || box is! RenderBox || !box.attached) return null;
+    final port = RenderAbstractViewport.maybeOf(box);
+    return port is! RenderBox
+        ? null
+        : (at, box.localToGlobal(Offset.zero, ancestor: port as RenderBox).dy);
+  }
+
+  /// O parágrafo de [now] que está no lugar do [at] de [old].
+  static int _sameSpot(ChapterText old, ChapterText now, int at) {
+    if (at >= old.blocks.length) return 0;
+    // O mais perto com o mesmo texto; sem ele, o que vem depois.
+    for (var i = at; i < old.blocks.length && i < at + 20; i++) {
+      final want = old.blocks[i].text;
+      for (var far = 0; far < now.blocks.length; far++) {
+        for (final k in {i - far, i + far}) {
+          if (k >= 0 && k < now.blocks.length && now.blocks[k].text == want) {
+            return k;
+          }
+        }
+      }
+    }
+    return at.clamp(0, max(0, now.blocks.length - 1));
+  }
+
+  static bool _same(ChapterText a, ChapterText b) {
+    if (a.blocks.length != b.blocks.length) return false;
+    for (var i = 0; i < a.blocks.length; i++) {
+      if (!a.blocks[i].sameAs(b.blocks[i])) return false;
+    }
+    return true;
   }
 
   /// Lê o arquivo e põe por cima o que se escreveu aqui. [at]: o parágrafo em
-  /// que se fica; null é onde a leitura parou.
-  Future<void> _load({int? at}) async {
+  /// que se fica; null é onde a leitura parou. [keep]: a cópia mudou debaixo
+  /// de quem lê (D-137), e a tela não sai do lugar.
+  Future<void> _load({int? at, bool keep = false}) async {
     final file = _file;
     // O caminho vem do `livro.json`: não sai da pasta do livro.
     final safe = file != null && !file.startsWith('/') && !file.contains('..');
@@ -153,10 +210,20 @@ class _ReaderPageState extends State<ReaderPage> {
     final edit = widget.library.pending.textOf(_folder, widget.doc.id);
     final here = safe && File(path).existsSync();
     final read = here || edit != null
-        ? await _parse(here ? path : null, edit?.paras)
+        ? await _parse(here ? path : null, edit?.paras, _firstChapter)
         : null;
     if (!mounted) return;
-    final text = read?.text;
+    final text = read?.text, old = _text;
+    if (text != null) {
+      await widget.library.fonts.prepare(_folder, text.fonts);
+      if (!mounted) return;
+    }
+    if (keep && text != null && old != null && _same(old, text)) {
+      _read = read;
+      return;
+    }
+    final top = keep && old != null && text != null ? _top() : null;
+    if (top != null) at = _sameSpot(old!, text!, top.$1);
     setState(() {
       _read = read;
       _text = text;
@@ -166,6 +233,15 @@ class _ReaderPageState extends State<ReaderPage> {
       _ends = [for (final b in text.blocks) sum += b.text.length + 1];
       final point = at ?? widget.library.pointOf(widget.dir, widget.doc.id);
       _start = point < text.blocks.length ? point : 0;
+      _lists++;
+      // O parágrafo do começo é o zero da rolagem.
+      // Sem `jumpTo`: ele se acertaria pelos limites da lista de antes.
+      if (_scroll.hasClients) {
+        final space = _start == 0 ? _headSpace : 0;
+        // Para uma rolagem no embalo, que seguiria do lugar velho.
+        _scroll.jumpTo(_scroll.position.pixels);
+        _scroll.position.correctPixels(top == null ? 0 : space - top.$2);
+      }
     });
     if (text != null) {
       _settleAfterFrame();
@@ -173,29 +249,48 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   /// Estático, para o isolate não levar o State junto.
-  static Future<_Read?> _parse(String? path, List<Para>? now) =>
+  static Future<_Read?> _parse(String? path, List<Para>? now, String? first) =>
       Isolate.run(() {
         if (path == null) {
+          // Um rascunho nascido aqui: a cara do primeiro capítulo, e só os
+          // estilos que todo documento tem.
+          final like = first == null ? null : readChapterText(first);
+          final empty = ChapterText(
+            const [],
+            const [],
+            styles: like?.styles ?? const [],
+          );
           return _Read(
-            overlayText(ChapterText.empty, const [], now!),
+            overlayText(empty, const [], now!),
             const ParaDoc([], [], tracked: false),
-            hasScenes: false,
+            frames: framesOf(empty, const [], now),
+            offered: const [],
+            bodySize: like?.bodySize,
           );
         }
         final text = readChapterText(path), doc = readParagraphs(path);
         if (text == null || doc == null) return null;
-        final styles = readZipEntry(File(path).readAsBytesSync(), 'styles.xml');
         return _Read(
           now == null ? text : overlayText(text, doc.paras, now),
           // As assinaturas são da conferência, no computador.
           ParaDoc(doc.paras, const [], tracked: doc.tracked),
-          hasScenes:
-              styles != null &&
-              utf8
-                  .decode(styles, allowMalformed: true)
-                  .contains('style:name="$sceneStyleName"'),
+          frames: framesOf(text, doc.paras, now ?? doc.paras),
+          offered: [
+            for (final s in text.styles)
+              if (isWritingStyle(s.name)) s.name,
+          ],
         );
       });
+
+  /// O arquivo do primeiro capítulo: um rascunho novo se parece com ele.
+  String? get _firstChapter {
+    for (final c in widget.book.chapters) {
+      final f = c.file;
+      if (f == null || f.startsWith('/') || f.contains('..')) continue;
+      return '${widget.dir}/$f';
+    }
+    return null;
+  }
 
   /// Escrever aqui: num livro do computador, fora de um capítulo com
   /// alterações por aceitar na Revisão.
@@ -235,7 +330,10 @@ class _ReaderPageState extends State<ReaderPage> {
           title: widget.doc.title,
           edit: edit,
           start: start,
-          hasScenes: read.hasScenes,
+          frames: read.frames,
+          styles: {for (final s in read.text.styles) s.name: s.look},
+          offered: read.offered,
+          bodySize: read.bodySize ?? read.text.bodySize,
         ),
       ),
     );
@@ -369,6 +467,7 @@ class _ReaderPageState extends State<ReaderPage> {
               BlockView(
                 block: TextBlock(BlockKind.paragraph, _text!.notes[index]),
                 style: _style(context),
+                typeset: _typeset(context),
               ),
             ],
           ),
@@ -380,10 +479,26 @@ class _ReaderPageState extends State<ReaderPage> {
   TextStyle _style(BuildContext context) =>
       readingStyle(Theme.of(context).colorScheme, widget.library.textStep);
 
+  Typeset? _typeset(BuildContext context) {
+    final read = _read;
+    if (!widget.library.bookLook || read == null) return null;
+    return Typeset(
+      Theme.of(context).colorScheme,
+      fontSize: readingSizes[widget.library.textStep],
+      bodyPt: read.bodySize ?? read.text.bodySize,
+      fontOf: (f) => widget.library.fonts.nameFor(_folder, f),
+    );
+  }
+
   void _showSize() => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    builder: (context) => _SizeSheet(library: widget.library),
+    isScrollControlled: true,
+    builder: (context) => _SizeSheet(
+      library: widget.library,
+      folder: _folder,
+      fonts: _text?.fonts ?? const {},
+    ),
   );
 
   @override
@@ -392,7 +507,12 @@ class _ReaderPageState extends State<ReaderPage> {
     final node = widget.doc.node;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.doc.title),
+        title: DocTitle(
+          widget.doc.title,
+          library: widget.library,
+          folder: _folder,
+          id: widget.doc.id,
+        ),
         actions: [
           if (node != null)
             IconButton(
@@ -454,13 +574,14 @@ class _ReaderPageState extends State<ReaderPage> {
     return ListenableBuilder(
       listenable: widget.library,
       builder: (context, _) {
-        final style = _style(context);
+        final style = _style(context), typeset = _typeset(context);
         Widget item(int i) => _Tracked(
           index: i,
           built: _built,
           child: BlockView(
             block: text.blocks[i],
             style: style,
+            typeset: typeset,
             onLink: _followLink,
             onNote: _showNote,
           ),
@@ -478,16 +599,23 @@ class _ReaderPageState extends State<ReaderPage> {
               center: _center,
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                  padding: const EdgeInsets.fromLTRB(24, _headSpace, 24, 0),
                   sliver: SliverList.builder(
+                    key: ValueKey(_lists),
                     itemCount: _start,
                     itemBuilder: (_, i) => item(_start - 1 - i),
                   ),
                 ),
                 SliverPadding(
                   key: _center,
-                  padding: EdgeInsets.fromLTRB(24, _start == 0 ? 16 : 0, 24, 0),
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    _start == 0 ? _headSpace : 0,
+                    24,
+                    0,
+                  ),
                   sliver: SliverList.builder(
+                    key: ValueKey(_lists),
                     itemCount: text.blocks.length - _start,
                     itemBuilder: (_, i) => item(_start + i),
                   ),
@@ -540,10 +668,24 @@ class _ReaderPageState extends State<ReaderPage> {
 
 /// O que se leu do arquivo, já com o que se escreveu aqui.
 class _Read {
-  const _Read(this.text, this.doc, {required this.hasScenes});
+  const _Read(
+    this.text,
+    this.doc, {
+    required this.frames,
+    required this.offered,
+    this.bodySize,
+  });
   final ChapterText text;
   final ParaDoc doc;
-  final bool hasScenes;
+
+  /// A cara de cada parágrafo que vale agora, para a escrita.
+  final List<TextBlock> frames;
+
+  /// Os estilos do documento que se oferecem a quem escreve.
+  final List<String> offered;
+
+  /// O corpo do livro, quando o texto não o diz.
+  final double? bodySize;
 }
 
 /// Um parágrafo que se registra enquanto está montado, para o [_settle] achar
@@ -595,8 +737,16 @@ class _Message extends StatelessWidget {
 }
 
 class _SizeSheet extends StatelessWidget {
-  const _SizeSheet({required this.library});
+  const _SizeSheet({
+    required this.library,
+    required this.folder,
+    required this.fonts,
+  });
   final Library library;
+  final String folder;
+
+  /// As fontes do texto aberto.
+  final Set<String> fonts;
 
   @override
   Widget build(BuildContext context) {
@@ -606,35 +756,73 @@ class _SizeSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: ListenableBuilder(
           listenable: library,
-          builder: (context, _) => Row(
-            children: [
-              IconButton(
-                tooltip: l10n.smaller,
-                onPressed: library.textStep == 0
-                    ? null
-                    : () => library.setTextStep(library.textStep - 1),
-                icon: const Icon(Icons.text_decrease),
-              ),
-              Expanded(
-                child: Slider(
-                  value: library.textStep.toDouble(),
-                  max: Library.maxTextStep.toDouble(),
-                  divisions: Library.maxTextStep,
-                  label: '${readingSizes[library.textStep].round()}',
-                  onChanged: (v) => library.setTextStep(v.round()),
+          builder: (context, _) => SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _size(l10n),
+                const SizedBox(height: 8),
+                SegmentedButton<bool>(
+                  segments: [
+                    ButtonSegment(value: true, label: Text(l10n.lookBook)),
+                    ButtonSegment(value: false, label: Text(l10n.lookReading)),
+                  ],
+                  selected: {library.bookLook},
+                  onSelectionChanged: (v) => library.setBookLook(v.first),
                 ),
-              ),
-              IconButton(
-                tooltip: l10n.larger,
-                onPressed: library.textStep == Library.maxTextStep
-                    ? null
-                    : () => library.setTextStep(library.textStep + 1),
-                icon: const Icon(Icons.text_increase),
-              ),
-            ],
+                if (library.bookLook)
+                  for (final MapEntry(key: name, value: gap)
+                      in library.fonts.missing(folder, fonts).entries)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+                      child: Text(switch (gap) {
+                        FontGap.absent => l10n.fontAbsent(name),
+                        FontGap.forbidden => l10n.fontForbidden(name),
+                        null => l10n.fontNotYet(name),
+                      }),
+                    ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  title: Text(l10n.smartMarks),
+                  subtitle: Text(l10n.smartMarksNote),
+                  value: library.smartMarks,
+                  onChanged: library.setSmartMarks,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _size(AppLocalizations l10n) => Row(
+    children: [
+      IconButton(
+        tooltip: l10n.smaller,
+        onPressed: library.textStep == 0
+            ? null
+            : () => library.setTextStep(library.textStep - 1),
+        icon: const Icon(Icons.text_decrease),
+      ),
+      Expanded(
+        child: Slider(
+          value: library.textStep.toDouble(),
+          max: Library.maxTextStep.toDouble(),
+          divisions: Library.maxTextStep,
+          label: '${readingSizes[library.textStep].round()}',
+          onChanged: (v) => library.setTextStep(v.round()),
+        ),
+      ),
+      IconButton(
+        tooltip: l10n.larger,
+        onPressed: library.textStep == Library.maxTextStep
+            ? null
+            : () => library.setTextStep(library.textStep + 1),
+        icon: const Icon(Icons.text_increase),
+      ),
+    ],
+  );
 }

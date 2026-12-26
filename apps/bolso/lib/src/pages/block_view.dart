@@ -4,23 +4,30 @@ import 'package:flutter/material.dart';
 import 'package:psito_quill_book/chapter_text.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../typeset.dart';
 
 class BlockView extends StatefulWidget {
   const BlockView({
     super.key,
     required this.block,
     required this.style,
+    this.typeset,
     this.onLink,
     this.onNote,
   });
   final TextBlock block;
   final TextStyle style;
+
+  /// A página do livro; null é a letra de leitura do app.
+  final Typeset? typeset;
   final void Function(String href)? onLink;
   final void Function(int index, String label)? onNote;
 
   /// A letra do bloco [b], a partir da leitura.
-  static TextStyle styleOf(TextBlock b, TextStyle style) =>
-      b.kind != BlockKind.heading
+  static TextStyle styleOf(TextBlock b, TextStyle style, [Typeset? typeset]) =>
+      typeset != null
+      ? typeset.styleOf(b.look)
+      : b.kind != BlockKind.heading
       ? style
       : style.copyWith(
           fontSize:
@@ -75,15 +82,29 @@ class _BlockViewState extends State<BlockView> {
         recognizer: onNote == null ? null : _tap(() => onNote(note, r.text)),
       );
     }
+    final page = widget.typeset;
     final href = r.href, onLink = widget.onLink;
     // Só os links do livro levam a algum lugar; os outros são texto.
     final live = href != null && href.startsWith('quill:') && onLink != null;
     return TextSpan(
       text: r.text,
       style: TextStyle(
-        fontWeight: r.bold ? FontWeight.bold : null,
-        fontStyle: r.italic ? FontStyle.italic : null,
-        color: live ? colors.primary : null,
+        fontFamily: switch ((page, r.font)) {
+          (final Typeset p, final String f) => p.fontOf(f),
+          _ => null,
+        },
+        fontSize: r.size == null ? null : page?.sizeOf(r.size),
+        fontWeight: r.bold
+            ? FontWeight.bold
+            : page == null
+            ? null
+            : FontWeight.normal,
+        fontStyle: r.italic
+            ? FontStyle.italic
+            : page == null
+            ? null
+            : FontStyle.normal,
+        color: live ? colors.primary : page?.colorOf(r.color),
         decoration: r.underline || r.strike || live
             ? TextDecoration.combine([
                 if (r.underline || live) TextDecoration.underline,
@@ -101,7 +122,8 @@ class _BlockViewState extends State<BlockView> {
     final b = widget.block;
     final colors = Theme.of(context).colorScheme;
     final size = widget.style.fontSize!;
-    final style = BlockView.styleOf(b, widget.style);
+    final page = widget.typeset;
+    final style = BlockView.styleOf(b, widget.style, page);
     if (b.kind == BlockKind.image) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: size),
@@ -120,19 +142,33 @@ class _BlockViewState extends State<BlockView> {
         children: [
           // O recuo da primeira linha, como na página.
           if (b.firstLineIndent && b.kind == BlockKind.paragraph)
-            const TextSpan(text: '\u2003', semanticsLabel: ''),
+            page == null
+                ? const TextSpan(text: '\u2003', semanticsLabel: '')
+                : WidgetSpan(child: SizedBox(width: page.indentOf(b.look))),
           for (final r in b.runs) _span(r, colors),
         ],
       ),
       style: style,
       textAlign: b.kind == BlockKind.scene
           ? TextAlign.center
+          : page != null
+          ? page.alignOf(b.look)
           : switch (b.align) {
-              BlockAlign.start => TextAlign.start,
+              BlockAlign.start || BlockAlign.justify => TextAlign.start,
               BlockAlign.center => TextAlign.center,
               BlockAlign.end => TextAlign.end,
             },
     );
+    if (page != null && b.kind != BlockKind.listItem) {
+      return Semantics(
+        header: b.kind == BlockKind.heading,
+        child: Padding(
+          padding: page.spaceOf(b.look),
+          // Um centralizado ou justificado precisa da largura toda.
+          child: SizedBox(width: double.infinity, child: body),
+        ),
+      );
+    }
     return switch (b.kind) {
       BlockKind.heading => Semantics(
         header: true,

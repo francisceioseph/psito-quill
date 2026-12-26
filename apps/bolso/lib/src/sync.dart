@@ -14,6 +14,7 @@ import 'package:psito_quill_sync/client.dart';
 import 'package:psito_quill_book/merge.dart' show Conflict;
 import 'package:psito_quill_sync/link.dart';
 
+import 'fonts.dart';
 import 'library.dart';
 import 'phone.dart';
 
@@ -58,6 +59,7 @@ class PhoneSync extends ChangeNotifier {
       ..onQuiet = () {
         if (_timer != null && hasUnsent) unawaited(_auto());
       };
+    _library.pending.addListener(_onWritten);
   }
 
   final Phone _phone;
@@ -101,30 +103,113 @@ class PhoneSync extends ChangeNotifier {
   static const autoEvery = Duration(minutes: 2);
   Timer? _timer;
 
+  /// Escrevendo, o texto vai numa pausa, e não mais que a cada [minGap].
+  static const pause = Duration(seconds: 4);
+  static const minGap = Duration(seconds: 10);
+  Timer? _soon;
+  DateTime _lastTry = DateTime(0);
+
+  /// Pediram outra sincronização durante uma.
+  bool _again = false;
+
+  /// O computador não juntou o que se escreve agora: até o texto fechar, não
+  /// adianta insistir, e cada tentativa guardaria mais uma versão lá.
+  Object? _refused;
+
+  /// A conversa que espera o computador dizer que um livro mudou.
+  SyncClient? _line;
+  bool _listening = false;
+
+  /// O computador atendeu na última vez: só então se espera por ele.
+  bool _reached = false;
+
+  /// Os resumos do que está em cada livro, para não ler tudo a cada vez.
+  final _hashes = <String, Map<String, String>>{};
+
   File get _file => File('$_root/computador.json');
 
   /// O app veio para a frente: acerta agora e de tempos em tempos.
   void resume() {
-    _timer ??= Timer.periodic(autoEvery, (_) => unawaited(_auto()));
-    unawaited(_auto());
+    _timer ??= Timer.periodic(autoEvery, (_) => _tick());
+    _tick();
     _schedule();
   }
 
-  void pause() {
+  void _tick() {
+    unawaited(_auto());
+  }
+
+  void rest() {
     _timer?.cancel();
     _timer = null;
+    _soon?.cancel();
+    _line?.close();
+    _line = null;
+  }
+
+  bool _gone = false;
+
+  /// Uma sincronização pode acabar depois de o app fechar.
+  @override
+  void notifyListeners() {
+    if (!_gone) super.notifyListeners();
   }
 
   @override
   void dispose() {
-    pause();
+    _gone = true;
+    rest();
+    _library.pending.removeListener(_onWritten);
     super.dispose();
   }
 
   Future<void> _auto() async {
-    // O texto não muda debaixo de quem lê: fica para a próxima.
-    if (computer == null || busy || _library.isReading) return;
+    if (computer == null) return;
+    if (busy) {
+      _again = true;
+      return;
+    }
     await sync(asked: false);
+  }
+
+  /// Algo se escreveu: vai na próxima pausa.
+  void _onWritten() {
+    if (_timer == null || computer == null) return;
+    if (!computer!.books.values.any(
+      (f) => f != null && _library.pending.hasFresh(f),
+    )) {
+      return;
+    }
+    _soon?.cancel();
+    final gap = minGap - DateTime.now().difference(_lastTry);
+    _soon = Timer(gap > pause ? gap : pause, () => unawaited(_auto()));
+  }
+
+  /// Com o app aberto, espera o computador dizer que algo mudou (D-137). Sem
+  /// ele, fica o [_timer].
+  Future<void> _listen() async {
+    final me = computer;
+    if (_listening || _timer == null || me == null || !_reached) return;
+    _listening = true;
+    try {
+      final c = _line = await _reach(me);
+      await c.hello(me.key);
+      if (!c.can('espera')) return;
+      var mark = await c.waitChange('');
+      await _auto();
+      while (_timer != null && computer == me) {
+        final now = await c.waitChange(mark);
+        if (now == mark) continue;
+        mark = now;
+        await _auto();
+      }
+    } on SyncException {
+      // O computador saiu: o próximo [_tick] tenta de novo.
+    } finally {
+      _line?.close();
+      _line = null;
+      _listening = false;
+    }
   }
 
   /// O trabalho do fundo (D-134): o sistema chamou, com ou sem o app na
@@ -153,11 +238,11 @@ class PhoneSync extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pareia pelo [link] do QR e já traz os livros. O [error] diz se falhou; o
-  /// computador de antes só é trocado se der certo.
   /// Lê o código com a câmera, sem sair do app.
   Future<String?> scanCode(ScanTexts texts) => _phone.scanCode(texts);
 
+  /// Pareia pelo [link] do QR e já traz os livros. O [error] diz se falhou; o
+  /// computador de antes só é trocado se der certo.
   Future<bool> pair(PairingLink link) async {
     // Voltar ao app já começou uma sincronização com o computador de antes.
     for (var i = 0; busy && i < 100; i++) {
@@ -191,6 +276,7 @@ class PhoneSync extends ChangeNotifier {
     } finally {
       c?.close();
       _go(SyncStep.idle);
+      _next();
     }
   }
 
@@ -214,10 +300,24 @@ class PhoneSync extends ChangeNotifier {
     } finally {
       c?.close();
       _go(SyncStep.idle);
+      _next();
+    }
+  }
+
+  /// Acabou uma sincronização: a que ficou para trás, e a espera.
+  void _next() {
+    if (_timer == null) return;
+    if (_again) {
+      _again = false;
+      unawaited(_auto());
+    } else {
+      unawaited(_listen());
     }
   }
 
   void _start() {
+    _lastTry = DateTime.now();
+    _reached = false;
     error = null;
     diskFailed = false;
     arrived = [];
@@ -282,6 +382,7 @@ class PhoneSync extends ChangeNotifier {
       throw failed;
     }
     await c.done();
+    _reached = true;
     me.lastSync = DateTime.now();
     _save();
   }
@@ -305,7 +406,10 @@ class PhoneSync extends ChangeNotifier {
       if (e.error != SyncError.changed) rethrow;
       await _bringOne(c, me, b);
     }
-    if (answer != null) _library.pending.settle(me.books[b.id]!, answer);
+    if (answer != null) {
+      _library.pending.settle(me.books[b.id]!, answer);
+      if (answer.isNotEmpty) _refused = _library.live;
+    }
     if (later != null) throw later;
     // Pareado de novo: só agora se sabe de que livro é o que se escreveu.
     if (!known && _library.pending.hasUnsent(me.books[b.id]!)) {
@@ -317,7 +421,16 @@ class PhoneSync extends ChangeNotifier {
   Future<List<Conflict>?> _send(SyncClient c, Computer me, RemoteBook b) async {
     final folder = me.books[b.id];
     if (folder == null) return null;
-    final packet = _library.pending.toSend(folder, fresh: !_library.isWriting);
+    final live = _library.live;
+    if (live == null || !identical(live, _refused)) _refused = null;
+    live?.flush();
+    final before = _library.pending.hasFresh(folder);
+    final packet = _library.pending.toSend(
+      folder,
+      fresh: !_library.isHeld && _refused == null,
+    );
+    // Congelou agora: o que se escrever daqui em diante parte dele.
+    if (before && !_library.pending.hasFresh(folder)) live?.rebase();
     return packet == null ? null : c.sendChanges(b.id, packet);
   }
 
@@ -326,12 +439,27 @@ class PhoneSync extends ChangeNotifier {
     final target = _library.newIncoming();
     // Uma cópia trazida à mão com o mesmo nome também serve de base.
     final base = _library.dirOf(folder ?? b.folder);
+    final mine = folder != null && base != null;
     try {
-      final n = await c.bringBook(b.id, target, current: base);
-      me.books[b.id] = n == null
+      final known = mine ? _hashes.remove(folder) : null;
+      final n = await c.bringBook(
+        b.id,
+        target,
+        current: base,
+        onlyChanged: mine,
+        known: known,
+      );
+      if (n != null && mine) {
+        _library.patch(target, folder, [for (final f in c.lastList) f.path]);
+      }
+      final home = me.books[b.id] = n == null || mine
           ? folder ?? b.folder
           : _library.place(target, current: folder, wanted: b.folder);
+      _hashes[home] = {for (final f in c.lastList) f.path: f.hash};
       _save();
+      if (n != null || !_askedFonts.contains(home)) {
+        await _bringFonts(c, b.id, home);
+      }
       if (n != null) {
         final dir = _library.dirOf(me.books[b.id]!);
         for (final s in _library.books) {
@@ -346,10 +474,38 @@ class PhoneSync extends ChangeNotifier {
     }
   }
 
+  /// Os livros de que já se perguntaram as fontes desde que o app abriu: uma
+  /// fonte instalada no computador depois também chega.
+  final _askedFonts = <String>{};
+
+  /// As fontes que o livro usa e que ainda não estão aqui (D-136).
+  Future<void> _bringFonts(SyncClient c, String id, String folder) async {
+    if (!c.can('fontes')) return;
+    final fonts = await c.fonts(id);
+    final got = <BookFont>[];
+    for (final f in fonts) {
+      var whole = true;
+      for (final x in f.files) {
+        if (_library.fonts.has(x)) continue;
+        final bytes = await c.font(x);
+        if (bytes == null) {
+          whole = false;
+        } else {
+          _library.fonts.keepFile(x, bytes);
+        }
+      }
+      // Mudou no computador entre a lista e o pedido: na próxima.
+      if (whole) got.add(f);
+    }
+    _library.fonts.keepBook(folder, got);
+    _askedFonts.add(folder);
+  }
+
   /// Esquece o computador. Os livros ficam.
   void forget() {
     if (busy) return;
     computer = null;
+    _line?.close();
     error = null;
     diskFailed = false;
     nothingShared = false;

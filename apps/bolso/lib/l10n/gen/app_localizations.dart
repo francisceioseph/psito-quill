@@ -347,7 +347,7 @@ abstract class AppLocalizations {
   /// No description provided for @textSize.
   ///
   /// In pt, this message translates to:
-  /// **'Tamanho do texto'**
+  /// **'Letra e escrita'**
   String get textSize;
 
   /// No description provided for @smaller.
@@ -913,6 +913,114 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'De tempos em tempos, só no Wi-Fi e com a bateria boa. Quem escolhe a hora é o Android.'**
   String get computerBackgroundNote;
+
+  /// No description provided for @lookBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fonte do livro'**
+  String get lookBook;
+
+  /// No description provided for @lookReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fonte de leitura'**
+  String get lookReading;
+
+  /// No description provided for @fontAbsent.
+  ///
+  /// In pt, this message translates to:
+  /// **'A fonte {name} não está no computador. Aqui aparece uma parecida.'**
+  String fontAbsent(String name);
+
+  /// No description provided for @fontForbidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'A fonte {name} não permite cópia. Aqui aparece uma parecida.'**
+  String fontForbidden(String name);
+
+  /// No description provided for @fontNotYet.
+  ///
+  /// In pt, this message translates to:
+  /// **'A fonte {name} ainda não veio do computador. Por ora, aparece uma parecida.'**
+  String fontNotYet(String name);
+
+  /// No description provided for @smartMarks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontuação de livro'**
+  String get smartMarks;
+
+  /// No description provided for @smartMarksNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao escrever, “aspas” curvas, -- vira travessão e ... vira reticências. Desfazer volta ao que você digitou.'**
+  String get smartMarksNote;
+
+  /// No description provided for @docHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardado no telefone'**
+  String get docHere;
+
+  /// No description provided for @docGoing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Indo para o computador…'**
+  String get docGoing;
+
+  /// No description provided for @docThere.
+  ///
+  /// In pt, this message translates to:
+  /// **'No computador'**
+  String get docThere;
+
+  /// No description provided for @writeDash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Travessão'**
+  String get writeDash;
+
+  /// No description provided for @styleTextBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Corpo do texto'**
+  String get styleTextBody;
+
+  /// No description provided for @styleTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título do livro'**
+  String get styleTitle;
+
+  /// No description provided for @styleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Subtítulo'**
+  String get styleSubtitle;
+
+  /// No description provided for @styleQuote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Citação'**
+  String get styleQuote;
+
+  /// No description provided for @styleStrongQuote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Citação forte'**
+  String get styleStrongQuote;
+
+  /// No description provided for @styleStandard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Padrão'**
+  String get styleStandard;
+
+  /// No description provided for @styleNoSpacing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem espaço'**
+  String get styleNoSpacing;
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,7 @@
 //     livros/<nome>.psitobook/   a cópia, como veio do computador
 //     estado.json                o tamanho do texto e o ponto de cada capítulo
 //
+//     fontes/                    as fontes que os livros usam (`fonts.dart`)
 //     escrito/<nome>.json        o que se escreveu aqui (`pending.dart`)
 //
 // Padrão Repository. A cópia é só para ler (B2): o que muda aqui é trocá-la
@@ -17,12 +18,21 @@ import 'package:flutter/foundation.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
 
+import 'fonts.dart';
 import 'pending.dart';
 import 'phone.dart';
 
 /// Um livro na lista: a pasta e o que se mostra dele. [title] é null se o
 /// `livro.json` não se lê.
 typedef ShelfBook = ({String dir, String? title, String author, int words});
+
+/// O texto aberto para escrever. A sincronização pode mandá-lo no meio
+/// (D-137): ela pede que ele se guarde, e avisa que o que está guardado é a
+/// base nova.
+abstract interface class LiveText {
+  void flush();
+  void rebase();
+}
 
 class Library extends ChangeNotifier {
   Library(this._phone, this._root);
@@ -32,6 +42,9 @@ class Library extends ChangeNotifier {
 
   /// O que se escreveu aqui e ainda não foi para o computador.
   late final pending = Pending(_root);
+
+  /// As fontes dos livros.
+  late final fonts = FontShelf(_root);
 
   /// Se o livro da pasta de nome dado veio do computador pareado: só nele se
   /// escreve, porque só dele o texto tem para onde ir.
@@ -46,6 +59,13 @@ class Library extends ChangeNotifier {
   int textStep = defaultTextStep;
   static const maxTextStep = 6;
   static const defaultTextStep = 2;
+
+  /// Mostrar o livro com as fontes e os estilos dele; senão, com a letra de
+  /// leitura do app.
+  bool bookLook = true;
+
+  /// Trocar as aspas, os hífens e os três pontos ao escrever.
+  bool smartMarks = true;
 
   /// Por livro (o nome da pasta): o último capítulo e o parágrafo de cada um.
   final _places = <String, ({String last, Map<String, int> points})>{};
@@ -68,7 +88,9 @@ class Library extends ChangeNotifier {
     Directory(_shelf).createSync(recursive: true);
     for (final d in Directory(_root).listSync().whereType<Directory>()) {
       if (nameOf(d.path).startsWith(incomingPrefix)) {
-        d.deleteSync(recursive: true);
+        // Já inteira quando caiu: a troca acaba agora.
+        if (File('${d.path}/$_readyFile').existsSync()) _finishPatch(d.path);
+        if (d.existsSync()) d.deleteSync(recursive: true);
       }
     }
     for (final d in Directory(_shelf).listSync().whereType<Directory>()) {
@@ -205,6 +227,63 @@ class Library extends ChangeNotifier {
     return name;
   }
 
+  static const _readyFile = 'pronto.json';
+
+  /// Põe no livro [folder] só o que mudou, vindo em [from] (D-137); [keep] é
+  /// tudo o que o livro tem agora. Copiar o livro inteiro a cada pausa de quem
+  /// escreve gastaria o telefone à toa.
+  ///
+  /// Uma lista gravada antes diz o que falta: uma queda no meio se completa ao
+  /// abrir. O `livro.json` entra por último. Lança [NotABookException].
+  void patch(String from, String folder, List<String> keep) {
+    if (File('$from/$bookFileName').existsSync() && _tryRead(from) == null) {
+      throw const NotABookException();
+    }
+    final tmp = File('$from/.$_readyFile')
+      ..writeAsStringSync(
+        jsonEncode({'livro': folder, 'arquivos': keep}),
+        flush: true,
+      );
+    tmp.renameSync('$from/$_readyFile');
+    _finishPatch(from);
+    versions[folder] = (versions[folder] ?? 0) + 1;
+    _readShelf();
+  }
+
+  void _finishPatch(String from) {
+    final Object? j;
+    try {
+      j = jsonDecode(File('$from/$_readyFile').readAsStringSync());
+    } on FormatException {
+      return;
+    }
+    if (j case {
+      'livro': final String folder,
+      'arquivos': final List<Object?> files,
+    }) {
+      final home = '$_shelf/$folder', keep = files.whereType<String>().toSet();
+      if (!Directory(home).existsSync()) return;
+      for (final p in [
+        for (final p in keep)
+          if (p != bookFileName) p,
+        bookFileName,
+      ]) {
+        final f = File('$from/$p');
+        if (!f.existsSync()) continue;
+        File('$home/$p').parent.createSync(recursive: true);
+        f.renameSync('$home/$p');
+      }
+      for (final d in const ['capitulos', 'rascunhos', 'referencia', 'notas']) {
+        final dir = Directory('$home/$d');
+        if (!dir.existsSync()) continue;
+        for (final f in dir.listSync().whereType<File>()) {
+          if (!keep.contains('$d/${nameOf(f.path)}')) f.deleteSync();
+        }
+      }
+      Directory(from).deleteSync(recursive: true);
+    }
+  }
+
   /// Quantas vezes o acerto trocou cada livro: quem o mostra lê de novo.
   final versions = <String, int>{};
 
@@ -215,7 +294,13 @@ class Library extends ChangeNotifier {
   /// Os campos abertos: o que se escreve parte de uma base, e o pacote não se
   /// congela no meio.
   int _writers = 0;
-  bool get isWriting => _writers > 0;
+
+  /// O texto aberto, que se deixa mandar no meio.
+  LiveText? live;
+  bool get isWriting => _writers > 0 || live != null;
+
+  /// Há um campo que não se deixa mandar no meio (a ficha do capítulo).
+  bool get isHeld => _writers > 0;
   void writerOpened() => _writers++;
   void writerClosed() => _writers--;
 
@@ -236,6 +321,7 @@ class Library extends ChangeNotifier {
     Directory(dir).deleteSync(recursive: true);
     _places.remove(nameOf(dir));
     pending.drop(nameOf(dir));
+    fonts.drop(nameOf(dir));
     _writeState();
     _readShelf();
   }
@@ -275,11 +361,27 @@ class Library extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setBookLook(bool on) {
+    if (on == bookLook) return;
+    bookLook = on;
+    _writeState();
+    notifyListeners();
+  }
+
+  void setSmartMarks(bool on) {
+    if (on == smartMarks) return;
+    smartMarks = on;
+    _writeState();
+    notifyListeners();
+  }
+
   void _readState() {
     try {
       final j = jsonDecode(File('$_root/$_stateFile').readAsStringSync());
       if (j is! Map<String, Object?>) return;
       if (j['texto'] case final int s) textStep = s.clamp(0, maxTextStep);
+      bookLook = j['letra_do_livro'] != false;
+      smartMarks = j['pontuacao'] != false;
       if (j['lugares'] case final Map<String, Object?> all) {
         for (final MapEntry(:key, :value) in all.entries) {
           if (value case {
@@ -309,6 +411,8 @@ class Library extends ChangeNotifier {
       jsonEncode({
         'versao': 1,
         'texto': textStep,
+        'letra_do_livro': bookLook,
+        'pontuacao': smartMarks,
         'lugares': {
           for (final MapEntry(:key, :value) in _places.entries)
             key: {'ultimo': value.last, 'pontos': value.points},

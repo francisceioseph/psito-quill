@@ -155,7 +155,7 @@ void main() {
     await tapAndRead(tester, find.text('O poço'));
     final line = find.text('Parágrafo 0 do poço.', findRichText: true);
     final before = tester.getSize(line).height;
-    await tester.tap(find.byTooltip('Tamanho do texto'));
+    await tester.tap(find.byTooltip('Letra e escrita'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Aumentar o texto'));
     await tester.pumpAndSettle();

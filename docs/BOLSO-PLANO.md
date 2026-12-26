@@ -1,6 +1,6 @@
 # O Quill de bolso: o plano
 
-Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. As seis etapas estão construídas: B1 (D-127), B2 (D-128), B3 (D-129), B4 (D-132), B5 (D-133) e B6 (D-134). A B2 e a B3 já rodaram num telefone de verdade; a B4, a B5 e a B6, só no emulador, e falta medir a bateria. Das sondas da B0, as três primeiras passaram, e a quarta, pela metade. A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
+Rascunho de 22/12/2026, sobre o `origin/main` na 0.30.0. As seis etapas estão construídas: B1 (D-127), B2 (D-128), B3 (D-129), B4 (D-132), B5 (D-133) e B6 (D-134). A B2 e a B3 já rodaram num telefone de verdade; a B4, a B5 e a B6, só no emulador, e falta medir a bateria. Das sondas da B0, as três primeiras passaram, e a quarta, pela metade. Depois delas vieram o desfazer e o leitor de QR (D-135), as fontes e os estilos do livro (D-136), a sincronização em segundos (D-137) e a pontuação (D-138). A ideia original está no fim da seção 10 do `PLANO.md` ("Depois"); este documento a detalha e propõe três mudanças nela (seção 2).
 
 ## 1. O que é
 
