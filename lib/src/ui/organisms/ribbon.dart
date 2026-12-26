@@ -18,6 +18,7 @@ import '../../commands/commands_layout.dart';
 import '../../commands/commands_page.dart';
 import '../../commands/commands_references.dart';
 import '../../commands/commands_view.dart';
+import '../../commands/menus.dart';
 import '../../document/document_controller.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_dropdown.dart';
@@ -209,6 +210,20 @@ class Ribbon extends StatelessWidget {
                 ),
               ),
               ...trailing,
+              SizedBox(width: t.space.sm),
+              CommandMenuButton(
+                commands: commands,
+                ids: [
+                  for (final id in shareMenuItems) id ?? commandMenuDivider,
+                ],
+                icon: Symbols.share_rounded,
+                label: l10n.menuShare,
+                // A aba que aparece com o contexto precisa do lugar do nome.
+                showLabel:
+                    !narrow ||
+                    box.maxWidth >= 1300 && !doc.inTable && doc.graphic == null,
+                onRan: onRan,
+              ),
               SizedBox(width: t.space.sm),
               if (onSearch != null)
                 narrow

@@ -2127,3 +2127,23 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Medido** (22/12/2026): ligado e parado, uns 5,6 MB a mais num processo de teste, que inclui carregar o GnuTLS (o app já o traz pelo GTK). No emulador, um livro de 42 capítulos chegou, atualizou-se sozinho e foi recusado depois do "Esquecer".
 - **Desligado, no `tool/ab.py`** (mediana de 3): de −2,1 a +1,4 MB de memória anônima, menos depois de rolar (+5,8), que volta a +0,2 depois de digitar. O bench não cria o serviço, então a subida não é dele. Abrir e a latência da tecla ficaram iguais.
 - **O que não está provado:** um telefone e uma câmera de verdade, a busca do Android pelo mDNS, um firewall ligado e o Fedora.
+
+## D-130 · Levar para o telefone: o caminho curto da sincronização
+
+- **O motivo:** o Francisco usou o Quill de bolso num telefone de verdade (26/12/2026). Funcionou, mas o caminho era longo: a seção escondida nas Preferências, a escolha do livro à parte, um fim sem o livro à vista, e nada dizia se ele estava em dia.
+- **"Levar para o telefone…"** (`livro.telefone`, no Compartilhar do D-131 e no painel Arquivo) faz tudo numa janela: liga o serviço, escolhe o livro aberto e mostra o QR. Com um telefone já pareado, diz para onde o livro vai, sem outro QR.
+- **Continua desligado por padrão** (D-129): só o comando liga, e a janela diz que ligou e onde desligar. Fechada sem nenhum telefone pareado, ela desfaz o que mudou: o serviço desliga e o livro sai da lista.
+- **"Parear um telefone…"**, nas Preferências, escolhe o livro aberto se nenhum foi escolhido.
+- **No telefone, o fim é o livro:** pareado, o app volta a "Seus livros" e diz qual chegou.
+- **A faixa "Atualizado às 10:52"** em cima dos livros mostra também a sincronização em curso e o que falhou, com o botão ao lado; puxar a lista faz o mesmo. Não achar o computador não é um erro em vermelho: longe de casa é o normal.
+- **Sincronizar não traz de volta o livro que a pessoa tirou.** Antes, o "Trazer agora" trazia; com o gesto de puxar, isso seria uma surpresa. Há um botão só para isso na tela Computador, quando há um livro tirado.
+- **Os nomes:** "Sincronizar", e não "acerto" nem "Trazer agora"; "Trazer um livro" virou "Abrir uma pasta do telefone", num menu quando há um computador pareado.
+- **O número igual nos dois lados fica:** é o que diz que o telefone é o da pessoa. **Fora, por ora:** um leitor de QR no app, que tiraria uma pergunta e pediria a permissão da câmera e uma dependência.
+
+## D-131 · O menu Compartilhar
+
+- **O pedido** (Francisco, 26/12/2026): um lugar só para levar o texto para fora do Quill, no Clássico e no moderno.
+- **O que tem:** "Levar para o telefone…", "Exportar como PDF…", "Compilar o livro…" e "Imprimir…". Uma lista só (`shareMenuItems`, em `menus.dart`) serve os dois modos.
+- **Onde fica:** no moderno, um botão na ponta direita das abas, antes da pesquisa, que não some com a faixa recolhida; numa janela estreita, ou com a aba Tabela ou Imagem numa tela menor, só o ícone. No Clássico, um menu entre Livro e Revisar.
+- **Os itens antigos ficam onde estavam** (Arquivo e Livro): quem já sabe o caminho não o perde. O "Levar para o telefone…" não entra no menu Livro.
+- **O nome não promete internet:** nada ali manda um arquivo para fora do computador, a não ser para o telefone pareado (D-129).

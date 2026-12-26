@@ -30,6 +30,18 @@ class MenuSpec {
   ];
 }
 
+/// O Compartilhar (D-131): tudo o que leva o texto para fora do Quill. O
+/// Clássico o tem na barra de menus, e a faixa, num botão. O exportar, o
+/// imprimir e o compilar continuam também nos menus de sempre.
+const shareMenuItems = <String?>[
+  BookCommandIds.takeToPhone,
+  null,
+  PageCommandIds.exportPdf,
+  BookCommandIds.compile,
+  null,
+  PageCommandIds.print,
+];
+
 List<MenuSpec> editorMenus(AppLocalizations l10n) => [
   MenuSpec(l10n.menuFile, const [
     CommandIds.newDocument,
@@ -270,6 +282,7 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
     null,
     BookCommandIds.closeBook,
   ]),
+  MenuSpec(l10n.menuShare, shareMenuItems),
   MenuSpec(l10n.menuReview, const [
     ViewCommandIds.modeEditing,
     ViewCommandIds.modeReview,

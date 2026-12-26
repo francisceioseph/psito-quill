@@ -1634,6 +1634,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuBook => 'Book';
 
   @override
+  String get menuShare => 'Share';
+
+  @override
   String get railBinder => 'Binder';
 
   @override
@@ -4372,6 +4375,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not turn on. The GnuTLS library is missing from the system, or the preferences folder is not writable.';
 
   @override
+  String get commandTakeToPhone => 'Take to the phone…';
+
+  @override
+  String phoneTakeTitle(String book) {
+    return 'Take $book to the phone';
+  }
+
+  @override
+  String get phoneTakeOnNote =>
+      'Quill now answers paired phones on the local network. Nothing goes through the internet. To turn it off: File, Preferences, Phone.';
+
+  @override
+  String phoneTakeAlready(String book, String phones) {
+    return '$book goes to $phones. It arrives by itself within 2 minutes with the pocket Quill open on the same network, or as soon as you sync there.';
+  }
+
+  @override
+  String get phoneTakeAnother => 'Pair another phone';
+
+  @override
+  String phonePairArrived(String book) {
+    return '$book is on the phone. What you save here goes by itself.';
+  }
+
+  @override
   String phonePort(String port) {
     return 'If the phone cannot find the computer, open port $port (TCP) in the firewall.';
   }
@@ -4386,11 +4414,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phonePair => 'Pair a phone…';
 
   @override
-  String get phoneNeverSynced => 'has not brought any book yet';
+  String get phoneNeverSynced => 'has not synced yet';
 
   @override
   String phoneLastSync(String when) {
-    return 'last synced on $when';
+    return 'synced on $when';
   }
 
   @override
@@ -4457,7 +4485,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get phonePairDoneBody => 'The chosen books will reach it next.';
+  String phonePairDoneBody(String book) {
+    return '$book is on its way…';
+  }
 
   @override
   String get phonePairNoBooks =>

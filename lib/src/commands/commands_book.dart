@@ -45,6 +45,9 @@ abstract final class BookCommandIds {
   static const corkboard = 'livro.cortica';
   // O compilar (Fase 4, Etapa 1, D-086).
   static const compile = 'livro.compilar';
+
+  /// Levar o livro ao telefone (D-130).
+  static const takeToPhone = 'livro.telefone';
 }
 
 /// O que a página do editor sabe abrir para o livro.
@@ -69,6 +72,7 @@ abstract interface class BookViewActions {
   void toggleCorkboard();
   bool get corkboardOpen;
   void compileBook();
+  void takeToPhone();
 }
 
 void registerBookCommands(
@@ -244,6 +248,13 @@ void registerBookCommands(
       icon: Symbols.menu_book_rounded,
       run: view.compileBook,
       canRun: () => inBook() && ready() && doc.busy == null,
+    ),
+    Command(
+      id: BookCommandIds.takeToPhone,
+      label: l10n.commandTakeToPhone,
+      icon: Symbols.smartphone_rounded,
+      run: view.takeToPhone,
+      canRun: () => inBook() && workspace.phone != null,
     ),
   ]) {
     registry.register(c);

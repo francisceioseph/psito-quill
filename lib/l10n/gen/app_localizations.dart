@@ -3032,6 +3032,12 @@ abstract class AppLocalizations {
   /// **'Livro'**
   String get menuBook;
 
+  /// No description provided for @menuShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get menuShare;
+
   /// No description provided for @railBinder.
   ///
   /// In pt, this message translates to:
@@ -7784,6 +7790,42 @@ abstract class AppLocalizations {
   /// **'Não foi possível ligar. Falta a biblioteca GnuTLS no sistema, ou a pasta das preferências não aceita gravação.'**
   String get phoneFailed;
 
+  /// No description provided for @commandTakeToPhone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Levar para o telefone…'**
+  String get commandTakeToPhone;
+
+  /// No description provided for @phoneTakeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Levar {book} para o telefone'**
+  String phoneTakeTitle(String book);
+
+  /// No description provided for @phoneTakeOnNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill passa a atender os telefones pareados na rede local. Nada passa pela internet. Para desligar: Arquivo, Preferências, Telefone.'**
+  String get phoneTakeOnNote;
+
+  /// No description provided for @phoneTakeAlready.
+  ///
+  /// In pt, this message translates to:
+  /// **'{book} vai para {phones}. Ele chega sozinho em até 2 minutos com o Quill de bolso aberto na mesma rede, ou assim que você sincronizar lá.'**
+  String phoneTakeAlready(String book, String phones);
+
+  /// No description provided for @phoneTakeAnother.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear outro telefone'**
+  String get phoneTakeAnother;
+
+  /// No description provided for @phonePairArrived.
+  ///
+  /// In pt, this message translates to:
+  /// **'{book} já está no telefone. O que você salvar aqui vai sozinho.'**
+  String phonePairArrived(String book);
+
   /// No description provided for @phonePort.
   ///
   /// In pt, this message translates to:
@@ -7811,13 +7853,13 @@ abstract class AppLocalizations {
   /// No description provided for @phoneNeverSynced.
   ///
   /// In pt, this message translates to:
-  /// **'ainda não trouxe nenhum livro'**
+  /// **'ainda não sincronizou'**
   String get phoneNeverSynced;
 
   /// No description provided for @phoneLastSync.
   ///
   /// In pt, this message translates to:
-  /// **'último acerto em {when}'**
+  /// **'sincronizado em {when}'**
   String phoneLastSync(String when);
 
   /// No description provided for @phoneForget.
@@ -7931,8 +7973,8 @@ abstract class AppLocalizations {
   /// No description provided for @phonePairDoneBody.
   ///
   /// In pt, this message translates to:
-  /// **'Os livros escolhidos chegam a ele em seguida.'**
-  String get phonePairDoneBody;
+  /// **'{book} está a caminho…'**
+  String phonePairDoneBody(String book);
 
   /// No description provided for @phonePairNoBooks.
   ///

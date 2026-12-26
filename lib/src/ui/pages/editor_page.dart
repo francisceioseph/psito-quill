@@ -330,6 +330,8 @@ class _EditorPageState extends State<EditorPage>
   void showGoals() => _bookFlows.showGoals();
   @override
   void compileBook() => _bookFlows.compileBook();
+  @override
+  void takeToPhone() => _bookFlows.takeToPhone();
 
   /// Os atalhos escolhidos que o registro já recebeu (D-093).
   Map<String, String>? _appliedShortcuts;

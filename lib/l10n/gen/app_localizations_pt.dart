@@ -1635,6 +1635,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get menuBook => 'Livro';
 
   @override
+  String get menuShare => 'Compartilhar';
+
+  @override
   String get railBinder => 'Fichário';
 
   @override
@@ -4373,6 +4376,31 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível ligar. Falta a biblioteca GnuTLS no sistema, ou a pasta das preferências não aceita gravação.';
 
   @override
+  String get commandTakeToPhone => 'Levar para o telefone…';
+
+  @override
+  String phoneTakeTitle(String book) {
+    return 'Levar $book para o telefone';
+  }
+
+  @override
+  String get phoneTakeOnNote =>
+      'O Quill passa a atender os telefones pareados na rede local. Nada passa pela internet. Para desligar: Arquivo, Preferências, Telefone.';
+
+  @override
+  String phoneTakeAlready(String book, String phones) {
+    return '$book vai para $phones. Ele chega sozinho em até 2 minutos com o Quill de bolso aberto na mesma rede, ou assim que você sincronizar lá.';
+  }
+
+  @override
+  String get phoneTakeAnother => 'Parear outro telefone';
+
+  @override
+  String phonePairArrived(String book) {
+    return '$book já está no telefone. O que você salvar aqui vai sozinho.';
+  }
+
+  @override
   String phonePort(String port) {
     return 'Se o telefone não achar o computador, libere a porta $port (TCP) no firewall.';
   }
@@ -4387,11 +4415,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get phonePair => 'Parear um telefone…';
 
   @override
-  String get phoneNeverSynced => 'ainda não trouxe nenhum livro';
+  String get phoneNeverSynced => 'ainda não sincronizou';
 
   @override
   String phoneLastSync(String when) {
-    return 'último acerto em $when';
+    return 'sincronizado em $when';
   }
 
   @override
@@ -4459,8 +4487,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get phonePairDoneBody =>
-      'Os livros escolhidos chegam a ele em seguida.';
+  String phonePairDoneBody(String book) {
+    return '$book está a caminho…';
+  }
 
   @override
   String get phonePairNoBooks =>

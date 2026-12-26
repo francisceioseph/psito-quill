@@ -173,6 +173,7 @@ class _FilePanelState extends State<FilePanel> {
                       command(BookCommandIds.openBook),
                       command(BookCommandIds.importManuscript),
                       command(BookCommandIds.compile),
+                      command(BookCommandIds.takeToPhone),
                       divider(),
                       section(
                         FileSection.recent,

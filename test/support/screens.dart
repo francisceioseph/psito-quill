@@ -3,11 +3,15 @@
 // arquivo de diálogo, a paleta e, no Clássico, o menu aberto. A lista mora num
 // lugar só para as duas medidas olharem as mesmas coisas.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill_sync/link.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:psito_quill/src/commands/commands_book.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
@@ -62,6 +66,16 @@ class ScreenDriver {
   final Harness harness;
 
   // O estado da página é privado: o inventário chama as ações dele.
+  /// O Compartilhar: o botão da faixa ou o menu do Clássico, com o nome ou só
+  /// o ícone.
+  Finder get shareMenu => find
+      .byWidgetPredicate(
+        (w) =>
+            w is Text && w.data == 'Compartilhar' ||
+            w is Icon && w.icon == Symbols.share_rounded,
+      )
+      .first;
+
   dynamic get page => tester.state(find.byType(EditorPage));
   BuildContext get context => tester.element(find.byType(EditorPage));
 
@@ -174,6 +188,8 @@ Future<ScreenDriver> pumpScreen(
       description: 'Inserir “um”',
     ),
   );
+  // Antes da página, como no app.
+  fakePhone(h);
   if (!screen.document) {
     h.recents.add(h.file('conto.odt'));
   }
@@ -366,6 +382,19 @@ final inventoryScreens = <Screen>[
     await d.tester.tap(pair);
     await d.settle();
   }),
+  Screen('menu Compartilhar', (d) async {
+    await d.tester.tap(d.shareMenu);
+    await d.settle();
+  }),
+  Screen('diálogo Levar para o telefone, o QR', (d) async {
+    d.commands.run(BookCommandIds.takeToPhone);
+    await d.settle();
+  }),
+  Screen('diálogo Levar para o telefone, já pareado', (d) async {
+    fakePhone(d.harness, paired: true);
+    d.commands.run(BookCommandIds.takeToPhone);
+    await d.settle();
+  }),
   Screen('menu de contexto', (d) async {
     await d.tester.tapAt(
       d.tester.getCenter(find.byType(DocumentView)),
@@ -404,11 +433,24 @@ Future<void> _openPreferences(ScreenDriver d) async {
 /// A seção do telefone (D-129) ligada, com um livro escolhido, sem abrir a
 /// rede: o serviço só parece ligado.
 Future<void> _openPhone(ScreenDriver d) async {
-  d.harness.workspace.phone =
-      PhoneService(Directory('${d.harness.dir.path}/telefone'), announce: false)
-        ..state = PhoneServiceState.on
-        ..share('/livros/Dustland.psitobook', true);
+  d.harness.workspace.phone!.share('/livros/Dustland.psitobook', true);
   await _openPreferences(d);
   await d.tester.tap(find.text('Telefone'));
   await d.settle();
+}
+
+/// O serviço do telefone que parece ligado, sem abrir a rede.
+PhoneService fakePhone(Harness h, {bool paired = false}) {
+  final dir = Directory('${h.dir.path}/telefone')..createSync(recursive: true);
+  if (paired) {
+    File('${dir.path}/telefone.json').writeAsStringSync(
+      jsonEncode({
+        'telefones': [
+          {'nome': 'Pixel 8', 'chave': encodeBytes(List.filled(32, 1))},
+        ],
+      }),
+    );
+  }
+  return h.workspace.phone = PhoneService(dir, announce: false)
+    ..state = PhoneServiceState.on;
 }

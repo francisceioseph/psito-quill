@@ -108,7 +108,9 @@ class PhoneSection extends StatelessWidget {
       SizedBox(height: t.space.sm),
       WTextButton(
         label: l10n.phonePair,
-        onPressed: () => unawaited(showPhonePairing(context, service)),
+        onPressed: () => unawaited(
+          showPhonePairing(context, service, openBookDir: openBookDir),
+        ),
       ),
     ];
   }
