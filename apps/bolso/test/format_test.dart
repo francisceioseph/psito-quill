@@ -83,11 +83,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Abre um painel; o teclado do sistema desce.
+  /// Abre um painel; o teclado do sistema desce aos poucos, como no Android.
   Future<void> panel(WidgetTester tester, String name) async {
     await tester.tap(find.byTooltip(name));
     await tester.pump();
-    tester.view.viewInsets = FakeViewPadding.zero;
+    for (final left in [300.0, 220.0, 90.0, 12.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: left);
+      await tester.pump(const Duration(milliseconds: 40));
+    }
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   }
@@ -108,9 +111,16 @@ void main() {
       'estilo, então ele muda, e a escrita continua', (tester) async {
     await openBook(tester);
     await write(tester, 'Parágrafo 1 do poço.');
-    await panel(tester, 'Formatar');
+    await panel(tester, 'Estilo');
     expect(field, findsOneWidget);
+    double size() => tester
+        .widget<TextField>(find.byKey(const Key('campo')))
+        .style!
+        .fontSize!;
+    final body = size();
     await pick(tester, 'Título 2');
+    // O livro ainda não tem esse estilo, e mesmo assim se vê a mudança.
+    expect(size(), greaterThan(body));
     expect(paras()[1].style, 'Heading 2');
     expect(paras()[1].align, ParaAlign.style);
     expect(paras()[2].style, isNot('Heading 2'));
@@ -136,7 +146,7 @@ void main() {
     await write(tester, 'Parágrafo 1 do poço.');
     final at = ctl(tester).text.indexOf('do');
     ctl(tester).selection = TextSelection(baseOffset: at, extentOffset: at + 2);
-    await panel(tester, 'Formatar');
+    await panel(tester, 'Estilo');
     await tester.tap(find.byTooltip('Sublinhado'));
     await tester.tap(find.byTooltip('Riscado'));
     await tester.pump(const Duration(seconds: 1));
@@ -265,7 +275,9 @@ void main() {
   testWidgets('Dado o livro, quando crio um capítulo e escrevo, então ele '
       'está na lista e conta as palavras do dia', (tester) async {
     await openBook(tester);
-    await tester.tap(find.byTooltip('Novo capítulo'));
+    await tester.tap(find.byTooltip('Estante, computador e letra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Novo capítulo'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'A corda');
     await tester.tap(find.text('Criar'));

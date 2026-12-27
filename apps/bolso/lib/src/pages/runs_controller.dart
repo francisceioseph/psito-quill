@@ -220,6 +220,24 @@ class RunsController extends TextEditingController {
     );
   }
 
+  /// Aspas em volta do trecho selecionado, ou um par com o cursor no meio.
+  void insertQuotes() {
+    final s = selection;
+    if (!s.isValid) return;
+    final from = s.start < 1 ? 1 : s.start, to = s.end < 1 ? 1 : s.end;
+    // Uma de cada vez, a do fim antes: o trecho guarda o negrito e o itálico.
+    value = TextEditingValue(
+      text: _known.replaceRange(to, to, '”'),
+      selection: TextSelection.collapsed(offset: from),
+    );
+    value = TextEditingValue(
+      text: _known.replaceRange(from, from, '“'),
+      selection: TextSelection.collapsed(
+        offset: from == to ? from + 1 : to + 2,
+      ),
+    );
+  }
+
   /// As marcas de quem escreve em [at]: as do trecho trocado ou as da letra
   /// de antes; no começo, as da primeira.
   int _lookAt(int at, int end) => at < end && at > 0

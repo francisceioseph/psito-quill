@@ -568,7 +568,7 @@ void main() {
       );
       await tester.tap(find.byTooltip('Negrito'));
       await tester.pump();
-      await tester.tap(find.byTooltip('Formatar'));
+      await tester.tap(find.byTooltip('Estilo'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Título 2').last);
       await tester.pumpAndSettle();
@@ -841,7 +841,7 @@ void main() {
         );
         await tester.tap(find.text('Terra de Poeira'));
         await tester.pumpAndSettle();
-        expect(find.text('Pronto · Sem texto'), findsOneWidget);
+        expect(find.text('Ainda sem texto.'), findsOneWidget);
         expect(find.textContaining('1 palavra'), findsNothing);
         await tester.tap(find.text('O poço').last);
         for (
@@ -865,6 +865,31 @@ void main() {
         );
       },
     );
+
+    testWidgets('Dado o botão das aspas, então sem trecho o cursor fica no '
+        'meio, e um trecho ganha uma de cada lado', (tester) async {
+      await open(tester);
+      await tapAndRead(tester, find.text('O poço').last);
+      await tester.tap(find.text('Parágrafo 0 do poço.', findRichText: true));
+      await tester.pumpAndSettle();
+      final c = tester
+          .widget<TextField>(find.byKey(const Key('campo')))
+          .controller!;
+      final was = c.text;
+      c.selection = const TextSelection(baseOffset: 1, extentOffset: 10);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Aspas'));
+      await tester.pump();
+      expect(c.text, was.replaceFirst('Parágrafo', '“Parágrafo”'));
+      c.selection = TextSelection.collapsed(offset: c.text.length);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Aspas'));
+      await tester.pump();
+      expect(c.text, endsWith('poço.“”'));
+      expect(c.selection.baseOffset, c.text.length - 1);
+      await tester.tap(find.byTooltip('Fechar o teclado'));
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('Dado o plano, quando mudo a sinopse, o status e as batidas, '
         'então tudo vai para o diário e para a lista', (tester) async {
@@ -895,8 +920,8 @@ void main() {
       );
       await tester.tap(find.byType(BackButton).last);
       await tester.pumpAndSettle();
-      expect(find.textContaining('1 de 2 batidas'), findsOneWidget);
-      expect(find.text('Outra.'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.textContaining('Outra.'), findsOneWidget);
     });
 
     testWidgets('Dado um rascunho novo, então a página abre pronta, e ele fica '

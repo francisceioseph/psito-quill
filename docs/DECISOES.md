@@ -2328,3 +2328,15 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O conserto:** o `PixelSnap` anda com a página no máximo meio pixel, só no desenho; a rolagem continua livre. O documento começa num pixel inteiro, cada ladrilho da escala atual tem os seus 256 pixels exatos (`tileLocal`), e a geometria usa o zoom que o motor pinta.
 - **Não um filtro:** suavizar esconderia o defeito e deixaria a letra borrada em toda rolagem.
 - **O teste:** o `pixel_snap_test` confere cada ladrilho em três rolagens quebradas, três zooms, a tela em 125 % e a interface em 115 %.
+
+## D-149 · O telefone com a cara do estudo
+
+- **O pedido** (Francisco, 27/12/2026): "eu acho que o layout do quill de bolso está diferente do que você mostrou no estudo de UI/UX". Estava. As etapas U1 a U5 trouxeram as funções da proposta (`BOLSO-UX.md`), mas com os componentes prontos do Material.
+- **O que passou a ser igual à proposta:** o título do livro grande e serifado, dentro da rolagem; o cartão "Continuar em" branco; o estado do capítulo pela forma, à esquerda, e uma frase só por linha; a pílula do livro com o botão redondo de anotar; a pílula do capítulo de ponta a ponta, com os comentários; as palavras no lugar do título ao escrever; as letras (—, “ ”, B, I) na barra de escrever; a folha da ideia e a do plano sem molduras; a busca com o campo junto do teclado; o comentário num cartão que flutua, com o trecho à vista; as versões numa tela só.
+- **As peças** moram no `parts.dart` (`Floating`, `PillChoice`), no `book_nav.dart` e no `book_tiles.dart`. Uma tela nova usa estas, e não o `Card`, o `SegmentedButton` ou a `NavigationBar`.
+- **O que difere da proposta, de propósito:** Estilo e Inserir na barra de cima, no lugar dos três pontos enquanto se escreve (Francisco, no telefone: "não dão muito certo junto do teclado"), e os três pontos na página, porque as cenas, os capítulos e as versões (D-142, D-147) vieram depois dela; o rótulo de cor e a contagem de comentários na linha do capítulo; a pergunta antes de voltar a uma versão.
+- **O painel que sumia:** no Android o teclado desce aos poucos, e a página lia cada passo da descida como um teclado que subiu: fechava o painel e a escrita. Só conta o que sobe do nada. Os testes tiravam o teclado de uma vez; agora ele desce em passos.
+- **Um título que o livro ainda não usou** não está no arquivo, e o telefone o mostrava como texto comum. Agora tem a cara de fábrica do motor, a que o computador vai dar (`_withHeadings`).
+- **O que saiu da lista:** as palavras e o nome do estado de cada capítulo. Continuam ao segurar a linha, e o leitor de tela diz o estado. A linha de progresso da página também saiu.
+- **A estante e o menu do computador** foram para o canto do livro ("Estante, computador e letra"); o voltar do Android também leva à estante. A estante ganhou o mesmo desenho, que a proposta não mostrava.
+- **O teste:** o `screens_test` (tag `telas`) desenha dez telas com o livro da proposta, no claro e no escuro, em `apps/bolso/build/telas/`, para pôr ao lado dela. O `fit_test` confere uma tela de 320 com a letra a 200 %.

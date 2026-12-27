@@ -692,12 +692,6 @@ abstract class AppLocalizations {
   /// **'Refazer'**
   String get writeRedo;
 
-  /// No description provided for @writeStyle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Estilo do parágrafo'**
-  String get writeStyle;
-
   /// No description provided for @writeBody.
   ///
   /// In pt, this message translates to:
@@ -1076,12 +1070,6 @@ abstract class AppLocalizations {
   /// **'Batida'**
   String get ideaBeat;
 
-  /// No description provided for @ideaDraftHow.
-  ///
-  /// In pt, this message translates to:
-  /// **'Fica nos rascunhos do livro. O título sai das primeiras palavras.'**
-  String get ideaDraftHow;
-
   /// No description provided for @ideaBeatHow.
   ///
   /// In pt, this message translates to:
@@ -1255,18 +1243,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'vai na próxima sincronização'**
   String get commentWaiting;
-
-  /// No description provided for @commentGo.
-  ///
-  /// In pt, this message translates to:
-  /// **'Ver no texto'**
-  String get commentGo;
-
-  /// No description provided for @commentGoHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'leva ao parágrafo'**
-  String get commentGoHint;
 
   /// No description provided for @whenToday.
   ///
@@ -1555,6 +1531,90 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'o título novo; ele também mudou no computador'**
   String get lostNewTitle;
+
+  /// No description provided for @bookMenu.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estante, computador e letra'**
+  String get bookMenu;
+
+  /// No description provided for @statusEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vazio'**
+  String get statusEmpty;
+
+  /// No description provided for @noText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda sem texto.'**
+  String get noText;
+
+  /// No description provided for @looseText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fora do manuscrito.'**
+  String get looseText;
+
+  /// No description provided for @close.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get close;
+
+  /// No description provided for @writeQuotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aspas'**
+  String get writeQuotes;
+
+  /// No description provided for @writeStyleShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estilo'**
+  String get writeStyleShort;
+
+  /// No description provided for @ideaFresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova ideia'**
+  String get ideaFresh;
+
+  /// No description provided for @ideaHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escreva. A primeira linha vira o título.'**
+  String get ideaHint;
+
+  /// No description provided for @comments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentários'**
+  String get comments;
+
+  /// No description provided for @commentsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este texto não tem comentários.'**
+  String get commentsNone;
+
+  /// No description provided for @commentBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentário anterior'**
+  String get commentBefore;
+
+  /// No description provided for @commentNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo comentário'**
+  String get commentNext;
+
+  /// No description provided for @synopsisHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que acontece neste capítulo?'**
+  String get synopsisHint;
 }
 
 class _AppLocalizationsDelegate

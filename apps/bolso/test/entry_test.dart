@@ -237,7 +237,7 @@ void main() {
       tester,
     ) async {
       final library = await pumpBolso(tester, phone, sync: linked);
-      await tester.tap(find.text('Anotar uma ideia'));
+      await tester.tap(find.byTooltip('Anotar uma ideia'));
       await tester.pumpAndSettle();
       // O campo já está pronto para escrever.
       expect(tester.testTextInput.isVisible, isTrue);
@@ -261,7 +261,7 @@ void main() {
     testWidgets('Dada uma ideia guardada, então o aviso some sozinho, sem '
         'tapar a busca', (tester) async {
       await pumpBolso(tester, phone, sync: linked);
-      await tester.tap(find.text('Anotar uma ideia'));
+      await tester.tap(find.byTooltip('Anotar uma ideia'));
       await tester.pumpAndSettle();
       // O campo já está pronto para escrever.
       expect(tester.testTextInput.isVisible, isTrue);
@@ -284,7 +284,7 @@ void main() {
         'delas', (tester) async {
       var library = await pumpBolso(tester, phone, sync: linked);
       Future<void> sheet() async {
-        await tester.tap(find.text('Anotar uma ideia'));
+        await tester.tap(find.byTooltip('Anotar uma ideia'));
         await tester.pumpAndSettle();
       }
 
@@ -343,7 +343,7 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await pumpBolso(tester, phone);
-      expect(find.text('Anotar uma ideia'), findsNothing);
+      expect(find.byTooltip('Anotar uma ideia'), findsNothing);
       phone.sendLink(captureLink);
       await tester.pumpAndSettle();
       expect(find.textContaining('traga um livro'), findsOneWidget);
@@ -402,9 +402,11 @@ void main() {
         await tester.pumpAndSettle();
         await hits(tester, 'ana');
         await check();
+        await tester.tap(find.text('Fechar'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Notas'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Anotar uma ideia'));
+        await tester.tap(find.byTooltip('Anotar uma ideia'));
         await tester.pumpAndSettle();
         await check();
       }

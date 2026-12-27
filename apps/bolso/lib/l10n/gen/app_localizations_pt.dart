@@ -368,9 +368,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get writeRedo => 'Refazer';
 
   @override
-  String get writeStyle => 'Estilo do parágrafo';
-
-  @override
   String get writeBody => 'Texto';
 
   @override
@@ -610,10 +607,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ideaBeat => 'Batida';
 
   @override
-  String get ideaDraftHow =>
-      'Fica nos rascunhos do livro. O título sai das primeiras palavras.';
-
-  @override
   String ideaBeatHow(String title) {
     return 'Entra no plano de $title.';
   }
@@ -737,12 +730,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get commentWaiting => 'vai na próxima sincronização';
-
-  @override
-  String get commentGo => 'Ver no texto';
-
-  @override
-  String get commentGoHint => 'leva ao parágrafo';
 
   @override
   String whenToday(String hour) {
@@ -911,4 +898,46 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get lostNewTitle => 'o título novo; ele também mudou no computador';
+
+  @override
+  String get bookMenu => 'Estante, computador e letra';
+
+  @override
+  String get statusEmpty => 'Vazio';
+
+  @override
+  String get noText => 'Ainda sem texto.';
+
+  @override
+  String get looseText => 'Fora do manuscrito.';
+
+  @override
+  String get close => 'Fechar';
+
+  @override
+  String get writeQuotes => 'Aspas';
+
+  @override
+  String get writeStyleShort => 'Estilo';
+
+  @override
+  String get ideaFresh => 'Nova ideia';
+
+  @override
+  String get ideaHint => 'Escreva. A primeira linha vira o título.';
+
+  @override
+  String get comments => 'Comentários';
+
+  @override
+  String get commentsNone => 'Este texto não tem comentários.';
+
+  @override
+  String get commentBefore => 'Comentário anterior';
+
+  @override
+  String get commentNext => 'Próximo comentário';
+
+  @override
+  String get synopsisHint => 'O que acontece neste capítulo?';
 }

@@ -1,5 +1,6 @@
-// As versões de um texto (D-142): a lista que o computador guarda, o que muda
-// em cada uma, e o pedido de volta. Quem troca o texto é o computador.
+// As versões de um texto (D-142, D-149), numa tela só: em cima, a lista que o
+// computador guarda; embaixo, o que muda na escolhida, e o pedido de volta. Quem
+// troca o texto é o computador.
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
@@ -37,6 +38,7 @@ class VersionsPage extends StatefulWidget {
 
 class _VersionsPageState extends State<VersionsPage> {
   List<DocVersion>? _all;
+  DocVersion? _chosen;
   SyncError? _error;
 
   @override
@@ -52,7 +54,13 @@ class _VersionsPageState extends State<VersionsPage> {
         widget.folder,
         widget.doc,
       );
-      if (mounted) setState(() => _all = all);
+      // A mais nova já vem aberta.
+      if (mounted) {
+        setState(() {
+          _all = all;
+          _chosen = all.firstOrNull;
+        });
+      }
     } on SyncException catch (e) {
       if (mounted) setState(() => _error = e.error);
     }
@@ -76,41 +84,92 @@ class _VersionsPageState extends State<VersionsPage> {
                   child: Text(l10n.versionsNone, textAlign: TextAlign.center),
                 ),
               )
-            : ListView.builder(
-                itemCount: all.length,
-                itemBuilder: (context, i) {
-                  final v = all[i];
-                  return ListTile(
-                    title: Text(whenText(l10n, v.at)),
-                    subtitle: Text(
-                      [
-                        if (v.name.isNotEmpty) v.name else l10n.versionAuto,
-                        if (v.words > 0) l10n.words(v.words),
-                      ].join(' · '),
+            : Column(
+                children: [
+                  ConstrainedBox(
+                    // Umas três linhas e meia: o resto rola.
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * 0.28,
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => unawaited(_open(v)),
-                  );
-                },
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      itemCount: all.length,
+                      itemBuilder: (context, i) => _row(l10n, all[i]),
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 24, endIndent: 24),
+                  Expanded(
+                    child: _VersionView(
+                      key: ValueKey(_chosen!.file),
+                      library: widget.library,
+                      folder: widget.folder,
+                      doc: widget.doc,
+                      version: _chosen!,
+                      now: widget.now,
+                      // A leitura já mostra o texto trocado.
+                      onRestored: () => Navigator.pop(context, true),
+                    ),
+                  ),
+                ],
               ),
       ),
     );
   }
 
-  Future<void> _open(DocVersion v) async {
-    final back = await Navigator.of(context).push(
-      MaterialPageRoute<bool>(
-        builder: (_) => _VersionPage(
-          library: widget.library,
-          folder: widget.folder,
-          doc: widget.doc,
-          version: v,
-          now: widget.now,
+  Widget _row(AppLocalizations l10n, DocVersion v) {
+    final colors = Theme.of(context).colorScheme;
+    final on = v.file == _chosen?.file;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: on,
+        child: Material(
+          color: on ? floatingColor(colors) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() => _chosen = v),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 60),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      whenText(l10n, v.at),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                    Text(
+                      [
+                        if (v.name.isNotEmpty) v.name else l10n.versionAuto,
+                        if (v.words > 0) l10n.words(v.words),
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
-    // Voltou: a leitura já mostra o texto trocado.
-    if ((back ?? false) && mounted) Navigator.pop(context, true);
   }
 }
 
@@ -143,27 +202,30 @@ class _Problem extends StatelessWidget {
   }
 }
 
-class _VersionPage extends StatefulWidget {
-  const _VersionPage({
+class _VersionView extends StatefulWidget {
+  const _VersionView({
+    super.key,
     required this.library,
     required this.folder,
     required this.doc,
     required this.version,
     required this.now,
+    required this.onRestored,
   });
   final Library library;
   final String folder, doc;
   final DocVersion version;
   final List<Para> now;
+  final VoidCallback onRestored;
 
   @override
-  State<_VersionPage> createState() => _VersionPageState();
+  State<_VersionView> createState() => _VersionViewState();
 }
 
 /// Uma linha da comparação: um parágrafo, ou um trecho igual dobrado.
 typedef _Row = ({DiffPara? para, int from, int count});
 
-class _VersionPageState extends State<_VersionPage> {
+class _VersionViewState extends State<_VersionView> {
   List<DiffPara>? _paras;
   final _unfolded = <int>{};
   SyncError? _error;
@@ -258,7 +320,7 @@ class _VersionPageState extends State<_VersionPage> {
         widget.version.file,
       );
       say.showSnackBar(SnackBar(content: Text(l10n.versionRestored)));
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) widget.onRestored();
     } on SyncException catch (e) {
       say.showSnackBar(
         SnackBar(
@@ -279,72 +341,80 @@ class _VersionPageState extends State<_VersionPage> {
     final theme = Theme.of(context), paras = _paras;
     final same = paras != null && paras.every(isSame);
     final rows = paras == null ? const <_Row>[] : _rows(paras);
-    return Scaffold(
-      appBar: AppBar(title: Text(whenText(l10n, widget.version.at))),
-      body: _error != null
-          ? _Problem(_error!, onRetry: _load)
-          : paras == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-              itemCount: rows.length + 1,
-              itemBuilder: (context, i) {
-                if (i == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: same ? Text(l10n.versionSame) : _legend(context),
-                  );
-                }
-                final r = rows[i - 1];
-                if (r.para == null) {
-                  return Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: () => setState(() => _unfolded.add(r.from)),
-                      icon: const Icon(Icons.unfold_more),
-                      label: Text(l10n.versionFolded(r.count)),
-                    ),
-                  );
-                }
+    if (_error != null) return _Problem(_error!, onRetry: _load);
+    if (paras == null) return const Center(child: CircularProgressIndicator());
+    return Column(
+      children: [
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(28, 16, 28, 16),
+            itemCount: rows.length + 1,
+            itemBuilder: (context, i) {
+              if (i == 0) {
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        for (final p in r.para!)
-                          TextSpan(
-                            text: p.text,
-                            style: _styleOf(theme.colorScheme, p.kind),
-                          ),
-                      ],
-                    ),
-                    style: readingStyle(
-                      theme.colorScheme,
-                      widget.library.textStep,
-                    ),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: same ? Text(l10n.versionSame) : _legend(context),
+                );
+              }
+              final r = rows[i - 1];
+              if (r.para == null) {
+                return Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => setState(() => _unfolded.add(r.from)),
+                    icon: const Icon(Icons.unfold_more),
+                    label: Text(l10n.versionFolded(r.count)),
                   ),
                 );
-              },
-            ),
-      bottomNavigationBar: paras == null || same
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
-                  children: [
-                    if (_working) const LinearProgressIndicator(),
-                    FilledButton(
-                      onPressed: _working ? null : _restore,
-                      child: Text(l10n.versionRestore),
-                    ),
-                  ],
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      for (final p in r.para!)
+                        TextSpan(
+                          text: p.text,
+                          style: _styleOf(theme.colorScheme, p.kind),
+                        ),
+                    ],
+                  ),
+                  style: readingStyle(
+                    theme.colorScheme,
+                    widget.library.textStep,
+                  ),
                 ),
-              ),
+              );
+            },
+          ),
+        ),
+        if (!same)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                if (_working) const LinearProgressIndicator(),
+                FilledButton(
+                  onPressed: _working ? null : _restore,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: Text(l10n.versionRestore),
+                ),
+                Text(
+                  l10n.versionRestoreHow,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
+          ),
+      ],
     );
   }
 

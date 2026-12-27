@@ -167,7 +167,15 @@ Future<Library> pumpBolso(
 
 /// O app abre no livro (D-140): a estante fica um voltar atrás.
 Future<void> toShelf(WidgetTester tester) async {
-  await tester.tap(find.byType(BackButton).last);
+  final back = find.byType(BackButton);
+  if (back.evaluate().isNotEmpty) {
+    await tester.tap(back.last);
+  } else {
+    // No livro, a estante está no menu do canto (D-149).
+    await tester.tap(find.byTooltip('Estante, computador e letra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seus livros').last);
+  }
   await tester.pumpAndSettle();
 }
 

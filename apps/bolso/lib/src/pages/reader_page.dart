@@ -26,7 +26,7 @@ import '../pending.dart' show wordsIn;
 import '../theme.dart';
 import '../typeset.dart';
 import 'block_view.dart';
-import 'comments_sheet.dart';
+import 'comment_card.dart';
 import 'page_bars.dart';
 import 'format_panel.dart';
 import 'page_editor.dart';
@@ -66,7 +66,7 @@ class ReaderPage extends StatefulWidget {
 
 class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// O espaço antes do primeiro parágrafo, fora a barra, e o dos lados.
-  static const _headSpace = 16.0, _side = 24.0;
+  static const _headSpace = 16.0, _side = 28.0;
 
   /// O que o campo guarda para o cursor à direita do texto: ele ganha isso a
   /// mais, e as linhas quebram no mesmo lugar da leitura.
@@ -88,9 +88,6 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   /// As barras à vista.
   final _bars = ValueNotifier(true);
-
-  /// Quanto do texto já passou, de 0 a 1.
-  final _progress = ValueNotifier<double>(0);
 
   PageText? _read;
 
@@ -137,7 +134,6 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     widget.library.readerClosed();
     _scroll?.dispose();
     _bars.dispose();
-    _progress.dispose();
     super.dispose();
   }
 
@@ -162,33 +158,53 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     ];
   }
 
-  void _showComments([List<BookThread>? some]) {
-    unawaited(
-      showComments(
-        context,
-        library: widget.library,
-        folder: _folder,
-        doc: widget.doc.id,
-        threads: _read!.threads,
-        only: some == null ? null : {for (final t in some) t.root.key},
-        onGo: some != null ? null : _goToThread,
-      ),
+  /// A conversa aberta no cartão; o texto continua à vista (D-149).
+  CommentKey? _talk;
+
+  /// Todas as do texto, com o que se fez aqui, e a vez da aberta (-1: nenhuma).
+  (List<BookThread>, int) get _talks {
+    final talk = _talk, read = _read;
+    if (talk == null || read == null) return (const [], -1);
+    final all = widget.library.pending.commentsOver(
+      _folder,
+      widget.doc.id,
+      read.threads,
     );
+    return (all, all.indexWhere((t) => t.root.key == talk));
   }
 
-  /// Leva ao parágrafo de uma conversa, com o realce.
-  void _goToThread(BookThread t) {
+  void _showComments() {
+    final all = _read?.threads ?? const [];
+    if (all.isEmpty) {
+      return _say(AppLocalizations.of(context).commentsNone);
+    }
+    _openTalk(all.first);
+  }
+
+  void _closeTalk() => setState(() => _talk = null);
+
+  /// Abre a conversa [t], com o trecho dela acima do cartão.
+  void _openTalk(BookThread t) {
     final at = _editor.items.indexWhere(
       (x) => _threadsAt[x.key]?.any((o) => o.root.key == t.root.key) ?? false,
     );
-    if (at < 0) return;
+    var inSight = at < 0;
+    if (at >= 0) {
+      if (_boxOf(at) case (final RenderBox box, final RenderBox port)) {
+        final top = box.localToGlobal(Offset.zero, ancestor: port).dy;
+        inSight =
+            top >= topBarHeight &&
+            top + box.size.height <= port.size.height * 0.5;
+      }
+    }
     setState(() {
-      _lit = at;
-      _editor.start = at;
+      _talk = t.root.key;
       _bars.value = true;
+      if (inSight) return;
+      _editor.start = at;
       _restart();
     });
-    _settleAfterFrame();
+    if (!inSight) _settleAfterFrame();
   }
 
   /// Onde o trecho de cada conversa está no bloco [b]: a vez dele mais perto
@@ -313,7 +329,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   /// O menu do canto; null se não há nada para ele.
   Widget? _menu(AppLocalizations l10n) {
-    final library = widget.library, threads = _read?.threads ?? const [];
+    final library = widget.library;
     final linked = library.isLinked(_folder);
     final items = <PopupMenuEntry<void>>[
       if (linked && widget.doc.node != null)
@@ -325,11 +341,6 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
         PopupMenuItem(
           onTap: () => unawaited(_newChapter()),
           child: Text(l10n.chapterNewAfter),
-        ),
-      if (threads.isNotEmpty)
-        PopupMenuItem(
-          onTap: _showComments,
-          child: Text(l10n.commentCount(threads.length)),
         ),
       if (_file != null &&
           _read != null &&
@@ -622,11 +633,11 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     ..addPostFrameCallback((_) => _settle())
     ..ensureVisualUpdate();
 
-  /// Depois de rolar: guarda o primeiro parágrafo da tela e o progresso.
+  /// Depois de rolar: guarda o primeiro parágrafo da tela.
   void _settle() {
     final read = _read;
     if (!mounted || read == null) return;
-    int? first, last;
+    int? first;
     for (var i = 0; i < _editor.items.length; i++) {
       final boxes = _boxOf(i);
       if (boxes == null) continue;
@@ -636,18 +647,15 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
       // O alto da janela fica debaixo da barra.
       if (top + box.size.height <= topBarHeight + 1) continue;
       if (top >= port.size.height) continue;
-      first ??= i;
-      last = i;
+      first = i;
+      break;
     }
-    if (first == null || last == null) return;
+    if (first == null) return;
     _firstShown = first;
-    var point = 0, seen = 0, all = 0;
-    for (final (i, x) in _editor.items.indexed) {
-      if (i < first) point += x.shown(read.styles).length;
-      all += x.para.text.length + 1;
-      if (i == last) seen = all;
+    var point = 0;
+    for (final x in _editor.items.take(first)) {
+      point += x.shown(read.styles).length;
     }
-    _progress.value = seen / all;
     widget.library.keepPoint(
       widget.dir,
       widget.doc.id,
@@ -674,6 +682,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
       if (!_byHand) _run = 0;
     } else if (n is ScrollUpdateNotification &&
         _byHand &&
+        _talk == null &&
         !_editor.writing &&
         !MediaQuery.accessibleNavigationOf(context)) {
       final delta = n.scrollDelta ?? 0;
@@ -701,7 +710,9 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     final up = View.of(context).viewInsets.bottom > 0, was = _keyboard;
     _keyboard = up;
     if (up) {
-      _editor.keyboardUp();
+      // Só o que sobe do nada tira o painel: ao descer, o Android encolhe o
+      // teclado aos poucos, e no meio do caminho ele ainda ocupa a tela.
+      if (!was) _editor.keyboardUp();
       _keyboardGone?.cancel();
       _keyboardGone = null;
     } else if (was && _editor.writing) {
@@ -726,6 +737,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   void _tap(int i, Offset? at) {
     // Com um trecho selecionado, o toque só o solta.
     if (_selection.isActive) return _selection.clear();
+    if (_talk != null && at != null) return _closeTalk();
     if (at != null && !_bars.value) {
       _bars.value = true;
       return;
@@ -742,6 +754,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   /// As barras saem de cima das alças.
   void _onSelect() {
+    if (_talk != null) _closeTalk();
     _editor.close();
     if (!MediaQuery.accessibleNavigationOf(context)) _bars.value = false;
   }
@@ -1028,9 +1041,10 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final writing = _editor.writing;
     return PopScope(
-      canPop: !writing,
+      canPop: !writing && _talk == null,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
+        if (_talk != null) return _closeTalk();
         // O voltar tira o painel antes de encerrar a escrita.
         _editor.panel != null ? _editor.showKeyboard() : _editor.close();
       },
@@ -1068,6 +1082,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     final l10n = AppLocalizations.of(context);
     final node = widget.doc.node, pending = widget.library.pending;
     final (before, after) = _around;
+    final (talks, talk) = _talks;
     Neighbor? neighbor(BookNode? n) => n == null
         ? null
         : (
@@ -1085,19 +1100,43 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
             shown: _bars,
             out: const Offset(0, -1),
             child: TopBar(
-              title: _title,
-              progress: _progress,
+              title: talk < 0 ? _title : l10n.commentCount(talks.length),
               count: _editor.writing ? _count(context, l10n) : null,
               problem: pending.failed ? l10n.writeDisk : null,
               onBack: () {
+                if (_talk != null) return _closeTalk();
                 _editor.close();
                 Navigator.of(context).pop();
               },
-              menu: _menu(l10n),
+              menu: _editor.writing
+                  ? WriteActions(editor: _editor)
+                  : talk < 0
+                  ? _menu(l10n)
+                  : null,
             ),
           ),
         ),
-        if (!_editor.writing)
+        if (talk >= 0)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: CommentCard(
+              key: ValueKey(talks[talk].root.key),
+              library: widget.library,
+              folder: _folder,
+              doc: widget.doc.id,
+              thread: talks[talk],
+              copy: _read!.threads.firstWhere(
+                (t) => t.root.key == talks[talk].root.key,
+              ),
+              onBefore: talk > 0 ? () => _openTalk(talks[talk - 1]) : null,
+              onNext: talk + 1 < talks.length
+                  ? () => _openTalk(talks[talk + 1])
+                  : null,
+            ),
+          )
+        else if (!_editor.writing)
           Positioned(
             left: 0,
             right: 0,
@@ -1109,6 +1148,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
                 before: neighbor(before),
                 after: neighbor(after),
                 onSize: _showSize,
+                onComments: _showComments,
                 onSearch: _search,
                 onPlan: node == null
                     ? null
@@ -1136,13 +1176,11 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
           [
             l10n.words(max(0, _editor.words + _uncounted)),
             if (now > 0) l10n.wordsNow(now),
-          ].join(' · '),
+          ].join(', '),
           // Numa linha só: um livro grande não estoura a barra.
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: topBarStyle(theme.colorScheme),
         );
       },
     );
@@ -1286,6 +1324,13 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     var blocks = x.shown(read.styles);
     final locked = x.para.locked, empty = blocks.isEmpty;
     final open = _openIn(x);
+    // Com uma conversa aberta, só o trecho dela.
+    final marked = _talk == null
+        ? open
+        : [
+            for (final t in _threadsAt[x.key] ?? const <BookThread>[])
+              if (t.root.key == _talk) t,
+          ];
     if (empty) {
       if (!x.touched) return const SizedBox.shrink();
       // Um vazio que se acabou de fazer ocupa a linha dele.
@@ -1305,8 +1350,8 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
               typeset: typeset,
               onLink: _followLink,
               onNote: _showNote,
-              marks: blocks.length == 1 && open.isNotEmpty
-                  ? _marksIn(b, open)
+              marks: blocks.length == 1 && marked.isNotEmpty
+                  ? _marksIn(b, marked)
                   : const [],
             ),
         ],
@@ -1361,8 +1406,8 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
             child: IconButton(
               tooltip: l10n.commentCount(open.length),
               padding: const EdgeInsets.only(left: 26),
-              color: Theme.of(context).colorScheme.tertiary,
-              onPressed: () => _showComments(open),
+              color: Theme.of(context).colorScheme.primary,
+              onPressed: () => _openTalk(open.first),
               icon: const Icon(Icons.chat_bubble_outline, size: 18),
             ),
           ),
@@ -1403,9 +1448,14 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// No fim do capítulo: o próximo e o anterior.
   Widget _neighbors(AppLocalizations l10n) {
     final (before, after) = _around;
+    final colors = Theme.of(context).colorScheme;
     Widget row(String label, BookNode n, IconData icon) => ListTile(
-      title: Text(n.title),
-      subtitle: Text(label),
+      contentPadding: const EdgeInsets.symmetric(horizontal: _side),
+      title: Text(
+        label,
+        style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+      ),
+      subtitle: Text(n.title, style: bookTitleStyle(colors, 18)),
       trailing: Icon(icon),
       onTap: () => _go(ReadingDoc.chapter(n), replace: true),
     );
@@ -1413,16 +1463,19 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
       padding: const EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          const Divider(),
+          const Divider(indent: _side, endIndent: _side),
           if (after != null)
-            row(l10n.nextChapter, after, Icons.arrow_forward)
+            row(l10n.nextChapter, after, Icons.chevron_right)
           else
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(l10n.endOfBook),
+              child: Text(
+                l10n.endOfBook,
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
             ),
           if (before != null)
-            row(l10n.previousChapter, before, Icons.arrow_back),
+            row(l10n.previousChapter, before, Icons.chevron_left),
         ],
       ),
     );

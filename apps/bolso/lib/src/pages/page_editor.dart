@@ -192,6 +192,8 @@ class PageEditor extends ChangeNotifier implements LiveText {
     notifyListeners();
   }
 
+  void togglePanel(WritePanel p) => _panel == p ? showKeyboard() : showPanel(p);
+
   /// O teclado de volta, no lugar do painel.
   void showKeyboard() {
     keyboardUp();
@@ -551,6 +553,11 @@ class PageEditor extends ChangeNotifier implements LiveText {
   void insertDash() {
     commit();
     field!.insertDash();
+  }
+
+  void insertQuotes() {
+    commit();
+    field!.insertQuotes();
   }
 
   /// O campo pediu uma quebra: o que está depois vira parágrafos novos. O

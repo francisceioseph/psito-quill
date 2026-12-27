@@ -1,6 +1,7 @@
-// A barra de escrever, em cima do teclado: desfazer, formatar, as marcas, o
-// travessão e o que se põe no texto. Formatar e Inserir abrem um painel no lugar
-// do teclado (D-147): o campo continua aberto, com o foco.
+// A barra de escrever, em cima do teclado (D-149): só o que se usa digitando,
+// com a letra de cada um em vez de um ícone. Estilo e Inserir ficam na barra de
+// cima (`WriteActions`) e abrem um painel no lugar do teclado (D-147): o campo
+// continua aberto, com o foco.
 import 'package:flutter/material.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 
@@ -36,9 +37,6 @@ class _WriteToolsState extends State<WriteTools> {
     super.didUpdateWidget(old);
     if (old.editor != _editor) _target = FieldFormat(_editor);
   }
-
-  void _toggle(WritePanel p) =>
-      _editor.panel == p ? _editor.showKeyboard() : _editor.showPanel(p);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -86,58 +84,99 @@ class _WriteToolsState extends State<WriteTools> {
 
   Widget _bar(AppLocalizations l10n) {
     final f = _editor.field;
-    Widget mark(IconData icon, String label, int flag) => IconButton(
+    // Uma letra no lugar do ícone, com a cor que o botão daria a ele.
+    Widget letter(
+      String text,
+      String label,
+      double width, {
+      TextStyle style = const TextStyle(fontSize: 18),
+      bool? on,
+      required VoidCallback run,
+    }) => IconButton(
       tooltip: label,
-      isSelected: f?.isOn(flag) ?? false,
-      onPressed: f == null ? null : () => _editor.toggle(flag),
-      icon: Icon(icon),
+      isSelected: on,
+      onPressed: f == null ? null : run,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        minimumSize: Size(width, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+      ),
+      icon: Builder(
+        builder: (context) => Text(
+          text,
+          maxLines: 1,
+          style: style.copyWith(height: 1, color: IconTheme.of(context).color),
+        ),
+      ),
     );
     return Row(
       children: [
         const SizedBox(width: 4),
-        // Numa tela estreita, os botões rolam; fechar fica sempre à mão.
+        // Com a letra muito grande, os botões rolam; fechar fica à mão.
         Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.writeUndo,
-                  onPressed: _editor.canUndo ? _editor.undo : null,
-                  icon: const Icon(Icons.undo),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // Folgados: aqui se toca sem olhar.
+              final w = (box.maxWidth / (_editor.canRedo ? 6 : 5)).clamp(
+                48.0,
+                60.0,
+              );
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: w,
+                      child: IconButton(
+                        tooltip: l10n.writeUndo,
+                        onPressed: _editor.canUndo ? _editor.undo : null,
+                        icon: const Icon(Icons.undo),
+                      ),
+                    ),
+                    // Só depois de desfazer: a barra é estreita.
+                    if (_editor.canRedo)
+                      SizedBox(
+                        width: w,
+                        child: IconButton(
+                          tooltip: l10n.writeRedo,
+                          onPressed: _editor.redo,
+                          icon: const Icon(Icons.redo),
+                        ),
+                      ),
+                    letter('—', l10n.writeDash, w, run: _editor.insertDash),
+                    letter(
+                      '“ ”',
+                      l10n.writeQuotes,
+                      w,
+                      run: _editor.insertQuotes,
+                    ),
+                    letter(
+                      'B',
+                      l10n.writeBold,
+                      w,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      on: f?.isOn(ParaRun.boldFlag) ?? false,
+                      run: () => _editor.toggle(ParaRun.boldFlag),
+                    ),
+                    letter(
+                      'I',
+                      l10n.writeItalic,
+                      w,
+                      style: const TextStyle(
+                        fontFamily: titleFont,
+                        fontSize: 19,
+                        fontStyle: FontStyle.italic,
+                      ),
+                      on: f?.isOn(ParaRun.italicFlag) ?? false,
+                      run: () => _editor.toggle(ParaRun.italicFlag),
+                    ),
+                  ],
                 ),
-                // Só depois de desfazer: a barra é estreita.
-                if (_editor.canRedo)
-                  IconButton(
-                    tooltip: l10n.writeRedo,
-                    onPressed: _editor.redo,
-                    icon: const Icon(Icons.redo),
-                  ),
-                IconButton(
-                  tooltip: l10n.writeFormat,
-                  isSelected: _editor.panel == WritePanel.format,
-                  onPressed: f == null
-                      ? null
-                      : () => _toggle(WritePanel.format),
-                  icon: const Icon(Icons.text_format),
-                ),
-                mark(Icons.format_bold, l10n.writeBold, ParaRun.boldFlag),
-                mark(Icons.format_italic, l10n.writeItalic, ParaRun.italicFlag),
-                IconButton(
-                  tooltip: l10n.writeDash,
-                  onPressed: f == null ? null : _editor.insertDash,
-                  icon: const Icon(Icons.horizontal_rule),
-                ),
-                IconButton(
-                  tooltip: l10n.writeInsert,
-                  isSelected: _editor.panel == WritePanel.insert,
-                  onPressed: f == null
-                      ? null
-                      : () => _toggle(WritePanel.insert),
-                  icon: const Icon(Icons.add),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
         IconButton(
@@ -180,4 +219,31 @@ class _WriteToolsState extends State<WriteTools> {
       ],
     );
   }
+}
+
+/// Estilo e Inserir, na barra de cima ao escrever.
+class WriteActions extends StatelessWidget {
+  const WriteActions({super.key, required this.editor});
+  final PageEditor editor;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: editor,
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context);
+      Widget button(IconData icon, String label, WritePanel p) => IconButton(
+        tooltip: label,
+        isSelected: editor.panel == p,
+        onPressed: editor.field == null ? null : () => editor.togglePanel(p),
+        icon: Icon(icon),
+      );
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(Icons.text_format, l10n.writeStyleShort, WritePanel.format),
+          button(Icons.add, l10n.writeInsert, WritePanel.insert),
+        ],
+      );
+    },
+  );
 }

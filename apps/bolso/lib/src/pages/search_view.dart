@@ -7,6 +7,7 @@ import 'package:psito_quill_book/book.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../finder.dart';
 import '../library.dart';
+import '../theme.dart';
 import 'page_text.dart';
 import 'plan_sheet.dart';
 
@@ -17,10 +18,12 @@ class SearchView extends StatefulWidget {
     required this.dir,
     required this.book,
     required this.onOpen,
+    required this.onClose,
   });
   final Library library;
   final String dir;
   final Book book;
+  final VoidCallback onClose;
 
   /// Abre um documento no parágrafo do achado.
   final void Function(ReadingDoc doc, {int? at}) onOpen;
@@ -107,60 +110,87 @@ class _SearchViewState extends State<SearchView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final r = _result;
+    final r = _result, theme = Theme.of(context), colors = theme.colorScheme;
     return Column(
       children: [
         Expanded(
-          child: r == null
-              ? const SizedBox.shrink()
-              : ListView.builder(
-                  // O mais perto do dedo é o campo; a lista começa em cima.
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  itemCount: r.hits.length + 1,
-                  itemBuilder: (context, i) => i == 0
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              r.total > r.hits.length
-                                  ? l10n.findMany(r.hits.length, r.total)
-                                  : l10n.findCount(r.total),
-                            ),
+          child: ListView.builder(
+            // O mais perto do dedo é o campo; a lista começa em cima.
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+            itemCount: r == null ? 1 : r.hits.length + 1,
+            itemBuilder: (context, i) => i > 0
+                ? _hit(context, l10n, r!.hits[i - 1])
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.find,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            height: 1.4,
+                            fontWeight: FontWeight.w500,
                           ),
-                        )
-                      : _hit(context, l10n, r.hits[i - 1]),
-                ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: TextField(
-            key: const Key('buscar'),
-            controller: _query,
-            autofocus: true,
-            textInputAction: TextInputAction.search,
-            onChanged: (_) => unawaited(_find()),
-            decoration: InputDecoration(
-              hintText: l10n.findHint,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: ValueListenableBuilder(
-                valueListenable: _query,
-                builder: (context, v, _) => v.text.isEmpty
-                    ? const SizedBox.shrink()
-                    : IconButton(
-                        tooltip: l10n.findClear,
-                        onPressed: () {
-                          _query.clear();
-                          unawaited(_find());
-                        },
-                        icon: const Icon(Icons.close),
+                        ),
                       ),
-              ),
-              filled: true,
-              border: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(28)),
-                borderSide: BorderSide.none,
+                      if (r != null)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            r.total > r.hits.length
+                                ? l10n.findMany(r.hits.length, r.total)
+                                : l10n.findCount(r.total),
+                            style: TextStyle(color: colors.onSurfaceVariant),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ),
+        Material(
+          color: floatingColor(colors),
+          shape: Border(top: BorderSide(color: colors.outlineVariant)),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('buscar'),
+                      controller: _query,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) => unawaited(_find()),
+                      style: const TextStyle(fontSize: 17),
+                      decoration: InputDecoration(
+                        hintText: l10n.findHint,
+                        prefixIcon: Icon(Icons.search, color: colors.onSurface),
+                        border: InputBorder.none,
+                        suffixIcon: ValueListenableBuilder(
+                          valueListenable: _query,
+                          builder: (context, v, _) => v.text.isEmpty
+                              ? const SizedBox.shrink()
+                              : IconButton(
+                                  tooltip: l10n.findClear,
+                                  onPressed: () {
+                                    _query.clear();
+                                    unawaited(_find());
+                                  },
+                                  icon: const Icon(Icons.close, size: 20),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: widget.onClose,
+                    child: Text(l10n.close),
+                  ),
+                ],
               ),
             ),
           ),
@@ -170,33 +200,58 @@ class _SearchViewState extends State<SearchView> {
   }
 
   Widget _hit(BuildContext context, AppLocalizations l10n, FindHit h) {
-    final theme = Theme.of(context), doc = _finder.docs[h.doc];
+    final colors = Theme.of(context).colorScheme, doc = _finder.docs[h.doc];
     final where = switch (h.where) {
       FindWhere.title => l10n.findInTitle,
       FindWhere.synopsis => l10n.synopsis,
       FindWhere.beat => l10n.ideaBeat,
       FindWhere.text => null,
     };
-    return ListTile(
-      onTap: () => _open(h),
-      title: Text(where == null ? doc.title : '${doc.title} · $where'),
-      subtitle: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: h.text.substring(0, h.start)),
-            TextSpan(
-              text: h.text.substring(h.start, h.end),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurface,
-                backgroundColor: theme.colorScheme.secondaryContainer,
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: () => _open(h),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    where == null ? doc.title : '${doc.title} · $where',
+                    style: bookTitleStyle(colors, 17),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: h.text.substring(0, h.start)),
+                        TextSpan(
+                          text: h.text.substring(h.start, h.end),
+                          style: TextStyle(
+                            color: colors.onPrimaryContainer,
+                            backgroundColor: colors.primaryContainer,
+                          ),
+                        ),
+                        TextSpan(text: h.text.substring(h.end)),
+                      ],
+                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.6,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-            TextSpan(text: h.text.substring(h.end)),
-          ],
+          ),
         ),
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -218,10 +273,15 @@ class SearchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).find)),
     body: SafeArea(
-      top: false,
-      child: SearchView(library: library, dir: dir, book: book, onOpen: onOpen),
+      bottom: false,
+      child: SearchView(
+        library: library,
+        dir: dir,
+        book: book,
+        onOpen: onOpen,
+        onClose: () => Navigator.pop(context),
+      ),
     ),
   );
 }

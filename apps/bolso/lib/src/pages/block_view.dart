@@ -112,7 +112,7 @@ class BlockView extends StatefulWidget {
       _ => Padding(
         padding: EdgeInsets.only(
           left: b.inset ? size * 1.4 : 0,
-          bottom: b.firstLineIndent ? size * 0.15 : size * 0.7,
+          bottom: b.firstLineIndent ? size * 0.15 : size,
         ),
         child: SizedBox(width: double.infinity, child: body),
       ),
@@ -183,9 +183,7 @@ class _BlockViewState extends State<BlockView> {
             ? null
             : FontStyle.normal,
         color: live ? colors.primary : page?.colorOf(r.color),
-        backgroundColor: marked
-            ? colors.tertiary.withValues(alpha: 0.16)
-            : null,
+        backgroundColor: marked ? colors.primaryContainer : null,
         decoration: r.underline || r.strike || live
             ? TextDecoration.combine([
                 if (r.underline || live) TextDecoration.underline,

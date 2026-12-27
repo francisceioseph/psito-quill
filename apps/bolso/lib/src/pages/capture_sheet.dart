@@ -174,7 +174,8 @@ class _CaptureSheetState extends State<_CaptureSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final small = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
     final chapter = widget.chapter;
     return SafeArea(
       child: Padding(
@@ -189,6 +190,7 @@ class _CaptureSheetState extends State<_CaptureSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
+              Text(l10n.ideaFresh, style: small),
               TextField(
                 key: const Key('ideia'),
                 controller: _text,
@@ -196,61 +198,79 @@ class _CaptureSheetState extends State<_CaptureSheet> {
                 minLines: 3,
                 maxLines: 8,
                 textCapitalization: TextCapitalization.sentences,
-                style: theme.textTheme.bodyLarge,
+                style: const TextStyle(fontSize: 17, height: 1.55),
                 decoration: InputDecoration(
-                  labelText: l10n.ideaNew,
-                  alignLabelWithHint: true,
-                  border: const OutlineInputBorder(),
+                  hintText: l10n.ideaHint,
+                  border: InputBorder.none,
                 ),
               ),
-              const SizedBox(height: 16),
-              SegmentedButton<IdeaKind>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: IdeaKind.draft,
-                    label: Text(l10n.ideaDraft),
+              if (_kind == IdeaKind.beat)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(l10n.ideaBeatHow(chapter!.title), style: small),
+                ),
+              if (_kind == IdeaKind.note)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final k in NoteKind.values)
+                        ChoiceChip(
+                          label: Text(kindLabel(l10n, k)),
+                          selected: k == _noteKind,
+                          onSelected: (_) => setState(() => _noteKind = k),
+                        ),
+                    ],
                   ),
-                  ButtonSegment(
-                    value: IdeaKind.note,
-                    label: Text(l10n.ideaNote),
+                ),
+              // Para onde vai e guardar, na mesma linha, em cima do teclado.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Wrap(
+                    children: [
+                      _place(IdeaKind.draft, l10n.ideaDraft),
+                      _place(IdeaKind.note, l10n.ideaNote),
+                      if (chapter != null) _place(IdeaKind.beat, l10n.ideaBeat),
+                    ],
                   ),
-                  if (chapter != null)
-                    ButtonSegment(
-                      value: IdeaKind.beat,
-                      label: Text(l10n.ideaBeat),
-                    ),
-                ],
-                selected: {_kind},
-                onSelectionChanged: (s) => setState(() => _kind = s.single),
-              ),
-              const SizedBox(height: 12),
-              switch (_kind) {
-                IdeaKind.draft => Text(l10n.ideaDraftHow),
-                IdeaKind.beat => Text(l10n.ideaBeatHow(chapter!.title)),
-                IdeaKind.note => Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final k in NoteKind.values)
-                      ChoiceChip(
-                        label: Text(kindLabel(l10n, k)),
-                        selected: k == _noteKind,
-                        onSelected: (_) => setState(() => _noteKind = k),
+                  ValueListenableBuilder(
+                    valueListenable: _text,
+                    builder: (context, v, _) => FilledButton(
+                      onPressed: v.text.trim().isEmpty ? null : _save,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
                       ),
-                  ],
-                ),
-              },
-              const SizedBox(height: 16),
-              ValueListenableBuilder(
-                valueListenable: _text,
-                builder: (context, v, _) => FilledButton(
-                  onPressed: v.text.trim().isEmpty ? null : _save,
-                  child: Text(l10n.ideaKeep),
-                ),
+                      child: Text(l10n.ideaKeep),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Para onde a ideia vai: a escolhida tem fundo.
+  Widget _place(IdeaKind kind, String label) {
+    final colors = Theme.of(context).colorScheme, on = kind == _kind;
+    return Semantics(
+      selected: on,
+      inMutuallyExclusiveGroup: true,
+      child: TextButton(
+        onPressed: () => setState(() => _kind = kind),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          backgroundColor: on ? colors.primaryContainer : null,
+          foregroundColor: on ? colors.onPrimaryContainer : colors.onSurface,
+        ),
+        child: Text(label),
       ),
     );
   }

@@ -85,7 +85,7 @@ const readingSizes = [14.0, 16.0, 18.0, 20.0, 23.0, 26.0, 30.0];
 TextStyle readingStyle(ColorScheme scheme, int step) => TextStyle(
   fontFamily: 'serif',
   fontSize: readingSizes[step.clamp(0, readingSizes.length - 1)],
-  height: 1.55,
+  height: 1.7,
   letterSpacing: 0,
   color: scheme.onSurface,
 );
@@ -95,15 +95,71 @@ Color floatingColor(ColorScheme s) => s.brightness == Brightness.dark
     ? s.surfaceContainerHigh
     : s.surfaceContainerLowest;
 
+/// A letra dos títulos do livro nas telas do app (D-149): a serifada que vem com
+/// ele, a mesma em todo telefone.
+const titleFont = 'Gelasio';
+
+TextStyle bookTitleStyle(ColorScheme s, double size) => TextStyle(
+  fontFamily: titleFont,
+  fontSize: size,
+  height: 1.3,
+  letterSpacing: 0,
+  color: s.onSurface,
+);
+
+/// A sombra do que flutua: larga e leve.
+List<BoxShadow> floatingShadow(ColorScheme s) => [
+  BoxShadow(
+    offset: const Offset(0, 6),
+    blurRadius: 24,
+    color: s.brightness == Brightness.dark
+        ? const Color(0x80000000)
+        : const Color(0x24191C20),
+  ),
+];
+
 ThemeData bolsoTheme(Brightness brightness) {
   final scheme = brightness == Brightness.dark ? _dark : _light;
+  const flat = TextStyle(letterSpacing: 0);
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
+    // As letras do Material vêm espaçadas; as do estudo, não.
+    textTheme: const TextTheme(
+      bodyLarge: flat,
+      bodyMedium: flat,
+      bodySmall: flat,
+      labelLarge: flat,
+      labelMedium: flat,
+      titleMedium: flat,
+      titleSmall: flat,
+    ),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(Icons.chevron_left, size: 30),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
       scrolledUnderElevation: 0,
+      centerTitle: true,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Roboto',
+        fontSize: 15,
+        color: scheme.onSurfaceVariant,
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surface,
+      modalBackgroundColor: scheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+      ),
     ),
   );
 }

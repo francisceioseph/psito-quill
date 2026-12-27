@@ -102,7 +102,7 @@ void main() {
             port: 1,
           )..books['l1'] = folder),
       );
-      expect(find.text('2.000 palavras · 0 de 500 hoje'), findsOneWidget);
+      expect(find.text('2.000 palavras, 0 de 500 hoje'), findsOneWidget);
       await tapAndRead(tester, find.text('O poço'));
       expect(find.text('800 palavras'), findsNothing);
       await tester.tap(find.text('Parágrafo 1 do poço.', findRichText: true));
@@ -120,12 +120,12 @@ void main() {
       final text = tester.widget<TextField>(field).controller!.text;
       await tester.enterText(field, '$text Mais duas.');
       await tester.pump();
-      expect(find.text('802 palavras · 2 agora'), findsOneWidget);
+      expect(find.text('802 palavras, 2 agora'), findsOneWidget);
       await tester.tap(find.byTooltip('Fechar o teclado'));
       await tester.pumpAndSettle();
       expect(find.byType(Opacity), findsNothing);
       await toShelf(tester);
-      expect(find.text('2.002 palavras · 2 de 500 hoje'), findsOneWidget);
+      expect(find.text('2.002 palavras, 2 de 500 hoje'), findsOneWidget);
       expect(find.textContaining('802 palavras'), findsOneWidget);
       expect(File('${phone.root}/estado.json').existsSync(), isTrue);
     },

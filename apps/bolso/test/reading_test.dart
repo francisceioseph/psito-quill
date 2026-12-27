@@ -50,10 +50,13 @@ void main() {
     expect(find.text('Parte um'), findsOneWidget);
     expect(find.text('Ana chega ao poço.'), findsOneWidget);
     expect(
-      find.text('Rascunho · 1.200 palavras · 1 de 2 batidas'),
+      find.bySemanticsLabel(RegExp('Rascunho.*1 de 2 batidas', dotAll: true)),
       findsOneWidget,
     );
-    expect(find.text('Pronto · 800 palavras'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('Pronto.*800 palavras', dotAll: true)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Dado um capítulo, quando o leio, então o itálico aparece, e a '
