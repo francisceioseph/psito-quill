@@ -2,7 +2,7 @@ name: bolso
 description: "O Quill de bolso: ler e escrever no telefone o livro que se escreve no Psito Quill."
 publish_to: 'none'
 # Versão própria: a do desktop é do semantic-release (docs/DECISOES.md, D-128).
-version: 0.10.0+21
+version: 0.11.0+22
 
 environment:
   sdk: ^3.13.3

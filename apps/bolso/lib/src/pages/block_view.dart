@@ -239,7 +239,9 @@ class _BlockViewState extends State<BlockView> {
           children: [
             Icon(Icons.image_outlined, color: colors.onSurfaceVariant),
             const SizedBox(width: 8),
-            Text(AppLocalizations.of(context).image),
+            SelectionContainer.disabled(
+              child: Text(AppLocalizations.of(context).image),
+            ),
           ],
         ),
       );
@@ -262,7 +264,9 @@ class _BlockViewState extends State<BlockView> {
         children: [
           SizedBox(
             width: size * 1.6,
-            child: Text(b.marker, style: style),
+            child: SelectionContainer.disabled(
+              child: Text(b.marker, style: style),
+            ),
           ),
           Expanded(child: body),
         ],

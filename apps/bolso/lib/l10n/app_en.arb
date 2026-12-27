@@ -212,5 +212,11 @@
   "versionRestoreHow": "The computer replaces the text and keeps the current one among the versions.",
   "versionRestoreYes": "Restore",
   "versionRestored": "The text is back. The previous one is in the versions.",
-  "versionBusy": "The computer could not replace the text now, and nothing changed. Try again in a moment."
+  "versionBusy": "The computer could not replace the text now, and nothing changed. Try again in a moment.",
+  "selectionCut": "Cut",
+  "selectionCopy": "Copy",
+  "selectionDelete": "Delete",
+  "selectMore": "Select more",
+  "selectionRemoved": "Deleted",
+  "selectionLocked": "Part of this can only be changed on the computer: a footnote, a link, a list, an image, a table or a comment. You can still copy it."
 }

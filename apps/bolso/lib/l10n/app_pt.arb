@@ -283,5 +283,11 @@
   "versionRestoreHow": "O computador troca o texto e guarda o de agora entre as versões.",
   "versionRestoreYes": "Voltar",
   "versionRestored": "O texto voltou. O de antes está nas versões.",
-  "versionBusy": "O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco."
+  "versionBusy": "O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.",
+  "selectionCut": "Cortar",
+  "selectionCopy": "Copiar",
+  "selectionDelete": "Apagar",
+  "selectMore": "Selecionar mais",
+  "selectionRemoved": "Apagado",
+  "selectionLocked": "Este trecho tem um parágrafo que só se muda no computador: uma nota, um link, uma lista, uma imagem, uma tabela ou um comentário. Você ainda pode copiá-lo."
 }

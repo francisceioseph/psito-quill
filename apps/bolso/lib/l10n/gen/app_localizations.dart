@@ -1375,6 +1375,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.'**
   String get versionBusy;
+
+  /// No description provided for @selectionCut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cortar'**
+  String get selectionCut;
+
+  /// No description provided for @selectionCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar'**
+  String get selectionCopy;
+
+  /// No description provided for @selectionDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get selectionDelete;
+
+  /// No description provided for @selectMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar mais'**
+  String get selectMore;
+
+  /// No description provided for @selectionRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagado'**
+  String get selectionRemoved;
+
+  /// No description provided for @selectionLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este trecho tem um parágrafo que só se muda no computador: uma nota, um link, uma lista, uma imagem, uma tabela ou um comentário. Você ainda pode copiá-lo.'**
+  String get selectionLocked;
 }
 
 class _AppLocalizationsDelegate

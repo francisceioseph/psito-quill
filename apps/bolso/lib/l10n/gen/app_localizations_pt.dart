@@ -815,4 +815,23 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get versionBusy =>
       'O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.';
+
+  @override
+  String get selectionCut => 'Cortar';
+
+  @override
+  String get selectionCopy => 'Copiar';
+
+  @override
+  String get selectionDelete => 'Apagar';
+
+  @override
+  String get selectMore => 'Selecionar mais';
+
+  @override
+  String get selectionRemoved => 'Apagado';
+
+  @override
+  String get selectionLocked =>
+      'Este trecho tem um parágrafo que só se muda no computador: uma nota, um link, uma lista, uma imagem, uma tabela ou um comentário. Você ainda pode copiá-lo.';
 }

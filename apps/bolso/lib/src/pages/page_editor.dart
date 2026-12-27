@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 import 'package:psito_quill_book/chapter_text.dart';
 import 'package:psito_quill_book/merge.dart';
@@ -42,6 +43,17 @@ class PageItem {
   /// arquivo é só um espaço do papel, e não aparece.
   bool touched;
   final key = GlobalKey();
+
+  /// O que dele está selecionado na página (`page_selection.dart`).
+  final selection = SelectionListenerNotifier();
+
+  /// O texto que se vê: num travado, com os números das notas e as caixas.
+  String get plain => !para.locked || blocks.isEmpty
+      ? para.text
+      : [
+          for (final b in blocks)
+            for (final r in b.runs) r.text,
+        ].join();
 
   TextBlock look(Map<String, TextLook> styles) =>
       frame != null && para.style == _read.style
@@ -204,7 +216,8 @@ class PageEditor extends ChangeNotifier implements LiveText {
     for (final (i, x) in items.indexed) {
       if (x.para != paras[i]) return;
     }
-    _forgetOrigins();
+    // Com a mesma base, um que o desfazer traga de volta ainda é o de antes.
+    if (!listEquals(_base, edit.base)) _forgetOrigins();
     _base = edit.base;
     for (final (i, x) in items.indexed) {
       x.origin = edit.now[i].origin;
@@ -511,6 +524,75 @@ class PageEditor extends ChangeNotifier implements LiveText {
       to: _caret,
     ));
     _changed();
+  }
+
+  /// Se o trecho tem um parágrafo que só o computador muda, ou uma caixa que
+  /// sairia junto.
+  bool canRemove(int first, int last) => !items
+      .getRange(first, last + 1)
+      .any((x) => x.para.locked || x.blocks.any((b) => b.source < 0));
+
+  /// Tira do ponto [from] do parágrafo [first] ao ponto [to] do [last], num
+  /// passo só. Os inteiros somem; dos cortados, o que sobra se junta.
+  void removeRange(int first, int from, int last, int to) {
+    _enter();
+    commit();
+    _drop();
+    final gone = items.sublist(first, last + 1);
+    final before = [for (final x in gone) (x, x.para)];
+    final a = gone.first, z = gone.last;
+    final whole =
+        from == 0 &&
+        to == z.para.text.length &&
+        gone.length < items.length &&
+        first != last;
+    if (!whole) {
+      a
+        ..para = Para(a.para.style, [
+          ..._cut(a.para.runs, 0, from),
+          ..._cut(z.para.runs, to, z.para.text.length),
+        ])
+        ..touched = true;
+    }
+    final kept = [if (!whole) a];
+    items.replaceRange(first, last + 1, kept);
+    if (start > first) {
+      start = start > last ? start - gone.length + kept.length : first;
+    }
+    _push((
+      at: first,
+      before: before,
+      after: [for (final x in kept) (x, x.para)],
+      from: null,
+      to: null,
+    ));
+    _changed();
+    _leave();
+    notifyListeners();
+  }
+
+  /// O pedaço de [runs] entre [from] e [to].
+  static List<ParaRun> _cut(List<ParaRun> runs, int from, int to) {
+    final out = <ParaRun>[];
+    var at = 0;
+    for (final r in runs) {
+      final a = (from - at).clamp(0, r.text.length);
+      final z = (to - at).clamp(0, r.text.length);
+      if (a < z) {
+        out.add(
+          ParaRun(r.text.substring(a, z), bold: r.bold, italic: r.italic),
+        );
+      }
+      at += r.text.length;
+    }
+    return out;
+  }
+
+  /// Desfaz sem abrir o campo: o "Desfazer" do aviso.
+  void undoClosed() {
+    _enter();
+    undo();
+    close();
   }
 
   /// Um parágrafo novo no fim.

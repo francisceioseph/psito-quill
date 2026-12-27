@@ -10,7 +10,7 @@
 // `page_editor.dart`.
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -27,6 +27,7 @@ import 'block_view.dart';
 import 'comments_sheet.dart';
 import 'page_bars.dart';
 import 'page_editor.dart';
+import 'page_selection.dart';
 import 'page_text.dart';
 import 'plan_sheet.dart';
 import 'search_view.dart';
@@ -70,6 +71,15 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   final _center = GlobalKey();
   ScrollController? _scroll;
   late final PageEditor _editor;
+  late final _selection = SelectionController(
+    _editor,
+    (x) => x.para.locked
+        ? 0
+        : BlockView.indentOf(x.look(_read!.styles), _typeset(context))
+              is TextSpan
+        ? 1
+        : 0,
+  );
   late final AppLifecycleListener _life;
 
   /// As barras à vista.
@@ -112,6 +122,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     _keyboardGone?.cancel();
+    _selection.dispose();
     _editor
       ..removeListener(_onEditor)
       ..dispose();
@@ -307,6 +318,14 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   (RenderBox, RenderBox)? _boxOf(int i) {
     final box = _editor.items[i].key.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    // Um selecionado fica montado longe da tela, sem lugar nela.
+    for (RenderObject? o = box; o != null; o = o.parent) {
+      final d = o.parentData;
+      if (d is SliverMultiBoxAdaptorParentData) {
+        if (d.keptAlive) return null;
+        break;
+      }
+    }
     final port = RenderAbstractViewport.maybeOf(box);
     return port is RenderBox ? (box, port! as RenderBox) : null;
   }
@@ -531,7 +550,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0) return false;
-    if (n is ScrollEndNotification) _settleAfterFrame();
+    if (n is ScrollEndNotification && !_selection.rolling) _settleAfterFrame();
     // Quem usa o leitor de tela não adivinha uma barra que sumiu.
     if (n is UserScrollNotification) {
       _byHand = n.direction != ScrollDirection.idle;
@@ -582,6 +601,8 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// Um toque no parágrafo [i]: com as barras escondidas, elas voltam; à vista,
   /// escreve-se ali. [at] é o ponto do toque; null é o leitor de tela.
   void _tap(int i, Offset? at) {
+    // Com um trecho selecionado, o toque só o solta.
+    if (_selection.isActive) return _selection.clear();
     if (at != null && !_bars.value) {
       _bars.value = true;
       return;
@@ -596,8 +617,91 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     }
   }
 
-  /// A posição no texto de [x] debaixo do ponto [at].
-  int _offsetAt(PageItem x, Offset at) {
+  /// As barras saem de cima das alças.
+  void _onSelect() {
+    _editor.close();
+    if (!MediaQuery.accessibleNavigationOf(context)) _bars.value = false;
+  }
+
+  /// Tira o trecho selecionado, com o desfazer à mão.
+  bool _remove(PageRange r) {
+    final l10n = AppLocalizations.of(context);
+    if (!_editor.canRemove(r.first, r.last)) {
+      _say(l10n.selectionLocked);
+      return false;
+    }
+    final above = r.first < (_firstShown ?? 0);
+    _editor.removeRange(r.first, r.from, r.last, r.to);
+    if (above) {
+      // O começo do trecho estava acima da tela: vai-se até ele.
+      setState(() {
+        _editor.start = min(r.first, _editor.items.length - 1);
+        _restart();
+      });
+    }
+    _settleAfterFrame();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.selectionRemoved),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.writeUndo,
+            onPressed: () {
+              if (mounted) _editor.undoClosed();
+            },
+          ),
+        ),
+      );
+    return true;
+  }
+
+  /// O menu do campo. "Selecionar mais" vem junto do copiar: no fim, ele
+  /// ficaria atrás dos três pontos.
+  Widget _fieldMenu(BuildContext context, EditableTextState field) {
+    const first = {
+      ContextMenuButtonType.cut,
+      ContextMenuButtonType.copy,
+      ContextMenuButtonType.paste,
+    };
+    final all = field.contextMenuButtonItems;
+    return textMenu(context, field.contextMenuAnchors, [
+      ...all.where((b) => first.contains(b.type)),
+      ContextMenuButtonItem(
+        label: AppLocalizations.of(context).selectMore,
+        onPressed: _selectMore,
+      ),
+      ...all.where((b) => !first.contains(b.type)),
+    ]);
+  }
+
+  /// Do campo para a seleção da página, a partir do parágrafo dele.
+  void _selectMore() {
+    final x = _editor.items[_editor.active!];
+    _editor.close();
+    _selectSoon(x, 8);
+  }
+
+  /// O parágrafo que era o campo leva uns quadros até entrar na seleção.
+  void _selectSoon(PageItem x, int tries) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final text = mounted && !_editor.writing ? _textOf(x) : null;
+        if (text == null || !text.hasSize) return;
+        final at = text.localToGlobal(
+          text.getOffsetForCaret(const TextPosition(offset: 2), Rect.zero) +
+              const Offset(1, 8),
+        );
+        if (!_selection.selectAt(x, at) && tries > 0) {
+          _selectSoon(x, tries - 1);
+        }
+      })
+      ..ensureVisualUpdate();
+  }
+
+  /// O texto de [x] como está desenhado.
+  static RenderParagraph? _textOf(PageItem x) {
     RenderParagraph? text;
     void look(RenderObject o) {
       if (text != null) return;
@@ -608,11 +712,16 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
       }
     }
 
-    final length = x.para.text.length;
     final o = x.key.currentContext?.findRenderObject();
-    if (o == null || length == 0) return 0;
-    look(o);
-    final p = text;
+    if (o != null) look(o);
+    return text;
+  }
+
+  /// A posição no texto de [x] debaixo do ponto [at].
+  int _offsetAt(PageItem x, Offset at) {
+    final length = x.para.text.length;
+    if (length == 0) return 0;
+    final p = _textOf(x);
     if (p == null) return length;
     final lead = BlockView.indentOf(
       x.look(_read!.styles),
@@ -883,12 +992,16 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     final style = _style(context), typeset = _typeset(context);
     Widget item(int i) => KeyedSubtree(
       key: items[i].key,
-      child: i == _lit && !_editor.writing
-          ? _Glow(
-              onGone: () => setState(() => _lit = null),
-              child: _paragraph(context, l10n, i, style, typeset),
-            )
-          : _paragraph(context, l10n, i, style, typeset),
+      // Por fora do que muda no parágrafo: um só por vez se registra.
+      child: SelectionListener(
+        selectionNotifier: items[i].selection,
+        child: i == _lit && !_editor.writing
+            ? _Glow(
+                onGone: () => setState(() => _lit = null),
+                child: _paragraph(context, l10n, i, style, typeset),
+              )
+            : _paragraph(context, l10n, i, style, typeset),
+      ),
     );
     // O lado direito é do parágrafo: a marca de um comentário mora ali.
     const sides = EdgeInsets.only(left: _side);
@@ -912,51 +1025,71 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
             behavior: HitTestBehavior.translucent,
             excludeFromSemantics: true,
             onTap: () => _bars.value = true,
-            child: CustomScrollView(
-              key: const Key('leitura'),
-              controller: _scroll,
-              center: _center,
-              slivers: [
-                SliverPadding(
-                  padding:
-                      sides +
-                      const EdgeInsets.only(top: topBarHeight + _headSpace),
-                  sliver: SliverList.builder(
-                    key: ValueKey(_lists),
-                    itemCount: start,
-                    itemBuilder: (_, i) => item(start - 1 - i),
+            child: PageSelection(
+              controller: _selection
+                ..scroll = _scroll
+                ..onScrolled = _settleAfterFrame,
+              canWrite: _canWrite,
+              onStart: _onSelect,
+              onEnd: () => _bars.value = true,
+              onRemove: _remove,
+              child: CustomScrollView(
+                key: const Key('leitura'),
+                controller: _scroll,
+                center: _center,
+                slivers: [
+                  SliverPadding(
+                    padding:
+                        sides +
+                        const EdgeInsets.only(top: topBarHeight + _headSpace),
+                    sliver: SliverList.builder(
+                      key: ValueKey(_lists),
+                      itemCount: start,
+                      itemBuilder: (_, i) => item(start - 1 - i),
+                    ),
                   ),
-                ),
-                SliverPadding(
-                  key: _center,
-                  padding: sides,
-                  sliver: SliverList.builder(
-                    key: ValueKey(_lists),
-                    itemCount: items.length - start,
-                    itemBuilder: (_, i) => item(start + i),
+                  SliverPadding(
+                    key: _center,
+                    padding: sides,
+                    sliver: SliverList.builder(
+                      key: ValueKey(_lists),
+                      itemCount: items.length - start,
+                      itemBuilder: (_, i) => item(start + i),
+                    ),
                   ),
-                ),
-                if (_canWrite)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(_side - 12, 8, 12, 0),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          onPressed: _editor.append,
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.writeAppend),
+                  if (_canWrite)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          _side - 12,
+                          8,
+                          12,
+                          0,
+                        ),
+                        child: SelectionContainer.disabled(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              onPressed: _editor.append,
+                              icon: const Icon(Icons.add),
+                              label: Text(l10n.writeAppend),
+                            ),
+                          ),
                         ),
                       ),
                     ),
+                  if (widget.doc.inManuscript)
+                    SliverToBoxAdapter(
+                      child: SelectionContainer.disabled(
+                        child: _neighbors(l10n),
+                      ),
+                    ),
+                  const SliverSafeArea(
+                    top: false,
+                    sliver: SliverToBoxAdapter(child: SizedBox(height: 100)),
                   ),
-                if (widget.doc.inManuscript)
-                  SliverToBoxAdapter(child: _neighbors(l10n)),
-                const SliverSafeArea(
-                  top: false,
-                  sliver: SliverToBoxAdapter(child: SizedBox(height: 100)),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1088,6 +1221,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
         // Sem ficar debaixo da barra de cima.
         scrollPadding: const EdgeInsets.fromLTRB(20, topBarHeight + 12, 20, 24),
         decoration: const InputDecoration.collapsed(hintText: null),
+        contextMenuBuilder: (context, field) => _fieldMenu(context, field),
       ),
     );
   }

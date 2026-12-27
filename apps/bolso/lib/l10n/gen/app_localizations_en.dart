@@ -816,4 +816,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get versionBusy =>
       'The computer could not replace the text now, and nothing changed. Try again in a moment.';
+
+  @override
+  String get selectionCut => 'Cut';
+
+  @override
+  String get selectionCopy => 'Copy';
+
+  @override
+  String get selectionDelete => 'Delete';
+
+  @override
+  String get selectMore => 'Select more';
+
+  @override
+  String get selectionRemoved => 'Deleted';
+
+  @override
+  String get selectionLocked =>
+      'Part of this can only be changed on the computer: a footnote, a link, a list, an image, a table or a comment. You can still copy it.';
 }
