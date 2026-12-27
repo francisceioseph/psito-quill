@@ -2320,3 +2320,11 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O título mudado nos dois lados** fica como está no computador, e o do telefone volta no aviso. O nome do arquivo segue o título quando o livro reabre (D-100): renomear na hora fecharia a aba de quem escreve.
 - **Um computador de antes** não anuncia a `edicao`: o pacote com novidades espera no telefone, com o aviso para atualizar o Quill. O resto da cópia continua vindo.
 - **Limites:** dividir não se desfaz com o desfazer. Listas, cor do texto, tamanho da letra, apagar capítulo e mudar a ordem deles continuam só no computador.
+
+## D-148 · A página cai em pixels inteiros
+
+- **O que se viu** (Francisco, 27/12/2026): "às vezes a renderização das fontes é engraçada no desktop". Numa faixa da página, a linha do til e a barra do "e" saíam repetidas ou engolidas.
+- **A causa:** o ladrilho já vem na resolução da tela e é desenhado sem filtro. A rolagem para em qualquer fração de pixel (o touchpad, o centralizar o cursor, a margem de uma janela de largura ímpar), e em meio pixel a placa repete uma linha e pula outra. Além disso, com uma escala quebrada, o arredondamento do zoom crescia a cada página.
+- **O conserto:** o `PixelSnap` anda com a página no máximo meio pixel, só no desenho; a rolagem continua livre. O documento começa num pixel inteiro, cada ladrilho da escala atual tem os seus 256 pixels exatos (`tileLocal`), e a geometria usa o zoom que o motor pinta.
+- **Não um filtro:** suavizar esconderia o defeito e deixaria a letra borrada em toda rolagem.
+- **O teste:** o `pixel_snap_test` confere cada ladrilho em três rolagens quebradas, três zooms, a tela em 125 % e a interface em 115 %.

@@ -33,6 +33,7 @@ import '../../document/typewriter_sound.dart';
 import '../../kit/lok/vcl_keys.dart';
 import '../../kit/quill_kit.dart';
 import '../atoms/bevel_scrollbar.dart';
+import '../atoms/pixel_snap.dart';
 import '../molecules/w_paste_options.dart';
 import '../tokens/tokens.dart';
 import 'click_counter.dart';
@@ -92,12 +93,17 @@ class PageGeometry {
     required this.viewSize,
     required this.documentTwips,
     this.padding = 24,
+    this.devicePixelRatio,
   });
 
   final double zoom;
   final Size viewSize;
   final Size documentTwips;
   final double padding;
+
+  /// Pixels da tela por pixel lógico: com ele, o documento começa num pixel
+  /// inteiro (D-148).
+  final double? devicePixelRatio;
 
   double get pxPerTwip => zoom / twipsPerPixel;
   double get documentWidth => documentTwips.width * pxPerTwip;
@@ -107,7 +113,26 @@ class PageGeometry {
   double get contentHeight => documentHeight + 2 * padding;
 
   /// Onde começa o documento dentro do conteúdo (centralizado na largura).
-  Offset get origin => Offset((contentWidth - documentWidth) / 2, padding);
+  Offset get origin =>
+      Offset(_whole((contentWidth - documentWidth) / 2), _whole(padding));
+
+  double _whole(double v) {
+    final ratio = devicePixelRatio;
+    return ratio == null ? v : (v * ratio).floorToDouble() / ratio;
+  }
+
+  /// O lugar de um ladrilho da escala atual: [tileSize] pixels da tela por
+  /// lado, contados da origem (D-148). Pelos twips, que são arredondados, ele
+  /// sairia uma fração maior ou menor que a textura.
+  Rect tileLocal(TileKey k, int tileSize) {
+    final side = tileSize / (devicePixelRatio ?? 1);
+    return Rect.fromLTWH(
+      origin.dx + k.col * side,
+      origin.dy + k.row * side,
+      side,
+      side,
+    );
+  }
 
   Rect toLocal(Rect twips) => Rect.fromLTWH(
     origin.dx + twips.left * pxPerTwip,
@@ -918,12 +943,15 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final scaleMilli = (dpr * zoom * 1000).round();
         final g = PageGeometry(
-          zoom: zoom,
+          // O zoom que o motor pinta, em milésimos: com o da pessoa, a
+          // diferença do arredondamento cresceria a cada página (D-148).
+          zoom: scaleMilli / 1000 / dpr,
           viewSize: constraints.biggest,
           documentTwips: doc.documentSize,
+          devicePixelRatio: dpr,
         );
-        final scaleMilli = (dpr * zoom * 1000).round();
         final before = _geometry;
         // Numa troca de aba, o zoom é o da aba, não um zoom da pessoa: a
         // rolagem guardada ganha da âncora (D-100).
@@ -960,7 +988,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
               ),
           for (final tile in doc.tiles)
             Positioned.fromRect(
-              rect: g.toLocal(tileRectTwips(tile.key, tileSize)),
+              rect: tile.key.scaleMilli == scaleMilli
+                  ? g.tileLocal(tile.key, tileSize)
+                  : g.toLocal(tileRectTwips(tile.key, tileSize)),
               child: tile.textureId >= 0
                   ? Texture(
                       textureId: tile.textureId,
@@ -1110,9 +1140,11 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
                             key: _contentKey,
                             width: g.contentWidth,
                             height: g.contentHeight,
-                            child: Stack(
-                              clipBehavior: Clip.hardEdge,
-                              children: children,
+                            child: PixelSnap(
+                              child: Stack(
+                                clipBehavior: Clip.hardEdge,
+                                children: children,
+                              ),
                             ),
                           ),
                         ),
