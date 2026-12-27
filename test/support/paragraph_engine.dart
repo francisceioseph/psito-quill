@@ -8,16 +8,20 @@ import 'package:psito_quill_book/paragraphs.dart';
 
 import 'odt_stub.dart';
 
-const _look = ['', 'B', 'I', 'BI'];
+/// O nome do estilo automático de um alinhamento por cima do estilo.
+String _named(String style, ParaAlign? align) => switch (align) {
+  null || ParaAlign.style => style,
+  final a => 'QA${a.name}-$style',
+}.replaceAll(' ', '_20_');
 
 String _xml(String v) =>
     const HtmlEscape(HtmlEscapeMode.element)
         .convert(v)
         .replaceAll('\n', '<text:line-break/>');
 
-String paraXml(String style, Iterable<ParaRun> runs) =>
-    '<text:p text:style-name="${style.replaceAll(' ', '_20_')}">'
-    '${[for (final r in runs) r.flags == 0 ? _xml(r.text) : '<text:span text:style-name="${_look[r.flags]}">${_xml(r.text)}</text:span>'].join()}'
+String paraXml(String style, Iterable<ParaRun> runs, {ParaAlign? align}) =>
+    '<text:p text:style-name="${_named(style, align)}">'
+    '${[for (final r in runs) r.flags == 0 ? _xml(r.text) : '<text:span text:style-name="M${r.flags}">${_xml(r.text)}</text:span>'].join()}'
     '</text:p>';
 
 /// Um documento com o corpo [body] e os estilos dos trechos.
@@ -25,7 +29,8 @@ void writeParasOdt(String path, String body) => writeOdtWithContent(
   path,
   '<office:document-content><office:automatic-styles>'
   '${[
-    for (final (n, b, i) in [('B', true, false), ('I', false, true), ('BI', true, true)]) '<style:style style:name="$n" style:family="text"><style:text-properties${b ? ' fo:font-weight="bold"' : ''}${i ? ' fo:font-style="italic"' : ''}/></style:style>',
+    for (var f = 1; f <= ParaRun.allFlags; f++) '<style:style style:name="M$f" style:family="text"><style:text-properties${[if (f & ParaRun.boldFlag != 0) ' fo:font-weight="bold"', if (f & ParaRun.italicFlag != 0) ' fo:font-style="italic"', if (f & ParaRun.underlineFlag != 0) ' style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"', if (f & ParaRun.strikeFlag != 0) ' style:text-line-through-style="solid" style:text-line-through-type="single"'].join()}/></style:style>',
+    for (final m in {for (final m in RegExp(r'"(QA(\w+)-([^"]+))"').allMatches(body)) m[1]!: m}.values) '<style:style style:name="${m[1]}" style:family="paragraph" style:parent-style-name="${m[3]}"><style:paragraph-properties fo:text-align="${m[2]}"/></style:style>',
   ].join()}'
   '</office:automatic-styles><office:body><office:text>$body'
   '</office:text></office:body></office:document-content>',
@@ -35,6 +40,14 @@ String _hex(String h) => String.fromCharCodes([
   for (var i = 0; i + 4 <= h.length; i += 4)
     int.parse(h.substring(i, i + 4), radix: 16),
 ]);
+
+const _aligns = {
+  'e': ParaAlign.style,
+  '0': ParaAlign.start,
+  '1': ParaAlign.end,
+  '2': ParaAlign.justify,
+  '3': ParaAlign.center,
+};
 
 final _element = RegExp(r'<text:p\b[^>]*?(?:/>|>[\s\S]*?</text:p>)');
 
@@ -54,20 +67,21 @@ void applyOpsLikeEngine(String source, String target, String command) {
     final v = line.split(';');
     final i = int.parse(v[1]);
     final runs = [
-      for (final r in v.skip(3))
-        if (int.parse(r.substring(0, r.indexOf(':'))) case final f)
-          ParaRun(
-            _hex(r.substring(r.indexOf(':') + 1)),
-            bold: f & 1 != 0,
-            italic: f & 2 != 0,
-          ),
+      for (final r in v.skip(4))
+        ParaRun.of(
+          _hex(r.substring(r.indexOf(':') + 1)),
+          int.parse(r.substring(0, r.indexOf(':')), radix: 16),
+        ),
     ];
+    final align = v[0] == 'D' ? null : _aligns[v[3]];
     switch (v[0]) {
       case 'T':
-        final style = _hex(v[2]);
-        paras[i] = paraXml(style.isEmpty ? doc.paras[i].style : style, runs);
+        final style = _hex(v[2]), was = doc.paras[i];
+        paras[i] = style.isEmpty
+            ? paraXml(was.style, runs, align: align ?? was.align)
+            : paraXml(style, runs, align: align);
       case 'I':
-        paras.insert(i + 1, paraXml(_hex(v[2]), runs));
+        paras.insert(i + 1, paraXml(_hex(v[2]), runs, align: align));
       case 'D':
         paras.removeAt(i);
     }

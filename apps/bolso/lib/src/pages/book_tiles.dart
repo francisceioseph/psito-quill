@@ -63,6 +63,7 @@ class ChapterTile extends StatelessWidget {
     required this.state,
     required this.words,
     required this.onTap,
+    this.onLongPress,
     this.loose = false,
   });
   final BookNode node;
@@ -75,6 +76,7 @@ class ChapterTile extends StatelessWidget {
   /// Fora do manuscrito: o computador não conta as palavras nem o estado dele.
   final bool loose;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +94,7 @@ class ChapterTile extends StatelessWidget {
     ].join(' · ');
     return ListTile(
       onTap: onTap,
+      onLongPress: onLongPress,
       title: Text(node.title),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

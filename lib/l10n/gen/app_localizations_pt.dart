@@ -4548,6 +4548,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'uma resposta a um comentário que não está mais no texto';
 
   @override
+  String get phoneConflictTitle => 'o título, que também mudou aqui';
+
+  @override
   String get phoneSnapshotRestored => 'Antes de voltar pelo telefone';
 
   @override

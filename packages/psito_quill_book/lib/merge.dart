@@ -99,7 +99,7 @@ bool sameList<T>(List<T> a, List<T> b) {
   return true;
 }
 
-enum ConflictKind { synopsis, beat, text, deleted, comment }
+enum ConflictKind { synopsis, beat, text, deleted, comment, title }
 
 /// O que o telefone escreveu e não entrou, para a pessoa copiar.
 class Conflict {
@@ -244,8 +244,28 @@ class TextEdit {
 
   List<Para> get paras => [for (final e in now) e.para];
 
+  /// Um travado saiu: só dividir o capítulo faz isso (D-147), e se diz.
+  bool get _cutsLocked {
+    final here = {for (final e in now) ?e.origin};
+    return [for (final (i, p) in base.indexed) p.locked && !here.contains(i)]
+        .contains(true);
+  }
+
+  /// O computador precisa saber do D-147 para fazer isto.
+  bool get needsFormats =>
+      _cutsLocked ||
+      base.any(_newMarks) ||
+      now.any(
+        (e) =>
+            _newMarks(e.para) ||
+            e.para.align !=
+                (e.origin == null ? ParaAlign.style : base[e.origin!].align),
+      );
+  static bool _newMarks(Para p) => p.runs.any((r) => r.underline || r.strike);
+
   Map<String, Object?> toJson() => {
     'base': [for (final p in base) p.toJson()],
+    if (_cutsLocked) 'corte': true,
     // Um igual ao da base vai só pelo número.
     'agora': [
       for (final (:origin, :para) in now)
@@ -284,7 +304,9 @@ class TextEdit {
         now.add((origin: o, para: para));
       }
       for (var i = 0; i < base.length; i++) {
-        if (base[i].locked && !seen.contains(i)) throw bad;
+        if (base[i].locked && !seen.contains(i) && j['corte'] != true) {
+          throw bad;
+        }
       }
       return TextEdit(base, now);
     }
@@ -594,8 +616,20 @@ TextMerge overwriteText(List<Para> computer, List<Para> paras) {
 }
 
 /// O documento [got] saiu como a junção mandou: cada parágrafo é o esperado,
-/// e os não tocados têm a mesma formatação de antes.
-bool cameOut(TextMerge merge, ParaDoc before, ParaDoc got) {
+/// e os não tocados têm a mesma formatação de antes. [newDoc]: é o resto de um
+/// capítulo dividido, e o primeiro dele não precisa mais da quebra de página.
+bool cameOut(
+  TextMerge merge,
+  ParaDoc before,
+  ParaDoc got, {
+  bool newDoc = false,
+}) {
+  String look(String s, int i) => !newDoc || i > 0
+      ? s
+      : s
+            .replaceAll(RegExp(r'fo:break-before=\w+(, )?'), '')
+            .replaceAll(', ]', ']')
+            .replaceAll('style:paragraph-properties[]', '');
   final want = merge.expected(before.paras);
   // Depois de uma seção ou de uma tabela, o motor sempre deixa um parágrafo
   // vazio no fim.
@@ -607,7 +641,8 @@ bool cameOut(TextMerge merge, ParaDoc before, ParaDoc got) {
   for (final (i, w) in want.indexed) {
     if (w.para != got.paras[i]) return false;
     final from = w.from;
-    if (from != null && before.signatures[from] != got.signatures[i]) {
+    if (from != null &&
+        look(before.signatures[from], i) != look(got.signatures[i], i)) {
       return false;
     }
   }

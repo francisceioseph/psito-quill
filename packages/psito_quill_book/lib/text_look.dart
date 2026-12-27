@@ -41,6 +41,23 @@ class TextLook {
   /// A entrelinha: quantas vezes a altura natural da fonte.
   final double? line;
 
+  /// O mesmo, com este alinhamento.
+  TextLook aligned(BlockAlign? align) => TextLook(
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strike: strike,
+    font: font,
+    size: size,
+    color: color,
+    align: align,
+    indent: indent,
+    left: left,
+    top: top,
+    bottom: bottom,
+    line: line,
+  );
+
   /// O mesmo, com este peso e esta inclinação.
   TextLook weighing({bool? bold, bool? italic}) => TextLook(
     bold: bold,

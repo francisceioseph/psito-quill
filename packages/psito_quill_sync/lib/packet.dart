@@ -22,6 +22,20 @@ typedef NewNote = ({String id, String name, NoteKind kind, List<Para> paras});
 /// De onde se contam as palavras de hoje (D-141): o dia ("2026-12-26") e as
 /// de cada capítulo no começo dele.
 typedef DayWords = ({String day, Map<String, int> base});
+
+/// Um capítulo nascido no telefone (D-147), depois do [after] (vazio: no fim).
+/// Com [source], é o resto de um capítulo dividido: só aí [paras] pode ter
+/// travados, que se copiam de lá.
+typedef NewChapter = ({
+  String id,
+  String title,
+  String after,
+  String? source,
+  List<Para> paras,
+});
+
+/// Um título mudado no telefone, e o que ele era.
+typedef TitleChange = ({String id, String base, String now});
 typedef TextChange = ({String id, TextEdit edit});
 
 final _id = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
@@ -37,6 +51,8 @@ class ChangePacket {
     this.plans = const [],
     this.notes = const [],
     this.comments = const [],
+    this.chapters = const [],
+    this.titles = const [],
   });
 
   /// Sorteado pelo telefone: o mesmo pacote de novo recebe a mesma resposta.
@@ -46,13 +62,32 @@ class ChangePacket {
   final List<PlanChange> plans;
   final List<NewNote> notes;
   final List<CommentChange> comments;
+  final List<NewChapter> chapters;
+  final List<TitleChange> titles;
+
+  /// Só um computador que sabe da `edicao` (D-147) o aplica: um mais velho o
+  /// recusaria, ou deixaria cair um pedaço calado.
+  bool get needsEditing =>
+      chapters.isNotEmpty ||
+      titles.isNotEmpty ||
+      texts.any((t) => t.edit.needsFormats) ||
+      [
+        for (final d in drafts) ...d.paras,
+        for (final n in notes) ...n.paras,
+      ].any(
+        (p) =>
+            (p.align ?? ParaAlign.style) != ParaAlign.style ||
+            p.runs.any((r) => r.underline || r.strike),
+      );
 
   bool get isEmpty =>
       drafts.isEmpty &&
       texts.isEmpty &&
       plans.isEmpty &&
       notes.isEmpty &&
-      comments.isEmpty;
+      comments.isEmpty &&
+      chapters.isEmpty &&
+      titles.isEmpty;
 
   ChangePacket copyWith({
     String? id,
@@ -61,6 +96,8 @@ class ChangePacket {
     List<PlanChange>? plans,
     List<NewNote>? notes,
     List<CommentChange>? comments,
+    List<NewChapter>? chapters,
+    List<TitleChange>? titles,
   }) => ChangePacket(
     id ?? this.id,
     drafts: drafts ?? this.drafts,
@@ -68,6 +105,8 @@ class ChangePacket {
     plans: plans ?? this.plans,
     notes: notes ?? this.notes,
     comments: comments ?? this.comments,
+    chapters: chapters ?? this.chapters,
+    titles: titles ?? this.titles,
   );
 
   Map<String, Object?> toJson() => {
@@ -97,6 +136,21 @@ class ChangePacket {
             'texto': [for (final p in n.paras) p.toJson()],
           },
       ],
+    if (chapters.isNotEmpty)
+      'capitulos': [
+        for (final c in chapters)
+          {
+            'id': c.id,
+            'titulo': c.title,
+            'depois': c.after,
+            'de': ?c.source,
+            'texto': [for (final p in c.paras) p.toJson()],
+          },
+      ],
+    if (titles.isNotEmpty)
+      'titulos': [
+        for (final t in titles) {'id': t.id, 'base': t.base, 'agora': t.now},
+      ],
     if (comments.isNotEmpty)
       'comentarios': [
         for (final c in comments)
@@ -117,10 +171,10 @@ class ChangePacket {
   /// pela metade.
   static ChangePacket fromJson(Object? j) {
     const bad = FormatException('pacote');
-    List<Para> parasOf(List<Object?> raw) => [
+    List<Para> parasOf(List<Object?> raw, {bool locked = false}) => [
       for (final p in raw)
         switch (Para.fromJson(p)) {
-          final x when !x.locked => x,
+          final x when !x.locked || locked => x,
           _ => throw bad,
         },
     ];
@@ -139,8 +193,51 @@ class ChangePacket {
       if (comments is! List<Object?> || comments.length > maxPacketItems) {
         throw bad;
       }
+      final chapters = j['capitulos'] ?? const <Object?>[];
+      final titles = j['titulos'] ?? const <Object?>[];
+      if (chapters is! List<Object?> ||
+          titles is! List<Object?> ||
+          chapters.length + titles.length > maxPacketItems) {
+        throw bad;
+      }
       return ChangePacket(
         id,
+        chapters: [
+          for (final c in chapters)
+            if (c
+                case {
+                  'id': final String id,
+                  'titulo': final String title,
+                  'depois': final String after,
+                  'texto': final List<Object?> paras,
+                }
+                when isDocId(id) &&
+                    (after.isEmpty || isDocId(after)) &&
+                    (c['de'] == null ||
+                        c['de'] is String && isDocId(c['de']! as String)))
+              (
+                id: id,
+                title: cleanName(title, max: maxTitle),
+                after: after,
+                source: c['de'] as String?,
+                paras: parasOf(paras, locked: c['de'] != null),
+              )
+            else
+              throw bad,
+        ],
+        titles: [
+          for (final t in titles)
+            if (t
+                case {
+                  'id': final String id,
+                  'base': final String base,
+                  'agora': final String now,
+                }
+                when isDocId(id) && cleanName(now, max: maxTitle).isNotEmpty)
+              (id: id, base: base, now: cleanName(now, max: maxTitle))
+            else
+              throw bad,
+        ],
         drafts: [
           for (final d in drafts)
             if (d

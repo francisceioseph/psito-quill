@@ -116,6 +116,110 @@ class Pending extends ChangeNotifier {
     return id;
   }
 
+  // --------------------------------------------- os capítulos (D-147) --
+
+  /// O livro [book] da cópia com os capítulos e os títulos daqui. O mesmo
+  /// objeto, se não há nada.
+  Book over(String folder, Book book) {
+    final b = _of(folder);
+    final packets = [?b.sent, b.now];
+    if (packets.every((p) => p.chapters.isEmpty && p.titles.isEmpty)) {
+      return book;
+    }
+    final out = Book.fromJson(
+      jsonDecode(jsonEncode(book.toJson())) as Map<String, Object?>,
+    );
+    for (final p in packets) {
+      for (final c in p.chapters) {
+        if (out.findAny(c.id) != null) continue;
+        final node = BookNode(
+          id: c.id,
+          kind: BookNodeKind.chapter,
+          title: c.title,
+        );
+        final at = out.find(c.after);
+        at == null
+            ? out.nodes.add(node)
+            : at.$2.insert(at.$2.indexOf(at.$1) + 1, node);
+      }
+      for (final t in p.titles) {
+        out.findAny(t.id)?.title = t.now;
+      }
+    }
+    return out;
+  }
+
+  /// Um capítulo novo depois do [after]. Com [source], é o fim dele.
+  String addChapter(
+    String folder,
+    String title, {
+    required String after,
+    String? source,
+    required List<Para> paras,
+  }) {
+    final id = _newId('c'), now = _of(folder).now;
+    // O de onde ele sai ainda não foi: os travados vêm de mais atrás.
+    final mother = now.chapters.where((c) => c.id == source).firstOrNull;
+    _replace(
+      folder,
+      chapters: [
+        ...now.chapters,
+        (
+          id: id,
+          title: title,
+          after: after,
+          source: mother == null ? source : mother.source,
+          paras: paras,
+        ),
+      ],
+    );
+    return id;
+  }
+
+  /// De que documento é o resto que o capítulo [id] traz, se ele ainda não
+  /// está na cópia.
+  String? sourceOf(String folder, String id) {
+    final b = _of(folder);
+    for (final p in [b.now, ?b.sent]) {
+      for (final c in p.chapters) {
+        if (c.id == id) return c.source;
+      }
+    }
+    return null;
+  }
+
+  /// Troca o título de [id], que a tela mostra como [before].
+  void putTitle(String folder, String id, String before, String title) {
+    final now = _of(folder).now;
+    if (now.chapters.any((c) => c.id == id)) {
+      return _replace(
+        folder,
+        chapters: [
+          for (final c in now.chapters)
+            c.id == id
+                ? (
+                    id: id,
+                    title: title,
+                    after: c.after,
+                    source: c.source,
+                    paras: c.paras,
+                  )
+                : c,
+        ],
+      );
+    }
+    final base =
+        now.titles.where((t) => t.id == id).firstOrNull?.base ?? before;
+    _replace(
+      folder,
+      titles: [
+        for (final t in now.titles)
+          if (t.id != id) t,
+        if (title != base) (id: id, base: base, now: title),
+      ],
+    );
+  }
+
   // ----------------------------------------------------------- as notas --
 
   /// As notas nascidas aqui, que a cópia ainda não tem.
@@ -156,6 +260,9 @@ class Pending extends ChangeNotifier {
       for (final t in p.texts) {
         if (t.id == id) n += wordsIn(t.edit.paras) - wordsIn(t.edit.base);
       }
+      for (final c in p.chapters) {
+        if (c.id == id) n += wordsIn(c.paras);
+      }
     }
     return n;
   }
@@ -169,7 +276,8 @@ class Pending extends ChangeNotifier {
     ]);
     List<Para>? born(ChangePacket? p) =>
         p?.drafts.where((d) => d.id == id).firstOrNull?.paras ??
-        p?.notes.where((n) => n.id == id).firstOrNull?.paras;
+        p?.notes.where((n) => n.id == id).firstOrNull?.paras ??
+        p?.chapters.where((c) => c.id == id).firstOrNull?.paras;
     TextEdit? text(ChangePacket? p) =>
         p?.texts.where((t) => t.id == id).firstOrNull?.edit;
     if (text(b.now) case final t?) return t;
@@ -190,6 +298,23 @@ class Pending extends ChangeNotifier {
             n.id == id
                 ? (id: id, name: n.name, kind: n.kind, paras: edit.paras)
                 : n,
+        ],
+      );
+    }
+    if (now.chapters.any((c) => c.id == id)) {
+      return _replace(
+        folder,
+        chapters: [
+          for (final c in now.chapters)
+            c.id == id
+                ? (
+                    id: id,
+                    title: c.title,
+                    after: c.after,
+                    source: c.source,
+                    paras: edit.paras,
+                  )
+                : c,
         ],
       );
     }
@@ -217,6 +342,8 @@ class Pending extends ChangeNotifier {
     final now = _of(folder).now;
     return now.texts.any((t) => t.id == id) ||
         now.drafts.any((d) => d.id == id) ||
+        // O resto de um dividido não: o texto dele só está aqui.
+        now.chapters.any((c) => c.id == id && c.source == null) ||
         now.notes.any((n) => n.id == id);
   }
 
@@ -231,6 +358,10 @@ class Pending extends ChangeNotifier {
       drafts: [
         for (final d in now.drafts)
           if (d.id != id) d,
+      ],
+      chapters: [
+        for (final c in now.chapters)
+          if (c.id != id || c.source != null) c,
       ],
       notes: [
         for (final n in now.notes)
@@ -340,6 +471,8 @@ class Pending extends ChangeNotifier {
         p != null &&
         (p.texts.any((x) => x.id == id) ||
             p.drafts.any((x) => x.id == id) ||
+            p.chapters.any((x) => x.id == id) ||
+            p.titles.any((x) => x.id == id) ||
             p.notes.any((x) => x.id == id) ||
             p.comments.any((x) => x.doc == id) ||
             p.plans.any((x) => x.id == id));
@@ -425,6 +558,8 @@ class Pending extends ChangeNotifier {
     List<PlanChange>? plans,
     List<NewNote>? notes,
     List<CommentChange>? comments,
+    List<NewChapter>? chapters,
+    List<TitleChange>? titles,
   }) {
     final b = _of(folder);
     b.now = b.now.copyWith(
@@ -433,6 +568,8 @@ class Pending extends ChangeNotifier {
       plans: plans,
       notes: notes,
       comments: comments,
+      chapters: chapters,
+      titles: titles,
     );
     _save(folder);
   }

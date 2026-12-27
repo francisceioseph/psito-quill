@@ -441,7 +441,11 @@ class PhoneSync extends ChangeNotifier implements Desk {
         await _exchange(c, me, b);
       } on SyncException catch (e) {
         // Um livro com problema não segura os outros.
-        if (e.error != SyncError.changed && e.error != SyncError.busy) rethrow;
+        if (e.error != SyncError.changed &&
+            e.error != SyncError.busy &&
+            e.error != SyncError.version) {
+          rethrow;
+        }
         failed = e;
       }
     }
@@ -464,7 +468,7 @@ class PhoneSync extends ChangeNotifier implements Desk {
       answer = await _send(c, me, b);
     } on SyncException catch (e) {
       // O computador não pôde juntar agora: a cópia vem mesmo assim.
-      if (e.error != SyncError.busy) rethrow;
+      if (e.error != SyncError.busy && e.error != SyncError.version) rethrow;
       later = e;
     }
     try {
@@ -505,7 +509,13 @@ class PhoneSync extends ChangeNotifier implements Desk {
     );
     // Congelou agora: o que se escrever daqui em diante parte dele.
     if (before && !_library.pending.hasFreshText(folder)) live?.rebase();
-    return packet == null ? null : c.sendChanges(b.id, packet);
+    if (packet == null) return null;
+    // Um computador de antes deixaria cair o que não conhece: fica aqui até
+    // ele se atualizar.
+    if (packet.needsEditing && !c.can('edicao')) {
+      throw const SyncException(SyncError.version);
+    }
+    return c.sendChanges(b.id, packet);
   }
 
   Future<void> _bringOne(SyncClient c, Computer me, RemoteBook b) async {

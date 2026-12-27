@@ -157,13 +157,15 @@ void main() {
     late PhoneSync sync;
     late String folder;
 
-    Future<SyncServer> serve([int port = 0]) => SyncServer.start(
-      host: desk,
-      certificate: id.certificate,
-      privateKey: id.privateKey,
-      address: InternetAddress.loopbackIPv4,
-      port: port,
-    );
+    Future<SyncServer> serve([int port = 0, List<String> can = abilities]) =>
+        SyncServer.start(
+          can: can,
+          host: desk,
+          certificate: id.certificate,
+          privateKey: id.privateKey,
+          address: InternetAddress.loopbackIPv4,
+          port: port,
+        );
     void restart() {
       library = Library(phone, phone.root)..load();
       sync = PhoneSync(phone, library, phone.root);
@@ -223,6 +225,35 @@ void main() {
       expect(sync.error, isNull);
       allArrived();
       expect(phone.scheduled, isTrue);
+    });
+
+    test('Dado um computador de antes, então o capítulo novo espera aqui, a '
+        'cópia vem mesmo assim, e com o Quill atualizado ele vai', () async {
+      await server.close();
+      server = await serve(server.port, ['espera']);
+      restart();
+      final id = library.pending.addChapter(
+        folder,
+        'A corda',
+        after: 'c1',
+        paras: [p('Ana puxou.')],
+      );
+      final there = readBook(desk.dir);
+      there.findAny('c2')!.title = 'O poço seco';
+      writeBook(desk.dir, there);
+      await sync.sync();
+      expect(sync.error, SyncError.version);
+      expect(desk.seen, isEmpty);
+      final copy = library.open(library.dirOf(folder)!)!;
+      expect(copy.findAny('c2')!.title, 'O poço seco');
+      expect(library.pending.over(folder, copy).find(id), isNotNull);
+
+      await server.close();
+      server = await serve(server.port);
+      await sync.sync();
+      expect(sync.error, isNull);
+      expect(desk.applied, 1);
+      expect(library.pending.hasUnsent(folder), isFalse);
     });
 
     test('Dada a queda depois de juntar e antes da resposta, então o mesmo '
@@ -353,11 +384,11 @@ void main() {
       expect(marks(c), [(0, 'ab'), (2, 'cXd')]);
       c.value = at('${m}aXd', 2);
       expect(marks(c), [(0, 'a'), (2, 'Xd')]);
-      c.toggle(bold: true);
+      c.toggle(ParaRun.boldFlag);
       c.value = at('${m}a1Xd', 3);
       expect(marks(c), [(0, 'a'), (1, '1'), (2, 'Xd')]);
       c.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
-      c.toggle(bold: false);
+      c.toggle(ParaRun.italicFlag);
       expect(marks(c), [(2, 'a'), (3, '1'), (2, 'Xd')]);
     });
 
@@ -400,7 +431,7 @@ void main() {
         final add = ['', 'x', 'aa', ' '][r.nextInt(4)];
         final now = t.replaceRange(a, z, add);
         c.value = at(now, a + add.length);
-        if (r.nextInt(5) == 0) c.toggle(bold: r.nextBool());
+        if (r.nextInt(5) == 0) c.toggle(1 << r.nextInt(4));
         expect(c.runs.map((x) => x.text).join(), now.substring(1));
       }
     });
@@ -537,7 +568,9 @@ void main() {
       );
       await tester.tap(find.byTooltip('Negrito'));
       await tester.pump();
-      await tester.tap(find.byTooltip('Estilo do parágrafo'));
+      await tester.tap(find.byTooltip('Formatar'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Título 2').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Título 2').last);
       await tester.pumpAndSettle();

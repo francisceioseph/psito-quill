@@ -146,7 +146,7 @@ void main() {
       letter(tester, 'Parágrafo 1 do poço.', 0),
       letter(tester, 'Parágrafo 2 do poço.', 19),
     );
-    await tester.tap(find.text('Apagar'));
+    await tapInMenu(tester, 'Apagar');
     await tester.pumpAndSettle();
     expect(now(), hasLength(198));
     expect(now().take(2), ['Parágrafo 0 do poço.', 'Parágrafo 3 do poço.']);
@@ -191,7 +191,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(para(lines[lines.length - 3]).hitTestable(), findsNothing);
-    await tester.tap(find.text('Apagar'));
+    await tapInMenu(tester, 'Apagar');
     await tester.pumpAndSettle();
     expect(now(), hasLength(199));
     expect(now(), contains('do poço.'));
@@ -278,7 +278,7 @@ void main() {
       letter(tester, 'Antes do poço.', 0),
       letter(tester, 'Depois do poço.', 2),
     );
-    await tester.tap(find.text('Apagar'));
+    await tapInMenu(tester, 'Apagar');
     await tester.pumpAndSettle();
     expect(find.textContaining('só se muda no computador'), findsOneWidget);
     expect(library.pending.hasUnsent(folder), isFalse);

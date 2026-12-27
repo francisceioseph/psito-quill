@@ -103,7 +103,13 @@ Map<int, List<TextBlock>> _bySource(ChapterText text) {
     } else if (above >= 0 && now[above].style == p.style) {
       frame = heirOf(frames[above], styles[p.style]);
     }
-    frames.add(frame ?? blockOfStyle(p.style, styles[p.style]));
+    frames.add(
+      alignedAs(
+        frame ?? blockOfStyle(p.style, styles[p.style]),
+        p,
+        styles[p.style],
+      ),
+    );
   }
   return (where: where, frames: frames);
 }
@@ -132,10 +138,34 @@ List<TextRun> runsOf(Para p, TextLook look) => [
       r.text,
       bold: r.bold || (look.bold ?? false),
       italic: r.italic || (look.italic ?? false),
-      underline: look.underline ?? false,
-      strike: look.strike ?? false,
+      underline: r.underline || (look.underline ?? false),
+      strike: r.strike || (look.strike ?? false),
     ),
 ];
+
+/// O bloco [b] com o alinhamento posto em [p]; [style] é a cara do estilo dele.
+TextBlock alignedAs(TextBlock b, Para p, TextLook? style) {
+  final want = switch (p.align) {
+    null => b.look.align,
+    ParaAlign.style => style?.align,
+    ParaAlign.start => BlockAlign.start,
+    ParaAlign.center => BlockAlign.center,
+    ParaAlign.end => BlockAlign.end,
+    ParaAlign.justify => BlockAlign.justify,
+  };
+  if (p.locked || want == b.look.align) return b;
+  return TextBlock(
+    b.kind,
+    b.runs,
+    level: b.level,
+    align: want ?? BlockAlign.start,
+    firstLineIndent: b.firstLineIndent,
+    inset: b.inset,
+    marker: b.marker,
+    source: b.source,
+    look: b.look.aligned(want),
+  );
+}
 
 /// Um bloco vazio do estilo [style], com a cara [look].
 TextBlock blockOfStyle(String style, [TextLook? look]) {

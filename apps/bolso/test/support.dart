@@ -192,3 +192,12 @@ Future<void> waitReading(WidgetTester tester) async {
   }
   await tester.pumpAndSettle();
 }
+
+/// Um item do menu do texto. Os que não cabem ficam atrás dos três pontos.
+Future<void> tapInMenu(WidgetTester tester, String label) async {
+  if (find.text(label).evaluate().isEmpty) {
+    await tester.tap(find.byIcon(Icons.more_vert).last);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(label));
+}

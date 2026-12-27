@@ -2307,3 +2307,16 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O parágrafo novo tem a cara do de cima**, se é do mesmo estilo: o alinhamento, o recuo, os espaços e a entrelinha que estão no parágrafo, e não no estilo. É o Enter de qualquer editor. Muda o D-133, em que o novo só tinha o estilo: num livro importado, quase todos os parágrafos têm formatação própria, e os novos destoavam. O negrito e o itálico não se herdam. No computador é a macro `PorParagrafo`, que não dá o estilo de novo; no telefone, o `heirOf`.
 - **Depois de um título, de uma cena, de uma tabela, de uma seção ou no começo do documento**, o novo continua só com o estilo. No fim de um título, a quebra do motor já dá o estilo seguinte: a macro olha o estilo do novo, não o do de cima.
 - **Limite:** os asteriscos do Markdown (`**negrito**`) entram como texto.
+
+## D-147 · Formatar, cenas e capítulos no telefone
+
+- **O pedido** (Francisco, 27/12/2026): "eu não consigo mudar o estilo dos parágrafos", "as opções de edição são poucas se comparadas com o google docs", "não tem opções para adicionar nova cena, novo capítulo, dividir o capítulo".
+- **O erro do estilo:** o menu de estilos tirava o foco do campo, o teclado descia, e a página entendia isso como "parou de escrever" e fechava o campo antes do toque. Os testes não subiam o teclado, e por isso não viam. Agora o painel fica **no lugar do teclado**, com o campo aberto e o foco nele (`WritePanel`, no `PageEditor`).
+- **O painel Formatar** (`format_panel.dart`): negrito, itálico, sublinhado, riscado, os quatro alinhamentos e os estilos do livro. O mesmo painel serve ao parágrafo do campo (`FieldFormat`) e a um trecho selecionado, numa folha (`RangeFormat`). O "Voltar" tira o painel antes de encerrar a escrita.
+- **O modelo cresceu:** o `ParaRun` tem quatro marcas, e o `Para`, o alinhamento posto no parágrafo (`ParaAlign.style` é o do estilo; null é "não se sabe", de um telefone antigo, e não conta na comparação). Trocar de estilo tira o alinhamento posto, como no computador.
+- **Nova cena:** o parágrafo "Cena" depois do atual, e um vazio para escrever, num passo só do desfazer. Se o capítulo não tem o estilo, a macro o cria (`GarantirCena`).
+- **Os capítulos** ficam no `Pending` até o acerto e aparecem no livro por cima da cópia (`Pending.over`). O computador os cria **antes** de tirar o texto do outro: uma queda no meio repete texto, nunca o perde.
+- **Dividir parte do arquivo de origem:** o resto é uma cópia dele, menos o começo. As notas de rodapé, as tabelas, as imagens e a formatação vão junto. É o único caso em que o telefone tira um parágrafo travado, e o pacote diz (`corte`). Se o computador mexeu no mesmo trecho, os dois textos ficam.
+- **O título mudado nos dois lados** fica como está no computador, e o do telefone volta no aviso. O nome do arquivo segue o título quando o livro reabre (D-100): renomear na hora fecharia a aba de quem escreve.
+- **Um computador de antes** não anuncia a `edicao`: o pacote com novidades espera no telefone, com o aviso para atualizar o Quill. O resto da cópia continua vindo.
+- **Limites:** dividir não se desfaz com o desfazer. Listas, cor do texto, tamanho da letra, apagar capítulo e mudar a ordem deles continuam só no computador.

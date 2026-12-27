@@ -48,6 +48,7 @@ class PageSelection extends StatelessWidget {
     required this.onStart,
     required this.onEnd,
     required this.onRemove,
+    required this.onFormat,
     required this.child,
   });
   final SelectionController controller;
@@ -61,6 +62,9 @@ class PageSelection extends StatelessWidget {
 
   /// Tirar o trecho do texto; false se não se pode.
   final bool Function(PageRange range) onRemove;
+
+  /// Mudar o estilo e as marcas do trecho.
+  final void Function(PageRange range) onFormat;
   final Widget child;
 
   @override
@@ -92,6 +96,17 @@ class PageSelection extends StatelessWidget {
           label: l10n.selectionCopy,
           onPressed: () => act(copy: true, remove: false),
         ),
+        if (canWrite)
+          ContextMenuButtonItem(
+            label: l10n.writeFormat,
+            onPressed: () {
+              final range = controller.range;
+              region
+                ..hideToolbar()
+                ..clearSelection();
+              if (range != null) onFormat(range);
+            },
+          ),
         if (canWrite)
           ContextMenuButtonItem(
             type: ContextMenuButtonType.delete,

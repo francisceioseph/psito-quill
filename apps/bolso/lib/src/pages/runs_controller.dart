@@ -72,8 +72,7 @@ class RunsController extends TextEditingController {
   List<ParaRun> get runs => _runs(1, _known.length);
 
   List<ParaRun> _runs(int from, int to) => normalRuns([
-    for (var i = from; i < to; i++)
-      ParaRun(_known[i], bold: _flags[i] & 1 != 0, italic: _flags[i] & 2 != 0),
+    for (var i = from; i < to; i++) ParaRun.of(_known[i], _flags[i]),
   ]);
 
   @override
@@ -235,20 +234,21 @@ class RunsController extends TextEditingController {
     final s = selection;
     if (!s.isValid) return 0;
     if (s.isCollapsed) return _next ?? _lookAt(s.start, s.start);
-    var all = 3;
+    var all = ParaRun.allFlags;
     for (var i = s.start < 1 ? 1 : s.start; i < s.end; i++) {
       all &= _flags[i];
     }
     return all;
   }
 
-  bool isOn({required bool bold}) => _bitsNow & (bold ? 1 : 2) != 0;
+  /// [flag] é uma das marcas do [ParaRun].
+  bool isOn(int flag) => _bitsNow & flag != 0;
 
   /// Liga ou desliga na seleção; sem seleção, para o que vier.
-  void toggle({required bool bold}) {
-    final bit = bold ? 1 : 2, s = selection;
+  void toggle(int bit) {
+    final s = selection;
     if (!s.isValid) return;
-    final on = !isOn(bold: bold);
+    final on = !isOn(bit);
     if (s.isCollapsed) {
       _next = on ? _bitsNow | bit : _bitsNow & ~bit;
     } else {
@@ -269,7 +269,8 @@ class RunsController extends TextEditingController {
     final c = withComposing && value.isComposingRangeValid
         ? value.composing
         : TextRange.empty;
-    int kind(int i) => _flags[i] | (i >= c.start && i < c.end ? 4 : 0);
+    const composing = ParaRun.allFlags + 1;
+    int kind(int i) => _flags[i] | (i >= c.start && i < c.end ? composing : 0);
     final out = <InlineSpan>[];
     final lead = this.lead;
     if (lead != null) {
@@ -296,7 +297,13 @@ class RunsController extends TextEditingController {
           style: TextStyle(
             fontWeight: k & 1 != 0 ? FontWeight.bold : null,
             fontStyle: k & 2 != 0 ? FontStyle.italic : null,
-            decoration: k & 4 != 0 ? TextDecoration.underline : null,
+            decoration: k & ~3 == 0
+                ? null
+                : TextDecoration.combine([
+                    if (k & (ParaRun.underlineFlag | composing) != 0)
+                      TextDecoration.underline,
+                    if (k & ParaRun.strikeFlag != 0) TextDecoration.lineThrough,
+                  ]),
           ),
         ),
       );

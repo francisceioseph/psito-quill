@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter/widgets.dart';
 import 'package:psito_quill_book/chapter_text.dart';
 import 'package:psito_quill_book/merge.dart';
@@ -19,6 +20,9 @@ import 'package:psito_quill_book/paragraphs.dart';
 import '../library.dart';
 import '../pending.dart' show wordsIn;
 import 'runs_controller.dart';
+
+/// O separador de cena, o mesmo do computador.
+const sceneSeparator = '* * *';
 
 /// O corpo do texto, para quem não diz o estilo.
 const bodyStyle = 'Text body';
@@ -82,9 +86,25 @@ class PageItem {
 
   TextBlock look(Map<String, TextLook> styles) {
     final f = _frameNow, style = styles[para.style];
-    return (f != null && _born ? heirOf(f, style) : f) ??
-        blockOfStyle(para.style, style);
+    return alignedAs(
+      (f != null && _born ? heirOf(f, style) : f) ??
+          blockOfStyle(para.style, style),
+      para,
+      style,
+    );
   }
+
+  /// O parágrafo no estilo [style]. Trocar de estilo tira o alinhamento posto,
+  /// como no computador; voltar ao que se leu o traz de volta.
+  Para styled(String style) => Para(
+    style,
+    para.runs,
+    align: style == para.style
+        ? para.align
+        : style == _read.style
+        ? _read.align
+        : ParaAlign.style,
+  );
 
   List<TextBlock> shown(Map<String, TextLook> styles) {
     if (para == _read && !_born) return blocks;
@@ -102,6 +122,22 @@ class PageItem {
 typedef _Caret = ({int at, int offset})?;
 
 typedef _Was = (PageItem, Para);
+
+/// O que está no lugar do teclado.
+enum WritePanel { format, insert }
+
+/// O pedaço de [runs] entre [from] e [to].
+List<ParaRun> cutRuns(List<ParaRun> runs, int from, int to) {
+  final out = <ParaRun>[];
+  var at = 0;
+  for (final r in runs) {
+    final a = (from - at).clamp(0, r.text.length);
+    final z = (to - at).clamp(0, r.text.length);
+    if (a < z) out.add(ParaRun.of(r.text.substring(a, z), r.flags));
+    at += r.text.length;
+  }
+  return out;
+}
 
 /// Um passo do desfazer: os parágrafos [before] viraram [after] em [at]. Só o
 /// trecho mudado: um capítulo longo não se copia a cada passo.
@@ -143,6 +179,34 @@ class PageEditor extends ChangeNotifier implements LiveText {
   /// Escrevendo: há um campo, ou há pouco havia (desfazer pode fechá-lo).
   bool writing = false;
   int? active;
+
+  /// O painel no lugar do teclado. O campo fica aberto e com o foco: sem isto,
+  /// o teclado que desce encerraria a escrita.
+  WritePanel? get panel => _panel;
+  WritePanel? _panel;
+
+  void showPanel(WritePanel p) {
+    if (field == null) return;
+    _panel = p;
+    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    notifyListeners();
+  }
+
+  /// O teclado de volta, no lugar do painel.
+  void showKeyboard() {
+    keyboardUp();
+    if (field == null) return;
+    focus?.requestFocus();
+    SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+  }
+
+  /// O teclado subiu: o painel dá o lugar.
+  void keyboardUp() {
+    if (_panel == null) return;
+    _panel = null;
+    notifyListeners();
+  }
+
   RunsController? field;
 
   /// Um por campo: o mesmo nó passado de um campo a outro já tem o foco, e o
@@ -162,6 +226,9 @@ class PageEditor extends ChangeNotifier implements LiveText {
   _Was? _typing;
   int _typingFrom = 0;
   int _offset = 0;
+
+  /// Onde está o cursor, no texto do parágrafo do campo.
+  int get offset => _offset;
   bool _shrinking = false;
   Timer? _pause, _save;
   bool _gone = false;
@@ -257,15 +324,18 @@ class PageEditor extends ChangeNotifier implements LiveText {
   /// Fecha o campo e o teclado.
   void close() {
     if (!writing) return;
+    _panel = null;
     _leave();
     _drop();
     notifyListeners();
   }
 
-  String _mostUsed() {
+  String _mostUsed() => mostUsedStyle(items.map((i) => i.para));
+
+  /// O estilo do texto corrido de [paras].
+  static String mostUsedStyle(Iterable<Para> paras) {
     final count = <String, int>{};
-    for (final i in items) {
-      final p = i.para;
+    for (final p in paras) {
       if (p.locked || p.text.isEmpty || headingLevel(p.style) != null) continue;
       count[p.style] = (count[p.style] ?? 0) + 1;
     }
@@ -441,7 +511,7 @@ class PageEditor extends ChangeNotifier implements LiveText {
       return;
     }
     _last = f.version;
-    final was = i.para, now = Para(was.style, f.runs);
+    final was = i.para, now = was.withRuns(f.runs);
     // Um passo é uma frase, ou o que se fez até uma pausa; apagar não se
     // mistura com escrever.
     final shrinks = now.text.length < was.text.length;
@@ -472,9 +542,9 @@ class PageEditor extends ChangeNotifier implements LiveText {
     _tell();
   }
 
-  void toggle({required bool bold}) {
+  void toggle(int flag) {
     commit();
-    field!.toggle(bold: bold);
+    field?.toggle(flag);
     commit();
   }
 
@@ -488,17 +558,21 @@ class PageEditor extends ChangeNotifier implements LiveText {
   void _split(List<List<ParaRun>> parts, int tail) {
     commit();
     final i = active!, from = _caret, was = (items[i], items[i].para);
-    final style = items[i].para.style;
+    final style = items[i].para.style, align = items[i].para.align;
     // Depois de um título ou de uma cena vem o texto.
     final next = headingLevel(style) != null || style == sceneStyleName
         ? body
         : style;
-    items[i].para = Para(style, parts.first);
+    items[i].para = items[i].para.withRuns(parts.first);
     _drop();
     // O do livro de que os novos vêm depois: é a cara dele que o computador dá.
     final above = items.take(i + 1).where((x) => x.origin != null).lastOrNull;
     items.insertAll(i + 1, [
-      for (final p in parts.skip(1)) PageItem.after(above, Para(next, p)),
+      for (final p in parts.skip(1))
+        PageItem.after(
+          above,
+          Para(next, p, align: next == style ? align : ParaAlign.style),
+        ),
     ]);
     final at = i + parts.length - 1;
     if (i < start) start += parts.length - 1;
@@ -529,7 +603,7 @@ class PageEditor extends ChangeNotifier implements LiveText {
     if (i <= start && start > 0) start--;
     final at = above.para.text.length, locked = above.para.locked;
     if (!locked) {
-      above.para = Para(above.para.style, [...above.para.runs, ...mine.runs]);
+      above.para = above.para.withRuns([...above.para.runs, ...mine.runs]);
     }
     final to = locked ? null : (at: i - 1, offset: at);
     _push((
@@ -549,9 +623,21 @@ class PageEditor extends ChangeNotifier implements LiveText {
     final i = active;
     if (i == null) return;
     commit();
+    if (style != items[i].para.style) _setPara(i, items[i].styled(style));
+  }
+
+  void setAlign(ParaAlign align) {
+    final i = active;
+    if (i == null) return;
+    commit();
+    final p = items[i].para;
+    if (align != p.align) _setPara(i, Para(p.style, p.runs, align: align));
+  }
+
+  /// Troca a cara do parágrafo do campo, com o texto dele.
+  void _setPara(int i, Para now) {
     final x = items[i], was = x.para;
-    if (style == was.style) return;
-    x.para = Para(style, was.runs);
+    x.para = now;
     notifyListeners();
     _push((
       at: i,
@@ -561,6 +647,114 @@ class PageEditor extends ChangeNotifier implements LiveText {
       to: _caret,
     ));
     _changed();
+  }
+
+  /// Muda a cara dos parágrafos [some] num passo só, sem abrir o campo. Os
+  /// travados ficam como estão.
+  void formatItems(List<PageItem> some, Para Function(int i, Para p) change) {
+    final first = items.indexOf(some.first);
+    if (first < 0 || first + some.length > items.length) return;
+    _enter();
+    commit();
+    _drop();
+    final before = [for (final x in some) (x, x.para)];
+    for (final (i, x) in some.indexed) {
+      if (!x.para.locked) x.para = change(i, x.para);
+    }
+    _push((
+      at: first,
+      before: before,
+      after: [for (final x in some) (x, x.para)],
+      from: null,
+      to: null,
+    ));
+    _changed();
+    _leave();
+    notifyListeners();
+  }
+
+  /// Uma cena nova, como no computador (D-079): um parágrafo vazio vira o
+  /// separador; com texto, o separador vem depois dele. Embaixo, um vazio.
+  void insertScene() {
+    final i = active;
+    if (i == null) return;
+    commit();
+    final x = items[i], was = x.para, from = _caret;
+    final scene = Para(sceneStyleName, const [
+      ParaRun(sceneSeparator),
+    ], align: ParaAlign.style);
+    final above = items.take(i + 1).where((x) => x.origin != null).lastOrNull;
+    final below = PageItem.after(
+      above,
+      Para(
+        body,
+        const [],
+        align: above != null && above.para.style == body
+            ? above.para.align
+            : ParaAlign.style,
+      ),
+    );
+    final empty = was.text.trim().isEmpty;
+    if (empty) x.para = scene;
+    _drop();
+    final fresh = [if (!empty) PageItem.after(above, scene), below];
+    items.insertAll(i + 1, fresh);
+    if (i < start) start += fresh.length;
+    final at = i + fresh.length;
+    _push((
+      at: i,
+      before: [(x, was)],
+      after: [for (final x in items.getRange(i, at + 1)) (x, x.para)],
+      from: from,
+      to: (at: at, offset: 0),
+    ));
+    _panel = null;
+    _openAt(at, 0);
+    notifyListeners();
+    _changed();
+  }
+
+  /// O que há do ponto [offset] de [x] em diante, para outro capítulo; null se
+  /// não sobra texto de um dos lados. Um separador no começo não vai.
+  List<Para>? tailFrom(PageItem x, int offset) {
+    final i = items.indexOf(x);
+    if (i < 0) return null;
+    final p = x.para, at = offset.clamp(0, p.text.length);
+    bool some(Iterable<Para> all) =>
+        all.any((p) => p.locked || p.text.trim().isNotEmpty);
+    final tail = [
+      if (at < p.text.length)
+        at == 0 ? p : p.withRuns(cutRuns(p.runs, at, p.text.length)),
+      for (final x in items.skip(i + 1)) x.para,
+    ];
+    final skip = tail.indexWhere(
+      (p) => p.locked || p.style != sceneStyleName && p.text.trim().isNotEmpty,
+    );
+    final head = [
+      for (final x in items.take(i)) x.para,
+      p.withRuns(cutRuns(p.runs, 0, at)),
+    ];
+    return skip < 0 || !some(head) ? null : tail.sublist(skip);
+  }
+
+  /// Tira o que [tailFrom] deu. Não se desfaz: já está no outro capítulo.
+  void cutFrom(PageItem x, int offset) {
+    _enter();
+    commit();
+    _drop();
+    final i = items.indexOf(x), at = offset.clamp(0, x.para.text.length);
+    if (at > 0) {
+      x
+        ..para = x.para.withRuns(cutRuns(x.para.runs, 0, at))
+        ..touched = true;
+    }
+    items.removeRange(at > 0 ? i + 1 : i, items.length);
+    if (start >= items.length) start = max(0, items.length - 1);
+    _done.clear();
+    _undone.clear();
+    _changed();
+    _leave();
+    notifyListeners();
   }
 
   /// Se o trecho tem um parágrafo que só o computador muda, ou uma caixa que
@@ -585,9 +779,9 @@ class PageEditor extends ChangeNotifier implements LiveText {
         first != last;
     if (!whole) {
       a
-        ..para = Para(a.para.style, [
-          ..._cut(a.para.runs, 0, from),
-          ..._cut(z.para.runs, to, z.para.text.length),
+        ..para = a.para.withRuns([
+          ...cutRuns(a.para.runs, 0, from),
+          ...cutRuns(z.para.runs, to, z.para.text.length),
         ])
         ..touched = true;
     }
@@ -608,23 +802,6 @@ class PageEditor extends ChangeNotifier implements LiveText {
     notifyListeners();
   }
 
-  /// O pedaço de [runs] entre [from] e [to].
-  static List<ParaRun> _cut(List<ParaRun> runs, int from, int to) {
-    final out = <ParaRun>[];
-    var at = 0;
-    for (final r in runs) {
-      final a = (from - at).clamp(0, r.text.length);
-      final z = (to - at).clamp(0, r.text.length);
-      if (a < z) {
-        out.add(
-          ParaRun(r.text.substring(a, z), bold: r.bold, italic: r.italic),
-        );
-      }
-      at += r.text.length;
-    }
-    return out;
-  }
-
   /// Desfaz sem abrir o campo: o "Desfazer" do aviso.
   void undoClosed() {
     _enter();
@@ -636,9 +813,16 @@ class PageEditor extends ChangeNotifier implements LiveText {
   void append() {
     _enter();
     commit();
+    final above = items.where((x) => x.origin != null).lastOrNull;
     final x = PageItem.after(
-      items.where((x) => x.origin != null).lastOrNull,
-      Para(body, const []),
+      above,
+      Para(
+        body,
+        const [],
+        align: above != null && above.para.style == body
+            ? above.para.align
+            : ParaAlign.style,
+      ),
     );
     final at = items.length;
     items.add(x);

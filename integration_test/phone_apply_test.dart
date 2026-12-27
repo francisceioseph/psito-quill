@@ -483,6 +483,110 @@ void main() {
     expect(await alive(apply.restore(dir, 'c1', old.file)), isTrue);
     expect([for (final x in read().paras) x.text], oldText);
 
+    {
+      // Os capítulos do telefone (D-147): o fim deste vira outro, com a nota,
+      // a lista e a formatação dele; um novo entra depois; um muda de título.
+      File(path).writeAsBytesSync(first);
+      final whole = read();
+      final cut = [for (final x in whole.paras) x.text]
+          .indexOf('Duas palavras');
+      for (final (name, from) in [
+        ('nota', whole.paras.indexWhere((x) => x.text.startsWith('Com nota'))),
+        ('meio', 3),
+        ('fim', cut < 0 ? whole.paras.length - 1 : cut),
+      ]) {
+        File(path).writeAsBytesSync(first);
+        final head = TextEdit(whole.paras, [
+          for (var i = 0; i < from; i++) (origin: i, para: whole.paras[i]),
+        ]);
+        final packet = ChangePacket.fromJson(
+          jsonDecode(
+            jsonEncode(
+              ChangePacket(
+                'divide-$name',
+                texts: [(id: 'c1', edit: head)],
+                chapters: [
+                  (
+                    id: 'x$name',
+                    title: 'Resto $name',
+                    after: 'c1',
+                    source: 'c1',
+                    paras: whole.paras.sublist(from),
+                  ),
+                ],
+              ).toJson(),
+            ),
+          ),
+        );
+        final lost = await alive(apply.apply(dir, packet));
+        expect(lost, isEmpty, reason: name);
+        final book = workspace.book.book ?? readBook(dir);
+        final all = book.chapters.toList();
+        final at = all.indexWhere((c) => c.id == 'x$name');
+        expect(all[at - 1].id, 'c1');
+        final rest = readParagraphs('$dir/${all[at].file}')!;
+        expect(rest.paras, whole.paras.sublist(from), reason: name);
+        final looks = [
+          for (final s in whole.signatures.sublist(from))
+            s.replaceFirst('fo:break-before=page, ', ''),
+        ];
+        expect(rest.signatures.first, looks.first, reason: name);
+        expect(rest.signatures.skip(1), [
+          ...whole.signatures.skip(from + 1),
+        ], reason: name);
+        expect(read().paras.take(from), whole.paras.take(from), reason: name);
+        expect(
+          read().paras.skip(from).every((p) => p.text.isEmpty),
+          isTrue,
+          reason: name,
+        );
+        // De novo, nada muda.
+        final n = book.chapters.length;
+        expect(await alive(apply.apply(dir, packet)), isEmpty);
+        expect((workspace.book.book ?? readBook(dir)).chapters, hasLength(n));
+      }
+      final before = (workspace.book.book ?? readBook(dir))
+          .find('c1')!
+          .$1
+          .title;
+      expect(
+        await alive(
+          apply.apply(
+            dir,
+            ChangePacket(
+              'novo',
+              chapters: [
+                (
+                  id: 'novo',
+                  title: 'Novo',
+                  after: 'c1',
+                  source: null,
+                  paras: [
+                    p('Começa aqui.'),
+                    Para('Cena', [const ParaRun('* * *')]),
+                    Para('Não existe', [const ParaRun('Sem estilo.')]),
+                  ],
+                ),
+              ],
+              titles: [
+                (id: 'c1', base: before, now: 'Outro título'),
+                (id: 'novo', base: 'errado', now: 'Não entra'),
+              ],
+            ),
+          ),
+        ),
+        [isA<Conflict>().having((c) => c.kind, 'o tipo', ConflictKind.title)],
+      );
+      final now = workspace.book.book ?? readBook(dir);
+      expect(now.find('c1')!.$1.title, 'Outro título');
+      final fresh = now.find('novo')!.$1;
+      expect(fresh.title, 'Novo');
+      expect(
+        [for (final x in readParagraphs('$dir/${fresh.file}')!.paras) x.text],
+        ['Começa aqui.', '* * *', 'Sem estilo.'],
+      );
+    }
+
     // Sorteados, sempre do mesmo capítulo: ou entra igual ao esperado, ou o
     // capítulo não muda e a versão do telefone vira um instantâneo.
     final r = Random(11);
@@ -496,10 +600,10 @@ void main() {
       for (var e = 1 + r.nextInt(4); e > 0; e--) {
         final i = r.nextInt(next.length + 1);
         final h = i < next.length ? next[i] : null;
-        final fresh = Para(r.nextBool() ? 'Text body' : 'Heading 1', [
-          ParaRun('N$k $e', bold: r.nextBool()),
-          ParaRun(' meio\nlinha', italic: r.nextBool()),
-        ]);
+        final fresh = Para(['Text body', 'Heading 1', 'Cena'][r.nextInt(3)], [
+          ParaRun.of('N$k $e', r.nextInt(16)),
+          ParaRun.of(' meio\nlinha', r.nextInt(16)),
+        ], align: [null, ...ParaAlign.values][r.nextInt(6)]);
         switch (r.nextInt(3)) {
           case 0:
             next.insert(i, (origin: null, para: fresh));

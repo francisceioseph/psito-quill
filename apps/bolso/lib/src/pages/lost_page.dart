@@ -70,6 +70,7 @@ class _LostPage extends StatelessWidget {
                         ConflictKind.text => l10n.lostText,
                         ConflictKind.deleted => l10n.lostDeleted,
                         ConflictKind.comment => l10n.lostComment,
+                        ConflictKind.title => l10n.lostNewTitle,
                       },
                     ].join(': '),
                     style: text.titleSmall,

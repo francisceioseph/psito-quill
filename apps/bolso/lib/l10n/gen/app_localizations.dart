@@ -1411,6 +1411,150 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Este trecho tem um parágrafo que só se muda no computador: uma nota, um link, uma lista, uma imagem, uma tabela ou um comentário. Você ainda pode copiá-lo.'**
   String get selectionLocked;
+
+  /// No description provided for @writeFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatar'**
+  String get writeFormat;
+
+  /// No description provided for @writeInsert.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inserir'**
+  String get writeInsert;
+
+  /// No description provided for @formatUnderline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sublinhado'**
+  String get formatUnderline;
+
+  /// No description provided for @formatStrike.
+  ///
+  /// In pt, this message translates to:
+  /// **'Riscado'**
+  String get formatStrike;
+
+  /// No description provided for @formatLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alinhar à esquerda'**
+  String get formatLeft;
+
+  /// No description provided for @formatCenter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Centralizar'**
+  String get formatCenter;
+
+  /// No description provided for @formatRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alinhar à direita'**
+  String get formatRight;
+
+  /// No description provided for @formatJustify.
+  ///
+  /// In pt, this message translates to:
+  /// **'Justificar'**
+  String get formatJustify;
+
+  /// No description provided for @formatJustifyNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro fica justificado. Para ver assim no telefone, ligue “Alinhar como no livro” no tamanho do texto.'**
+  String get formatJustifyNote;
+
+  /// No description provided for @formatLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aqui só há parágrafos que se mudam no computador.'**
+  String get formatLocked;
+
+  /// No description provided for @sceneNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova cena'**
+  String get sceneNew;
+
+  /// No description provided for @sceneNewNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Põe o separador depois deste parágrafo'**
+  String get sceneNewNote;
+
+  /// No description provided for @chapterSplit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dividir o capítulo aqui'**
+  String get chapterSplit;
+
+  /// No description provided for @chapterSplitNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do cursor em diante, vira outro capítulo'**
+  String get chapterSplitNote;
+
+  /// No description provided for @chapterNewAfter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo capítulo depois deste'**
+  String get chapterNewAfter;
+
+  /// No description provided for @chapterNewAfterNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vazio, pronto para escrever'**
+  String get chapterNewAfterNote;
+
+  /// No description provided for @chapterNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo capítulo'**
+  String get chapterNew;
+
+  /// No description provided for @chapterRename.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudar o título'**
+  String get chapterRename;
+
+  /// No description provided for @chapterRenameDo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudar'**
+  String get chapterRenameDo;
+
+  /// No description provided for @chapterSplitDo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dividir'**
+  String get chapterSplitDo;
+
+  /// No description provided for @chapterSplitDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O resto agora está em “{title}”.'**
+  String chapterSplitDone(String title);
+
+  /// No description provided for @chapterSplitNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Precisa haver texto antes e depois do cursor para dividir.'**
+  String get chapterSplitNothing;
+
+  /// No description provided for @open.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir'**
+  String get open;
+
+  /// No description provided for @lostNewTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'o título novo; ele também mudou no computador'**
+  String get lostNewTitle;
 }
 
 class _AppLocalizationsDelegate

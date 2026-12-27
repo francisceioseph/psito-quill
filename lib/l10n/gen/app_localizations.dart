@@ -8054,6 +8054,12 @@ abstract class AppLocalizations {
   /// **'uma resposta a um comentário que não está mais no texto'**
   String get phoneConflictComment;
 
+  /// No description provided for @phoneConflictTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'o título, que também mudou aqui'**
+  String get phoneConflictTitle;
+
   /// No description provided for @phoneSnapshotRestored.
   ///
   /// In pt, this message translates to:

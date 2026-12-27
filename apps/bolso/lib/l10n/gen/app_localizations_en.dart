@@ -835,4 +835,81 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get selectionLocked =>
       'Part of this can only be changed on the computer: a footnote, a link, a list, an image, a table or a comment. You can still copy it.';
+
+  @override
+  String get writeFormat => 'Format';
+
+  @override
+  String get writeInsert => 'Insert';
+
+  @override
+  String get formatUnderline => 'Underline';
+
+  @override
+  String get formatStrike => 'Strikethrough';
+
+  @override
+  String get formatLeft => 'Align left';
+
+  @override
+  String get formatCenter => 'Center';
+
+  @override
+  String get formatRight => 'Align right';
+
+  @override
+  String get formatJustify => 'Justify';
+
+  @override
+  String get formatJustifyNote =>
+      'The book is justified. To see it here, turn on “Align as in the book” in the text size panel.';
+
+  @override
+  String get formatLocked =>
+      'These paragraphs can only be changed on the computer.';
+
+  @override
+  String get sceneNew => 'New scene';
+
+  @override
+  String get sceneNewNote => 'Adds the separator after this paragraph';
+
+  @override
+  String get chapterSplit => 'Split the chapter here';
+
+  @override
+  String get chapterSplitNote => 'From the cursor on becomes another chapter';
+
+  @override
+  String get chapterNewAfter => 'New chapter after this one';
+
+  @override
+  String get chapterNewAfterNote => 'Empty, ready to write';
+
+  @override
+  String get chapterNew => 'New chapter';
+
+  @override
+  String get chapterRename => 'Change the title';
+
+  @override
+  String get chapterRenameDo => 'Change';
+
+  @override
+  String get chapterSplitDo => 'Split';
+
+  @override
+  String chapterSplitDone(String title) {
+    return 'The rest is now in “$title”.';
+  }
+
+  @override
+  String get chapterSplitNothing =>
+      'There must be text before and after the cursor to split.';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get lostNewTitle => 'the new title; it also changed on the computer';
 }

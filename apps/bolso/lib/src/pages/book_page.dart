@@ -1,9 +1,11 @@
 // O livro, a primeira tela do app (D-140): onde se parou, o manuscrito, os
 // rascunhos e a referência numa lista só; a busca; as notas.
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:psito_quill_book/book.dart';
+import 'package:psito_quill_book/paragraphs.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
@@ -11,17 +13,19 @@ import '../sync.dart';
 import 'book_tiles.dart';
 import 'capture_sheet.dart';
 import 'lost_page.dart';
+import 'page_editor.dart';
 import 'page_text.dart';
 import 'reader_page.dart';
 import 'search_view.dart';
 import 'sync_strip.dart';
+import 'title_dialog.dart';
 
 Route<void> bookRoute(Library library, PhoneSync sync, String dir) =>
     MaterialPageRoute(
       builder: (_) => BookPage(library: library, sync: sync, dir: dir),
     );
 
-typedef _Open = void Function(ReadingDoc doc, {int? at, bool write});
+typedef OpenDoc = void Function(ReadingDoc doc, {int? at, bool write});
 
 class BookPage extends StatefulWidget {
   const BookPage({
@@ -78,7 +82,7 @@ class _BookPageState extends State<BookPage> {
       MaterialPageRoute<void>(
         builder: (_) => ReaderPage(
           library: widget.library,
-          book: _book!,
+          book: widget.library.pending.over(_folder, _book!),
           dir: widget.dir,
           doc: doc,
           at: at,
@@ -117,6 +121,23 @@ class _BookPageState extends State<BookPage> {
             _Count(library: widget.library, folder: _folder, book: book),
           ],
         ),
+        actions: [
+          if (linked && _tab == _bookTab)
+            IconButton(
+              tooltip: l10n.chapterNew,
+              onPressed: () => unawaited(
+                newChapter(
+                  context,
+                  library: widget.library,
+                  dir: widget.dir,
+                  book: book,
+                  onRead: _read,
+                ),
+              ),
+              icon: const Icon(Icons.post_add),
+            ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: Column(
         children: [
@@ -199,6 +220,7 @@ class _Count extends StatelessWidget {
     builder: (context, _) {
       final l10n = AppLocalizations.of(context);
       final theme = Theme.of(context);
+      final book = library.pending.over(folder, this.book);
       final words = book.chapters.fold(
         0,
         (n, c) => n + library.wordsOf(folder, c),
@@ -223,6 +245,47 @@ class _Count extends StatelessWidget {
   );
 }
 
+/// Um capítulo novo, depois de [after] ou no fim do livro: o título, e a página
+/// já pronta para escrever, no estilo do texto do vizinho.
+Future<void> newChapter(
+  BuildContext context, {
+  required Library library,
+  required String dir,
+  required Book book,
+  BookNode? after,
+  required OpenDoc onRead,
+}) async {
+  final l10n = AppLocalizations.of(context), folder = nameOf(dir);
+  final title = await askTitle(
+    context,
+    heading: l10n.chapterNew,
+    action: l10n.draftCreate,
+  );
+  if (title == null || !context.mounted) return;
+  final near = after ?? library.pending.over(folder, book).chapters.lastOrNull;
+  final file = near?.file;
+  final like = file == null || file.startsWith('/') || file.contains('..')
+      ? null
+      : await _parasOf('$dir/$file');
+  if (!context.mounted) return;
+  final style = like == null ? bodyStyle : PageEditor.mostUsedStyle(like.paras);
+  final id = library.pending.addChapter(
+    folder,
+    title,
+    after: near?.id ?? '',
+    paras: [Para(style, const [], align: ParaAlign.style)],
+  );
+  library.startsAt(folder, id, 0);
+  onRead(
+    ReadingDoc.chapter(library.pending.over(folder, book).find(id)!.$1),
+    write: true,
+  );
+}
+
+/// Fora da função de cima: o isolate só leva o caminho.
+Future<ParaDoc?> _parasOf(String path) =>
+    Isolate.run(() => readParagraphs(path));
+
 class _BookList extends StatelessWidget {
   const _BookList({
     required this.library,
@@ -235,17 +298,69 @@ class _BookList extends StatelessWidget {
   final String dir;
   final Book book;
   final bool linked;
-  final _Open onRead;
+  final OpenDoc onRead;
 
   /// Um rascunho novo: o título, e a página já pronta para escrever.
   Future<void> _newDraft(BuildContext context) async {
-    final title = await showDialog<String>(
-      context: context,
-      builder: (_) => const _DraftDialog(),
+    final l10n = AppLocalizations.of(context);
+    final title = await askTitle(
+      context,
+      heading: l10n.draftNew,
+      action: l10n.draftCreate,
     );
     if (title == null) return;
     final id = library.pending.addDraft(nameOf(dir), title);
     onRead(ReadingDoc.fresh(id, title), write: true);
+  }
+
+  /// Segurar um capítulo: o título dele, e um novo depois.
+  Future<void> _actions(
+    BuildContext context,
+    BookNode node, {
+    required bool inBook,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final after = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l10n.chapterRename),
+              onTap: () => Navigator.pop(context, false),
+            ),
+            if (inBook)
+              ListTile(
+                leading: const Icon(Icons.post_add),
+                title: Text(l10n.chapterNewAfter),
+                onTap: () => Navigator.pop(context, true),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (after == null || !context.mounted) return;
+    if (after) {
+      return newChapter(
+        context,
+        library: library,
+        dir: dir,
+        book: book,
+        after: node,
+        onRead: onRead,
+      );
+    }
+    final title = await askTitle(
+      context,
+      heading: l10n.chapterRename,
+      action: l10n.chapterRenameDo,
+      title: node.title,
+    );
+    if (title == null || title == node.title) return;
+    library.pending.putTitle(nameOf(dir), node.id, node.title, title);
   }
 
   @override
@@ -254,6 +369,7 @@ class _BookList extends StatelessWidget {
     builder: (context, _) {
       final l10n = AppLocalizations.of(context);
       final folder = nameOf(dir), pending = library.pending;
+      final book = pending.over(folder, this.book);
       final lastId = library.lastRead(dir);
       final last = lastId == null ? null : book.find(lastId)?.$1;
       // Os nascidos aqui, até a cópia nova os trazer.
@@ -268,6 +384,9 @@ class _BookList extends StatelessWidget {
         words: library.wordsOf(folder, n),
         loose: !doc.inManuscript,
         onTap: () => onRead(doc),
+        onLongPress: linked
+            ? () => unawaited(_actions(context, n, inBook: doc.inManuscript))
+            : null,
       );
       // Uma lista só; as linhas se montam ao aparecer.
       final rows = <Widget Function()>[
@@ -382,7 +501,7 @@ class _Notes extends StatelessWidget {
   final Library library;
   final String dir;
   final Book book;
-  final _Open onRead;
+  final OpenDoc onRead;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -424,50 +543,6 @@ class _Notes extends StatelessWidget {
       );
     },
   );
-}
-
-class _DraftDialog extends StatefulWidget {
-  const _DraftDialog();
-  @override
-  State<_DraftDialog> createState() => _DraftDialogState();
-}
-
-class _DraftDialogState extends State<_DraftDialog> {
-  final _title = TextEditingController();
-
-  @override
-  void dispose() {
-    _title.dispose();
-    super.dispose();
-  }
-
-  void _done() {
-    final t = _title.text.trim();
-    if (t.isNotEmpty) Navigator.pop(context, t);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.draftNew),
-      content: TextField(
-        controller: _title,
-        autofocus: true,
-        maxLength: 80,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(labelText: l10n.draftTitle),
-        onSubmitted: (_) => _done(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(onPressed: _done, child: Text(l10n.draftCreate)),
-      ],
-    );
-  }
 }
 
 class _Nothing extends StatelessWidget {
