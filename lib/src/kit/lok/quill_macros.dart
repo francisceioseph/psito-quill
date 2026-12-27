@@ -900,7 +900,7 @@ REM Põe um parágrafo antes ou depois de p e devolve o que o próximo usa: o
 REM novo (antes) ou o p (depois). Dividir um parágrafo deixa o objeto dele na
 REM metade de baixo, então o p é achado de novo.
 Function PorParagrafo(txt As Object, p As Object, v As Variant, antes As Boolean) As Object
-  Dim c As Object, d As Object
+  Dim c As Object, d As Object, igual As Boolean
   If EhTabela(p) Then
     REM Só o texto novo antes da tabela que abre o documento.
     d = ThisComponent.createInstance("com.sun.star.text.Paragraph")
@@ -917,9 +917,13 @@ Function PorParagrafo(txt As Object, p As Object, v As Variant, antes As Boolean
     d = txt.createTextCursorByRange(c.getStart())
     d.goLeft(1, False)
     PorParagrafo = d.createEnumeration().nextElement()
+    REM Depois de um do mesmo estilo, o novo fica com a formatação dele (D-146),
+    REM como no Enter. Dar o estilo de novo a tiraria. Pergunta-se ao novo: no
+    REM fim de um título, a quebra já dá o estilo seguinte.
+    igual = (c.ParaStyleName = De(v(2)))
   End If
   c.NumberingStyleName = ""
-  c.ParaStyleName = De(v(2))
+  If Not igual Then c.ParaStyleName = De(v(2))
   c.setPropertyToDefault("CharWeight")
   c.setPropertyToDefault("CharPosture")
   PorTrechos(txt, c, v)

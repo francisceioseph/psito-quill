@@ -188,7 +188,7 @@ void main() {
   });
 
   test('Dado um parágrafo mexido e um novo, então o mexido guarda a cara dele, '
-      'e o novo tem a do estilo', () {
+      'e o novo tem a do vizinho do mesmo estilo', () {
     const styles =
         '<office:styles><style:style style:name="Corpo" style:family="paragraph">'
         '<style:paragraph-properties fo:text-align="justify"/>'
@@ -208,8 +208,10 @@ void main() {
     final f = framesOf(text, file, [p('Um'), p('Dois mexido')]);
     expect(f[1].look.align, BlockAlign.center);
     final g = framesOf(text, file, [p('Um'), p('Dois'), p('Três')]);
-    expect(g[2].look.align, BlockAlign.justify);
+    expect(g[2].look.align, BlockAlign.center);
     expect(g[2].look.font, 'Verdana');
+    final h = framesOf(text, file, [p('Um'), p('Novo'), p('Dois')]);
+    expect(h[1].look.align, BlockAlign.justify);
     final shown = overlayText(text, file, [p('Um'), p('Dois mexido')]);
     expect(shown.blocks.last.look.align, BlockAlign.center);
     expect(shown.fonts, {'Verdana'});

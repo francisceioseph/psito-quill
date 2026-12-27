@@ -105,7 +105,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     // Já: `late` com valor só o leria no primeiro aviso, tarde demais.
     _version = _currentVersion;
     _editor = PageEditor(widget.library, _folder, widget.doc.id)
-      ..onFar = _restart
+      ..onFar = _restartLower
       ..addListener(_onEditor);
     _life = AppLifecycleListener(onHide: _editor.flush);
     WidgetsBinding.instance.addObserver(this);
@@ -445,6 +445,16 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     scroll
       ..jumpTo(scroll.position.pixels)
       ..position.correctPixels(to);
+  }
+
+  /// Um campo que estava longe: fica no meio da tela, com o de antes à vista.
+  void _restartLower() {
+    final scroll = _scroll;
+    final room = scroll != null && scroll.hasClients
+        ? scroll.position.viewportDimension * 0.3
+        : 0.0;
+    // Perto do começo do texto não há tanto acima.
+    _editor.start < 20 ? _restart() : _restart(-topBarHeight - room);
   }
 
   /// O ponto guardado conta os blocos que se veem: o parágrafo do bloco
@@ -967,6 +977,9 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
             l10n.words(max(0, _editor.words + _uncounted)),
             if (now > 0) l10n.wordsNow(now),
           ].join(' · '),
+          // Numa linha só: um livro grande não estoura a barra.
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

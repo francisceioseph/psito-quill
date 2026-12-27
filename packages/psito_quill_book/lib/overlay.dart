@@ -87,21 +87,43 @@ Map<int, List<TextBlock>> _bySource(ChapterText text) {
   }
   final bySource = _bySource(text);
   final styles = {for (final s in text.styles) s.name: s.look};
-  return (
-    where: where,
-    frames: [
-      for (final (i, p) in now.indexed)
-        if (where[i] >= 0 && file[where[i]].style == p.style)
-          bySource[where[i]]
-                  ?.where((b) => b.source >= 0)
-                  .firstOrNull
-                  ?.withRuns(const []) ??
-              blockOfStyle(p.style, styles[p.style])
-        else
-          blockOfStyle(p.style, styles[p.style]),
-    ],
-  );
+  final frames = <TextBlock>[];
+  // O do arquivo de que os novos vêm depois.
+  var above = -1;
+  for (final (i, p) in now.indexed) {
+    TextBlock? frame;
+    if (where[i] >= 0) {
+      above = i;
+      if (file[where[i]].style == p.style) {
+        frame = bySource[where[i]]
+            ?.where((b) => b.source >= 0)
+            .firstOrNull
+            ?.withRuns(const []);
+      }
+    } else if (above >= 0 && now[above].style == p.style) {
+      frame = heirOf(frames[above], styles[p.style]);
+    }
+    frames.add(frame ?? blockOfStyle(p.style, styles[p.style]));
+  }
+  return (where: where, frames: frames);
 }
+
+/// A cara de um parágrafo novo depois de [above], do mesmo estilo: a dele, como
+/// no Enter de um editor (D-146). O negrito e o itálico são do texto, e ficam os
+/// do estilo ([style]). Null se [above] não é um parágrafo comum: um título, uma
+/// cena, um item de lista e uma imagem o computador também não continua.
+TextBlock? heirOf(TextBlock above, TextLook? style) =>
+    above.kind != BlockKind.paragraph
+    ? null
+    : TextBlock(
+        above.kind,
+        const [],
+        level: above.level,
+        align: above.align,
+        firstLineIndent: above.firstLineIndent,
+        inset: above.inset,
+        look: above.look.weighing(bold: style?.bold, italic: style?.italic),
+      );
 
 /// Os trechos de [p] com o que o estilo dele já é.
 List<TextRun> runsOf(Para p, TextLook look) => [

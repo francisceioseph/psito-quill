@@ -3,6 +3,7 @@
 // mexido. O capítulo na tela volta com o texto novo.
 //
 // Roda com `./test.sh --integracao` (abre uma janela). Tudo é temporário.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -26,8 +27,10 @@ import 'package:psito_quill/src/ui/molecules/command_button.dart';
 import 'package:psito_quill/src/ui/organisms/busy_scope.dart';
 import 'package:psito_quill/src/ui/organisms/document_view.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
+import 'package:psito_quill_book/chapter_text.dart';
 import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_book/odt_zip.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill_sync/packet.dart';
 
@@ -58,7 +61,7 @@ const _chapter = '''<?xml version="1.0" encoding="UTF-8"?>
 <style:style style:name="List_20_Bullet" style:display-name="List Bullet" style:family="paragraph" style:parent-style-name="Standard"/></office:styles>
 <office:automatic-styles><style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
 <style:style style:name="S1" style:family="section"><style:section-properties/></style:style>
-<style:style style:name="Direto" style:family="paragraph" style:parent-style-name="Text_20_body"><style:paragraph-properties fo:margin-left="2cm" fo:text-align="center"/></style:style></office:automatic-styles>
+<style:style style:name="Direto" style:family="paragraph" style:parent-style-name="Text_20_body"><style:paragraph-properties fo:margin-left="2cm" fo:text-align="center" fo:break-before="page"/></style:style></office:automatic-styles>
 <office:body><office:text>$_body</office:text></office:body></office:document>''';
 
 /// Olha cada quadro enquanto o texto do telefone entra: a página, os painéis
@@ -219,6 +222,11 @@ void main() {
           (origin: i, para: p('Reescrito no telefone — “ação” 😀.'))
         else if (i != at('A carta'))
           (origin: i, para: x),
+        // Dois seguidos: a formatação é a do vizinho (D-146).
+        if (i == at('Recuo')) ...[
+          (origin: null, para: p('Colado um.')),
+          (origin: null, para: p('Colado dois.')),
+        ],
         if (i == at('Com nota') || i == at('Numa seção') || i == at('a') + 0)
           if (x.locked) (origin: null, para: p('Depois do $i.', italic: true)),
       ],
@@ -249,6 +257,29 @@ void main() {
         expect(after.signatures[i], base.signatures[e.origin!]);
       }
     }
+    final looks = readChapterText(path)!;
+    for (final t in ['Colado um.', 'Colado dois.']) {
+      final b = looks.blocks.firstWhere((b) => b.text == t);
+      expect(b.align, BlockAlign.center, reason: t);
+      expect(b.look.left, closeTo(2, 0.01), reason: t);
+      expect(b.runs.single.italic, isFalse);
+    }
+    final xml = utf8.decode(
+      readZipEntry(File(path).readAsBytesSync(), 'content.xml')!,
+    );
+    final broken = {
+      for (final m in RegExp(
+        r'<style:style style:name="([^"]+)"(?:(?!</style:style>).)*break-before="page"',
+      ).allMatches(xml))
+        m[1],
+    };
+    expect(
+      RegExp(r'<text:p text:style-name="([^"]+)"')
+          .allMatches(xml)
+          .where((m) => broken.contains(m[1])),
+      hasLength(1),
+      reason: 'a quebra de página fica só no de antes',
+    );
     expect(listSnapshots(dir, 'c1').single.name, 'Antes');
     final draft = readBook(dir).drafts.single;
     expect(

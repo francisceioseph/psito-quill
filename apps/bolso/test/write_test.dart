@@ -367,7 +367,7 @@ void main() {
         final c = RunsController([const ParaRun('abcd', bold: true)]);
         addTearDown(c.dispose);
         final got = <List<String>>[];
-        c.onNewLine = (parts) =>
+        c.onNewLine = (parts, _) =>
             got.add([for (final x in parts) x.map((r) => r.text).join()]);
         c.value = at('${c.text[0]}ab\ncd', 4);
         expect(got.single, ['ab', 'cd']);

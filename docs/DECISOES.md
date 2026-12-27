@@ -2298,3 +2298,12 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O teste:** o `phone_apply_test` da integração olha cada quadro da troca e digita com a aba reabrindo. Sem o conserto, falha.
 - **Limite:** se o texto do telefone é de um capítulo aberto em outra aba e com alterações sem salvar, o Quill ainda passa por ela um instante para salvar.
 - **A memória** (`tool/ab.py`, 3 rodadas, a mediana): a anônima fica entre −4,3 e +1,9 MB, dentro da variação entre execuções. A tecla até o ladrilho segue em 6,2 ms (p95).
+
+## D-146 · Colar vários parágrafos no telefone
+
+- **O pedido** (Francisco, 27/12/2026): "bugs de layout esquisitos no quill de bolso quando eu colo vários parágrafos, por exemplo, do claude".
+- **O que havia:** os parágrafos do meio apareciam em branco até o capítulo ser lido de novo (o texto estava guardado); as linhas em branco do que se colou viravam parágrafos vazios no livro; um colar longo jogava o campo para fora da tela e fechava o teclado; e os novos perdiam a formatação do vizinho, no telefone e no livro.
+- **O que se cola se limpa** (`tidyPaste`): os fins de linha de outros sistemas, as linhas em branco entre os parágrafos e os espaços das pontas saem. Um Enter sozinho não é um colar, e fica. Uma cena se faz pelo estilo, não por linhas em branco.
+- **O parágrafo novo tem a cara do de cima**, se é do mesmo estilo: o alinhamento, o recuo, os espaços e a entrelinha que estão no parágrafo, e não no estilo. É o Enter de qualquer editor. Muda o D-133, em que o novo só tinha o estilo: num livro importado, quase todos os parágrafos têm formatação própria, e os novos destoavam. O negrito e o itálico não se herdam. No computador é a macro `PorParagrafo`, que não dá o estilo de novo; no telefone, o `heirOf`.
+- **Depois de um título, de uma cena, de uma tabela, de uma seção ou no começo do documento**, o novo continua só com o estilo. No fim de um título, a quebra do motor já dá o estilo seguinte: a macro olha o estilo do novo, não o do de cima.
+- **Limite:** os asteriscos do Markdown (`**negrito**`) entram como texto.

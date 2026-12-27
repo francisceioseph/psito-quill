@@ -26,7 +26,32 @@ const bodyStyle = 'Text body';
 class PageItem {
   PageItem(this.origin, this.para, {this.frame, this.blocks = const []})
     : _read = para,
-      touched = blocks.isEmpty && frame == null;
+      _born = false,
+      touched = false;
+
+  /// Um parágrafo nascido aqui, depois de [above]: do mesmo estilo, tem a cara
+  /// dele, como no computador (D-146).
+  PageItem.after(PageItem? above, this.para)
+    : _read = para,
+      _born = true,
+      touched = true,
+      blocks = const [],
+      frame = above != null && above.para.style == para.style
+          ? above._frameNow
+          : null;
+
+  /// Ainda não se leu: não há blocos para mostrar, e o texto é o de [para].
+  bool _born;
+  TextBlock? get _frameNow => para.style == _read.style ? frame : null;
+
+  /// O texto lido de novo.
+  void readAs(PageItem now) {
+    origin = now.origin;
+    _read = para;
+    blocks = now.blocks;
+    frame = now.frame;
+    _born = now._born;
+  }
 
   /// O lugar dele na base; null é novo. Muda quando o texto vai ao computador
   /// no meio da escrita.
@@ -55,13 +80,14 @@ class PageItem {
             for (final r in b.runs) r.text,
         ].join();
 
-  TextBlock look(Map<String, TextLook> styles) =>
-      frame != null && para.style == _read.style
-      ? frame!
-      : blockOfStyle(para.style, styles[para.style]);
+  TextBlock look(Map<String, TextLook> styles) {
+    final f = _frameNow, style = styles[para.style];
+    return (f != null && _born ? heirOf(f, style) : f) ??
+        blockOfStyle(para.style, style);
+  }
 
   List<TextBlock> shown(Map<String, TextLook> styles) {
-    if (para == _read) return blocks;
+    if (para == _read && !_born) return blocks;
     final l = look(styles);
     return [
       if (para.text.trim().isNotEmpty) l.withRuns(runsOf(para, l.look)),
@@ -162,11 +188,7 @@ class PageEditor extends ChangeNotifier implements LiveText {
     if (same) {
       _forgetOrigins();
       for (final (i, x) in items.indexed) {
-        x
-          ..origin = now[i].origin
-          .._read = x.para
-          ..blocks = now[i].blocks
-          ..frame = now[i].frame;
+        x.readAs(now[i]);
       }
     } else {
       items = now;
@@ -392,8 +414,20 @@ class PageEditor extends ChangeNotifier implements LiveText {
       ..addListener(_onField);
     _last = field!.version;
     final node = focus = FocusNode();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    void ask() => WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_gone && node == focus) node.requestFocus();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_gone || node != focus) return;
+      if (items[active!].key.currentContext != null) {
+        return node.requestFocus();
+      }
+      // Colou-se tanto que o campo caiu fora do que está montado: a lista
+      // recomeça nele, ou o teclado iria embora.
+      start = active!;
+      onFar?.call();
+      notifyListeners();
+      ask();
     });
   }
 
@@ -449,8 +483,9 @@ class PageEditor extends ChangeNotifier implements LiveText {
     field!.insertDash();
   }
 
-  /// O campo pediu uma quebra: o que está depois vira parágrafos novos.
-  void _split(List<List<ParaRun>> parts) {
+  /// O campo pediu uma quebra: o que está depois vira parágrafos novos. O
+  /// cursor fica antes das [tail] últimas letras, que já estavam lá.
+  void _split(List<List<ParaRun>> parts, int tail) {
     commit();
     final i = active!, from = _caret, was = (items[i], items[i].para);
     final style = items[i].para.style;
@@ -460,12 +495,14 @@ class PageEditor extends ChangeNotifier implements LiveText {
         : style;
     items[i].para = Para(style, parts.first);
     _drop();
+    // O do livro de que os novos vêm depois: é a cara dele que o computador dá.
+    final above = items.take(i + 1).where((x) => x.origin != null).lastOrNull;
     items.insertAll(i + 1, [
-      for (final p in parts.skip(1)) PageItem(null, Para(next, p)),
+      for (final p in parts.skip(1)) PageItem.after(above, Para(next, p)),
     ]);
     final at = i + parts.length - 1;
     if (i < start) start += parts.length - 1;
-    final offset = parts.length > 2 ? items[at].para.text.length : 0;
+    final offset = max(0, items[at].para.text.length - tail);
     _push((
       at: i,
       before: [was],
@@ -599,7 +636,11 @@ class PageEditor extends ChangeNotifier implements LiveText {
   void append() {
     _enter();
     commit();
-    final x = PageItem(null, Para(body, const [])), at = items.length;
+    final x = PageItem.after(
+      items.where((x) => x.origin != null).lastOrNull,
+      Para(body, const []),
+    );
+    final at = items.length;
     items.add(x);
     _push((
       at: at,

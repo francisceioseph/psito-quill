@@ -20,8 +20,29 @@ class RunsController extends TextEditingController {
     );
   }
 
-  /// O texto quebrou: os pedaços, em ordem.
-  void Function(List<List<ParaRun>> parts)? onNewLine;
+  /// O texto quebrou: os pedaços, em ordem, e quantas letras do último já
+  /// estavam depois do cursor.
+  void Function(List<List<ParaRun>> parts, int tail)? onNewLine;
+
+  /// Um texto de vários parágrafos vindo de fora (D-146): os fins de linha de
+  /// outros sistemas, as linhas em branco entre os parágrafos e os espaços das
+  /// pontas não são do livro. Um Enter sozinho não é um colar, e fica.
+  static String tidyPaste(
+    String text, {
+    required bool atStart,
+    required bool atEnd,
+  }) {
+    var t = text.replaceAll(RegExp('\r\n?|[\u2028\u2029\v\f]'), '\n');
+    if (t.trim().isEmpty || !t.trim().contains('\n') && !t.contains('\n\n')) {
+      return t;
+    }
+    t = t
+        .replaceAll(RegExp('[\u200b\ufeff]'), '')
+        .replaceAll(RegExp(r'[^\S\n]*\n\s*'), '\n');
+    if (atStart) t = t.trimLeft();
+    if (atEnd) t = t.trimRight();
+    return t;
+  }
 
   /// O que se desenha no lugar do caractere invisível: o recuo da primeira
   /// linha. Tem de valer um caractere.
@@ -72,7 +93,8 @@ class RunsController extends TextEditingController {
       super.value = v;
       return;
     }
-    final old = _known, now = v.text;
+    final old = _known;
+    var now = v.text;
     // O trecho trocado: o que há entre o começo e o fim iguais. O cursor
     // desempata as letras repetidas.
     var a = 0;
@@ -87,6 +109,21 @@ class RunsController extends TextEditingController {
         z < now.length - a &&
         old[old.length - 1 - z] == now[now.length - 1 - z]) {
       z++;
+    }
+    if (onNewLine != null && a > 0) {
+      final fresh = now.substring(a, now.length - z);
+      final tidy = tidyPaste(
+        fresh,
+        atStart: old.substring(1, a).trim().isEmpty,
+        atEnd: old.substring(old.length - z).trim().isEmpty,
+      );
+      if (tidy != fresh) {
+        now = now.replaceRange(a, now.length - z, tidy);
+        v = TextEditingValue(
+          text: now,
+          selection: TextSelection.collapsed(offset: a + tidy.length),
+        );
+      }
     }
     final added = now.length - z - a;
     final look = _next ?? _lookAt(a, old.length - z);
@@ -128,7 +165,7 @@ class RunsController extends TextEditingController {
         from = c + 1;
       }
       parts.add(_runs(from, _known.length));
-      onNewLine!(parts);
+      onNewLine!(parts, z);
       return;
     }
     super.value = v;
