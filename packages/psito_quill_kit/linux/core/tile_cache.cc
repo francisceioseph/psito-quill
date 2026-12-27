@@ -57,12 +57,24 @@ int TileCache::acquire(const TileKey& key, const std::vector<int>& pinned) {
   }
   int victim = -1;
   uint64_t oldest = UINT64_MAX;
+  // As livres primeiro. Melhor de todas, a que já mostrou este ladrilho antes
+  // do clear(): a tela que ainda a desenha troca no lugar, sem piscar
+  // (D-145). Senão, a usada há mais tempo.
   for (int i = 0; i < slotCount(); ++i) {
     TileSlot& s = *slots_[i];
-    if (!s.assigned) {  // vaga nunca usada: a melhor escolha
+    if (s.assigned) continue;
+    if (s.lastUsed > 0 && s.key == key) {
       victim = i;
       break;
     }
+    if (victim < 0 || s.lastUsed < oldest) {
+      victim = i;
+      oldest = s.lastUsed;
+    }
+  }
+  const bool full = victim < 0;
+  for (int i = 0; full && i < slotCount(); ++i) {
+    TileSlot& s = *slots_[i];
     if (std::find(pinned.begin(), pinned.end(), i) != pinned.end()) continue;
     if (s.lastUsed < oldest) {
       oldest = s.lastUsed;
@@ -108,7 +120,6 @@ void TileCache::clear() {
   for (auto& s : slots_) {
     s->assigned = false;
     s->dirty = true;
-    s->lastUsed = 0;
   }
 }
 

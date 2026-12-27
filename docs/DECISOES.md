@@ -2286,3 +2286,15 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **"Selecionar tudo" não existe:** pegaria só o que está montado perto da tela.
 - **Limite:** o que se copia é texto simples. Recortar e colar em outro lugar perde o negrito, o itálico e o estilo.
 
+
+## D-145 · O texto do telefone entra sem a tela piscar
+
+- **O pedido** (Francisco, 26/12/2026): "toda a tela do quill desktop pisca quando eu digito e ele sincroniza no quill de bolso".
+- **A causa:** o capítulo aberto troca de arquivo fechando e abrindo no motor (`reloadTab`), e a tela mostrava "abrindo" no meio: a página e os painéis saíam, os ladrilhos sumiam e o véu cobria tudo. O telefone manda a cada pausa, então piscava a cada pausa.
+- **O conserto:** `reloadTab(hold: true)`. O capítulo continua "aberto" para a tela, com a página, a contagem, a Estrutura e os comentários de antes, até o motor dizer os de agora. Só a troca do telefone usa: abrir, renomear e restaurar pela pessoa seguem mostrando "abrindo".
+- **Os ladrilhos voltam para a mesma vaga:** o `TileCache::clear` guarda o que cada vaga mostrava, e o mesmo ladrilho a pega de volta. A pintura nova cai no lugar da velha, sem memória a mais.
+- **O que se digita no meio espera** (`whenReady`) e entra depois, na ordem. Antes se perdia, e o piscar era o único aviso. Os atalhos e os cliques continuam parados nesse instante.
+- **O véu do D-066 espera 400 ms** antes de surgir: um salvar rápido também não pisca. No trabalho que a pessoa não pediu (`quietly`), nem surge.
+- **O teste:** o `phone_apply_test` da integração olha cada quadro da troca e digita com a aba reabrindo. Sem o conserto, falha.
+- **Limite:** se o texto do telefone é de um capítulo aberto em outra aba e com alterações sem salvar, o Quill ainda passa por ela um instante para salvar.
+- **A memória** (`tool/ab.py`, 3 rodadas, a mediana): a anônima fica entre −4,3 e +1,9 MB, dentro da variação entre execuções. A tecla até o ladrilho segue em 6,2 ms (p95).

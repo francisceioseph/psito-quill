@@ -82,7 +82,8 @@ class TileCache {
   std::vector<int> invalidate(const TwipRect& area);
   // Marca todas sujas (o motor mandou "EMPTY": tudo mudou).
   std::vector<int> invalidateAll();
-  // Esquece todas (documento fechado).
+  // Esquece todas (documento fechado). A vaga ainda sabe o que mostrava: o
+  // mesmo ladrilho volta para ela (D-145).
   void clear();
 
   size_t bytes() const { return slots_.size() * static_cast<size_t>(kTileBytes); }

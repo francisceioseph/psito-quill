@@ -213,7 +213,7 @@ class StatusSlot {
   /// O progresso do motor no rodapé (D-066): abrir (com os números que o
   /// motor manda), salvar (sem número) ou um trabalho de fundo.
   Widget? progress(AppLocalizations l10n) {
-    final label = switch (doc.busy) {
+    final label = switch (doc.holdsInput ? null : doc.busy) {
       BusyKind.opening => l10n.busyOpening,
       BusyKind.saving => l10n.busySaving,
       BusyKind.working => l10n.busyWorkingChapters,

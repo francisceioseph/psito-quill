@@ -335,7 +335,14 @@ class PhoneApply {
     if (tab == null || !doc.tabModified(tab)) return;
     final screen = doc.currentTab;
     if (tab != screen) doc.activateTab(tab);
-    if (doc.readOnly || !await workspace.save()) throw const _NotNow();
+    if (doc.readOnly) throw const _NotNow();
+    // Numa aba de fundo, o que se digita não espera: entraria nela, e não na
+    // da tela (D-145).
+    if (!await (tab == screen
+        ? doc.quietly(workspace.save)
+        : workspace.save())) {
+      throw const _NotNow();
+    }
     if (screen != null && doc.tabs.contains(screen)) doc.activateTab(screen);
     await _pause();
   }
@@ -344,7 +351,8 @@ class PhoneApply {
   /// dele junto.
   Future<void> _swap(String dir, String id, String path, String tmp) {
     final doc = workspace.doc;
-    return doc.whileWorking(() async {
+    // Ninguém pediu isto aqui: a tela não pisca (D-145).
+    Future<void> work() => doc.whileWorking(() async {
       // O documento pode ter aberto enquanto o motor trabalhava.
       final tab = workspace.tabOf(path);
       if (tab != null && doc.tabModified(tab)) throw const _NotNow();
@@ -357,9 +365,10 @@ class PhoneApply {
 
       final ok = tab == null
           ? await swap()
-          : await doc.reloadTab(tab, path, between: swap);
+          : await doc.reloadTab(tab, path, between: swap, hold: true);
       if (!ok) throw const _NotNow();
     });
+    return doc.quietly(work);
   }
 
   // ------------------------------------------------ os comentários (D-142) --

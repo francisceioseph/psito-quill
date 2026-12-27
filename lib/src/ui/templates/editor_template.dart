@@ -21,10 +21,14 @@ class EditorTemplate extends StatelessWidget {
     this.sidePanel,
     this.rightRail,
     this.busy = false,
+    this.quiet = false,
   });
 
   /// O motor abre ou salva: a área de edição fica sob o véu (D-066).
   final bool busy;
+
+  /// Um trabalho que a pessoa não pediu: sem o véu (D-145).
+  final bool quiet;
 
   final Widget top, body;
 
@@ -53,6 +57,7 @@ class EditorTemplate extends StatelessWidget {
           Expanded(
             child: BusyScope(
               busy: busy,
+              quiet: quiet,
               child: Column(
                 children: [
                   top,

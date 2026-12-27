@@ -641,8 +641,17 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     // escolhe a opção, e não vai ao motor.
     if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
     // Ocupado (D-066): o motor abre ou salva, e as teclas param.
-    if (widget.doc.busy != null) return KeyEventResult.handled;
+    // Num trabalho que ela não pediu (D-145), o que digita espera: só os
+    // atalhos param.
     final keyboard = HardwareKeyboard.instance;
+    final holding = widget.doc.holdsInput;
+    if (widget.doc.busy != null &&
+        (!holding ||
+            widget.commands.match(event, keyboard) != null ||
+            keyboard.isControlPressed ||
+            keyboard.isAltPressed)) {
+      return KeyEventResult.handled;
+    }
     // As opções de colar (M3): o Ctrl sozinho abre, e o Esc as tira. As
     // outras teclas seguem, e a primeira ação as apaga (o userKit).
     if (_ctrlTap.feed(event) && widget.doc.lastPaste != null) {
@@ -728,11 +737,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
             IndentKey.backspace,
           _ => null,
         };
-        if (indent != null && widget.doc.indentKey(indent)) {
-          _restartBlink();
-          return KeyEventResult.handled;
-        }
-        widget.doc.postKey(stroke.charCode, stroke.keyCode);
+        widget.doc.whenReady(() {
+          if (indent != null && widget.doc.indentKey(indent)) return;
+          widget.doc.postKey(stroke.charCode, stroke.keyCode);
+        });
         _restartBlink();
         return KeyEventResult.handled;
     }
