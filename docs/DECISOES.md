@@ -2266,3 +2266,12 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Um parágrafo comentado continua travado para a escrita** no telefone (D-133).
 - **As versões** ficam no computador: o telefone pede a lista e uma de cada vez, compara (`version_diff.dart`) e pede a volta. Antes, o que se escreveu vai; se não puder ir, a volta se recusa. O computador guarda o texto de agora antes de trocar.
 - **A memória do computador não cresceu:** pelo `ab.py`, a diferença fica entre −3,9 e +2,4 MB, dentro do ruído.
+
+## D-143 · Gravar espera o que se acabou de digitar
+
+- **O achado** (26/12/2026): no CI da 0.33.0, uma cópia gravada logo depois de um texto saiu sem ele. Na segunda tentativa passou.
+- **A causa:** no LOK 24.2, o texto e as teclas entram na fila do motor, e o `saveAs` roda na hora, na thread do kit. O gravar podia passar à frente. O texto não se perdia: entrava no documento logo depois, e o arquivo ficava atrás até o próximo salvamento.
+- **A medida** (`lok_script`, com o gravar colado na entrada): 12 de 12 arquivos atrás com o texto, e 12 de 12 com o Backspace. No app inteiro, 3 de 30, todos com o Backspace. No ritmo de uma pessoa (letras a cada 60 ms e o salvar 80 ms depois, com uma cópia saindo ao lado), 0 de 24: é raro, mas é o arquivo da pessoa.
+- **O conserto:** o `LokQuillKit` manda a macro `Esperar` (D-103) antes de todo salvamento e de toda cópia (`_waitInput`): o salvar, a recuperação, os instantâneos, o Localizar. A interface não espera. Com ela, 0 de 24 na sonda e 0 de 30 no app.
+- **O teste:** o passo da gravação no `engine_test`, com 15 textos e 15 Backspaces. Sem o conserto, ele falha.
+- **A memória** (`tool/ab.py`, 3 rodadas, a mediana): a anônima fica entre −2,4 e +4,8 MB (+4,8 logo depois de abrir o capítulo, +1,8 depois de digitar), dentro da variação entre execuções. A tecla até o ladrilho segue em 6,2 ms (p95).
