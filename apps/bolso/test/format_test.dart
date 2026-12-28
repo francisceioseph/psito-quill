@@ -2,7 +2,6 @@
 import 'dart:convert';
 
 import 'package:bolso/src/library.dart';
-import 'package:bolso/src/pages/runs_controller.dart';
 import 'package:bolso/src/pending.dart';
 import 'package:bolso/src/sync.dart';
 import 'package:flutter/material.dart';
@@ -51,15 +50,7 @@ void main() {
   Finder para(String t) => find.byWidgetPredicate(
     (w) => w is RichText && w.text.toPlainText().endsWith(t),
   );
-  final field = find.byKey(const Key('campo'));
-  RunsController ctl(WidgetTester tester) =>
-      tester
-              .widget<EditableText>(
-                find.descendant(of: field, matching: find.byType(EditableText)),
-              )
-              .controller
-          as RunsController;
-
+  final field = writing;
   Offset letter(WidgetTester tester, String t, int i) {
     final p = tester.renderObject<RenderParagraph>(para(t));
     final at = p.text.toPlainText().length - t.length + i;
@@ -113,10 +104,11 @@ void main() {
     await write(tester, 'Parágrafo 1 do poço.');
     await panel(tester, 'Estilo');
     expect(field, findsOneWidget);
-    double size() => tester
-        .widget<TextField>(find.byKey(const Key('campo')))
-        .style!
-        .fontSize!;
+    double size() =>
+        (tester.renderObject<RenderParagraph>(para('Parágrafo 1 do poço.')).text
+                as TextSpan)
+            .style!
+            .fontSize!;
     final body = size();
     await pick(tester, 'Título 2');
     // O livro ainda não tem esse estilo, e mesmo assim se vê a mudança.
@@ -144,8 +136,8 @@ void main() {
       'só dela, e o teclado que sobe tira o painel', (tester) async {
     await openBook(tester);
     await write(tester, 'Parágrafo 1 do poço.');
-    final at = ctl(tester).text.indexOf('do');
-    ctl(tester).selection = TextSelection(baseOffset: at, extentOffset: at + 2);
+    final at = penText(tester).indexOf('do');
+    await penSelect(tester, at, at + 2);
     await panel(tester, 'Estilo');
     await tester.tap(find.byTooltip('Sublinhado'));
     await tester.tap(find.byTooltip('Riscado'));
@@ -162,6 +154,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('formatar')), findsNothing);
     expect(field, findsOneWidget);
+  });
+
+  testWidgets('Dado um parágrafo todo marcado no computador, quando desligo as '
+      'marcas, então elas somem da tela na hora, e continuam fora ao voltar', (
+    tester,
+  ) async {
+    await openBook(
+      tester,
+      body:
+          '<text:p text:style-name="P9">Todo marcado.</text:p>'
+          '<text:p text:style-name="Text_20_body">Só <text:span '
+          'text:style-name="K">isto</text:span> aqui.</text:p>',
+    );
+
+    /// As marcas que se veem em cada trecho de [t].
+    List<(String, bool, bool, bool, bool)> seen(String t) {
+      final out = <(String, bool, bool, bool, bool)>[];
+      tester.renderObject<RenderParagraph>(para(t)).text.visitChildren((s) {
+        if (s is TextSpan && (s.text ?? '').trim().isNotEmpty) {
+          final k = s.style, d = k?.decoration;
+          out.add((
+            s.text!,
+            k?.fontWeight == FontWeight.bold,
+            k?.fontStyle == FontStyle.italic,
+            d?.contains(TextDecoration.underline) ?? false,
+            d?.contains(TextDecoration.lineThrough) ?? false,
+          ));
+        }
+        return true;
+      });
+      return out;
+    }
+
+    await write(tester, 'Todo marcado.');
+    expect(seen('Todo marcado.'), [('Todo marcado.', true, true, true, true)]);
+    await panel(tester, 'Estilo');
+    editorOf(tester).selectAll();
+    await tester.pump();
+    for (final mark in ['Negrito', 'Itálico', 'Sublinhado', 'Riscado']) {
+      // Na seleção toda, a primeira vez liga, e a segunda desliga.
+      await tester.tap(find.byTooltip(mark).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(mark).last);
+      await tester.pumpAndSettle();
+    }
+    const plain = [
+      ('Todo marcado.', false, false, false, false),
+      ('Só isto aqui.', false, false, false, false),
+    ];
+    expect([...seen('Todo marcado.'), ...seen('Só isto aqui.')], plain);
+    editorOf(tester).close();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tapAndRead(tester, find.text('O poço').last);
+    expect([...seen('Todo marcado.'), ...seen('Só isto aqui.')], plain);
   });
 
   testWidgets('Dado um trecho de três parágrafos, então o painel muda os três '
@@ -230,9 +278,7 @@ void main() {
           '<text:p>Fim do poço.</text:p>',
     );
     await write(tester, 'Metade daqui.');
-    final c = ctl(tester);
-    c.selection = TextSelection.collapsed(offset: c.text.indexOf('daqui'));
-    await tester.pump();
+    await penSelect(tester, penText(tester).indexOf('daqui'));
     await panel(tester, 'Inserir');
     await pick(tester, 'Dividir o capítulo aqui');
     await tester.enterText(find.byType(TextField).last, 'A outra metade');
@@ -264,8 +310,7 @@ void main() {
   ) async {
     await openBook(tester);
     await write(tester, 'Parágrafo 0 do poço.');
-    ctl(tester).selection = const TextSelection.collapsed(offset: 0);
-    await tester.pump();
+    await penSelect(tester, 0);
     await panel(tester, 'Inserir');
     await pick(tester, 'Dividir o capítulo aqui');
     expect(find.textContaining('texto antes e depois'), findsOneWidget);
@@ -283,14 +328,7 @@ void main() {
     await tester.tap(find.text('Criar'));
     await waitReading(tester);
     expect(field, findsOneWidget);
-    final c = ctl(tester);
-    final value = '${c.text}Ana puxou a corda.';
-    tester.testTextInput.updateEditingValue(
-      TextEditingValue(
-        text: value,
-        selection: TextSelection.collapsed(offset: value.length),
-      ),
-    );
+    await penType(tester, 'Ana puxou a corda.');
     await tester.pump(const Duration(milliseconds: 600));
     final node = book().chapters.last;
     expect(node.title, 'A corda');

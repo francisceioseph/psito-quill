@@ -1,7 +1,7 @@
 // Colar vários parágrafos no telefone (D-146): o que veio de fora aparece na
 // hora, com a cara do vizinho, sem linhas em branco, e o campo fica à vista.
 import 'package:bolso/src/library.dart';
-import 'package:bolso/src/pages/runs_controller.dart';
+import 'package:bolso/src/pages/typing.dart';
 import 'package:bolso/src/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -86,14 +86,14 @@ void main() {
     addTearDown(
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
-    final e = tester.state<EditableTextState>(find.byType(EditableText));
     if (at == null) {
-      e.selectAll(SelectionChangedCause.toolbar);
+      await penSelect(tester, 0, penText(tester).length);
     } else {
-      e.widget.controller.selection = TextSelection.collapsed(offset: at + 1);
+      await penSelect(tester, at);
     }
-    await tester.pump();
-    await e.pasteText(SelectionChangedCause.toolbar);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 500));
   }
@@ -101,8 +101,6 @@ void main() {
   List<String> texts() => [
     for (final p in library.pending.textOf(_folder, 'c2')!.paras) p.text,
   ];
-  TextEditingController ctl(WidgetTester t) =>
-      t.widget<TextField>(find.byKey(const Key('campo'))).controller!;
 
   for (final (name, gap) in [
     ('do Claude', '\n\n'),
@@ -135,7 +133,7 @@ void main() {
         reason: 'encostados, como os do livro',
       );
       // O cursor está no fim do colado, e o teclado aberto.
-      expect(ctl(tester).selection.baseOffset, _line(2).length + 1);
+      expect(penAt(tester), _line(2).length);
       expect(tester.testTextInput.isVisible, isTrue);
 
       // Fechar o teclado não muda a cara de nada, e desfazer é um passo só.
@@ -164,7 +162,7 @@ void main() {
       'Parágrafoum.',
       'Dois 2 do poço, que é bem comprido para quebrar em mais de uma linha.',
     ]);
-    expect(ctl(tester).selection.baseOffset, 5);
+    expect(penAt(tester), 4);
   });
 
   testWidgets('Dado um capítulo inteiro colado, então o campo fica à vista com '
@@ -172,8 +170,8 @@ void main() {
     await open(tester);
     await paste(tester, [for (var i = 0; i < 60; i++) _line(i)].join('\n\n'));
     void there() {
-      expect(find.byKey(const Key('campo')).hitTestable(), findsOneWidget);
-      expect(ctl(tester).text, endsWith(_line(59)));
+      expect(writing.hitTestable(), findsOneWidget);
+      expect(penText(tester), endsWith(_line(59)));
       expect(tester.testTextInput.isVisible, isTrue);
       expect(tester.takeException(), isNull);
     }
@@ -186,7 +184,7 @@ void main() {
     );
     await tester.tap(find.byTooltip('Desfazer'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('campo')).hitTestable(), findsOneWidget);
+    expect(writing.hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip('Refazer'));
     await tester.pumpAndSettle();
     there();
@@ -197,7 +195,7 @@ void main() {
     'não é do texto',
     () {
       String tidy(String t, {bool start = false, bool end = false}) =>
-          RunsController.tidyPaste(t, atStart: start, atEnd: end);
+          tidyPaste(t, atStart: start, atEnd: end);
       for (final t in ['\n', '\n\n', 'avra\n', 'uma  frase', ' \n']) {
         expect(tidy(t, start: true, end: true), t);
       }

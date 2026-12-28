@@ -1370,11 +1370,11 @@ abstract class AppLocalizations {
   /// **'Apagar'**
   String get selectionDelete;
 
-  /// No description provided for @selectMore.
+  /// No description provided for @selectWord.
   ///
   /// In pt, this message translates to:
-  /// **'Selecionar mais'**
-  String get selectMore;
+  /// **'Selecionar'**
+  String get selectWord;
 
   /// No description provided for @selectionRemoved.
   ///

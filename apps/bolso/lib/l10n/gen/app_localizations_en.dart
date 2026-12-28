@@ -814,7 +814,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectionDelete => 'Delete';
 
   @override
-  String get selectMore => 'Select more';
+  String get selectWord => 'Select';
 
   @override
   String get selectionRemoved => 'Deleted';

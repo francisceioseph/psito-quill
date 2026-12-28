@@ -58,12 +58,13 @@ class TextLook {
     line: line,
   );
 
-  /// O mesmo, com este peso e esta inclinação.
-  TextLook weighing({bool? bold, bool? italic}) => TextLook(
-    bold: bold,
-    italic: italic,
-    underline: underline,
-    strike: strike,
+  /// O mesmo, com o negrito, o itálico, o sublinhado e o riscado do [style]: os
+  /// postos à mão no parágrafo inteiro são do texto dele.
+  TextLook markedAs(TextLook? style) => TextLook(
+    bold: style?.bold,
+    italic: style?.italic,
+    underline: style?.underline,
+    strike: style?.strike,
     font: font,
     size: size,
     color: color,

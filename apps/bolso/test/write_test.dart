@@ -1,11 +1,9 @@
 // Escrever no telefone (D-132, D-133): o diário, a troca cortada em cada
 // ponto, o campo com negrito e itálico, e as telas.
 import 'dart:io';
-import 'dart:math';
 
 import 'package:bolso/src/library.dart';
 import 'package:bolso/src/pages/page_bars.dart';
-import 'package:bolso/src/pages/runs_controller.dart';
 import 'package:bolso/src/pending.dart';
 import 'package:bolso/src/sync.dart';
 import 'package:flutter/material.dart';
@@ -363,80 +361,6 @@ void main() {
     });
   });
 
-  group('o campo', () {
-    TextEditingValue at(String t, int o) => TextEditingValue(
-      text: t,
-      selection: TextSelection.collapsed(offset: o),
-    );
-    List<(int, String)> marks(RunsController c) => [
-      for (final r in c.runs) (r.flags, r.text),
-    ];
-
-    test('Dado um trecho em itálico, quando se escreve no meio e se apaga, '
-        'então as marcas acompanham', () {
-      final c = RunsController([
-        const ParaRun('ab'),
-        const ParaRun('cd', italic: true),
-      ], offset: 3);
-      addTearDown(c.dispose);
-      final m = c.text[0];
-      c.value = at('${m}abcXd', 5);
-      expect(marks(c), [(0, 'ab'), (2, 'cXd')]);
-      c.value = at('${m}aXd', 2);
-      expect(marks(c), [(0, 'a'), (2, 'Xd')]);
-      c.toggle(ParaRun.boldFlag);
-      c.value = at('${m}a1Xd', 3);
-      expect(marks(c), [(0, 'a'), (1, '1'), (2, 'Xd')]);
-      c.selection = const TextSelection(baseOffset: 1, extentOffset: 5);
-      c.toggle(ParaRun.italicFlag);
-      expect(marks(c), [(2, 'a'), (3, '1'), (2, 'Xd')]);
-    });
-
-    test(
-      'Dado o Enter e um colar de várias linhas, então o texto se parte',
-      () {
-        final c = RunsController([const ParaRun('abcd', bold: true)]);
-        addTearDown(c.dispose);
-        final got = <List<String>>[];
-        c.onNewLine = (parts, _) =>
-            got.add([for (final x in parts) x.map((r) => r.text).join()]);
-        c.value = at('${c.text[0]}ab\ncd', 4);
-        expect(got.single, ['ab', 'cd']);
-      },
-    );
-
-    test('Dado o apagar no começo, então pede para juntar; sem ter com quem, o '
-        'texto fica', () {
-      final c = RunsController([const ParaRun('ab')], offset: 0);
-      addTearDown(c.dispose);
-      var asked = 0;
-      c.onStartDeleted = () {
-        asked++;
-        return false;
-      };
-      c.value = at('ab', 0);
-      expect(asked, 1);
-      expect(marks(c), [(0, 'ab')]);
-      expect(c.selection.baseOffset, 1);
-    });
-
-    test('Dadas mil mudanças sorteadas, então o texto e as marcas têm sempre o '
-        'mesmo tamanho', () {
-      final r = Random(7);
-      final c = RunsController([const ParaRun('começo 😀')]);
-      addTearDown(c.dispose);
-      for (var i = 0; i < 1000; i++) {
-        final t = c.text, a = 1 + r.nextInt(t.length);
-        final z = a + r.nextInt(t.length - a + 1);
-        final add = ['', 'x', 'aa', ' '][r.nextInt(4)];
-        final now = t.replaceRange(a, z, add);
-        c.value = at(now, a + add.length);
-        if (r.nextInt(5) == 0) c.toggle(1 << r.nextInt(4));
-        expect(c.runs.map((x) => x.text).join(), now.substring(1));
-      }
-    });
-  });
-
   test('Dado um texto mudado por cima da cópia, então o resto se lê como veio, '
       'com as notas e os links', () {
     final xml = contentXml(
@@ -490,9 +414,7 @@ void main() {
       (w) =>
           w is RichText && w.text.toPlainText(includePlaceholders: false) == t,
     );
-    Finder field() => find.byKey(const Key('campo'));
-    TextEditingController ctl(WidgetTester t) =>
-        t.widget<TextField>(field()).controller!;
+    Finder field() => writing;
 
     testWidgets('Dado um capítulo do computador, quando escrevo, então a '
         'leitura mostra o novo, e o diário o guarda', (tester) async {
@@ -500,18 +422,16 @@ void main() {
       await tapAndRead(tester, find.text('O poço').last);
       await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
-      final m = ctl(tester).text[0];
       // Muda, divide com o Enter e escreve no novo.
-      await tester.enterText(field(), '${m}Ana desceu.');
-      await tester.enterText(field(), '${m}Ana desceu.\n');
+      await penWrite(tester, 'Ana desceu.');
+      await penType(tester, '\n');
       await tester.pumpAndSettle();
       // O teclado continua, agora no parágrafo novo.
       expect(tester.testTextInput.isVisible, isTrue);
-      expect(tester.testTextInput.editingState!['text'], m);
-      expect(tester.widget<TextField>(field()).focusNode!.hasFocus, isTrue);
+      expect((penText(tester), penAt(tester)), ('', 0));
       await tester.tap(find.byTooltip('Itálico'));
       await tester.pump();
-      await tester.enterText(field(), '${ctl(tester).text}Escuro.');
+      await penWrite(tester, 'Escuro.');
       await tester.pump(const Duration(milliseconds: 500));
       final now = library.pending.textOf(folder, 'c2')!;
       expect(now.paras, hasLength(201));
@@ -551,10 +471,8 @@ void main() {
               null;
       await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
-      final m = ctl(tester).text[0];
       Future<void> write(String t) async {
-        await tester.enterText(field(), '$m$t');
-        await tester.pump();
+        await penWrite(tester, t);
       }
 
       // Duas frases são dois passos; o Enter, o estilo e o juntar, um cada.
@@ -562,10 +480,7 @@ void main() {
       await write('Ana desceu. Olhou');
       await write('Ana desceu. Olhou\n');
       await write('Teo.');
-      ctl(tester).selection = const TextSelection(
-        baseOffset: 1,
-        extentOffset: 5,
-      );
+      await penSelect(tester, 0, 4);
       await tester.tap(find.byTooltip('Negrito'));
       await tester.pump();
       await tester.tap(find.byTooltip('Estilo'));
@@ -574,14 +489,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Título 2').last);
       await tester.pumpAndSettle();
-      tester.testTextInput.updateEditingValue(
-        const TextEditingValue(
-          text: 'Teo.',
-          selection: TextSelection.collapsed(offset: 0),
-        ),
-      );
+      await tester.tap(find.byTooltip('Estilo'));
       await tester.pumpAndSettle();
-      expect(ctl(tester).text, '${m}Ana desceu. OlhouTeo.');
+      await penSelect(tester, 0);
+      await penBack(tester);
+      await tester.pumpAndSettle();
+      expect(penText(tester), 'Ana desceu. OlhouTeo.');
       await tester.pump(const Duration(milliseconds: 500));
       final last = library.pending.textOf(folder, 'c2')!.paras;
       expect(last, hasLength(200));
@@ -591,7 +504,7 @@ void main() {
       while (can(find.byIcon(Icons.undo))) {
         await tester.tap(undo);
         await tester.pumpAndSettle();
-        seen.add(ctl(tester).text.substring(1));
+        seen.add(penText(tester));
         expect(tester.testTextInput.isVisible, isTrue);
       }
       expect(seen, [
@@ -629,7 +542,7 @@ void main() {
       await tapAndRead(tester, find.text('O poço').last);
       await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
-      await tester.enterText(field(), '${ctl(tester).text[0]}Mudou.');
+      await penWrite(tester, 'Mudou.');
       await tester.pump(const Duration(seconds: 2));
       await tester.tap(find.byTooltip('Fechar o teclado'));
       await tester.pumpAndSettle();
@@ -657,7 +570,7 @@ void main() {
       await tester.tap(find.byTooltip('Desfazer'));
       await tester.pumpAndSettle();
       expect(field().hitTestable(), findsOneWidget);
-      expect(ctl(tester).text, endsWith('Parágrafo 1 do poço.'));
+      expect(penText(tester), endsWith('Parágrafo 1 do poço.'));
     });
 
     testWidgets('Dado o apagar no começo, então o parágrafo junta com o de '
@@ -666,15 +579,11 @@ void main() {
       await tapAndRead(tester, find.text('O poço').last);
       await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
-      tester.testTextInput.updateEditingValue(
-        const TextEditingValue(
-          text: 'Parágrafo 1 do poço.',
-          selection: TextSelection.collapsed(offset: 0),
-        ),
-      );
+      await penSelect(tester, 0);
+      await penBack(tester);
       await tester.pumpAndSettle();
       expect(
-        ctl(tester).text,
+        penText(tester),
         endsWith('Parágrafo 0 do poço.Parágrafo 1 do poço.'),
       );
       await tester.tap(find.byTooltip('Fechar o teclado'));
@@ -704,7 +613,7 @@ void main() {
       await tapAndRead(tester, find.text('O poço').last);
       await tester.tap(para('Parágrafo 1 do poço.'));
       await tester.pumpAndSettle();
-      await tester.enterText(field(), '${ctl(tester).text[0]}Ana.');
+      await penWrite(tester, 'Ana.');
       await tester.tap(find.byTooltip('Fechar o teclado'));
       await tester.pumpAndSettle();
       expect(library.live, isNull);
@@ -713,7 +622,7 @@ void main() {
       await tester.tap(para('Parágrafo 2 do poço.'));
       await tester.pumpAndSettle();
       expect(library.live, isNotNull);
-      await tester.enterText(field(), '${ctl(tester).text[0]}Teo.');
+      await penWrite(tester, 'Teo.');
       await tester.pump(const Duration(seconds: 2));
       final next = library.pending.textOf(folder, 'c2')!;
       expect(next.base[1].text, 'Ana.');
@@ -724,7 +633,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Desfazer'));
       await tester.pumpAndSettle();
-      expect(ctl(tester).text, endsWith('Parágrafo 1 do poço.'));
+      expect(penText(tester), endsWith('Parágrafo 1 do poço.'));
       await tester.pump(const Duration(seconds: 2));
       final back = library.pending.textOf(folder, 'c2')!;
       expect(back.base[1].text, 'Ana.');
@@ -857,7 +766,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Escrever'));
         await tester.pumpAndSettle();
-        await tester.enterText(field(), '${ctl(tester).text}Um farol.');
+        await penWrite(tester, 'Um farol.');
         await tester.pump(const Duration(seconds: 2));
         expect(
           library.pending.textOf(folder, 'c2')!.paras.single.text,
@@ -872,21 +781,16 @@ void main() {
       await tapAndRead(tester, find.text('O poço').last);
       await tester.tap(find.text('Parágrafo 0 do poço.', findRichText: true));
       await tester.pumpAndSettle();
-      final c = tester
-          .widget<TextField>(find.byKey(const Key('campo')))
-          .controller!;
-      final was = c.text;
-      c.selection = const TextSelection(baseOffset: 1, extentOffset: 10);
-      await tester.pump();
+      final was = penText(tester);
+      await penSelect(tester, 0, 9);
       await tester.tap(find.byTooltip('Aspas'));
       await tester.pump();
-      expect(c.text, was.replaceFirst('Parágrafo', '“Parágrafo”'));
-      c.selection = TextSelection.collapsed(offset: c.text.length);
-      await tester.pump();
+      expect(penText(tester), was.replaceFirst('Parágrafo', '“Parágrafo”'));
+      await penSelect(tester, penText(tester).length);
       await tester.tap(find.byTooltip('Aspas'));
       await tester.pump();
-      expect(c.text, endsWith('poço.“”'));
-      expect(c.selection.baseOffset, c.text.length - 1);
+      expect(penText(tester), endsWith('poço.“”'));
+      expect(penAt(tester), penText(tester).length - 1);
       await tester.tap(find.byTooltip('Fechar o teclado'));
       await tester.pumpAndSettle();
     });
@@ -938,7 +842,7 @@ void main() {
         );
         await tester.pumpAndSettle();
       }
-      await tester.enterText(field(), '${ctl(tester).text}Um farol.');
+      await penWrite(tester, 'Um farol.');
       await tester.tap(find.byTooltip('Fechar o teclado'));
       await waitReading(tester);
       expect(para('Um farol.'), findsOneWidget);

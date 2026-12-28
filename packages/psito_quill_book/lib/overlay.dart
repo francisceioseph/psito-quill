@@ -95,10 +95,8 @@ Map<int, List<TextBlock>> _bySource(ChapterText text) {
     if (where[i] >= 0) {
       above = i;
       if (file[where[i]].style == p.style) {
-        frame = bySource[where[i]]
-            ?.where((b) => b.source >= 0)
-            .firstOrNull
-            ?.withRuns(const []);
+        final b = bySource[where[i]]?.where((b) => b.source >= 0).firstOrNull;
+        frame = b == null ? null : _faceOf(b, styles[p.style]);
       }
     } else if (above >= 0 && now[above].style == p.style) {
       frame = heirOf(frames[above], styles[p.style]);
@@ -114,9 +112,23 @@ Map<int, List<TextBlock>> _bySource(ChapterText text) {
   return (where: where, frames: frames);
 }
 
+/// O bloco [b] vazio, com a cara dele. As marcas ficam as do estilo: as postas à
+/// mão estão no texto ([ParaRun]), e tirá-las de lá tem de bastar.
+TextBlock _faceOf(TextBlock b, TextLook? style) => TextBlock(
+  b.kind,
+  const [],
+  level: b.level,
+  align: b.align,
+  firstLineIndent: b.firstLineIndent,
+  inset: b.inset,
+  marker: b.marker,
+  source: b.source,
+  look: b.look.markedAs(style),
+);
+
 /// A cara de um parágrafo novo depois de [above], do mesmo estilo: a dele, como
-/// no Enter de um editor (D-146). O negrito e o itálico são do texto, e ficam os
-/// do estilo ([style]). Null se [above] não é um parágrafo comum: um título, uma
+/// no Enter de um editor (D-146). As marcas são do texto, e ficam as do estilo
+/// ([style]). Null se [above] não é um parágrafo comum: um título, uma
 /// cena, um item de lista e uma imagem o computador também não continua.
 TextBlock? heirOf(TextBlock above, TextLook? style) =>
     above.kind != BlockKind.paragraph
@@ -128,7 +140,7 @@ TextBlock? heirOf(TextBlock above, TextLook? style) =>
         align: above.align,
         firstLineIndent: above.firstLineIndent,
         inset: above.inset,
-        look: above.look.weighing(bold: style?.bold, italic: style?.italic),
+        look: above.look.markedAs(style),
       );
 
 /// Os trechos de [p] com o que o estilo dele já é.

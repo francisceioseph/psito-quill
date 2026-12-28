@@ -2,6 +2,8 @@
 import 'dart:io';
 
 import 'package:bolso/src/library.dart';
+import 'package:bolso/src/pages/page_marks.dart';
+import 'package:bolso/src/pages/typing.dart';
 import 'package:bolso/src/sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -109,7 +111,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(clip, 'Parágrafo 1 do poço.\nParágrafo 2 do poço.\nParágrafo');
     expect(find.text('Copiar'), findsNothing);
-    expect(find.byKey(const Key('campo')), findsNothing);
+    expect(writing, findsNothing);
     expect(library.pending.hasUnsent(folder), isFalse);
   });
 
@@ -133,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(library.pending.hasUnsent(folder), isFalse);
     expect(para('Parágrafo 2 do poço.'), findsOneWidget);
-    expect(find.byKey(const Key('campo')), findsNothing);
+    expect(writing, findsNothing);
   });
 
   testWidgets('Dado parágrafos inteiros, quando apago, então não fica um '
@@ -144,7 +146,7 @@ void main() {
     await select(
       tester,
       letter(tester, 'Parágrafo 1 do poço.', 0),
-      letter(tester, 'Parágrafo 2 do poço.', 19),
+      letter(tester, 'Parágrafo 2 do poço.', 19) + const Offset(40, 0),
     );
     await tapInMenu(tester, 'Apagar');
     await tester.pumpAndSettle();
@@ -194,9 +196,9 @@ void main() {
     await tapInMenu(tester, 'Apagar');
     await tester.pumpAndSettle();
     expect(now(), hasLength(199));
-    expect(now(), contains('do poço.'));
+    expect(now(), contains(' do poço.'));
     expect(
-      find.text('do poço.', findRichText: true).hitTestable(),
+      find.text(' do poço.', findRichText: true).hitTestable(),
       findsOneWidget,
     );
     await tester.tap(find.text('Desfazer'));
@@ -204,42 +206,29 @@ void main() {
     expect(library.pending.hasUnsent(folder), isFalse);
   });
 
-  testWidgets('Dado o campo aberto, quando peço "Selecionar mais", então ele '
-      'fecha e o parágrafo fica selecionado, com as alças', (tester) async {
-    await openChapter(tester);
-    await tester.tapAt(letter(tester, 'Parágrafo 2 do poço.', 3));
-    await tester.pumpAndSettle();
-    final field = find.byKey(const Key('campo'));
-    expect(field, findsOneWidget);
-    await tester.longPressAt(tester.getTopLeft(field) + const Offset(40, 12));
-    await tester.pumpAndSettle();
-    // A letra dos testes é larga: com o Colar, ele passa dos três pontos.
-    if (find.text('Selecionar mais').evaluate().isEmpty) {
-      await tester.tap(find.byTooltip('Mais'));
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text('Selecionar mais'));
-    await tester.pumpAndSettle();
-    expect(field, findsNothing);
-    await tester.tap(find.text('Copiar'));
-    await tester.pumpAndSettle();
-    expect(clip, 'Parágrafo 2 do poço.');
-  });
-
-  testWidgets('Dado o campo aberto, quando seguro em outro parágrafo, então a '
-      'escrita para e ele se seleciona', (tester) async {
+  testWidgets('Dado o cursor no texto, quando seguro em outro parágrafo e '
+      'arrasto, então o trecho se seleciona, a escrita continua, e o que se '
+      'digita toma o lugar dele', (tester) async {
     await openChapter(tester);
     await tester.tapAt(letter(tester, 'Parágrafo 2 do poço.', 3));
     await tester.pumpAndSettle();
     await select(
       tester,
-      letter(tester, 'Parágrafo 4 do poço.', 0),
-      letter(tester, 'Parágrafo 5 do poço.', 19),
+      letter(tester, 'Parágrafo 4 do poço.', 12),
+      letter(tester, 'Parágrafo 6 do poço.', 2),
     );
-    expect(find.byKey(const Key('campo')), findsNothing);
+    expect(writing, findsOneWidget);
     await tester.tap(find.text('Copiar'));
     await tester.pumpAndSettle();
-    expect(clip, 'Parágrafo 4 do poço.\nParágrafo 5 do poço.');
+    expect(clip, 'do poço.\nParágrafo 5 do poço.\nParágrafo');
+    await penType(tester, 'X');
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(now()[4], 'Parágrafo 4 X 6 do poço.');
+    expect(now(), hasLength(198));
+    await tester.tap(find.byTooltip('Desfazer'));
+    await tester.pumpAndSettle();
+    expect(library.pending.hasUnsent(folder), isFalse);
+    expect(editorOf(tester).copy(), clip);
   });
 
   testWidgets('Dado um trecho selecionado, quando toco no texto, então ele só '
@@ -257,11 +246,11 @@ void main() {
     await tester.tapAt(at);
     await tester.pumpAndSettle();
     expect(bar, findsOneWidget);
-    expect(find.byKey(const Key('campo')), findsNothing);
+    expect(writing, findsNothing);
     expect(find.text('Copiar'), findsNothing);
     await tester.tapAt(at);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('campo')), findsOneWidget);
+    expect(writing, findsOneWidget);
   });
 
   testWidgets('Dado um parágrafo travado no meio, então ele se copia e não se '
@@ -308,5 +297,104 @@ void main() {
     expect(find.text('Copiar'), findsOneWidget);
     expect(find.text('Cortar'), findsNothing);
     expect(find.text('Apagar'), findsNothing);
+  });
+
+  testWidgets('Dado o leitor de tela, então o parágrafo em que se escreve é um '
+      'campo com o cursor e as ações dele, e os outros se abrem com um toque', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await openChapter(tester);
+    SemanticsNode node(String label) =>
+        tester.getSemantics(find.text(label, findRichText: true));
+    void act(int id, SemanticsAction a, [Object? args]) =>
+        tester.binding.performSemanticsAction(
+          SemanticsActionEvent(
+            type: a,
+            viewId: tester.view.viewId,
+            nodeId: id,
+            arguments: args,
+          ),
+        );
+    act(node('Parágrafo 1 do poço.').id, SemanticsAction.tap);
+    await tester.pumpAndSettle();
+    SemanticsNode field() => tester.getSemantics(writing);
+    expect(
+      field(),
+      isSemantics(
+        value: 'Parágrafo 1 do poço.',
+        isTextField: true,
+        isMultiline: true,
+        isFocused: true,
+        hasPasteAction: true,
+        hasCopyAction: false,
+      ),
+    );
+    expect(
+      field().getSemanticsData().textSelection,
+      const TextSelection.collapsed(offset: 20),
+    );
+    act(field().id, SemanticsAction.moveCursorBackwardByWord, false);
+    await tester.pump();
+    expect(penAt(tester), 15);
+    act(field().id, SemanticsAction.setSelection, {'base': 0, 'extent': 9});
+    await tester.pump();
+    expect(field(), isSemantics(hasCopyAction: true, hasCutAction: true));
+    act(field().id, SemanticsAction.cut);
+    await tester.pumpAndSettle();
+    expect((clip, penText(tester)), ('Parágrafo', ' 1 do poço.'));
+    act(field().id, SemanticsAction.setText, 'Ana desceu.');
+    await tester.pumpAndSettle();
+    expect(field(), isSemantics(value: 'Ana desceu.'));
+    act(node('Parágrafo 3 do poço.').id, SemanticsAction.tap);
+    await tester.pumpAndSettle();
+    expect(field(), isSemantics(value: 'Parágrafo 3 do poço.'));
+    expect(node('Ana desceu.').label, contains('Ana desceu.'));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('Dado o toque duplo, então a palavra se seleciona; a alça vai '
+      'letra por letra a outro parágrafo e passa para o outro lado, com a '
+      'lupa', (tester) async {
+    await openChapter(tester);
+    final e = editorOf(tester);
+    RenderPageMarks marks() =>
+        tester.renderObjectList<RenderPageMarks>(find.byType(PageMarks)).last;
+    Offset at(Pos p) => marks().localToGlobal(
+      marks().caretAt(p, TextAffinity.downstream)!.center,
+    );
+    final row = e.items.indexWhere((x) => x.plain == 'Parágrafo 2 do poço.');
+    final spot = letter(tester, 'Parágrafo 2 do poço.', 4);
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(spot);
+    await tester.pump();
+    expect((e.from, e.to), (Pos(row, 0), Pos(row, 9)));
+    expect(find.text('Copiar'), findsOneWidget);
+
+    final (grip, caret) = marks().grips.last;
+    final hold = marks().localToGlobal(RenderPageMarks.centerOf(grip, caret));
+    final g = await tester.startGesture(hold);
+    await tester.pump();
+    // Pegar a alça não muda nada, e a lupa toma o lugar do menu.
+    expect((e.from, e.to), (Pos(row, 0), Pos(row, 9)));
+    expect(find.byType(RawMagnifier), findsOneWidget);
+    expect(find.text('Copiar'), findsNothing);
+    final shift = marks().localToGlobal(caret.center) - hold;
+    await g.moveTo(at(Pos(row + 2, 6)) - shift);
+    await tester.pump();
+    expect((e.from, e.to), (Pos(row, 0), Pos(row + 2, 6)));
+    await g.moveTo(at(Pos(row - 1, 3)) - shift);
+    await tester.pump();
+    expect((e.from, e.to), (Pos(row - 1, 3), Pos(row, 0)));
+    await g.up();
+    await tester.pump();
+    expect(find.byType(RawMagnifier), findsNothing);
+    expect(find.text('Copiar'), findsOneWidget);
+    // O teclado já sabe do trecho novo.
+    await penType(tester, 'Z');
+    expect(e.items[row - 1].plain, 'ParZParágrafo 2 do poço.');
+    await tester.pumpAndSettle();
   });
 }

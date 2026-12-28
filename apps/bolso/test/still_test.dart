@@ -91,28 +91,19 @@ void main() {
 
         /// Onde cada letra do parágrafo está na tela, sem os espaços.
         final list = find.byKey(const Key('leitura'));
-        List<(String, Rect)> letters(RenderBox box) {
-          final (text, boxes) = switch (box) {
-            final RenderParagraph p => (
-              p.text.toPlainText(),
-              (TextSelection s) => p.getBoxesForSelection(
-                s,
-                boxHeightStyle: EditableText.defaultSelectionHeightStyle,
-              ),
-            ),
-            final RenderEditable e => (
-              e.text!.toPlainText(),
-              (TextSelection s) => e.getBoxesForSelection(s),
-            ),
-            _ => throw StateError('$box'),
-          };
-          final at = box.localToGlobal(Offset.zero);
+        List<(String, Rect)> letters(RenderParagraph p) {
+          final text = p.text.toPlainText();
+          final at = p.localToGlobal(Offset.zero);
           return [
             for (var i = 0; i < text.length; i++)
               if (!' \u200b\u2003\uFFFC'.contains(text[i]))
                 (
                   text[i],
-                  boxes(TextSelection(baseOffset: i, extentOffset: i + 1)).first
+                  p
+                      .getBoxesForSelection(
+                        TextSelection(baseOffset: i, extentOffset: i + 1),
+                      )
+                      .first
                       .toRect()
                       .shift(at),
                 ),
@@ -139,7 +130,7 @@ void main() {
           }
         }
 
-        List<RenderBox> texts() => tester
+        List<RenderParagraph> texts() => tester
             .renderObjectList<RenderParagraph>(
               find.descendant(
                 of: list,
@@ -156,20 +147,12 @@ void main() {
         for (var i = 0; i < 9; i++) {
           await tester.tapAt(before[i][2].$2.center + const Offset(2, 0));
           await tester.pumpAndSettle();
-          expect(find.byKey(const Key('campo')), findsOneWidget);
-          final edit = tester.state<EditableTextState>(
-            find.byType(EditableText),
-          );
-          same(letters(edit.renderEditable), before[i], 'o campo $i');
-          // O cursor cai onde se tocou, e não no fim: 1 é o invisível.
-          expect(
-            edit.textEditingValue.selection.baseOffset,
-            inInclusiveRange(3, 6),
-          );
-          final others = [...before]..removeAt(i);
+          expect(writing, findsOneWidget);
+          // O cursor cai onde se tocou, e não no fim.
+          expect(penAt(tester), inInclusiveRange(2, 5));
           final now = texts();
-          for (var k = 0; k < 8; k++) {
-            same(letters(now[k]), others[k], 'com o campo em $i, o texto $k');
+          for (var k = 0; k < 9; k++) {
+            same(letters(now[k]), before[k], 'escrevendo em $i, o texto $k');
           }
         }
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

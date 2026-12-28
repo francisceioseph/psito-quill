@@ -1,7 +1,7 @@
 // A barra de escrever, em cima do teclado (D-149): só o que se usa digitando,
 // com a letra de cada um em vez de um ícone. Estilo e Inserir ficam na barra de
-// cima (`WriteActions`) e abrem um painel no lugar do teclado (D-147): o campo
-// continua aberto, com o foco.
+// cima (`WriteActions`) e abrem um painel no lugar do teclado (D-147): a escrita
+// continua, com o cursor onde estava.
 import 'package:flutter/material.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 
@@ -30,13 +30,6 @@ class WriteTools extends StatefulWidget {
 
 class _WriteToolsState extends State<WriteTools> {
   PageEditor get _editor => widget.editor;
-  late var _target = FieldFormat(_editor);
-
-  @override
-  void didUpdateWidget(WriteTools old) {
-    super.didUpdateWidget(old);
-    if (old.editor != _editor) _target = FieldFormat(_editor);
-  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -65,7 +58,7 @@ class _WriteToolsState extends State<WriteTools> {
                     ),
                     child: switch (panel) {
                       WritePanel.format => FormatPanel(
-                        target: _target,
+                        editor: _editor,
                         book: widget.book,
                       ),
                       WritePanel.insert => _insert(
@@ -83,7 +76,6 @@ class _WriteToolsState extends State<WriteTools> {
   );
 
   Widget _bar(AppLocalizations l10n) {
-    final f = _editor.field;
     // Uma letra no lugar do ícone, com a cor que o botão daria a ele.
     Widget letter(
       String text,
@@ -95,7 +87,7 @@ class _WriteToolsState extends State<WriteTools> {
     }) => IconButton(
       tooltip: label,
       isSelected: on,
-      onPressed: f == null ? null : run,
+      onPressed: run,
       style: IconButton.styleFrom(
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         minimumSize: Size(width, 48),
@@ -158,7 +150,7 @@ class _WriteToolsState extends State<WriteTools> {
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
-                      on: f?.isOn(ParaRun.boldFlag) ?? false,
+                      on: _editor.isOn(ParaRun.boldFlag),
                       run: () => _editor.toggle(ParaRun.boldFlag),
                     ),
                     letter(
@@ -170,7 +162,7 @@ class _WriteToolsState extends State<WriteTools> {
                         fontSize: 19,
                         fontStyle: FontStyle.italic,
                       ),
-                      on: f?.isOn(ParaRun.italicFlag) ?? false,
+                      on: _editor.isOn(ParaRun.italicFlag),
                       run: () => _editor.toggle(ParaRun.italicFlag),
                     ),
                   ],
@@ -234,7 +226,7 @@ class WriteActions extends StatelessWidget {
       Widget button(IconData icon, String label, WritePanel p) => IconButton(
         tooltip: label,
         isSelected: editor.panel == p,
-        onPressed: editor.field == null ? null : () => editor.togglePanel(p),
+        onPressed: () => editor.togglePanel(p),
         icon: Icon(icon),
       );
       return Row(

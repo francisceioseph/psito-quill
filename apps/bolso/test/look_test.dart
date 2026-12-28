@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:bolso/src/fonts.dart';
 import 'package:bolso/src/library.dart';
-import 'package:bolso/src/pages/runs_controller.dart';
 import 'package:bolso/src/pending.dart';
 import 'package:bolso/src/sync.dart';
 import 'package:bolso/src/theme.dart';
@@ -216,50 +215,6 @@ void main() {
     expect(shown.blocks.last.look.align, BlockAlign.center);
     expect(shown.fonts, {'Verdana'});
     expect(shown.bodySize, 10);
-  });
-
-  group('a pontuação de livro', () {
-    /// Digita [keys] uma a uma, como um teclado.
-    (String, RunsController, int) type(String keys, {bool smart = true}) {
-      final c = RunsController(const [])..smart = smart;
-      addTearDown(c.dispose);
-      var steps = 0;
-      c.onSmart = () => steps++;
-      for (final k in keys.split('')) {
-        final v = c.value, at = v.selection.baseOffset;
-        c.value = TextEditingValue(
-          text: v.text.replaceRange(at, at, k),
-          selection: TextSelection.collapsed(offset: at + 1),
-        );
-      }
-      return (c.runs.map((r) => r.text).join(), c, steps);
-    }
-
-    test('Dado o que se digita, então sai como num livro', () {
-      expect(type('"Vem", disse. ("Já")').$1, '“Vem”, disse. (“Já”)');
-      expect(type("copo d'água 'sim'").$1, 'copo d’água ‘sim’');
-      expect(type('- Vem').$1, '— Vem');
-      expect(type('Ela -- só ela -- veio...').$1, 'Ela — só ela — veio…');
-      expect(type('guarda-chuva e 1.5').$1, 'guarda-chuva e 1.5');
-      expect(type('"a" -- b...', smart: false).$1, '"a" -- b...');
-    });
-
-    test(
-      'Dada uma troca, então ela é um passo só dela, e o cursor fica depois',
-      () {
-        final (_, c, steps) = type('--');
-        expect(steps, 2);
-        expect(c.selection.baseOffset, 2);
-      },
-    );
-
-    test('Dado o botão do travessão, então no começo é uma fala', () {
-      final (_, c, _) = type('');
-      c.insertDash();
-      expect(c.runs.single.text, '— ');
-      c.insertDash();
-      expect(c.runs.single.text, '— —');
-    });
   });
 
   group('com os dois abertos', () {

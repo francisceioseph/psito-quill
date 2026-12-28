@@ -813,7 +813,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get selectionDelete => 'Apagar';
 
   @override
-  String get selectMore => 'Selecionar mais';
+  String get selectWord => 'Selecionar';
 
   @override
   String get selectionRemoved => 'Apagado';

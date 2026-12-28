@@ -112,13 +112,15 @@ void main() {
       library.setFocusMode(true);
       await tester.pumpAndSettle();
       expect(find.byType(Opacity), findsWidgets);
-      final field = find.byKey(const Key('campo'));
+      double lightOf(Finder f) => tester
+          .widget<Opacity>(find.ancestor(of: f, matching: find.byType(Opacity)))
+          .opacity;
+      expect(lightOf(writing), 1);
       expect(
-        find.ancestor(of: field, matching: find.byType(Opacity)),
-        findsNothing,
+        lightOf(find.text('Parágrafo 2 do poço.', findRichText: true)),
+        .35,
       );
-      final text = tester.widget<TextField>(field).controller!.text;
-      await tester.enterText(field, '$text Mais duas.');
+      await penWrite(tester, '${penText(tester)} Mais duas.');
       await tester.pump();
       expect(find.text('802 palavras, 2 agora'), findsOneWidget);
       await tester.tap(find.byTooltip('Fechar o teclado'));

@@ -283,7 +283,7 @@
   "selectionCut": "Cortar",
   "selectionCopy": "Copiar",
   "selectionDelete": "Apagar",
-  "selectMore": "Selecionar mais",
+  "selectWord": "Selecionar",
   "selectionRemoved": "Apagado",
   "selectionLocked": "Este trecho tem um parágrafo que só se muda no computador: uma nota, um link, uma lista, uma imagem, uma tabela ou um comentário. Você ainda pode copiá-lo.",
   "writeFormat": "Formatar",

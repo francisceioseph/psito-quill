@@ -10,7 +10,6 @@ import 'package:psito_quill_book/paragraphs.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../typeset.dart';
 import 'page_editor.dart';
-import 'page_selection.dart' show PageRange;
 
 /// Os estilos de um documento, e como se mostram.
 class StyleBook {
@@ -76,131 +75,28 @@ class StyleBook {
   }
 }
 
-/// O que o painel muda.
-abstract interface class FormatTarget {
-  Listenable get changes;
-  bool isOn(int flag);
-  void toggle(int flag);
-
-  /// null: os parágrafos têm estilos diferentes.
-  String? get style;
-  void setStyle(String style);
-
-  /// O alinhamento posto; null se são diferentes.
-  ParaAlign? get align;
-  void setAlign(ParaAlign align);
-}
-
-/// O parágrafo em que se escreve.
-class FieldFormat implements FormatTarget {
-  FieldFormat(this._editor);
-  final PageEditor _editor;
-
-  Para? get _para =>
-      _editor.active == null ? null : _editor.items[_editor.active!].para;
-
-  @override
-  late final changes = Listenable.merge([_editor, _editor.tools]);
-  @override
-  bool isOn(int flag) => _editor.field?.isOn(flag) ?? false;
-  @override
-  void toggle(int flag) => _editor.toggle(flag);
-  @override
-  String? get style => _para?.style;
-  @override
-  void setStyle(String style) => _editor.setStyle(style);
-  @override
-  ParaAlign? get align => _para?.align;
-  @override
-  void setAlign(ParaAlign align) => _editor.setAlign(align);
-}
-
-/// Um trecho selecionado, de vários parágrafos ou de parte de um.
-class RangeFormat implements FormatTarget {
-  RangeFormat(this._editor, this._range)
-    : _items = _editor.items.sublist(_range.first, _range.last + 1);
-  final PageEditor _editor;
-  final PageRange _range;
-
-  /// O texto pode mudar por baixo da folha: os parágrafos são estes, onde
-  /// quer que estejam.
-  final List<PageItem> _items;
-
-  Iterable<Para> get _paras =>
-      _items.map((x) => x.para).where((p) => !p.locked);
-
-  (int, int) _cutOf(int i) {
-    final length = _items[i].para.text.length;
-    return (
-      i == 0 ? _range.from.clamp(0, length) : 0,
-      i == _items.length - 1 ? _range.to.clamp(0, length) : length,
-    );
-  }
-
-  @override
-  Listenable get changes => _editor;
-
-  @override
-  bool isOn(int flag) {
-    var any = false;
-    for (final (i, x) in _items.indexed) {
-      if (x.para.locked) continue;
-      final (from, to) = _cutOf(i);
-      for (final r in cutRuns(x.para.runs, from, to)) {
-        if (r.flags & flag == 0) return false;
-        any = true;
-      }
-    }
-    return any;
-  }
-
-  @override
-  void toggle(int flag) {
-    final on = !isOn(flag);
-    _editor.formatItems(_items, (i, p) {
-      final (from, to) = _cutOf(i);
-      return p.withRuns([
-        ...cutRuns(p.runs, 0, from),
-        for (final r in cutRuns(p.runs, from, to))
-          ParaRun.of(r.text, on ? r.flags | flag : r.flags & ~flag),
-        ...cutRuns(p.runs, to, p.text.length),
-      ]);
-    });
-  }
-
-  T? _same<T>(Iterable<T?> all) {
-    final set = all.toSet();
-    return set.length == 1 ? set.single : null;
-  }
-
-  @override
-  String? get style => _same(_paras.map((p) => p.style));
-  @override
-  void setStyle(String style) =>
-      _editor.formatItems(_items, (i, p) => _items[i].styled(style));
-  @override
-  ParaAlign? get align => _same(_paras.map((p) => p.align));
-  @override
-  void setAlign(ParaAlign align) => _editor.formatItems(
-    _items,
-    (_, p) => Para(p.style, p.runs, align: align),
-  );
-}
-
 class FormatPanel extends StatelessWidget {
-  const FormatPanel({super.key, required this.target, required this.book});
-  final FormatTarget target;
+  const FormatPanel({super.key, required this.editor, required this.book});
+
+  /// O painel muda o trecho selecionado ou, sem um, o parágrafo do cursor.
+  final PageEditor editor;
   final StyleBook book;
+
+  /// O que os parágrafos do trecho têm em comum; null se são diferentes.
+  T? _same<T>(T? Function(Para p) of) {
+    final all = editor.picked.map(of).toSet();
+    return all.length == 1 ? all.single : null;
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: target.changes,
+    listenable: Listenable.merge([editor, editor.tools]),
     builder: (context, _) {
       final l10n = AppLocalizations.of(context);
       final theme = Theme.of(context), plain = theme.textTheme.bodyLarge!;
-      final style = target.style;
+      final style = _same((p) => p.style);
       // Sem um alinhamento posto, aceso fica o do estilo.
-      final shown = switch (target.align) {
+      final shown = switch (_same((p) => p.align)) {
         ParaAlign.style ||
         null when style != null => switch (book.styles[style]?.align) {
           BlockAlign.center => ParaAlign.center,
@@ -227,9 +123,9 @@ class FormatPanel extends StatelessWidget {
             ),
           );
       Widget mark(IconData icon, String label, int flag) =>
-          toggle(icon, label, target.isOn(flag), () => target.toggle(flag));
+          toggle(icon, label, editor.isOn(flag), () => editor.toggle(flag));
       Widget align(IconData icon, String label, ParaAlign a) =>
-          toggle(icon, label, shown == a, () => target.setAlign(a));
+          toggle(icon, label, shown == a, () => editor.setAlign(a));
       return ListView(
         key: const Key('formatar'),
         shrinkWrap: true,
@@ -302,7 +198,7 @@ class FormatPanel extends StatelessWidget {
                 style: book.lookOf(s, plain),
               ),
               trailing: s == style ? const Icon(Icons.check) : null,
-              onTap: () => target.setStyle(s),
+              onTap: () => editor.setStyle(s),
             ),
         ],
       );
