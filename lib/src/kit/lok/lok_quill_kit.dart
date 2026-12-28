@@ -238,6 +238,14 @@ class LokQuillKit implements QuillKit {
   /// entrada. A interface não espera.
   void _waitKeys() => _native.uno(_waitKeysMacro, '');
 
+  /// Antes de gravar (D-143): o texto e as teclas esperam na fila do motor, e
+  /// o salvar roda na hora. Sem isto, um salvar colado na última letra podia
+  /// gravar o arquivo sem ela.
+  void _waitInput() {
+    _order.beforeInput();
+    _waitKeys();
+  }
+
   @override
   void postMouse(
     MouseEventType type,
@@ -272,6 +280,7 @@ class LokQuillKit implements QuillKit {
   @override
   void saveAs(String path, String format) {
     _saves.add(null);
+    _waitInput();
     _native.saveAs(path, format, 'TakeOwnership');
   }
 
@@ -281,6 +290,7 @@ class LokQuillKit implements QuillKit {
   @override
   void exportCopy(String path, String format) {
     _saves.add(path);
+    _waitInput();
     _native.saveAs(path, format, '');
   }
 

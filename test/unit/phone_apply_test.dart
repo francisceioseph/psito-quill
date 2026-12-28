@@ -426,6 +426,114 @@ void main() {
     expect([for (final x in chapter()) x.text], contains('Ana chegou.'));
   });
 
+  group('os capítulos do telefone (D-147)', () {
+    NewChapter born(
+      String id,
+      List<Para> paras, {
+      String? source,
+      String title = 'Dois',
+    }) => (id: id, title: title, after: 'c1', source: source, paras: paras);
+    List<String> of(String id) => [
+      for (final x in readParagraphs('$dir/${book().find(id)!.$1.file}')!.paras)
+        x.text,
+    ];
+
+    test('Dado um capítulo dividido, então o resto é o seguinte, e repetir '
+        'não o faz de novo', () async {
+      final packet = ChangePacket(
+        'a',
+        texts: [
+          (
+            id: 'c1',
+            edit: TextEdit(base, [
+              (origin: 0, para: base[0]),
+              (origin: 1, para: base[1]),
+            ]),
+          ),
+        ],
+        chapters: [
+          born('c2', [base[2]], source: 'c1'),
+        ],
+      );
+      for (var i = 0; i < 2; i++) {
+        expect(await apply.apply(dir, packet), isEmpty);
+        expect([for (final c in book().chapters) c.id], ['c1', 'c2']);
+        expect(of('c1'), ['Um', 'Ana chegou.']);
+        expect(of('c2'), ['O poço estava seco.']);
+      }
+      nothingLeft();
+    });
+
+    test('Dado que o computador mexeu no trecho dividido, então nenhum dos '
+        'dois textos some', () async {
+      writeParasOdt(
+        '$dir/capitulos/001-um.odt',
+        [
+          paraXml('Heading 1', const [ParaRun('Um')]),
+          paraXml('Text body', const [ParaRun('Ana chegou.')]),
+          paraXml('Text body', const [ParaRun('O poço tinha água.')]),
+        ].join(),
+      );
+      await apply.apply(
+        dir,
+        ChangePacket(
+          'a',
+          texts: [
+            (
+              id: 'c1',
+              edit: TextEdit(base, [
+                (origin: 0, para: base[0]),
+                (origin: 1, para: base[1]),
+              ]),
+            ),
+          ],
+          chapters: [
+            born('c2', [base[2]], source: 'c1'),
+          ],
+        ),
+      );
+      expect(of('c2'), ['O poço estava seco.']);
+      expect(of('c1'), contains('O poço tinha água.'));
+    });
+
+    test('Dado um capítulo novo, então ele entra depois do pedido, com o '
+        'formato que o telefone deu', () async {
+      final para = Para('Text body', [
+        const ParaRun.of('Ana', ParaRun.underlineFlag | ParaRun.boldFlag),
+        const ParaRun(' partiu.'),
+      ], align: ParaAlign.center);
+      expect(
+        await apply.apply(
+          dir,
+          ChangePacket(
+            'a',
+            chapters: [
+              born('c9', [para]),
+            ],
+          ),
+        ),
+        isEmpty,
+      );
+      final node = book().chapters.last;
+      expect((node.id, node.title), ('c9', 'Dois'));
+      expect(readParagraphs('$dir/${node.file}')!.paras.single, para);
+      nothingLeft();
+    });
+
+    test('Dado um título mudado nos dois, então fica o do computador, e o do '
+        'telefone volta no aviso', () async {
+      Future<List<Conflict>?> title(String base, String now) => apply.apply(
+        dir,
+        ChangePacket(now, titles: [(id: 'c1', base: base, now: now)]),
+      );
+      expect(await title('Um', 'A chegada'), isEmpty);
+      expect(book().find('c1')!.$1.title, 'A chegada');
+      final lost = (await title('Um', 'Outro'))!.single;
+      expect((lost.kind, lost.text), (ConflictKind.title, 'Outro'));
+      expect(book().find('c1')!.$1.title, 'A chegada');
+    });
+  });
+
   group('o serviço', () {
     late PhoneService service;
     final key = List.filled(32, 7);

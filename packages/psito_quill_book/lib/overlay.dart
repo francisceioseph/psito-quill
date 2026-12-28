@@ -87,21 +87,63 @@ Map<int, List<TextBlock>> _bySource(ChapterText text) {
   }
   final bySource = _bySource(text);
   final styles = {for (final s in text.styles) s.name: s.look};
-  return (
-    where: where,
-    frames: [
-      for (final (i, p) in now.indexed)
-        if (where[i] >= 0 && file[where[i]].style == p.style)
-          bySource[where[i]]
-                  ?.where((b) => b.source >= 0)
-                  .firstOrNull
-                  ?.withRuns(const []) ??
-              blockOfStyle(p.style, styles[p.style])
-        else
-          blockOfStyle(p.style, styles[p.style]),
-    ],
-  );
+  final frames = <TextBlock>[];
+  // O do arquivo de que os novos vêm depois.
+  var above = -1;
+  for (final (i, p) in now.indexed) {
+    TextBlock? frame;
+    if (where[i] >= 0) {
+      above = i;
+      if (file[where[i]].style == p.style) {
+        final b = bySource[where[i]]?.where((b) => b.source >= 0).firstOrNull;
+        frame = b == null ? null : _faceOf(b, styles[p.style]);
+      }
+    } else if (above >= 0 && now[above].style == p.style) {
+      frame = heirOf(frames[above], styles[p.style]);
+    }
+    frames.add(
+      alignedAs(
+        frame ?? blockOfStyle(p.style, styles[p.style]),
+        p,
+        styles[p.style],
+      ),
+    );
+  }
+  return (where: where, frames: frames);
 }
+
+/// O bloco [b] vazio, com a cara dele. As marcas ficam as do estilo: as postas à
+/// mão estão no texto ([ParaRun]), e tirá-las de lá tem de bastar.
+TextBlock _faceOf(TextBlock b, TextLook? style) => TextBlock(
+  b.kind,
+  const [],
+  level: b.level,
+  align: b.align,
+  firstLineIndent: b.firstLineIndent,
+  inset: b.inset,
+  marker: b.marker,
+  style: b.style,
+  source: b.source,
+  look: b.look.markedAs(style),
+);
+
+/// A cara de um parágrafo novo depois de [above], do mesmo estilo: a dele, como
+/// no Enter de um editor (D-146). As marcas são do texto, e ficam as do estilo
+/// ([style]). Null se [above] não é um parágrafo comum: um título, uma
+/// cena, um item de lista e uma imagem o computador também não continua.
+TextBlock? heirOf(TextBlock above, TextLook? style) =>
+    above.kind != BlockKind.paragraph
+    ? null
+    : TextBlock(
+        above.kind,
+        const [],
+        level: above.level,
+        align: above.align,
+        firstLineIndent: above.firstLineIndent,
+        inset: above.inset,
+        style: above.style,
+        look: above.look.markedAs(style),
+      );
 
 /// Os trechos de [p] com o que o estilo dele já é.
 List<TextRun> runsOf(Para p, TextLook look) => [
@@ -110,10 +152,35 @@ List<TextRun> runsOf(Para p, TextLook look) => [
       r.text,
       bold: r.bold || (look.bold ?? false),
       italic: r.italic || (look.italic ?? false),
-      underline: look.underline ?? false,
-      strike: look.strike ?? false,
+      underline: r.underline || (look.underline ?? false),
+      strike: r.strike || (look.strike ?? false),
     ),
 ];
+
+/// O bloco [b] com o alinhamento posto em [p]; [style] é a cara do estilo dele.
+TextBlock alignedAs(TextBlock b, Para p, TextLook? style) {
+  final want = switch (p.align) {
+    null => b.look.align,
+    ParaAlign.style => style?.align,
+    ParaAlign.start => BlockAlign.start,
+    ParaAlign.center => BlockAlign.center,
+    ParaAlign.end => BlockAlign.end,
+    ParaAlign.justify => BlockAlign.justify,
+  };
+  if (p.locked || want == b.look.align) return b;
+  return TextBlock(
+    b.kind,
+    b.runs,
+    level: b.level,
+    align: want ?? BlockAlign.start,
+    firstLineIndent: b.firstLineIndent,
+    inset: b.inset,
+    marker: b.marker,
+    style: b.style,
+    source: b.source,
+    look: b.look.aligned(want),
+  );
+}
 
 /// Um bloco vazio do estilo [style], com a cara [look].
 TextBlock blockOfStyle(String style, [TextLook? look]) {
@@ -123,6 +190,7 @@ TextBlock blockOfStyle(String style, [TextLook? look]) {
       BlockKind.scene,
       const [],
       align: BlockAlign.center,
+      style: style,
       look: l,
     );
   }
@@ -134,6 +202,7 @@ TextBlock blockOfStyle(String style, [TextLook? look]) {
     align: l.align ?? BlockAlign.start,
     firstLineIndent: (l.indent ?? 0) > minIndentCm,
     inset: (l.left ?? 0) > minIndentCm,
+    style: style,
     look: l,
   );
 }

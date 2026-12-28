@@ -3,6 +3,9 @@ import 'dart:io';
 
 import 'package:bolso/src/app.dart';
 import 'package:bolso/src/library.dart';
+import 'package:bolso/src/pages/page_editor.dart';
+import 'package:bolso/src/pages/page_marks.dart';
+import 'package:bolso/src/pages/page_touch.dart';
 import 'package:bolso/src/phone.dart';
 import 'package:bolso/src/sync.dart';
 import 'package:flutter/material.dart';
@@ -63,6 +66,13 @@ String contentXml(String body) =>
     '<office:document-content><office:automatic-styles>'
     '<style:style style:name="I" style:family="text">'
     '<style:text-properties fo:font-style="italic"/></style:style>'
+    // Um parágrafo todo marcado, e só um trecho riscado.
+    '<style:style style:name="P9" style:family="paragraph" '
+    'style:parent-style-name="Text_20_body"><style:text-properties '
+    'style:text-line-through-style="solid" style:text-underline-style="solid" '
+    'fo:font-weight="bold" fo:font-style="italic"/></style:style>'
+    '<style:style style:name="K" style:family="text"><style:text-properties '
+    'style:text-line-through-style="solid"/></style:style>'
     '</office:automatic-styles><office:body><office:text>$body'
     '</office:text></office:body></office:document-content>';
 
@@ -167,7 +177,15 @@ Future<Library> pumpBolso(
 
 /// O app abre no livro (D-140): a estante fica um voltar atrás.
 Future<void> toShelf(WidgetTester tester) async {
-  await tester.tap(find.byType(BackButton).last);
+  final back = find.byType(BackButton);
+  if (back.evaluate().isNotEmpty) {
+    await tester.tap(back.last);
+  } else {
+    // No livro, a estante está no menu do canto (D-149).
+    await tester.tap(find.byTooltip('Estante, computador e letra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seus livros').last);
+  }
   await tester.pumpAndSettle();
 }
 
@@ -191,4 +209,96 @@ Future<void> waitReading(WidgetTester tester) async {
     if (i > 5 && find.byKey(const Key('leitura')).evaluate().isNotEmpty) break;
   }
   await tester.pumpAndSettle();
+}
+
+/// Um item do menu do texto. Os que não cabem ficam atrás dos três pontos.
+Future<void> tapInMenu(WidgetTester tester, String label) async {
+  if (find.text(label).evaluate().isEmpty) {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TextSelectionToolbar),
+        matching: find.byIcon(Icons.more_vert),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(label));
+}
+
+/// O parágrafo em que se escreve; nada, só lendo.
+final writing = find.byWidgetPredicate((w) => w is FieldSemantics && w.active);
+
+PageEditor editorOf(WidgetTester tester) =>
+    tester.widget<PageTouch>(find.byType(PageTouch)).editor;
+
+/// O que o teclado tem na mão: o parágrafo do cursor, e onde ele começa.
+(TextEditingValue, int, int) _penOf(WidgetTester tester) {
+  final v = editorOf(tester).input.currentTextEditingValue;
+  final at = v.selection.extentOffset;
+  final from = at == 0 ? 0 : v.text.lastIndexOf('\n', at - 1) + 1;
+  final to = v.text.indexOf('\n', at);
+  return (v, from, to < 0 ? v.text.length : to);
+}
+
+/// O texto do parágrafo do cursor, e o cursor nele, como o teclado os vê.
+String penText(WidgetTester tester) {
+  final (v, from, to) = _penOf(tester);
+  return v.text.substring(from, to);
+}
+
+int penAt(WidgetTester tester) {
+  final (v, from, _) = _penOf(tester);
+  return v.selection.extentOffset - from;
+}
+
+/// O teclado troca o parágrafo do cursor por [text].
+Future<void> penWrite(WidgetTester tester, String text) async {
+  final (v, from, to) = _penOf(tester);
+  tester.testTextInput.updateEditingValue(
+    TextEditingValue(
+      text: v.text.replaceRange(from, to, text),
+      selection: TextSelection.collapsed(offset: from + text.length),
+    ),
+  );
+  await tester.pump();
+}
+
+/// O teclado escreve [text] no lugar do que está selecionado.
+Future<void> penType(WidgetTester tester, String text) async {
+  final v = _penOf(tester).$1, s = v.selection;
+  tester.testTextInput.updateEditingValue(
+    TextEditingValue(
+      text: v.text.replaceRange(s.start, s.end, text),
+      selection: TextSelection.collapsed(offset: s.start + text.length),
+    ),
+  );
+  await tester.pump();
+}
+
+/// O apagar do teclado.
+Future<void> penBack(WidgetTester tester) async {
+  final v = _penOf(tester).$1, s = v.selection;
+  final from = s.isCollapsed ? s.start - 1 : s.start;
+  tester.testTextInput.updateEditingValue(
+    TextEditingValue(
+      text: v.text.replaceRange(from, s.end, ''),
+      selection: TextSelection.collapsed(offset: from),
+    ),
+  );
+  await tester.pump();
+}
+
+/// O teclado leva o cursor, ou um trecho, a este ponto do parágrafo.
+Future<void> penSelect(WidgetTester tester, int from, [int? to]) async {
+  final (v, start, _) = _penOf(tester);
+  tester.testTextInput.updateEditingValue(
+    TextEditingValue(
+      text: v.text,
+      selection: TextSelection(
+        baseOffset: start + from,
+        extentOffset: start + (to ?? from),
+      ),
+    ),
+  );
+  await tester.pump();
 }

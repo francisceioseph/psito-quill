@@ -5,6 +5,7 @@ import 'package:psito_quill_book/chapter_text.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../typeset.dart';
+import 'page_marks.dart';
 
 class BlockView extends StatefulWidget {
   const BlockView({
@@ -45,23 +46,6 @@ class BlockView extends StatefulWidget {
           height: 1.3,
         );
 
-  /// A letra de um campo no lugar do bloco vazio [b]: a de um trecho sem
-  /// marcas próprias, que na leitura herda o que o estilo já é.
-  static TextStyle fieldStyle(TextBlock b, TextStyle style, Typeset? page) {
-    final l = b.look;
-    final underline = l.underline ?? false, strike = l.strike ?? false;
-    return styleOf(b, style, page).copyWith(
-      fontWeight: l.bold ?? false ? FontWeight.bold : null,
-      fontStyle: l.italic ?? false ? FontStyle.italic : null,
-      decoration: underline || strike
-          ? TextDecoration.combine([
-              if (underline) TextDecoration.underline,
-              if (strike) TextDecoration.lineThrough,
-            ])
-          : null,
-    );
-  }
-
   static TextAlign alignOf(TextBlock b, Typeset? page) =>
       b.kind == BlockKind.scene
       ? TextAlign.center
@@ -73,8 +57,8 @@ class BlockView extends StatefulWidget {
           BlockAlign.end => TextAlign.end,
         };
 
-  /// O recuo da primeira linha, como na página; null sem recuo. Vale por um
-  /// caractere: na escrita, fica no lugar do invisível do começo.
+  /// O recuo da primeira linha, como na página; null sem recuo. No desenho,
+  /// vale por um caractere (o [TextSpot] o desconta).
   static InlineSpan? indentOf(TextBlock b, Typeset? page) =>
       !b.firstLineIndent || b.kind != BlockKind.paragraph
       ? null
@@ -82,8 +66,7 @@ class BlockView extends StatefulWidget {
       ? const TextSpan(text: '\u2003', semanticsLabel: '')
       : WidgetSpan(child: SizedBox(width: page.indentOf(b.look)));
 
-  /// O lugar do bloco na página: os espaços e o papel dele. O campo da escrita
-  /// usa o mesmo, e por isso o texto não anda (D-139).
+  /// O lugar do bloco na página: os espaços e o papel dele.
   static Widget place(TextBlock b, double size, Typeset? page, Widget body) {
     if (page != null && b.kind != BlockKind.listItem) {
       return Semantics(
@@ -112,7 +95,7 @@ class BlockView extends StatefulWidget {
       _ => Padding(
         padding: EdgeInsets.only(
           left: b.inset ? size * 1.4 : 0,
-          bottom: b.firstLineIndent ? size * 0.15 : size * 0.7,
+          bottom: b.firstLineIndent ? size * 0.15 : size,
         ),
         child: SizedBox(width: double.infinity, child: body),
       ),
@@ -183,9 +166,7 @@ class _BlockViewState extends State<BlockView> {
             ? null
             : FontStyle.normal,
         color: live ? colors.primary : page?.colorOf(r.color),
-        backgroundColor: marked
-            ? colors.tertiary.withValues(alpha: 0.16)
-            : null,
+        backgroundColor: marked ? colors.primaryContainer : null,
         decoration: r.underline || r.strike || live
             ? TextDecoration.combine([
                 if (r.underline || live) TextDecoration.underline,
@@ -244,10 +225,15 @@ class _BlockViewState extends State<BlockView> {
         ),
       );
     }
-    final body = Text.rich(
-      TextSpan(children: [?BlockView.indentOf(b, page), ..._spans(b, colors)]),
-      style: style,
-      textAlign: BlockView.alignOf(b, page),
+    final indent = BlockView.indentOf(b, page);
+    final body = TextSpot(
+      lead: indent == null ? 0 : 1,
+      length: b.runs.fold(0, (n, r) => n + r.text.length),
+      child: Text.rich(
+        TextSpan(children: [?indent, ..._spans(b, colors)]),
+        style: style,
+        textAlign: BlockView.alignOf(b, page),
+      ),
     );
     if (b.kind != BlockKind.listItem) {
       return BlockView.place(b, size, page, body);

@@ -380,9 +380,22 @@ class Library extends ChangeNotifier {
     return sum;
   }
 
+  /// Um capítulo que o computador ainda não conhece: um novo conta desde o
+  /// zero; o resto de um dividido já estava escrito.
+  void startsAt(String folder, String id, int words) {
+    final d = _days[folder];
+    if (d == null) return;
+    _days[folder] = (day: d.day, base: {...d.base, id: words});
+    _writeState();
+  }
+
   /// A base que o computador diz. A de outro dia não serve.
   void keepDay(String folder, DayWords day, {DateTime? now}) {
     final old = _days[folder];
+    if (old != null && old.day == day.day) {
+      // Os capítulos daqui que ele ainda não tem.
+      day = (day: day.day, base: {...old.base, ...day.base});
+    }
     if (day.day != dayKey(now ?? DateTime.now()) ||
         old?.day == day.day && mapEquals(old!.base, day.base)) {
       return;

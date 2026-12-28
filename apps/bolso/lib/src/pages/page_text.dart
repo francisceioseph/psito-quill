@@ -57,7 +57,7 @@ class PageText {
     this.threads = const [],
     double? bodySize,
   }) : notes = text.notes,
-       styles = {for (final s in text.styles) s.name: s.look},
+       styles = _withHeadings({for (final s in text.styles) s.name: s.look}),
        bodySize = bodySize ?? text.bodySize {
     final all = blocksByPara(text, doc.paras, now);
     blocks = all.blocks;
@@ -107,6 +107,27 @@ class PageText {
           ],
         );
       });
+
+  /// O arquivo só traz os títulos que já se usaram, e a escrita oferece os três:
+  /// os que faltam têm a cara que o computador dá a eles, a de fábrica do motor.
+  static Map<String, TextLook> _withHeadings(Map<String, TextLook> styles) {
+    final base = styles['Heading'];
+    for (final (name, size, top) in const [
+      ('Heading 1', 1.3, 0.42),
+      ('Heading 2', 1.15, 0.35),
+      ('Heading 3', 1.01, 0.25),
+    ]) {
+      styles[name] ??= TextLook(
+        bold: true,
+        font: base?.font,
+        size: (base?.size ?? 14) * size,
+        color: base?.color,
+        top: top,
+        bottom: 0.21,
+      );
+    }
+    return styles;
+  }
 
   final ParaDoc doc;
   final List<List<TextRun>> notes;

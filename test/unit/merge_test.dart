@@ -222,9 +222,13 @@ void main() {
       final b = [p('a'), lock('nota'), p('a')];
       final e = edit(b, '0 1 2=z');
       expect(merged(e, [p('novo'), ...b]), 'novo a nota z');
+      // Só dividir o capítulo tira um travado, e o pacote diz isso (D-147).
+      final cut = jsonDecode(
+        jsonEncode(edit(b, '0 2').toJson()),
+      ) as Map<String, Object?>;
+      expect(TextEdit.fromJson(cut).now, hasLength(2));
       expect(
-        () =>
-            TextEdit.fromJson(jsonDecode(jsonEncode(edit(b, '0 2').toJson()))),
+        () => TextEdit.fromJson(cut..remove('corte')),
         throwsFormatException,
       );
     });

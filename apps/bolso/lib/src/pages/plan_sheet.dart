@@ -9,6 +9,8 @@ import 'package:psito_quill_book/merge.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
+import '../theme.dart';
+import 'parts.dart';
 
 Future<void> showPlanSheet(
   BuildContext context, {
@@ -143,6 +145,7 @@ class _PlanSheetState extends State<_PlanSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final nothing = _plan.synopsis.isEmpty && _plan.beats.isEmpty;
     return SafeArea(
       child: Padding(
@@ -158,44 +161,37 @@ class _PlanSheetState extends State<_PlanSheet> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
             children: [
-              if (_canWrite) ...[
-                SegmentedButton<ChapterStatus>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final s in ChapterStatus.values)
-                      ButtonSegment(
-                        value: s,
-                        label: Text(statusLabel(l10n, s)),
-                      ),
-                  ],
-                  selected: {_plan.status},
-                  onSelectionChanged: (s) =>
-                      setState(() => _set(_plan.copyWith(status: s.single))),
+              Semantics(
+                header: true,
+                child: Text(
+                  widget.node.title,
+                  style: bookTitleStyle(colors, 24),
                 ),
-                const SizedBox(height: 20),
+              ),
+              const SizedBox(height: 6),
+              if (_canWrite) ...[
                 TextField(
                   key: const Key('sinopse'),
                   controller: _synopsis,
                   maxLines: null,
                   textCapitalization: TextCapitalization.sentences,
                   style: text.bodyLarge,
+                  // Sem moldura: é o texto do capítulo, e não um formulário.
                   decoration: InputDecoration(
-                    labelText: l10n.synopsis,
-                    border: const OutlineInputBorder(),
+                    hintText: l10n.synopsisHint,
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   onChanged: (v) => _set(_plan.copyWith(synopsis: v)),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 10),
               ] else if (nothing)
                 Text(l10n.noPlan)
               else if (_plan.synopsis.isNotEmpty) ...[
-                Text(l10n.synopsis, style: text.titleSmall),
-                const SizedBox(height: 4),
                 Text(_plan.synopsis, style: text.bodyLarge),
                 const SizedBox(height: 20),
               ],
-              if (_canWrite || _plan.beats.isNotEmpty)
-                Text(l10n.beats, style: text.titleSmall),
               if (_canWrite)
                 ReorderableListView(
                   shrinkWrap: true,
@@ -209,7 +205,7 @@ class _PlanSheetState extends State<_PlanSheet> {
                 )
               else
                 for (final b in _plan.beats) _beatRead(context, l10n, b),
-              if (_canWrite)
+              if (_canWrite) ...[
                 TextField(
                   key: const Key('nova-batida'),
                   controller: _fresh,
@@ -217,7 +213,16 @@ class _PlanSheetState extends State<_PlanSheet> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     hintText: l10n.beatNew,
-                    prefixIcon: const Icon(Icons.add),
+                    hintStyle: TextStyle(color: colors.primary),
+                    prefixIcon: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: 1,
+                      child: Icon(Icons.add, size: 22, color: colors.primary),
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
                     border: InputBorder.none,
                   ),
                   onSubmitted: (_) {
@@ -225,6 +230,17 @@ class _PlanSheetState extends State<_PlanSheet> {
                     _freshFocus.requestFocus();
                   },
                 ),
+                const SizedBox(height: 16),
+                PillChoice<ChapterStatus>(
+                  options: {
+                    for (final s in ChapterStatus.values)
+                      s: statusLabel(l10n, s),
+                  },
+                  chosen: _plan.status,
+                  onChoose: (s) =>
+                      setState(() => _set(_plan.copyWith(status: s))),
+                ),
+              ],
             ],
           ),
         ),
@@ -273,6 +289,9 @@ class _PlanSheetState extends State<_PlanSheet> {
         IconButton(
           tooltip: b.done ? l10n.beatUndo : l10n.beatDo,
           onPressed: () => _toggle(b),
+          // A caixa fica na margem do texto.
+          padding: EdgeInsets.zero,
+          alignment: AlignmentDirectional.centerStart,
           icon: _check(context, l10n, b),
         ),
         Expanded(
@@ -315,8 +334,13 @@ class _PlanSheetState extends State<_PlanSheet> {
           ReorderableDragStartListener(
             index: i,
             child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Icon(Icons.drag_handle, semanticLabel: l10n.beatMove),
+              padding: const EdgeInsets.fromLTRB(16, 14, 0, 14),
+              child: Icon(
+                Icons.drag_handle,
+                size: 20,
+                color: Theme.of(context).colorScheme.outline,
+                semanticLabel: l10n.beatMove,
+              ),
             ),
           ),
       ],

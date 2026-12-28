@@ -94,14 +94,22 @@ class PhoneApply {
   Future<PacketAnswer?> apply(String dir, ChangePacket packet) async {
     try {
       final out = <Conflict>[];
-      final texts = packet.texts.isNotEmpty || packet.comments.isNotEmpty;
+      final texts =
+          packet.texts.isNotEmpty ||
+          packet.comments.isNotEmpty ||
+          packet.chapters.isNotEmpty;
       // A base do dia é a de antes do que chega (D-141).
       if (texts) await day(dir);
       if (packet.drafts.isNotEmpty ||
           packet.notes.isNotEmpty ||
           packet.comments.isNotEmpty ||
+          packet.chapters.isNotEmpty ||
           packet.texts.isNotEmpty) {
         await _pause();
+      }
+      // Antes dos textos: o resto de um dividido ainda está no capítulo dele.
+      for (final c in packet.chapters) {
+        await _chapter(dir, c);
       }
       for (final d in packet.drafts) {
         await _draft(dir, d);
@@ -110,7 +118,12 @@ class PhoneApply {
         await _note(dir, n);
       }
       for (final t in packet.texts) {
-        await _text(dir, t, out);
+        await _text(
+          dir,
+          t,
+          out,
+          split: packet.chapters.any((c) => c.source == t.id),
+        );
       }
       for (final id in {for (final c in packet.comments) c.doc}) {
         await _comments(dir, id, [
@@ -118,6 +131,7 @@ class PhoneApply {
             if (c.doc == id) c,
         ], out);
       }
+      if (packet.titles.isNotEmpty) _titles(dir, packet.titles, out);
       if (packet.plans.isNotEmpty) _plans(dir, packet.plans, out);
       if (texts) await day(dir);
       return out;
@@ -218,6 +232,122 @@ class PhoneApply {
     out.addAll(lost);
   }
 
+  /// Os títulos (D-147). O arquivo do capítulo segue o dele quando o livro
+  /// abre de novo (D-100): renomeá-lo agora fecharia a aba de quem escreve.
+  void _titles(String dir, List<TitleChange> titles, List<Conflict> out) {
+    final lost = <Conflict>[];
+    _mutate(dir, (book) {
+      var changed = false;
+      for (final t in titles) {
+        final node = book.findAny(t.id);
+        if (node == null) {
+          lost.add(Conflict(ConflictKind.deleted, '', t.now));
+        } else if (node.title == t.now) {
+          continue;
+        } else if (node.title != t.base) {
+          // Mudou nos dois: fica o daqui.
+          lost.add(Conflict(ConflictKind.title, node.title, t.now));
+        } else {
+          node.title = t.now;
+          changed = true;
+        }
+      }
+      return changed;
+    });
+    out.addAll(lost);
+  }
+
+  // -------------------------------------------------- os capítulos (D-147) --
+
+  /// Um capítulo nascido no telefone. O resto de um dividido parte do arquivo
+  /// de onde ele saiu: o que não mudou fica com a formatação, as notas e as
+  /// imagens.
+  Future<void> _chapter(String dir, NewChapter c) async {
+    final book = _book(dir);
+    if (book.findAny(c.id) != null) return;
+    Directory('$dir/$chaptersDir').createSync(recursive: true);
+    final title = c.title.isEmpty ? names().fromPhone : c.title;
+    final file = newChapterFile(dir, title), path = '$dir/$file';
+    final from = c.source == null ? null : _docOf(book, c.source!);
+    try {
+      var done = false;
+      if (from != null && File('$dir/${from.file}').existsSync()) {
+        final source = '$dir/${from.file}';
+        await _ready(source);
+        final before = await _read(source);
+        if (before == null) throw const _NotNow();
+        done =
+            !before.tracked &&
+            await _rewrite(
+              source,
+              path,
+              before,
+              overwriteText(before.paras, c.paras),
+              newDoc: true,
+            );
+      }
+      if (!done) {
+        if (!await workspace.book.convertNewIn(dir, book, path)) {
+          throw const _NotNow();
+        }
+        final blank = await _read(path);
+        if (blank == null) throw const _NotNow();
+        final paras = [
+          for (final p in c.paras)
+            p.locked ? Para('Text body', [ParaRun(p.text)]) : p,
+          if (c.paras.isEmpty) Para('Text body', const []),
+        ];
+        // Um estilo que os capítulos novos não têm: o texto entra sem ele.
+        done =
+            await _rewrite(
+              path,
+              path,
+              blank,
+              overwriteText(blank.paras, paras),
+            ) ||
+            await _rewrite(
+              path,
+              path,
+              blank,
+              overwriteText(blank.paras, [
+                for (final p in paras) Para('Text body', p.runs),
+              ]),
+            );
+        if (!done) throw const _NotNow();
+      }
+      _mutate(dir, (book) {
+        if (book.findAny(c.id) != null) return false;
+        final at = book.find(c.after) ?? book.find(c.source ?? '');
+        final node = BookNode(
+          id: c.id,
+          kind: BookNodeKind.chapter,
+          title: title,
+          file: file,
+        );
+        if (at == null) {
+          book.nodes.add(node);
+        } else if (at.$1.isPart) {
+          at.$1.children.insert(0, node);
+        } else {
+          at.$2.insert(at.$2.indexOf(at.$1) + 1, node);
+        }
+        return true;
+      });
+      // O que se escreveu num novo conta hoje; o resto de um dividido, não.
+      if (c.source == null) _fromZero(dir, c.id);
+    } on Object {
+      if (_book(dir).findAny(c.id) == null) _delete(path);
+      rethrow;
+    }
+  }
+
+  void _fromZero(String dir, String id) {
+    final log = _isOpen(dir) ? workspace.book.goalLog : GoalLog.read(dir);
+    if (log == null || log.baseDay == null) return;
+    log.base[id] = 0;
+    log.write(dir);
+  }
+
   // ----------------------------------------------- os rascunhos e as notas --
 
   Future<void> _draft(String dir, NewDraft d) => _loose(
@@ -294,7 +424,14 @@ class PhoneApply {
     return null;
   }
 
-  Future<void> _text(String dir, TextChange t, List<Conflict> out) async {
+  /// [split]: o fim dele virou outro capítulo neste pacote. Se o computador
+  /// mudou o que devia sair, ele fica aqui também, e isso se diz.
+  Future<void> _text(
+    String dir,
+    TextChange t,
+    List<Conflict> out, {
+    bool split = false,
+  }) async {
     final at = _docOf(_book(dir), t.id);
     if (at == null || !File('$dir/${at.file}').existsSync()) {
       return _rescue(dir, t, out);
@@ -306,6 +443,12 @@ class PhoneApply {
     final merge = mergeText(t.edit, before.paras);
     if (merge.ops.isEmpty && !merge.conflict) return;
     var lost = merge.conflict || before.tracked;
+    if (split) {
+      final gone =
+          t.edit.base.length - t.edit.now.where((e) => e.origin != null).length;
+      final did = merge.ops.where((o) => o.kind == ParaOpKind.delete).length;
+      lost |= did < gone;
+    }
     if (merge.ops.isNotEmpty && !before.tracked) {
       final tmp = _beside(path);
       try {
@@ -335,7 +478,14 @@ class PhoneApply {
     if (tab == null || !doc.tabModified(tab)) return;
     final screen = doc.currentTab;
     if (tab != screen) doc.activateTab(tab);
-    if (doc.readOnly || !await workspace.save()) throw const _NotNow();
+    if (doc.readOnly) throw const _NotNow();
+    // Numa aba de fundo, o que se digita não espera: entraria nela, e não na
+    // da tela (D-145).
+    if (!await (tab == screen
+        ? doc.quietly(workspace.save)
+        : workspace.save())) {
+      throw const _NotNow();
+    }
     if (screen != null && doc.tabs.contains(screen)) doc.activateTab(screen);
     await _pause();
   }
@@ -344,7 +494,8 @@ class PhoneApply {
   /// dele junto.
   Future<void> _swap(String dir, String id, String path, String tmp) {
     final doc = workspace.doc;
-    return doc.whileWorking(() async {
+    // Ninguém pediu isto aqui: a tela não pisca (D-145).
+    Future<void> work() => doc.whileWorking(() async {
       // O documento pode ter aberto enquanto o motor trabalhava.
       final tab = workspace.tabOf(path);
       if (tab != null && doc.tabModified(tab)) throw const _NotNow();
@@ -357,9 +508,10 @@ class PhoneApply {
 
       final ok = tab == null
           ? await swap()
-          : await doc.reloadTab(tab, path, between: swap);
+          : await doc.reloadTab(tab, path, between: swap, hold: true);
       if (!ok) throw const _NotNow();
     });
+    return doc.quietly(work);
   }
 
   // ------------------------------------------------ os comentários (D-142) --
@@ -567,8 +719,9 @@ class PhoneApply {
     String source,
     String target,
     ParaDoc before,
-    TextMerge merge,
-  ) async {
+    TextMerge merge, {
+    bool newDoc = false,
+  }) async {
     final tmp = _beside(target);
     try {
       final ran = await _convert.convertWith(
@@ -583,14 +736,16 @@ class PhoneApply {
       if (!ran) return false;
       final got = await _read(tmp);
       if (got == null) return false;
-      if (!cameOut(merge, before, got)) {
+      if (!cameOut(merge, before, got, newDoc: newDoc)) {
         // Um arquivo que não nasceu deste motor muda só de ser regravado:
         // compara-se com ele regravado, sem troca nenhuma.
         final plain = '$tmp.igual.odt';
         try {
           if (!await _convert.convert(source, plain, 'odt')) return false;
           final same = await _read(plain);
-          if (same == null || !cameOut(merge, same, got)) return false;
+          if (same == null || !cameOut(merge, same, got, newDoc: newDoc)) {
+            return false;
+          }
         } finally {
           _delete(plain);
         }

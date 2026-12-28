@@ -11,12 +11,29 @@ import '../kit/lok/quill_macros.dart' show basicHex;
 /// mudou.
 String paragraphOps(List<ParaOp> ops, List<Para> computer) {
   final out = <String>[];
-  String runs(Para p) =>
-      [for (final r in p.runs) ';${r.flags}:${basicHex(r.text)}'].join();
+  // O alinhamento: vazio fica como está; "e" volta ao do estilo.
+  String runs(Para p, {ParaAlign? was}) => [
+    ';',
+    if (p.align != was)
+      switch (p.align) {
+        null => '',
+        ParaAlign.style => 'e',
+        ParaAlign.start => '0',
+        ParaAlign.end => '1',
+        ParaAlign.justify => '2',
+        ParaAlign.center => '3',
+      },
+    for (final r in p.runs) ';${r.flags.toRadixString(16)}:${basicHex(r.text)}',
+  ].join();
   for (final o in ops) {
     if (o.kind != ParaOpKind.replace) continue;
-    final style = o.para!.style == computer[o.at].style ? '' : o.para!.style;
-    out.add('T;${o.at};${basicHex(style)}${runs(o.para!)}');
+    final was = computer[o.at], same = o.para!.style == was.style;
+    final style = same ? '' : o.para!.style;
+    // Trocar de estilo já tira o alinhamento posto à mão.
+    out.add(
+      'T;${o.at};${basicHex(style)}'
+      '${runs(o.para!, was: same ? was.align : ParaAlign.style)}',
+    );
   }
   // Os que mudam a ordem vêm de trás para a frente: cada um só mexe no que já
   // passou. No mesmo índice, os novos entram antes de ele sair.

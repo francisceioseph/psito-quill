@@ -818,6 +818,7 @@ Sub AplicarParagrafos(trocas As String)
     ps(n) = e.nextElement()
     n = n + 1
   Loop
+  GarantirCena(trocas, "00430065006e0061")
   linhas = Split(trocas, "|")
   For k = 0 To UBound(linhas)
     v = Split(linhas(k), ";")
@@ -837,11 +838,19 @@ REM Junta com o de cima, que fica como está. O dispose() do parágrafo leva
 REM junto a nota de rodapé do de baixo (a 24.2).
 Sub TirarParagrafo(txt As Object, ps As Variant, i As Long)
   Dim c As Object, sobe As Boolean
+  REM Uma tabela só sai quando o capítulo se divide (D-147).
+  If EhTabela(ps(i)) Then
+    ps(i).dispose()
+    If i + 1 < UBound(ps) Then ps(i) = ps(i + 1)
+    Exit Sub
+  End If
   c = txt.createTextCursorByRange(ps(i).getStart())
   If i > 0 Then sobe = Not (EhTabela(ps(i - 1)) Or NaSecao(ps(i - 1)))
   REM O itálico do que sai não fica no fim do de cima.
   ps(i).setPropertyToDefault("CharWeight")
   ps(i).setPropertyToDefault("CharPosture")
+  ps(i).setPropertyToDefault("CharUnderline")
+  ps(i).setPropertyToDefault("CharStrikeout")
   If sobe Then
     c.goLeft(1, False)
     c.goRight(1, True)
@@ -864,6 +873,8 @@ Sub TrocarParagrafo(txt As Object, p As Object, v As Variant)
   REM O negrito do parágrafo inteiro mora no parágrafo, e não no texto.
   p.setPropertyToDefault("CharWeight")
   p.setPropertyToDefault("CharPosture")
+  p.setPropertyToDefault("CharUnderline")
+  p.setPropertyToDefault("CharStrikeout")
   PorTrechos(txt, c, v)
 End Sub
 
@@ -900,7 +911,7 @@ REM Põe um parágrafo antes ou depois de p e devolve o que o próximo usa: o
 REM novo (antes) ou o p (depois). Dividir um parágrafo deixa o objeto dele na
 REM metade de baixo, então o p é achado de novo.
 Function PorParagrafo(txt As Object, p As Object, v As Variant, antes As Boolean) As Object
-  Dim c As Object, d As Object
+  Dim c As Object, d As Object, igual As Boolean
   If EhTabela(p) Then
     REM Só o texto novo antes da tabela que abre o documento.
     d = ThisComponent.createInstance("com.sun.star.text.Paragraph")
@@ -917,24 +928,56 @@ Function PorParagrafo(txt As Object, p As Object, v As Variant, antes As Boolean
     d = txt.createTextCursorByRange(c.getStart())
     d.goLeft(1, False)
     PorParagrafo = d.createEnumeration().nextElement()
+    REM Depois de um do mesmo estilo, o novo fica com a formatação dele (D-146),
+    REM como no Enter. Dar o estilo de novo a tiraria. Pergunta-se ao novo: no
+    REM fim de um título, a quebra já dá o estilo seguinte.
+    igual = (c.ParaStyleName = De(v(2)))
   End If
   c.NumberingStyleName = ""
-  c.ParaStyleName = De(v(2))
+  If Not igual Then c.ParaStyleName = De(v(2))
   c.setPropertyToDefault("CharWeight")
   c.setPropertyToDefault("CharPosture")
+  c.setPropertyToDefault("CharUnderline")
+  c.setPropertyToDefault("CharStrikeout")
   PorTrechos(txt, c, v)
   If antes Then PorParagrafo = c.createEnumeration().nextElement()
 End Function
 
+REM O alinhamento (v(3)): vazio fica, "e" é o do estilo. Depois, os trechos: as
+REM marcas num dígito hexadecimal, dois-pontos e o texto.
 Sub PorTrechos(txt As Object, c As Object, v As Variant)
   Dim i As Integer, f As Integer
-  For i = 3 To UBound(v)
-    f = CInt(Left(v(i), 1))
+  If v(3) = "e" Then
+    c.setPropertyToDefault("ParaAdjust")
+  ElseIf v(3) <> "" Then
+    c.ParaAdjust = CInt(v(3))
+  End If
+  For i = 4 To UBound(v)
+    f = InStr("0123456789abcdef", Left(v(i), 1)) - 1
     c.collapseToEnd()
     txt.insertString(c, De(Mid(v(i), 3)), True)
     If f And 1 Then c.CharWeight = 150 Else c.setPropertyToDefault("CharWeight")
     If f And 2 Then c.CharPosture = 2 Else c.setPropertyToDefault("CharPosture")
+    If f And 4 Then c.CharUnderline = 1 Else c.setPropertyToDefault("CharUnderline")
+    If f And 8 Then c.CharStrikeout = 1 Else c.setPropertyToDefault("CharStrikeout")
   Next i
+End Sub
+
+REM O estilo da cena, num documento que ainda não o tem (D-147): o mesmo que o
+REM Quill põe pela cópia.
+Sub GarantirCena(trocas As String, nome As String)
+  Dim es As Object, e As Object
+  If InStr(trocas, ";" & nome & ";") = 0 Then Exit Sub
+  es = ThisComponent.getStyleFamilies().getByName("ParagraphStyles")
+  If es.hasByName(De(nome)) Then Exit Sub
+  e = ThisComponent.createInstance("com.sun.star.style.ParagraphStyle")
+  es.insertByName(De(nome), e)
+  e.ParentStyle = "Standard"
+  e.ParaAdjust = 3
+  e.ParaKeepTogether = True
+  e.ParaFirstLineIndent = 0
+  e.ParaTopMargin = 423
+  e.ParaBottomMargin = 423
 End Sub
 
 REM As etiquetas vêm separadas por quebras de linha.

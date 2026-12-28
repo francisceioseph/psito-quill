@@ -4720,6 +4720,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'a reply to a comment that is no longer in the text';
 
   @override
+  String get phoneConflictTitle => 'the title, which also changed here';
+
+  @override
   String get phoneSnapshotRestored => 'Before restoring from the phone';
 
   @override

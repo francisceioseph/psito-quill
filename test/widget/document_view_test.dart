@@ -393,9 +393,11 @@ void main() {
     ) async {
       final s = await pumpEditor(tester);
       const docWidthPx = 12474 / 15;
+      // O documento começa num pixel inteiro da tela (D-148).
+      final ratio = tester.view.devicePixelRatio;
+      final left = ((1200 - docWidthPx) / 2 * ratio).floorToDouble() / ratio;
       final origin =
-          tester.getTopLeft(find.byType(DocumentView)) +
-          const Offset((1200 - docWidthPx) / 2, 24);
+          tester.getTopLeft(find.byType(DocumentView)) + Offset(left, 24);
 
       await tester.tapAt(origin + const Offset(100, 50));
 

@@ -496,9 +496,12 @@ class DocumentController extends ChangeNotifier {
   }
 
   /// O que é da tela e não do documento: sai ao trocar de aba.
-  void _clearTransient() {
+  /// Com [keepTiles], a página continua a mostrar o que mostrava (D-145).
+  void _clearTransient({bool keepTiles = false}) {
     _forgetPaste();
-    _tiles.clear();
+    _held = false;
+    _waitingInput.clear();
+    if (!keepTiles) _tiles.clear();
     _previousScale = null;
     message = null;
     search = const SearchStatus();
@@ -532,6 +535,7 @@ class DocumentController extends ChangeNotifier {
     t.lastUsed = ++_useClock;
     _clearTransient();
     _restore(t);
+    _oldStates.clear();
     if (_recoveryDirty) _scheduleAutosave();
     if (t.engineId case final id?) {
       _switching = true;
@@ -549,8 +553,10 @@ class DocumentController extends ChangeNotifier {
   /// descarregou), no lugar dela: o cursor quieto, e o cursor de volta onde
   /// estava quando ela chegar.
   void _reopen(DocTab t) {
-    commandStates.clear();
-    docStatus = DocStatus.opening;
+    if (!_held) {
+      commandStates.clear();
+      docStatus = DocStatus.opening;
+    }
     _switching = true;
     _pendingOpens.add(t);
     _cursorQuiet = true;
@@ -648,11 +654,14 @@ class DocumentController extends ChangeNotifier {
   ///    fundo fica descarregada e reabre quando voltar à tela.
   /// O que a aba tinha sem salvar se perde: quem chama salva ou guarda antes.
   /// Se o [between] falhar, a aba fica no caminho velho, e devolve false.
+  /// Com [hold] (D-145), a tela não mostra "abrindo": a página fica como está
+  /// até o documento novo pintar por cima.
   Future<bool> reloadTab(
     DocTab t,
     String newPath, {
     Future<bool> Function()? between,
     Duration timeout = const Duration(seconds: 3),
+    bool hold = false,
   }) async {
     if (!tabs.contains(t) || _pendingOpens.contains(t)) return false;
     final screen = t == _current;
@@ -665,7 +674,15 @@ class DocumentController extends ChangeNotifier {
       t
         ..engineId = null
         ..paperScheme = null;
-      if (screen) {
+      if (screen && hold && isOpen) {
+        final waiting = [..._waitingInput];
+        _clearTransient(keepTiles: true);
+        _waitingInput.addAll(waiting);
+        _held = _switching = true;
+        selection = const [];
+        graphic = null;
+        _notifyView();
+      } else if (screen) {
         // Até reabrir, nada vai ao motor: a tela mostra "abrindo".
         _clearTransient();
         docStatus = DocStatus.opening;
@@ -712,6 +729,7 @@ class DocumentController extends ChangeNotifier {
     _pendingOpens.remove(t);
     if (t != _current) return;
     _current = null;
+    _held = false;
     tabRevision++;
     _switching = false;
     if (tabs.isEmpty) return;
@@ -842,6 +860,7 @@ class DocumentController extends ChangeNotifier {
 
   /// A área visível mudou (rolagem, tamanho da janela, escala).
   void setViewport(Rect visibleTwips, int scaleMilli) {
+    _viewport = visibleTwips;
     if (scaleMilli != this.scaleMilli) {
       _previousScale = this.scaleMilli;
       this.scaleMilli = scaleMilli;
@@ -849,6 +868,13 @@ class DocumentController extends ChangeNotifier {
     }
     if (isOpen) kit.setViewport(scaleMilli, visibleTwips);
   }
+
+  /// Tira os ladrilhos abaixo do fim do documento, que encolheu.
+  void _dropTilesPast(double height) => _tiles.removeWhere(
+    (_, t) =>
+        t.key.row * kit.tileSize * twipsPerPixel * 1000 / t.key.scaleMilli >=
+        height,
+  );
 
   void setZoom(double value) {
     final z =
@@ -865,6 +891,7 @@ class DocumentController extends ChangeNotifier {
   // ------------------------------------------------------------ edição --
 
   void postKey(int charCode, int keyCode) {
+    if (holdsInput) return whenReady(() => postKey(charCode, keyCode));
     if (!isOpen || busy != null) return;
     userKit.postKey(KeyEventType.input, charCode: charCode, keyCode: keyCode);
     userKit.postKey(KeyEventType.up, charCode: charCode, keyCode: keyCode);
@@ -873,6 +900,7 @@ class DocumentController extends ChangeNotifier {
 
   /// Texto confirmado pelo teclado ou pelo IME.
   void insertText(String text) {
+    if (holdsInput) return whenReady(() => insertText(text));
     if (canEdit && busy == null && text.isNotEmpty) {
       final rune = text.runes.length == 1 ? text.runes.first : -1;
       if (!_composing &&
@@ -1572,8 +1600,18 @@ class DocumentController extends ChangeNotifier {
       return;
     }
     snapshot = snap;
+    _forgetOldStates();
     _takePendingScene();
     notifyListeners();
+  }
+
+  /// O que o documento reaberto não disse até a cópia chegar era do de antes
+  /// (D-145): a 24.2 às vezes não manda a contagem ao abrir (D-054), e vale a
+  /// da cópia. Fora do [_readCopy]: uma função ali que use o controlador o
+  /// levaria junto para o isolate, que o recusa.
+  void _forgetOldStates() {
+    commandStates.removeWhere((k, _) => _oldStates.contains(k));
+    _oldStates.clear();
   }
 
   /// A cópia tem o texto do livro: sai assim que é lida (com a trava que o
@@ -2338,9 +2376,57 @@ class DocumentController extends ChangeNotifier {
       ? BusyKind.opening
       : _saving
       ? BusyKind.saving
-      : _working
+      : _working || _held
       ? BusyKind.working
       : null;
+
+  // ---------------------------- o trabalho que a pessoa não pediu (D-145) --
+
+  /// O capítulo da tela reabre no motor por baixo da página que continua a
+  /// mostrar o de antes ([reloadTab] com `hold`).
+  bool _held = false;
+
+  /// Um trabalho do Quill, não da pessoa (o texto do telefone que entra): a
+  /// tela não muda por causa dele.
+  bool _quiet = false;
+
+  /// A área que a vista pediu por último: quem reabre no lugar a pede de novo.
+  Rect _viewport = Rect.zero;
+
+  /// Os estados que são do documento de antes, até o de agora dizer os dele.
+  final _oldStates = <String>{};
+
+  /// Ocupado sem a pessoa ter pedido: o que ela digita espera, e entra depois.
+  bool get holdsInput => (_held || _quiet) && busy != null;
+  final _waitingInput = <void Function()>[];
+
+  /// Faz [input] agora, ou quando o trabalho quieto acabar, na ordem.
+  void whenReady(void Function() input) =>
+      holdsInput ? _waitingInput.add(input) : input();
+
+  void _runWaitingInput() {
+    if (_waitingInput.isEmpty || busy != null || _switching) return;
+    final inputs = [..._waitingInput];
+    _waitingInput.clear();
+    final quiet = _cursorQuiet;
+    for (final f in inputs) {
+      f();
+    }
+    // O cursor voltou ao lugar dele: a vista não corre atrás dos que o motor
+    // ainda manda da reabertura.
+    _cursorQuiet = quiet;
+  }
+
+  /// Faz [work] sem véu nem aviso na tela.
+  Future<T> quietly<T>(Future<T> Function() work) async {
+    _quiet = true;
+    try {
+      return await work();
+    } finally {
+      _quiet = false;
+      if (!_disposed) _runWaitingInput();
+    }
+  }
 
   /// Um trabalho de várias etapas no motor (dividir ou juntar capítulos,
   /// D-079): a tela trava como ao salvar, para uma tecla no meio não cair
@@ -2348,12 +2434,12 @@ class DocumentController extends ChangeNotifier {
   bool _working = false;
   Future<T> whileWorking<T>(Future<T> Function() work) async {
     _working = true;
-    notifyListeners();
+    _quiet ? _notifyView() : notifyListeners();
     try {
       return await work();
     } finally {
       _working = false;
-      if (!_disposed) notifyListeners();
+      if (!_disposed) _quiet ? _notifyView() : notifyListeners();
     }
   }
 
@@ -2456,7 +2542,8 @@ class DocumentController extends ChangeNotifier {
       _endSaving();
       notifyListeners();
     });
-    notifyListeners();
+    // Só o rodapé diz: a faixa não se refaz por um instante (D-145).
+    _notifyStatus();
     kit.saveAs(
       target,
       dot < 0 ? 'odt' : target.substring(dot + 1).toLowerCase(),
@@ -2532,6 +2619,7 @@ class DocumentController extends ChangeNotifier {
             ? _current
             : _pendingOpens.removeAt(0);
         tab?.engineId = id;
+        final held = _held && tab == _current;
         if (tab != null && tab != _current) {
           // Abriu, mas outra aba já está na tela (dois pedidos seguidos).
           tab
@@ -2562,17 +2650,37 @@ class DocumentController extends ChangeNotifier {
         // motor disser (com uma imagem selecionada, por exemplo).
         cursorVisible = true;
         if (_accessibility) kit.setAccessibility(true);
-        snapshot = FodtSnapshot.empty;
-        _setComments(const []);
-        changes = const [];
-        changesRevision++;
+        if (held) {
+          // O que a tela lê do de antes (a contagem, a Estrutura, os
+          // comentários) fica até chegar o do novo.
+          _held = false;
+          commandStates.remove('.uno:ModifiedStatus');
+          _oldStates.addAll(commandStates.keys);
+          _dropTilesPast(size.height);
+        } else {
+          _oldStates.clear();
+          snapshot = FodtSnapshot.empty;
+          _setComments(const []);
+          changes = const [];
+          changesRevision++;
+        }
         if (_liveChanges) _requestChanges();
         _applyPaperScheme();
         _putCursorBack();
         _deferOpenWork();
+        if (held) {
+          // A vista não mudou de medida, e não pediria os ladrilhos.
+          kit.setViewport(scaleMilli, _viewport);
+          _runWaitingInput();
+        }
       case DocumentOpenFailed(:final message):
         progress = null;
         _cursorToRestore = null;
+        if (_held) {
+          _held = false;
+          _waitingInput.clear();
+          _tiles.clear();
+        }
         final tab = _pendingOpens.isEmpty
             ? _current
             : _pendingOpens.removeAt(0);
@@ -2673,6 +2781,7 @@ class DocumentController extends ChangeNotifier {
         if (selection.isEmpty != rects.isEmpty) stateRevision++;
         selection = rects;
       case CommandStateChanged(:final command, :final value):
+        _oldStates.remove(command);
         if (commandStates[command] == value) return;
         commandStates[command] = value;
         if (command == '.uno:ModifiedStatus' && value == 'true') {

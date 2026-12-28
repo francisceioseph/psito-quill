@@ -2,8 +2,8 @@
 // Quill de bolso, D-133): um por elemento do corpo, na mesma ordem em que o
 // motor os enumera, para uma troca feita lá cair no parágrafo certo aqui.
 //
-// Editável é só o texto puro com negrito, itálico e quebra de linha, num
-// estilo com nome. Uma nota, um link, um campo, uma imagem, uma tabela ou uma
+// Editável é só o texto puro com negrito, itálico, sublinhado, riscado e quebra
+// de linha, num estilo com nome e com o alinhamento posto à mão. Uma nota, um link, um campo, uma imagem, uma tabela ou uma
 // lista travam o parágrafo: ele se lê, serve de âncora e nunca muda.
 import 'dart:convert';
 import 'dart:io';
@@ -14,11 +14,29 @@ import 'odt_zip.dart';
 
 /// Um trecho de um parágrafo editável.
 class ParaRun {
-  const ParaRun(this.text, {this.bold = false, this.italic = false});
+  const ParaRun(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strike = false,
+  });
+  const ParaRun.of(this.text, int flags)
+    : bold = flags & boldFlag != 0,
+      italic = flags & italicFlag != 0,
+      underline = flags & underlineFlag != 0,
+      strike = flags & strikeFlag != 0;
   final String text;
-  final bool bold, italic;
+  final bool bold, italic, underline, strike;
 
-  int get flags => (bold ? 1 : 0) | (italic ? 2 : 0);
+  static const boldFlag = 1, italicFlag = 2, underlineFlag = 4, strikeFlag = 8;
+  static const allFlags = 15;
+
+  int get flags =>
+      (bold ? boldFlag : 0) |
+      (italic ? italicFlag : 0) |
+      (underline ? underlineFlag : 0) |
+      (strike ? strikeFlag : 0);
 
   @override
   bool operator ==(Object other) =>
@@ -35,7 +53,7 @@ List<ParaRun> normalRuns(Iterable<ParaRun> runs) {
     if (r.text.isEmpty) continue;
     if (out.isNotEmpty && out.last.flags == r.flags) {
       final last = out.removeLast();
-      out.add(ParaRun(last.text + r.text, bold: r.bold, italic: r.italic));
+      out.add(ParaRun.of(last.text + r.text, r.flags));
     } else {
       out.add(r);
     }
@@ -43,8 +61,20 @@ List<ParaRun> normalRuns(Iterable<ParaRun> runs) {
   return out;
 }
 
+/// O alinhamento posto no parágrafo (D-147): [style] é o do estilo dele.
+enum ParaAlign {
+  style('estilo'),
+  start('inicio'),
+  center('centro'),
+  end('fim'),
+  justify('justificado');
+
+  const ParaAlign(this.key);
+  final String key;
+}
+
 class Para {
-  Para(this.style, Iterable<ParaRun> runs)
+  Para(this.style, Iterable<ParaRun> runs, {this.align})
     : runs = List.unmodifiable(normalRuns(runs)),
       lockedKey = null;
 
@@ -52,12 +82,20 @@ class Para {
   Para.locked(String key, String text)
     : style = '',
       runs = List.unmodifiable([if (text.isNotEmpty) ParaRun(text)]),
+      align = null,
       lockedKey = key;
 
   /// O nome do estilo, como o motor o conhece ("Text body").
   final String style;
   final List<ParaRun> runs;
   final String? lockedKey;
+
+  /// null: não se sabe (um telefone de antes do D-147). Aí ele não conta na
+  /// comparação, e o computador deixa o que está lá.
+  final ParaAlign? align;
+
+  /// O mesmo parágrafo, com outro texto.
+  Para withRuns(Iterable<ParaRun> runs) => Para(style, runs, align: align);
 
   bool get locked => lockedKey != null;
   String get text => runs.map((r) => r.text).join();
@@ -67,6 +105,9 @@ class Para {
     if (other is! Para || other.lockedKey != lockedKey) return false;
     if (locked) return true;
     if (other.style != style || other.runs.length != runs.length) return false;
+    if (align != null && other.align != null && align != other.align) {
+      return false;
+    }
     for (var i = 0; i < runs.length; i++) {
       if (runs[i] != other.runs[i]) return false;
     }
@@ -81,6 +122,7 @@ class Para {
       ? {'trava': lockedKey, 'texto': text}
       : {
           'estilo': style,
+          'alinha': ?align?.key,
           'trechos': [
             for (final r in runs) [r.flags, r.text],
           ],
@@ -94,13 +136,24 @@ class Para {
     if (j
         case {'estilo': final String style, 'trechos': final List<Object?> runs}
         when style.isNotEmpty && style.length <= 200) {
-      return Para(style, [
-        for (final r in runs)
-          if (r case [final int f, final String t] when f >= 0 && f < 4)
-            ParaRun(cleanText(t), bold: f & 1 != 0, italic: f & 2 != 0)
-          else
-            throw const FormatException('trecho'),
-      ]);
+      final align = (j as Map)['alinha'];
+      return Para(
+        style,
+        [
+          for (final r in runs)
+            if (r case [final int f, final String t]
+                when f >= 0 && f <= ParaRun.allFlags)
+              ParaRun.of(cleanText(t), f)
+            else
+              throw const FormatException('trecho'),
+        ],
+        align: align == null
+            ? null
+            : ParaAlign.values.firstWhere(
+                (a) => a.key == align,
+                orElse: () => throw const FormatException('alinhamento'),
+              ),
+      );
     }
     throw const FormatException('parágrafo');
   }
@@ -146,6 +199,24 @@ final _style = RegExp(
 );
 final _anyTag = RegExp(r'<(/?)([\w:.-]+)((?:\s[^>]*?)?)(/?)>');
 final _textProps = RegExp(r'<style:text-properties\s([^>]*?)/?>');
+final _paraProps = RegExp(r'<style:paragraph-properties\s([^>]*?)/?>');
+
+/// Tira de [t] o traço [kind] ("underline", "line-through") e diz se ele está
+/// ligado; null se não o diz. Um que não é o comum (duplo, ondulado, de outra
+/// cor) fica em [t]: o telefone não o faz igual.
+bool? _takeLine(Map<String, String> t, String kind) {
+  final p = 'style:text-$kind';
+  final style = t['$p-style'];
+  if (style == null) return null;
+  final plain =
+      const {null, 'auto'}.contains(t['$p-width']) &&
+      const {null, 'font-color'}.contains(t['$p-color']) &&
+      const {null, 'single'}.contains(t['$p-type']) &&
+      t['$p-text'] == null;
+  if (style != 'none' && (style != 'solid' || !plain)) return null;
+  t.removeWhere((k, _) => k.startsWith('$p-'));
+  return style == 'solid';
+}
 
 /// O que o Dart ignora num trecho: a língua e o número da edição não se veem.
 final _ignored = RegExp(
@@ -159,16 +230,20 @@ class _Auto {
     this.italic,
     this.other,
     this.signature,
-    this.layout,
-  );
+    this.layout, {
+    this.underline,
+    this.strike,
+    this.align = ParaAlign.style,
+  });
   final String? parent;
-  final bool? bold, italic;
+  final bool? bold, italic, underline, strike;
+  final ParaAlign align;
 
-  /// Diz mais do que o negrito e o itálico.
+  /// Diz mais do que o que os trechos sabem.
   final bool other;
   final String signature;
 
-  /// A assinatura sem o negrito e o itálico, que os trechos já dizem.
+  /// A assinatura sem o que os trechos já dizem.
   final String layout;
 }
 
@@ -186,13 +261,20 @@ Map<String, _Auto> _autoStyles(String xml) {
       ..removeWhere((k, _) => _ignored.hasMatch(k));
     final weight = t.remove('fo:font-weight'),
         slant = t.remove('fo:font-style');
+    final before = {...t};
+    final underline = _takeLine(t, 'underline'),
+        strike = _takeLine(t, 'line-through');
+    final said = {
+      'fo:font-weight',
+      'fo:font-style',
+      for (final k in before.keys)
+        if (!t.containsKey(k)) k,
+    };
     List<String> propsOf({required bool looks}) => [
       for (final p in _anyTag.allMatches(body))
         if (p[1]!.isEmpty)
           if ((odfAttrs(p[3]!)..removeWhere(
-                (k, _) =>
-                    _ignored.hasMatch(k) ||
-                    (!looks && (k == 'fo:font-weight' || k == 'fo:font-style')),
+                (k, _) => _ignored.hasMatch(k) || (!looks && said.contains(k)),
               ))
               case final attrs when attrs.isNotEmpty)
             '${p[2]}${(attrs.entries.map((e) => '${e.key}=${e.value}').toList()..sort())}',
@@ -207,6 +289,17 @@ Map<String, _Auto> _autoStyles(String xml) {
               !const {'bold', '700', 'normal', '400'}.contains(weight)),
       '${a['style:parent-style-name'] ?? ''}|${propsOf(looks: true)}|${a['style:master-page-name'] ?? ''}',
       '${a['style:parent-style-name'] ?? ''}|${propsOf(looks: false)}|${a['style:master-page-name'] ?? ''}',
+      underline: underline,
+      strike: strike,
+      align: switch (odfAttrs(
+        _paraProps.firstMatch(body)?[1] ?? '',
+      )['fo:text-align']) {
+        'start' || 'left' => ParaAlign.start,
+        'center' => ParaAlign.center,
+        'end' || 'right' => ParaAlign.end,
+        'justify' => ParaAlign.justify,
+        _ => ParaAlign.style,
+      },
     );
   }
   return out;
@@ -340,21 +433,33 @@ Para _lockedOf(String name, String inner) {
   return Para.locked('$tags|${odfParagraphText(inner)}', text);
 }
 
+/// O negrito, o itálico, o sublinhado e o riscado; null é o de fora.
+typedef _Marks = (bool?, bool?, bool?, bool?);
+
 /// O parágrafo editável; null se tem algo que o telefone não edita.
 Para? _editable(String? style, String inner, Map<String, _Auto> styles) {
   final own = styles['paragraph $style'];
   // O negrito do parágrafo inteiro, posto à mão, é do texto; o do estilo com
   // nome é do estilo.
-  final baseBold = own?.bold ?? false, baseItalic = own?.italic ?? false;
   final runs = <ParaRun>[];
-  final spans = <(bool?, bool?)>[];
+  final spans = <_Marks>[(own?.bold, own?.italic, own?.underline, own?.strike)];
   void write(String s) {
-    var bold = baseBold, italic = baseItalic;
-    for (final (b, i) in spans) {
+    var bold = false, italic = false, underline = false, strike = false;
+    for (final (b, i, u, k) in spans) {
       bold = b ?? bold;
       italic = i ?? italic;
+      underline = u ?? underline;
+      strike = k ?? strike;
     }
-    runs.add(ParaRun(s, bold: bold, italic: italic));
+    runs.add(
+      ParaRun(
+        s,
+        bold: bold,
+        italic: italic,
+        underline: underline,
+        strike: strike,
+      ),
+    );
   }
 
   var at = 0;
@@ -365,17 +470,22 @@ Para? _editable(String? style, String inner, Map<String, _Auto> styles) {
     switch (m[2]) {
       case 'text:span':
         if (close) {
-          if (spans.isNotEmpty) spans.removeLast();
+          if (spans.length > 1) spans.removeLast();
         } else if (!empty) {
           final name = odfAttrs(m[3]!)['text:style-name'];
           final look = _namedLooks[name];
           final auto = styles['text $name'];
           if (look != null) {
-            spans.add((look.$1 ? true : null, look.$2 ? true : null));
+            spans.add((
+              look.$1 ? true : null,
+              look.$2 ? true : null,
+              null,
+              null,
+            ));
           } else if (auto == null || auto.other) {
             return null;
           } else {
-            spans.add((auto.bold, auto.italic));
+            spans.add((auto.bold, auto.italic, auto.underline, auto.strike));
           }
         }
       case 'text:s':
@@ -394,7 +504,11 @@ Para? _editable(String? style, String inner, Map<String, _Auto> styles) {
   }
   if (at < inner.length) write(odfUnescape(inner.substring(at)));
   final named = own != null ? own.parent : style;
-  return Para(decodeStyleName(named ?? 'Standard'), runs);
+  return Para(
+    decodeStyleName(named ?? 'Standard'),
+    runs,
+    align: own?.align ?? ParaAlign.style,
+  );
 }
 
 /// Os atributos de uma marca, com os estilos automáticos trocados pelo que

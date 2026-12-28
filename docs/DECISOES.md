@@ -2279,3 +2279,90 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Um parágrafo comentado continua travado para a escrita** no telefone (D-133).
 - **As versões** ficam no computador: o telefone pede a lista e uma de cada vez, compara (`version_diff.dart`) e pede a volta. Antes, o que se escreveu vai; se não puder ir, a volta se recusa. O computador guarda o texto de agora antes de trocar.
 - **A memória do computador não cresceu:** pelo `ab.py`, a diferença fica entre −3,9 e +2,4 MB, dentro do ruído.
+
+## D-143 · Gravar espera o que se acabou de digitar
+
+- **O achado** (26/12/2026): no CI da 0.33.0, uma cópia gravada logo depois de um texto saiu sem ele. Na segunda tentativa passou.
+- **A causa:** no LOK 24.2, o texto e as teclas entram na fila do motor, e o `saveAs` roda na hora, na thread do kit. O gravar podia passar à frente. O texto não se perdia: entrava no documento logo depois, e o arquivo ficava atrás até o próximo salvamento.
+- **A medida** (`lok_script`, com o gravar colado na entrada): 12 de 12 arquivos atrás com o texto, e 12 de 12 com o Backspace. No app inteiro, 3 de 30, todos com o Backspace. No ritmo de uma pessoa (letras a cada 60 ms e o salvar 80 ms depois, com uma cópia saindo ao lado), 0 de 24: é raro, mas é o arquivo da pessoa.
+- **O conserto:** o `LokQuillKit` manda a macro `Esperar` (D-103) antes de todo salvamento e de toda cópia (`_waitInput`): o salvar, a recuperação, os instantâneos, o Localizar. A interface não espera. Com ela, 0 de 24 na sonda e 0 de 30 no app.
+- **O teste:** o passo da gravação no `engine_test`, com 15 textos e 15 Backspaces. Sem o conserto, ele falha.
+- **A memória** (`tool/ab.py`, 3 rodadas, a mediana): a anônima fica entre −2,4 e +4,8 MB (+4,8 logo depois de abrir o capítulo, +1,8 depois de digitar), dentro da variação entre execuções. A tecla até o ladrilho segue em 6,2 ms (p95).
+
+## D-144 · Selecionar vários parágrafos no telefone
+
+- **O pedido** (Francisco, 26/12/2026, usando o app): "não posso selecionar múltiplos parágrafos". Na leitura não havia seleção; na escrita, cada parágrafo é um campo, e a seleção parava nele.
+- **Como é:** segurar o dedo no texto e arrastar, com as alças do Android. O menu corta, copia e apaga, e as barras saem de cima das alças. No campo aberto, o menu ganha "Selecionar mais", junto do Copiar, que fecha o teclado e passa o parágrafo para a seleção da página. Com algo selecionado, um toque só solta.
+- **A peça** (`page_selection.dart`): o `SelectionArea` do Flutter por cima da página, e um `SelectionListener` por parágrafo. Só o primeiro e o último dizem onde a seleção para; os do meio vão inteiros pelo modelo, mesmo fora da tela. O texto copiado sai do modelo, um parágrafo por linha (o do Flutter os cola).
+- **A rolagem na borda é nossa:** a do Flutter só começa com o dedo fora da página, e no telefone ela é a tela toda.
+- **Apagar é um passo só do desfazer**, com "Desfazer" no aviso. Um parágrafo travado no trecho (nota, link, imagem, comentário) deixa copiar e recusa apagar.
+- **"Selecionar tudo" não existe:** pegaria só o que está montado perto da tela.
+- **Limite:** o que se copia é texto simples. Recortar e colar em outro lugar perde o negrito, o itálico e o estilo.
+
+
+## D-145 · O texto do telefone entra sem a tela piscar
+
+- **O pedido** (Francisco, 26/12/2026): "toda a tela do quill desktop pisca quando eu digito e ele sincroniza no quill de bolso".
+- **A causa:** o capítulo aberto troca de arquivo fechando e abrindo no motor (`reloadTab`), e a tela mostrava "abrindo" no meio: a página e os painéis saíam, os ladrilhos sumiam e o véu cobria tudo. O telefone manda a cada pausa, então piscava a cada pausa.
+- **O conserto:** `reloadTab(hold: true)`. O capítulo continua "aberto" para a tela, com a página, a contagem, a Estrutura e os comentários de antes, até o motor dizer os de agora. Só a troca do telefone usa: abrir, renomear e restaurar pela pessoa seguem mostrando "abrindo".
+- **Os ladrilhos voltam para a mesma vaga:** o `TileCache::clear` guarda o que cada vaga mostrava, e o mesmo ladrilho a pega de volta. A pintura nova cai no lugar da velha, sem memória a mais.
+- **O que se digita no meio espera** (`whenReady`) e entra depois, na ordem. Antes se perdia, e o piscar era o único aviso. Os atalhos e os cliques continuam parados nesse instante.
+- **O véu do D-066 espera 400 ms** antes de surgir: um salvar rápido também não pisca. No trabalho que a pessoa não pediu (`quietly`), nem surge.
+- **O teste:** o `phone_apply_test` da integração olha cada quadro da troca e digita com a aba reabrindo. Sem o conserto, falha.
+- **Limite:** se o texto do telefone é de um capítulo aberto em outra aba e com alterações sem salvar, o Quill ainda passa por ela um instante para salvar.
+- **A memória** (`tool/ab.py`, 3 rodadas, a mediana): a anônima fica entre −4,3 e +1,9 MB, dentro da variação entre execuções. A tecla até o ladrilho segue em 6,2 ms (p95).
+
+## D-146 · Colar vários parágrafos no telefone
+
+- **O pedido** (Francisco, 27/12/2026): "bugs de layout esquisitos no quill de bolso quando eu colo vários parágrafos, por exemplo, do claude".
+- **O que havia:** os parágrafos do meio apareciam em branco até o capítulo ser lido de novo (o texto estava guardado); as linhas em branco do que se colou viravam parágrafos vazios no livro; um colar longo jogava o campo para fora da tela e fechava o teclado; e os novos perdiam a formatação do vizinho, no telefone e no livro.
+- **O que se cola se limpa** (`tidyPaste`): os fins de linha de outros sistemas, as linhas em branco entre os parágrafos e os espaços das pontas saem. Um Enter sozinho não é um colar, e fica. Uma cena se faz pelo estilo, não por linhas em branco.
+- **O parágrafo novo tem a cara do de cima**, se é do mesmo estilo: o alinhamento, o recuo, os espaços e a entrelinha que estão no parágrafo, e não no estilo. É o Enter de qualquer editor. Muda o D-133, em que o novo só tinha o estilo: num livro importado, quase todos os parágrafos têm formatação própria, e os novos destoavam. O negrito e o itálico não se herdam. No computador é a macro `PorParagrafo`, que não dá o estilo de novo; no telefone, o `heirOf`.
+- **Depois de um título, de uma cena, de uma tabela, de uma seção ou no começo do documento**, o novo continua só com o estilo. No fim de um título, a quebra do motor já dá o estilo seguinte: a macro olha o estilo do novo, não o do de cima.
+- **Limite:** os asteriscos do Markdown (`**negrito**`) entram como texto.
+
+## D-147 · Formatar, cenas e capítulos no telefone
+
+- **O pedido** (Francisco, 27/12/2026): "eu não consigo mudar o estilo dos parágrafos", "as opções de edição são poucas se comparadas com o google docs", "não tem opções para adicionar nova cena, novo capítulo, dividir o capítulo".
+- **O erro do estilo:** o menu de estilos tirava o foco do campo, o teclado descia, e a página entendia isso como "parou de escrever" e fechava o campo antes do toque. Os testes não subiam o teclado, e por isso não viam. Agora o painel fica **no lugar do teclado**, com o campo aberto e o foco nele (`WritePanel`, no `PageEditor`).
+- **O painel Formatar** (`format_panel.dart`): negrito, itálico, sublinhado, riscado, os quatro alinhamentos e os estilos do livro. O mesmo painel serve ao parágrafo do campo (`FieldFormat`) e a um trecho selecionado, numa folha (`RangeFormat`). O "Voltar" tira o painel antes de encerrar a escrita.
+- **O modelo cresceu:** o `ParaRun` tem quatro marcas, e o `Para`, o alinhamento posto no parágrafo (`ParaAlign.style` é o do estilo; null é "não se sabe", de um telefone antigo, e não conta na comparação). Trocar de estilo tira o alinhamento posto, como no computador.
+- **Nova cena:** o parágrafo "Cena" depois do atual, e um vazio para escrever, num passo só do desfazer. Se o capítulo não tem o estilo, a macro o cria (`GarantirCena`).
+- **Os capítulos** ficam no `Pending` até o acerto e aparecem no livro por cima da cópia (`Pending.over`). O computador os cria **antes** de tirar o texto do outro: uma queda no meio repete texto, nunca o perde.
+- **Dividir parte do arquivo de origem:** o resto é uma cópia dele, menos o começo. As notas de rodapé, as tabelas, as imagens e a formatação vão junto. É o único caso em que o telefone tira um parágrafo travado, e o pacote diz (`corte`). Se o computador mexeu no mesmo trecho, os dois textos ficam.
+- **O título mudado nos dois lados** fica como está no computador, e o do telefone volta no aviso. O nome do arquivo segue o título quando o livro reabre (D-100): renomear na hora fecharia a aba de quem escreve.
+- **Um computador de antes** não anuncia a `edicao`: o pacote com novidades espera no telefone, com o aviso para atualizar o Quill. O resto da cópia continua vindo.
+- **Limites:** dividir não se desfaz com o desfazer. Listas, cor do texto, tamanho da letra, apagar capítulo e mudar a ordem deles continuam só no computador.
+
+## D-148 · A página cai em pixels inteiros
+
+- **O que se viu** (Francisco, 27/12/2026): "às vezes a renderização das fontes é engraçada no desktop". Numa faixa da página, a linha do til e a barra do "e" saíam repetidas ou engolidas.
+- **A causa:** o ladrilho já vem na resolução da tela e é desenhado sem filtro. A rolagem para em qualquer fração de pixel (o touchpad, o centralizar o cursor, a margem de uma janela de largura ímpar), e em meio pixel a placa repete uma linha e pula outra. Além disso, com uma escala quebrada, o arredondamento do zoom crescia a cada página.
+- **O conserto:** o `PixelSnap` anda com a página no máximo meio pixel, só no desenho; a rolagem continua livre. O documento começa num pixel inteiro, cada ladrilho da escala atual tem os seus 256 pixels exatos (`tileLocal`), e a geometria usa o zoom que o motor pinta.
+- **Não um filtro:** suavizar esconderia o defeito e deixaria a letra borrada em toda rolagem.
+- **O teste:** o `pixel_snap_test` confere cada ladrilho em três rolagens quebradas, três zooms, a tela em 125 % e a interface em 115 %.
+
+## D-149 · O telefone com a cara do estudo
+
+- **O pedido** (Francisco, 27/12/2026): "eu acho que o layout do quill de bolso está diferente do que você mostrou no estudo de UI/UX". Estava. As etapas U1 a U5 trouxeram as funções da proposta (`BOLSO-UX.md`), mas com os componentes prontos do Material.
+- **O que passou a ser igual à proposta:** o título do livro grande e serifado, dentro da rolagem; o cartão "Continuar em" branco; o estado do capítulo pela forma, à esquerda, e uma frase só por linha; a pílula do livro com o botão redondo de anotar; a pílula do capítulo de ponta a ponta, com os comentários; as palavras no lugar do título ao escrever; as letras (—, “ ”, B, I) na barra de escrever; a folha da ideia e a do plano sem molduras; a busca com o campo junto do teclado; o comentário num cartão que flutua, com o trecho à vista; as versões numa tela só.
+- **As peças** moram no `parts.dart` (`Floating`, `PillChoice`), no `book_nav.dart` e no `book_tiles.dart`. Uma tela nova usa estas, e não o `Card`, o `SegmentedButton` ou a `NavigationBar`.
+- **O que difere da proposta, de propósito:** Estilo e Inserir na barra de cima, no lugar dos três pontos enquanto se escreve (Francisco, no telefone: "não dão muito certo junto do teclado"), e os três pontos na página, porque as cenas, os capítulos e as versões (D-142, D-147) vieram depois dela; o rótulo de cor e a contagem de comentários na linha do capítulo; a pergunta antes de voltar a uma versão.
+- **O painel que sumia:** no Android o teclado desce aos poucos, e a página lia cada passo da descida como um teclado que subiu: fechava o painel e a escrita. Só conta o que sobe do nada. Os testes tiravam o teclado de uma vez; agora ele desce em passos.
+- **Um título que o livro ainda não usou** não está no arquivo, e o telefone o mostrava como texto comum. Agora tem a cara de fábrica do motor, a que o computador vai dar (`_withHeadings`).
+- **O que saiu da lista:** as palavras e o nome do estado de cada capítulo. Continuam ao segurar a linha, e o leitor de tela diz o estado. A linha de progresso da página também saiu.
+- **A estante e o menu do computador** foram para o canto do livro ("Estante, computador e letra"); o voltar do Android também leva à estante. A estante ganhou o mesmo desenho, que a proposta não mostrava.
+- **O teste:** o `screens_test` (tag `telas`) desenha dez telas com o livro da proposta, no claro e no escuro, em `apps/bolso/build/telas/`, para pôr ao lado dela. O `fit_test` confere uma tela de 320 com a letra a 200 %.
+
+## D-150 · Um cursor e uma seleção para o capítulo inteiro no telefone
+
+- **O pedido** (Francisco, 27/12/2026): "Eu ainda acho a mecanica de selecao meio esquisita sabe". Eram dois mundos: lendo, uma seleção de vários parágrafos que não se editava; escrevendo, um campo por parágrafo, que não saía dele. O protótipo à parte foi testado no telefone dele e aprovado ("Tudo funcionou direitinho"), e isto o leva ao editor.
+- **A decisão:** o `PageEditor` guarda um cursor e uma seleção (`base` e `extent`, um `Pos` cada: o parágrafo e a letra) para o texto todo. Não há mais campo do Flutter na página: o parágrafo se desenha igual, lendo ou escrevendo, e por isso nada anda ao começar (o D-139 agora vale por construção). Substitui o `runs_controller.dart` e o `page_selection.dart` (D-144).
+- **Toda mudança de texto** passa pelo `PageEditor.replace`, que recusa um trecho com um parágrafo que só o computador muda (`onRefused`). A cara do vizinho (D-146), a base de onde o texto partiu (D-133) e o diário (`Pending`) continuam como eram.
+- **O teclado** (`page_input.dart`) vê uma janela: os parágrafos da seleção e um de cada lado, unidos por `\n`. Apagar no começo é apagar o `\n`. A janela só anda sem composição, porque trocar o texto do teclado encerra a palavra dele. O "selecionar tudo" do teclado vira o capítulo todo.
+- **Os dedos** (`page_touch.dart`): um toque põe o cursor, dois pegam a palavra, três o parágrafo; segurar e arrastar anda por palavra; as alças, por letra, com a lupa; na borda, a página rola.
+- **O desenho** (`page_marks.dart`): duas camadas do tamanho da página leem o lugar das letras na hora de pintar. O cursor que pisca não refaz o texto, e uma letra digitada só refaz o parágrafo dela (`PageItem.turn`). Cada parágrafo diz onde está (`ItemBox`), porque a chave ainda aponta, no meio de um quadro, para o que a lista já soltou.
+- **O leitor de tela:** o parágrafo em que se escreve é um campo (`FieldSemantics`), com o texto, o cursor, andar por letra e palavra, copiar, recortar e colar. Os outros são texto, e um toque os abre.
+- **O que se perde:** sem o campo do Flutter, o que o Android oferece só a ele não vem de graça: o menu não traz "Traduzir" nem "Compartilhar", e o teclado não recebe o lugar do cursor na tela.
+- **Os testes:** o `editor_test` faz mil mudanças sorteadas pelo teclado e confere, a cada uma, que ele e o texto dizem o mesmo; o `select_test`, os gestos e o leitor de tela; o `still_test`, que nenhuma letra anda.
+- **O riscado que não saía** (Francisco, 27/12/2026: "o tachado não destacha"): num parágrafo todo marcado, o arquivo guarda a marca no parágrafo, e o telefone a tomava como parte da cara dele e a somava de volta ao texto. A cara (`_faceOf`, `TextLook.markedAs`) agora traz só o negrito, o itálico, o sublinhado e o riscado do estilo com nome; os postos à mão são do texto (`ParaRun`).

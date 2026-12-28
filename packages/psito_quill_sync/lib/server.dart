@@ -31,6 +31,8 @@ const abilities = [
   'metas',
   'comentarios',
   'versoes',
+  // Os capítulos, os títulos e a formatação do telefone (D-147).
+  'edicao',
 ];
 
 /// Um livro escolhido para ir ao telefone.
@@ -85,12 +87,19 @@ abstract mixin class SyncHost {
 }
 
 class SyncServer {
-  SyncServer._(this._server, this._context, this._host, this._firstTimeout);
+  SyncServer._(
+    this._server,
+    this._context,
+    this._host,
+    this._firstTimeout,
+    this._can,
+  );
 
   final RawServerSocket _server;
   final SecurityContext _context;
   final SyncHost _host;
   final Duration _firstTimeout;
+  final List<String> _can;
 
   int get port => _server.port;
 
@@ -121,6 +130,8 @@ class SyncServer {
     int port = 0,
     Duration firstTimeout = const Duration(seconds: 5),
     InternetAddress? address,
+    // Menos que tudo, só nos testes: um computador de antes.
+    List<String> can = abilities,
   }) async {
     final context = SecurityContext(withTrustedRoots: false)
       ..minimumTlsProtocolVersion = TlsProtocolVersion.tls1_3
@@ -134,7 +145,7 @@ class SyncServer {
       if (port == 0) rethrow;
       s = await RawServerSocket.bind(at, 0);
     }
-    final me = SyncServer._(s, context, host, firstTimeout);
+    final me = SyncServer._(s, context, host, firstTimeout, can);
     s.listen((c) => unawaited(me._serve(c)), onError: (_) {});
     return me;
   }
@@ -217,11 +228,7 @@ class SyncServer {
     final key = await _identify(hello);
     if (key == null) return wire.send({'erro': 'recusado'});
     _open[raw] = key;
-    await wire.send({
-      'ok': true,
-      'nome': _host.computerName,
-      'pode': abilities,
-    });
+    await wire.send({'ok': true, 'nome': _host.computerName, 'pode': _can});
     while (true) {
       final m = await wire.read(max: maxRequest, timeout: idleTimeout);
       // Esquecido no meio da conversa: nada mais sai.

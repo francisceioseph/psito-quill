@@ -1,166 +1,241 @@
-// A barra de escrever, em cima do teclado: desfazer, o travessão, as marcas e o
-// estilo do parágrafo.
+// A barra de escrever, em cima do teclado (D-149): só o que se usa digitando,
+// com a letra de cada um em vez de um ícone. Estilo e Inserir ficam na barra de
+// cima (`WriteActions`) e abrem um painel no lugar do teclado (D-147): a escrita
+// continua, com o cursor onde estava.
 import 'package:flutter/material.dart';
-import 'package:psito_quill_book/chapter_text.dart';
-import 'package:psito_quill_book/odf_text.dart' show sceneStyleName;
-import 'package:psito_quill_book/overlay.dart';
+import 'package:psito_quill_book/paragraphs.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../theme.dart';
-import '../typeset.dart';
+import 'format_panel.dart';
 import 'page_editor.dart';
 
-class WriteTools extends StatelessWidget {
+class WriteTools extends StatefulWidget {
   const WriteTools({
     super.key,
     required this.editor,
-    required this.styles,
-    required this.offered,
-    required this.typeset,
+    required this.book,
+    this.onSplit,
+    this.onNewChapter,
   });
   final PageEditor editor;
+  final StyleBook book;
 
-  /// Os estilos do documento, e os que se oferecem.
-  final Map<String, TextLook> styles;
-  final List<String> offered;
-  final Typeset? typeset;
+  /// Só num capítulo do manuscrito.
+  final VoidCallback? onSplit, onNewChapter;
 
-  String _styleName(AppLocalizations l10n, String style) =>
-      switch (headingLevel(style)) {
-        final int n => l10n.writeHeading(n),
-        null when style == sceneStyleName => l10n.writeScene,
-        null when style == editor.body => l10n.writeBody,
-        null => switch (style) {
-          'Text body' => l10n.styleTextBody,
-          'Title' => l10n.styleTitle,
-          'Subtitle' => l10n.styleSubtitle,
-          'Quote' || 'Quotations' => l10n.styleQuote,
-          'Intense Quote' => l10n.styleStrongQuote,
-          'Standard' => l10n.styleStandard,
-          'No Spacing' => l10n.styleNoSpacing,
-          _ => style,
-        },
-      };
+  @override
+  State<WriteTools> createState() => _WriteToolsState();
+}
 
-  /// Os estilos do menu: o texto, os títulos, a cena e os outros do livro.
-  List<String> _offered(AppLocalizations l10n, String now) {
-    final first = [
-      editor.body,
-      'Heading 1',
-      'Heading 2',
-      'Heading 3',
-      if (offered.contains(sceneStyleName)) sceneStyleName,
-    ];
-    final rest = {...offered, now}.where((s) => !first.contains(s)).toList()
-      ..sort(
-        (a, b) => _styleName(
-          l10n,
-          a,
-        ).toLowerCase().compareTo(_styleName(l10n, b).toLowerCase()),
-      );
-    return [...first, ...rest];
-  }
+class _WriteToolsState extends State<WriteTools> {
+  PageEditor get _editor => widget.editor;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([editor, editor.tools]),
-    builder: (context, _) => _bar(context, AppLocalizations.of(context)),
-  );
-
-  Widget _bar(BuildContext context, AppLocalizations l10n) {
-    final f = editor.field, at = editor.active;
-    final now = at == null ? editor.body : editor.items[at].para.style;
-    final page = typeset, colors = Theme.of(context).colorScheme;
-    final plain = Theme.of(context).textTheme.bodyLarge!;
-
-    /// O nome do estilo com a letra dele, num tamanho que cabe no menu.
-    TextStyle look(String s) {
-      final l = styles[s];
-      if (page == null || l == null) return plain;
-      final t = page.styleOf(l);
-      return t.copyWith(fontSize: t.fontSize!.clamp(14, 22), height: 1.2);
-    }
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
-      ),
-      child: Material(
-        color: floatingColor(colors),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 52,
-            child: Row(
+    listenable: Listenable.merge([_editor, _editor.tools]),
+    builder: (context, _) {
+      final colors = Theme.of(context).colorScheme;
+      final panel = _editor.panel;
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.outlineVariant)),
+        ),
+        child: Material(
+          color: floatingColor(colors),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(width: 4),
-                IconButton(
-                  tooltip: l10n.writeUndo,
-                  onPressed: editor.canUndo ? editor.undo : null,
-                  icon: const Icon(Icons.undo),
-                ),
-                // Só depois de desfazer: a barra é estreita.
-                if (editor.canRedo)
-                  IconButton(
-                    tooltip: l10n.writeRedo,
-                    onPressed: editor.redo,
-                    icon: const Icon(Icons.redo),
-                  ),
-                IconButton(
-                  tooltip: l10n.writeDash,
-                  onPressed: f == null ? null : editor.insertDash,
-                  icon: const Icon(Icons.horizontal_rule),
-                ),
-                IconButton(
-                  tooltip: l10n.writeBold,
-                  isSelected: f?.isOn(bold: true) ?? false,
-                  onPressed: f == null ? null : () => editor.toggle(bold: true),
-                  icon: const Icon(Icons.format_bold),
-                ),
-                IconButton(
-                  tooltip: l10n.writeItalic,
-                  isSelected: f?.isOn(bold: false) ?? false,
-                  onPressed: f == null
-                      ? null
-                      : () => editor.toggle(bold: false),
-                  icon: const Icon(Icons.format_italic),
-                ),
-                Expanded(
-                  child: PopupMenuButton<String>(
-                    enabled: f != null,
-                    tooltip: l10n.writeStyle,
-                    onSelected: editor.setStyle,
-                    itemBuilder: (_) => [
-                      for (final s in _offered(l10n, now))
-                        CheckedPopupMenuItem(
-                          value: s,
-                          checked: s == now,
-                          child: Text(_styleName(l10n, s), style: look(s)),
-                        ),
-                    ],
-                    child: SizedBox(
-                      height: 48,
-                      child: Center(
-                        child: Text(
-                          _styleName(l10n, now),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                SizedBox(height: 52, child: _bar(AppLocalizations.of(context))),
+                if (panel != null) ...[
+                  const Divider(height: 1),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: (MediaQuery.sizeOf(context).height * 0.42)
+                          .clamp(160, 340),
                     ),
+                    child: switch (panel) {
+                      WritePanel.format => FormatPanel(
+                        editor: _editor,
+                        book: widget.book,
+                      ),
+                      WritePanel.insert => _insert(
+                        AppLocalizations.of(context),
+                      ),
+                    },
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.writeHideKeyboard,
-                  onPressed: editor.close,
-                  icon: const Icon(Icons.keyboard_arrow_down),
-                ),
-                const SizedBox(width: 4),
+                ],
               ],
             ),
           ),
         ),
+      );
+    },
+  );
+
+  Widget _bar(AppLocalizations l10n) {
+    // Uma letra no lugar do ícone, com a cor que o botão daria a ele.
+    Widget letter(
+      String text,
+      String label,
+      double width, {
+      TextStyle style = const TextStyle(fontSize: 18),
+      bool? on,
+      required VoidCallback run,
+    }) => IconButton(
+      tooltip: label,
+      isSelected: on,
+      onPressed: run,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        minimumSize: Size(width, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+      ),
+      icon: Builder(
+        builder: (context) => Text(
+          text,
+          maxLines: 1,
+          style: style.copyWith(height: 1, color: IconTheme.of(context).color),
+        ),
       ),
     );
+    return Row(
+      children: [
+        const SizedBox(width: 4),
+        // Com a letra muito grande, os botões rolam; fechar fica à mão.
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // Folgados: aqui se toca sem olhar.
+              final w = (box.maxWidth / (_editor.canRedo ? 6 : 5)).clamp(
+                48.0,
+                60.0,
+              );
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: w,
+                      child: IconButton(
+                        tooltip: l10n.writeUndo,
+                        onPressed: _editor.canUndo ? _editor.undo : null,
+                        icon: const Icon(Icons.undo),
+                      ),
+                    ),
+                    // Só depois de desfazer: a barra é estreita.
+                    if (_editor.canRedo)
+                      SizedBox(
+                        width: w,
+                        child: IconButton(
+                          tooltip: l10n.writeRedo,
+                          onPressed: _editor.redo,
+                          icon: const Icon(Icons.redo),
+                        ),
+                      ),
+                    letter('—', l10n.writeDash, w, run: _editor.insertDash),
+                    letter(
+                      '“ ”',
+                      l10n.writeQuotes,
+                      w,
+                      run: _editor.insertQuotes,
+                    ),
+                    letter(
+                      'B',
+                      l10n.writeBold,
+                      w,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      on: _editor.isOn(ParaRun.boldFlag),
+                      run: () => _editor.toggle(ParaRun.boldFlag),
+                    ),
+                    letter(
+                      'I',
+                      l10n.writeItalic,
+                      w,
+                      style: const TextStyle(
+                        fontFamily: titleFont,
+                        fontSize: 19,
+                        fontStyle: FontStyle.italic,
+                      ),
+                      on: _editor.isOn(ParaRun.italicFlag),
+                      run: () => _editor.toggle(ParaRun.italicFlag),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.writeHideKeyboard,
+          onPressed: _editor.close,
+          icon: const Icon(Icons.keyboard_arrow_down),
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
   }
+
+  Widget _insert(AppLocalizations l10n) {
+    Widget row(IconData icon, String title, String about, VoidCallback run) =>
+        ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: Text(about),
+          onTap: run,
+        );
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        row(
+          Icons.more_horiz,
+          l10n.sceneNew,
+          l10n.sceneNewNote,
+          _editor.insertScene,
+        ),
+        if (widget.onSplit case final run?)
+          row(Icons.content_cut, l10n.chapterSplit, l10n.chapterSplitNote, run),
+        if (widget.onNewChapter case final run?)
+          row(
+            Icons.post_add,
+            l10n.chapterNewAfter,
+            l10n.chapterNewAfterNote,
+            run,
+          ),
+      ],
+    );
+  }
+}
+
+/// Estilo e Inserir, na barra de cima ao escrever.
+class WriteActions extends StatelessWidget {
+  const WriteActions({super.key, required this.editor});
+  final PageEditor editor;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: editor,
+    builder: (context, _) {
+      final l10n = AppLocalizations.of(context);
+      Widget button(IconData icon, String label, WritePanel p) => IconButton(
+        tooltip: label,
+        isSelected: editor.panel == p,
+        onPressed: () => editor.togglePanel(p),
+        icon: Icon(icon),
+      );
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(Icons.text_format, l10n.writeStyleShort, WritePanel.format),
+          button(Icons.add, l10n.writeInsert, WritePanel.insert),
+        ],
+      );
+    },
+  );
 }

@@ -421,6 +421,20 @@ void main() {
     expect(laco.failure, PluginFailure.script);
     expect(laco.detail, contains('interrompido'));
 
+    // 13. (D-143) Gravar logo depois de escrever ou de apagar, sem esperar: o
+    //     arquivo sai com o que se acabou de fazer.
+    final stale = <String>[];
+    for (var i = 0; i < 15; i++) {
+      final at = '${tmp.path}/logo.fodt';
+      doc.insertText('zq${i}wk');
+      expect(await doc.exportTo(at, 'fodt'), isTrue);
+      if (!File(at).readAsStringSync().contains('zq${i}wk')) stale.add('t$i');
+      doc.postKey(8, VclKey.backspace);
+      expect(await doc.exportTo(at, 'fodt'), isTrue);
+      if (File(at).readAsStringSync().contains('zq${i}wk')) stale.add('b$i');
+    }
+    expect(stale, isEmpty, reason: 'o arquivo ficou atrás do texto');
+
     // 13a. Um padrão de texto que não termina (D-121): a digitação segue, o
     //      Quill mata o processo em 5 s, e o plugin volta na chamada seguinte.
     final clock = Stopwatch()..start();

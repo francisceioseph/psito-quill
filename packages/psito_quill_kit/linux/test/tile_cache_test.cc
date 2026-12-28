@@ -80,3 +80,21 @@ TEST(TileCache, ClearForgetsEverything) {
   c.clear();
   EXPECT_EQ(c.find({1, 1, 1000}), -1);
 }
+
+// O capítulo reabre na mesma vista (D-145): cada ladrilho volta para a vaga
+// que a tela ainda desenha, em qualquer ordem.
+TEST(TileCache, AfterClearEachTileReturnsToItsSlot) {
+  TileCache c(4);
+  int a = c.acquire({0, 0, 1000}, {});
+  int b = c.acquire({0, 1, 1000}, {});
+  int d = c.acquire({0, 2, 1000}, {});
+  c.clear();
+  EXPECT_EQ(c.acquire({0, 2, 1000}, {}), d);
+  // Um que não havia não toma a vaga de outro enquanto há uma sem uso.
+  int fresh = c.acquire({5, 5, 1000}, {});
+  EXPECT_NE(fresh, a);
+  EXPECT_NE(fresh, b);
+  EXPECT_EQ(c.acquire({0, 1, 1000}, {}), b);
+  EXPECT_EQ(c.acquire({0, 0, 1000}, {}), a);
+  EXPECT_TRUE(c.slot(a).dirty);  // o conteúdo é velho: pinta de novo
+}

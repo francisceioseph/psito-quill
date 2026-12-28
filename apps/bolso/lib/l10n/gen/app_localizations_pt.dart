@@ -368,9 +368,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get writeRedo => 'Refazer';
 
   @override
-  String get writeStyle => 'Estilo do parágrafo';
-
-  @override
   String get writeBody => 'Texto';
 
   @override
@@ -610,10 +607,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ideaBeat => 'Batida';
 
   @override
-  String get ideaDraftHow =>
-      'Fica nos rascunhos do livro. O título sai das primeiras palavras.';
-
-  @override
   String ideaBeatHow(String title) {
     return 'Entra no plano de $title.';
   }
@@ -739,12 +732,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commentWaiting => 'vai na próxima sincronização';
 
   @override
-  String get commentGo => 'Ver no texto';
-
-  @override
-  String get commentGoHint => 'leva ao parágrafo';
-
-  @override
   String whenToday(String hour) {
     return 'hoje, $hour';
   }
@@ -815,4 +802,142 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get versionBusy =>
       'O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.';
+
+  @override
+  String get selectionCut => 'Cortar';
+
+  @override
+  String get selectionCopy => 'Copiar';
+
+  @override
+  String get selectionDelete => 'Apagar';
+
+  @override
+  String get selectWord => 'Selecionar';
+
+  @override
+  String get selectionRemoved => 'Apagado';
+
+  @override
+  String get selectionLocked =>
+      'Este trecho tem um parágrafo que só se muda no computador: uma nota, um link, uma lista, uma imagem, uma tabela ou um comentário. Você ainda pode copiá-lo.';
+
+  @override
+  String get writeFormat => 'Formatar';
+
+  @override
+  String get writeInsert => 'Inserir';
+
+  @override
+  String get formatUnderline => 'Sublinhado';
+
+  @override
+  String get formatStrike => 'Riscado';
+
+  @override
+  String get formatLeft => 'Alinhar à esquerda';
+
+  @override
+  String get formatCenter => 'Centralizar';
+
+  @override
+  String get formatRight => 'Alinhar à direita';
+
+  @override
+  String get formatJustify => 'Justificar';
+
+  @override
+  String get formatJustifyNote =>
+      'O livro fica justificado. Para ver assim no telefone, ligue “Alinhar como no livro” no tamanho do texto.';
+
+  @override
+  String get formatLocked =>
+      'Aqui só há parágrafos que se mudam no computador.';
+
+  @override
+  String get sceneNew => 'Nova cena';
+
+  @override
+  String get sceneNewNote => 'Põe o separador depois deste parágrafo';
+
+  @override
+  String get chapterSplit => 'Dividir o capítulo aqui';
+
+  @override
+  String get chapterSplitNote => 'Do cursor em diante, vira outro capítulo';
+
+  @override
+  String get chapterNewAfter => 'Novo capítulo depois deste';
+
+  @override
+  String get chapterNewAfterNote => 'Vazio, pronto para escrever';
+
+  @override
+  String get chapterNew => 'Novo capítulo';
+
+  @override
+  String get chapterRename => 'Mudar o título';
+
+  @override
+  String get chapterRenameDo => 'Mudar';
+
+  @override
+  String get chapterSplitDo => 'Dividir';
+
+  @override
+  String chapterSplitDone(String title) {
+    return 'O resto agora está em “$title”.';
+  }
+
+  @override
+  String get chapterSplitNothing =>
+      'Precisa haver texto antes e depois do cursor para dividir.';
+
+  @override
+  String get open => 'Abrir';
+
+  @override
+  String get lostNewTitle => 'o título novo; ele também mudou no computador';
+
+  @override
+  String get bookMenu => 'Estante, computador e letra';
+
+  @override
+  String get statusEmpty => 'Vazio';
+
+  @override
+  String get noText => 'Ainda sem texto.';
+
+  @override
+  String get looseText => 'Fora do manuscrito.';
+
+  @override
+  String get close => 'Fechar';
+
+  @override
+  String get writeQuotes => 'Aspas';
+
+  @override
+  String get writeStyleShort => 'Estilo';
+
+  @override
+  String get ideaFresh => 'Nova ideia';
+
+  @override
+  String get ideaHint => 'Escreva. A primeira linha vira o título.';
+
+  @override
+  String get comments => 'Comentários';
+
+  @override
+  String get commentsNone => 'Este texto não tem comentários.';
+
+  @override
+  String get commentBefore => 'Comentário anterior';
+
+  @override
+  String get commentNext => 'Próximo comentário';
+
+  @override
+  String get synopsisHint => 'O que acontece neste capítulo?';
 }

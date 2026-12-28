@@ -608,6 +608,8 @@ class _EditorPageState extends State<EditorPage>
   /// painel Arquivo). Com o foco no documento, ele mesmo os trata antes.
   KeyEventResult _onPageKey(FocusNode node, KeyEvent event) {
     // Ocupado (D-066): as teclas param, também os atalhos.
+    // Num trabalho quieto (D-145), o que se digita segue para quem tem o foco.
+    if (doc.holdsInput) return KeyEventResult.ignored;
     if (doc.busy != null) return KeyEventResult.handled;
     if (_fieldKeeps(event)) return KeyEventResult.ignored;
     final command = _commands!.match(event, HardwareKeyboard.instance);
@@ -653,6 +655,7 @@ class _EditorPageState extends State<EditorPage>
           final frame = PanelFrame.of(context, _env);
           return EditorTemplate(
             busy: doc.busy != null,
+            quiet: doc.holdsInput,
             top: _slots.top(context, l10n, frame, key),
             rail: _slots.rail(l10n, frame, key),
             leftPanel: frame.sized(

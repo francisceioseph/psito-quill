@@ -102,7 +102,7 @@ void main() {
             port: 1,
           )..books['l1'] = folder),
       );
-      expect(find.text('2.000 palavras · 0 de 500 hoje'), findsOneWidget);
+      expect(find.text('2.000 palavras, 0 de 500 hoje'), findsOneWidget);
       await tapAndRead(tester, find.text('O poço'));
       expect(find.text('800 palavras'), findsNothing);
       await tester.tap(find.text('Parágrafo 1 do poço.', findRichText: true));
@@ -112,20 +112,22 @@ void main() {
       library.setFocusMode(true);
       await tester.pumpAndSettle();
       expect(find.byType(Opacity), findsWidgets);
-      final field = find.byKey(const Key('campo'));
+      double lightOf(Finder f) => tester
+          .widget<Opacity>(find.ancestor(of: f, matching: find.byType(Opacity)))
+          .opacity;
+      expect(lightOf(writing), 1);
       expect(
-        find.ancestor(of: field, matching: find.byType(Opacity)),
-        findsNothing,
+        lightOf(find.text('Parágrafo 2 do poço.', findRichText: true)),
+        .35,
       );
-      final text = tester.widget<TextField>(field).controller!.text;
-      await tester.enterText(field, '$text Mais duas.');
+      await penWrite(tester, '${penText(tester)} Mais duas.');
       await tester.pump();
-      expect(find.text('802 palavras · 2 agora'), findsOneWidget);
+      expect(find.text('802 palavras, 2 agora'), findsOneWidget);
       await tester.tap(find.byTooltip('Fechar o teclado'));
       await tester.pumpAndSettle();
       expect(find.byType(Opacity), findsNothing);
       await toShelf(tester);
-      expect(find.text('2.002 palavras · 2 de 500 hoje'), findsOneWidget);
+      expect(find.text('2.002 palavras, 2 de 500 hoje'), findsOneWidget);
       expect(find.textContaining('802 palavras'), findsOneWidget);
       expect(File('${phone.root}/estado.json').existsSync(), isTrue);
     },

@@ -367,9 +367,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get writeRedo => 'Redo';
 
   @override
-  String get writeStyle => 'Paragraph style';
-
-  @override
   String get writeBody => 'Text';
 
   @override
@@ -609,10 +606,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ideaBeat => 'Beat';
 
   @override
-  String get ideaDraftHow =>
-      'It goes to the book\'s drafts. The title comes from the first words.';
-
-  @override
   String ideaBeatHow(String title) {
     return 'It goes to the plan of $title.';
   }
@@ -739,12 +732,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commentWaiting => 'goes with the next sync';
 
   @override
-  String get commentGo => 'See it in the text';
-
-  @override
-  String get commentGoHint => 'goes to the paragraph';
-
-  @override
   String whenToday(String hour) {
     return 'today, $hour';
   }
@@ -816,4 +803,142 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get versionBusy =>
       'The computer could not replace the text now, and nothing changed. Try again in a moment.';
+
+  @override
+  String get selectionCut => 'Cut';
+
+  @override
+  String get selectionCopy => 'Copy';
+
+  @override
+  String get selectionDelete => 'Delete';
+
+  @override
+  String get selectWord => 'Select';
+
+  @override
+  String get selectionRemoved => 'Deleted';
+
+  @override
+  String get selectionLocked =>
+      'Part of this can only be changed on the computer: a footnote, a link, a list, an image, a table or a comment. You can still copy it.';
+
+  @override
+  String get writeFormat => 'Format';
+
+  @override
+  String get writeInsert => 'Insert';
+
+  @override
+  String get formatUnderline => 'Underline';
+
+  @override
+  String get formatStrike => 'Strikethrough';
+
+  @override
+  String get formatLeft => 'Align left';
+
+  @override
+  String get formatCenter => 'Center';
+
+  @override
+  String get formatRight => 'Align right';
+
+  @override
+  String get formatJustify => 'Justify';
+
+  @override
+  String get formatJustifyNote =>
+      'The book is justified. To see it here, turn on “Align as in the book” in the text size panel.';
+
+  @override
+  String get formatLocked =>
+      'These paragraphs can only be changed on the computer.';
+
+  @override
+  String get sceneNew => 'New scene';
+
+  @override
+  String get sceneNewNote => 'Adds the separator after this paragraph';
+
+  @override
+  String get chapterSplit => 'Split the chapter here';
+
+  @override
+  String get chapterSplitNote => 'From the cursor on becomes another chapter';
+
+  @override
+  String get chapterNewAfter => 'New chapter after this one';
+
+  @override
+  String get chapterNewAfterNote => 'Empty, ready to write';
+
+  @override
+  String get chapterNew => 'New chapter';
+
+  @override
+  String get chapterRename => 'Change the title';
+
+  @override
+  String get chapterRenameDo => 'Change';
+
+  @override
+  String get chapterSplitDo => 'Split';
+
+  @override
+  String chapterSplitDone(String title) {
+    return 'The rest is now in “$title”.';
+  }
+
+  @override
+  String get chapterSplitNothing =>
+      'There must be text before and after the cursor to split.';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get lostNewTitle => 'the new title; it also changed on the computer';
+
+  @override
+  String get bookMenu => 'Shelf, computer and text';
+
+  @override
+  String get statusEmpty => 'Empty';
+
+  @override
+  String get noText => 'No text yet.';
+
+  @override
+  String get looseText => 'Outside the manuscript.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get writeQuotes => 'Quotation marks';
+
+  @override
+  String get writeStyleShort => 'Style';
+
+  @override
+  String get ideaFresh => 'New idea';
+
+  @override
+  String get ideaHint => 'Write. The first line becomes the title.';
+
+  @override
+  String get comments => 'Comments';
+
+  @override
+  String get commentsNone => 'This text has no comments.';
+
+  @override
+  String get commentBefore => 'Previous comment';
+
+  @override
+  String get commentNext => 'Next comment';
+
+  @override
+  String get synopsisHint => 'What happens in this chapter?';
 }

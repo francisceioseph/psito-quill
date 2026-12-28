@@ -692,12 +692,6 @@ abstract class AppLocalizations {
   /// **'Refazer'**
   String get writeRedo;
 
-  /// No description provided for @writeStyle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Estilo do parágrafo'**
-  String get writeStyle;
-
   /// No description provided for @writeBody.
   ///
   /// In pt, this message translates to:
@@ -1076,12 +1070,6 @@ abstract class AppLocalizations {
   /// **'Batida'**
   String get ideaBeat;
 
-  /// No description provided for @ideaDraftHow.
-  ///
-  /// In pt, this message translates to:
-  /// **'Fica nos rascunhos do livro. O título sai das primeiras palavras.'**
-  String get ideaDraftHow;
-
   /// No description provided for @ideaBeatHow.
   ///
   /// In pt, this message translates to:
@@ -1256,18 +1244,6 @@ abstract class AppLocalizations {
   /// **'vai na próxima sincronização'**
   String get commentWaiting;
 
-  /// No description provided for @commentGo.
-  ///
-  /// In pt, this message translates to:
-  /// **'Ver no texto'**
-  String get commentGo;
-
-  /// No description provided for @commentGoHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'leva ao parágrafo'**
-  String get commentGoHint;
-
   /// No description provided for @whenToday.
   ///
   /// In pt, this message translates to:
@@ -1375,6 +1351,270 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.'**
   String get versionBusy;
+
+  /// No description provided for @selectionCut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cortar'**
+  String get selectionCut;
+
+  /// No description provided for @selectionCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar'**
+  String get selectionCopy;
+
+  /// No description provided for @selectionDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get selectionDelete;
+
+  /// No description provided for @selectWord.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar'**
+  String get selectWord;
+
+  /// No description provided for @selectionRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagado'**
+  String get selectionRemoved;
+
+  /// No description provided for @selectionLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este trecho tem um parágrafo que só se muda no computador: uma nota, um link, uma lista, uma imagem, uma tabela ou um comentário. Você ainda pode copiá-lo.'**
+  String get selectionLocked;
+
+  /// No description provided for @writeFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatar'**
+  String get writeFormat;
+
+  /// No description provided for @writeInsert.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inserir'**
+  String get writeInsert;
+
+  /// No description provided for @formatUnderline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sublinhado'**
+  String get formatUnderline;
+
+  /// No description provided for @formatStrike.
+  ///
+  /// In pt, this message translates to:
+  /// **'Riscado'**
+  String get formatStrike;
+
+  /// No description provided for @formatLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alinhar à esquerda'**
+  String get formatLeft;
+
+  /// No description provided for @formatCenter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Centralizar'**
+  String get formatCenter;
+
+  /// No description provided for @formatRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alinhar à direita'**
+  String get formatRight;
+
+  /// No description provided for @formatJustify.
+  ///
+  /// In pt, this message translates to:
+  /// **'Justificar'**
+  String get formatJustify;
+
+  /// No description provided for @formatJustifyNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro fica justificado. Para ver assim no telefone, ligue “Alinhar como no livro” no tamanho do texto.'**
+  String get formatJustifyNote;
+
+  /// No description provided for @formatLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aqui só há parágrafos que se mudam no computador.'**
+  String get formatLocked;
+
+  /// No description provided for @sceneNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova cena'**
+  String get sceneNew;
+
+  /// No description provided for @sceneNewNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Põe o separador depois deste parágrafo'**
+  String get sceneNewNote;
+
+  /// No description provided for @chapterSplit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dividir o capítulo aqui'**
+  String get chapterSplit;
+
+  /// No description provided for @chapterSplitNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do cursor em diante, vira outro capítulo'**
+  String get chapterSplitNote;
+
+  /// No description provided for @chapterNewAfter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo capítulo depois deste'**
+  String get chapterNewAfter;
+
+  /// No description provided for @chapterNewAfterNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vazio, pronto para escrever'**
+  String get chapterNewAfterNote;
+
+  /// No description provided for @chapterNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo capítulo'**
+  String get chapterNew;
+
+  /// No description provided for @chapterRename.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudar o título'**
+  String get chapterRename;
+
+  /// No description provided for @chapterRenameDo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudar'**
+  String get chapterRenameDo;
+
+  /// No description provided for @chapterSplitDo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dividir'**
+  String get chapterSplitDo;
+
+  /// No description provided for @chapterSplitDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O resto agora está em “{title}”.'**
+  String chapterSplitDone(String title);
+
+  /// No description provided for @chapterSplitNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Precisa haver texto antes e depois do cursor para dividir.'**
+  String get chapterSplitNothing;
+
+  /// No description provided for @open.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir'**
+  String get open;
+
+  /// No description provided for @lostNewTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'o título novo; ele também mudou no computador'**
+  String get lostNewTitle;
+
+  /// No description provided for @bookMenu.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estante, computador e letra'**
+  String get bookMenu;
+
+  /// No description provided for @statusEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vazio'**
+  String get statusEmpty;
+
+  /// No description provided for @noText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda sem texto.'**
+  String get noText;
+
+  /// No description provided for @looseText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fora do manuscrito.'**
+  String get looseText;
+
+  /// No description provided for @close.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get close;
+
+  /// No description provided for @writeQuotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aspas'**
+  String get writeQuotes;
+
+  /// No description provided for @writeStyleShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estilo'**
+  String get writeStyleShort;
+
+  /// No description provided for @ideaFresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova ideia'**
+  String get ideaFresh;
+
+  /// No description provided for @ideaHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escreva. A primeira linha vira o título.'**
+  String get ideaHint;
+
+  /// No description provided for @comments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentários'**
+  String get comments;
+
+  /// No description provided for @commentsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este texto não tem comentários.'**
+  String get commentsNone;
+
+  /// No description provided for @commentBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentário anterior'**
+  String get commentBefore;
+
+  /// No description provided for @commentNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo comentário'**
+  String get commentNext;
+
+  /// No description provided for @synopsisHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que acontece neste capítulo?'**
+  String get synopsisHint;
 }
 
 class _AppLocalizationsDelegate

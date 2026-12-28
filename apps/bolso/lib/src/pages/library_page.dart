@@ -8,8 +8,11 @@ import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
 import '../phone.dart';
 import '../sync.dart';
+import '../theme.dart';
 import 'book_page.dart';
+import 'book_tiles.dart';
 import 'computer_page.dart';
+import 'parts.dart';
 import 'sync_strip.dart';
 
 class LibraryPage extends StatelessWidget {
@@ -77,27 +80,6 @@ class LibraryPage extends StatelessWidget {
           library.bringing ? l10n.bringing : l10n.bringBook,
         );
         return Scaffold(
-          appBar: AppBar(
-            title: Text(l10n.libraryTitle),
-            actions: [
-              IconButton(
-                tooltip: l10n.computer,
-                onPressed: () => _computer(context),
-                icon: const Icon(Icons.computer),
-              ),
-              if (paired)
-                PopupMenuButton<void>(
-                  tooltip: l10n.moreOptions,
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      enabled: !library.bringing,
-                      onTap: () => unawaited(_bring(context)),
-                      child: bringLabel,
-                    ),
-                  ],
-                ),
-            ],
-          ),
           // Com o computador pareado, os livros vêm de lá.
           floatingActionButton: paired || library.books.isEmpty
               ? null
@@ -106,20 +88,47 @@ class LibraryPage extends StatelessWidget {
                   icon: const Icon(Icons.add),
                   label: bringLabel,
                 ),
-          body: Column(
-            children: [
-              SyncStrip(sync: sync),
-              Expanded(
-                child: library.books.isEmpty
-                    ? _Empty(
-                        paired: paired,
-                        bringing: library.bringing,
-                        onBring: () => _bring(context),
-                        onPair: () => _computer(context),
-                      )
-                    : SyncPull(sync: sync, child: _books(context)),
-              ),
-            ],
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                BookHeader(
+                  title: l10n.libraryTitle,
+                  action: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: l10n.computer,
+                        onPressed: () => _computer(context),
+                        icon: const Icon(Icons.computer),
+                      ),
+                      if (paired)
+                        PopupMenuButton<void>(
+                          tooltip: l10n.moreOptions,
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              enabled: !library.bringing,
+                              onTap: () => unawaited(_bring(context)),
+                              child: bringLabel,
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                SyncStrip(sync: sync),
+                Expanded(
+                  child: library.books.isEmpty
+                      ? _Empty(
+                          paired: paired,
+                          bringing: library.bringing,
+                          onBring: () => _bring(context),
+                          onPair: () => _computer(context),
+                        )
+                      : SyncPull(sync: sync, child: _books(context)),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -129,7 +138,7 @@ class LibraryPage extends StatelessWidget {
   Widget _books(BuildContext context) => ListView.builder(
     // Curta ou não, a lista desce para sincronizar.
     physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+    padding: const EdgeInsets.fromLTRB(24, 16, 24, 96),
     itemCount: library.books.length,
     itemBuilder: (context, i) {
       final b = library.books[i];
@@ -207,42 +216,49 @@ class _BookCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final text = Theme.of(context).textTheme;
-    return Card.filled(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 4, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      book.title ?? nameOf(book.dir),
-                      style: text.titleLarge,
-                    ),
-                    if (book.author.isNotEmpty)
-                      Text(book.author, style: text.bodyMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      book.title == null
-                          ? l10n.bookUnreadable
-                          : l10n.words(book.words),
-                      style: text.bodyMedium,
+    final colors = Theme.of(context).colorScheme;
+    final small = TextStyle(fontSize: 14, color: colors.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Floating(
+        radius: 20,
+        child: InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 4, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        book.title ?? nameOf(book.dir),
+                        style: bookTitleStyle(colors, 22),
+                      ),
+                      if (book.author.isNotEmpty)
+                        Text(book.author, style: small),
+                      const SizedBox(height: 4),
+                      Text(
+                        book.title == null
+                            ? l10n.bookUnreadable
+                            : l10n.words(book.words),
+                        style: small,
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<void>(
+                  tooltip: l10n.moreOptions,
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      onTap: onRemove,
+                      child: Text(l10n.removeBook),
                     ),
                   ],
                 ),
-              ),
-              PopupMenuButton<void>(
-                tooltip: l10n.moreOptions,
-                itemBuilder: (_) => [
-                  PopupMenuItem(onTap: onRemove, child: Text(l10n.removeBook)),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

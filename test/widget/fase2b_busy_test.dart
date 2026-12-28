@@ -132,6 +132,23 @@ void main() {
       expect(find.byType(StatusProgress), findsNothing);
     });
 
+    testWidgets('Dado um salvar rápido, então o véu nem aparece; num demorado, '
+        'surge depois da espera (D-145)', (tester) async {
+      final h = await pumpApp(tester);
+      h.kit.holdSaves = true;
+      h.doc.save();
+      double veil() =>
+          tester.widget<ColoredBox>(find.byKey(BusyScope.veilKey)).color.a;
+      await tester.pump();
+      await tester.pump(BusyScope.wait - const Duration(milliseconds: 50));
+      expect(veil(), 0);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(veil(), closeTo(0.35, 0.01));
+      h.kit.finishSave();
+      await tester.pump();
+      expect(find.byKey(BusyScope.veilKey), findsNothing);
+    });
+
     testWidgets(
       'destrava estado ocupado quando o salvamento estoura o tempo limite',
       (tester) async {

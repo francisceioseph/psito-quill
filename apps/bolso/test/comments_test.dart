@@ -379,6 +379,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> comments(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Comentários'));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('Dado um comentário, então a marca o abre; responder e '
         'resolver ficam no diário, e a marca some', (tester) async {
       final l = await open(tester);
@@ -421,19 +426,53 @@ void main() {
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.byTooltip('1 comentário'), findsNothing);
-      // O resolvido continua no menu, e leva ao parágrafo.
-      await menu(tester, '1 comentário');
-      await tester.tap(find.text('dois'));
+      // O resolvido continua atrás do botão da barra.
+      await comments(tester);
+      expect(find.text('Reabrir'), findsOneWidget);
+      // O texto fica à vista, e o voltar fecha só o cartão.
+      expect(
+        find.textContaining('dois e', findRichText: true).hitTestable(),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(find.text('Reabrir'), findsNothing);
       expect(find.byKey(const Key('leitura')), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Dadas duas conversas, então as setas vão de uma à outra; sem '
+        'nenhuma, o app diz', (tester) async {
+      writeOdtWithContent(
+        '$dir/$file',
+        contentXml(
+          '${body()}<text:p>${note('Bia', '2026-12-21T10:00:00', 'Outra?', 'office:name="b"')}'
+          'quatro<office:annotation-end office:name="b"/></text:p>',
+        ),
+      );
+      await open(tester);
+      await comments(tester);
+      expect(find.text('2 comentários'), findsOneWidget);
+      expect(find.text('Qual?'), findsOneWidget);
+      await tester.tap(find.byTooltip('Próximo comentário'));
+      await tester.pumpAndSettle();
+      expect(find.text('Outra?'), findsOneWidget);
+      expect(find.text('Qual?'), findsNothing);
+      await tester.tap(find.byTooltip('Comentário anterior'));
+      await tester.pumpAndSettle();
+      expect(find.text('Qual?'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tapAndRead(tester, find.text('Próximo capítulo'));
+      await comments(tester);
+      expect(find.text('Este texto não tem comentários.'), findsOneWidget);
     });
 
     testWidgets('Dado um computador antigo, então se lê, e não se promete '
         'responder', (tester) async {
       desk.abilities = {};
       await open(tester);
-      await menu(tester, '1 comentário');
+      await comments(tester);
       expect(find.text('Qual?'), findsOneWidget);
       expect(find.text('Responder'), findsNothing);
       expect(find.textContaining('versão nova do Quill'), findsOneWidget);
@@ -480,11 +519,14 @@ void main() {
           (file: 'v.odt', at: DateTime(2025, 12, 20), name: '', words: 7),
         ];
       await open(tester);
-      await menu(tester, 'Versões');
+      await tester.tap(find.byTooltip('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Versões'));
+      await settle(tester);
       expect(find.text('Versões de A poeira'), findsOneWidget);
       expect(find.text('Guardada sozinha · 7 palavras'), findsOneWidget);
-      await tester.tap(find.text('20 de dezembro de 2025'));
-      await settle(tester);
+      // A mais nova já vem aberta.
+      expect(find.text('20 de dezembro de 2025'), findsOneWidget);
       expect(
         find.textContaining('Era o fim.', findRichText: true),
         findsOneWidget,
