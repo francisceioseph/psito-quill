@@ -419,6 +419,22 @@ void main() {
     expect(h.workspace.doc.path, path);
   });
 
+  test('Dado o capítulo com texto por salvar e o arquivo mudado por fora '
+      '(D-152), quando o telefone manda um texto, então ele espera: só a '
+      'pessoa decide', () async {
+    h.workspace.outside.ask = ({required inBook}) async =>
+        fail('ninguém pediu isto aqui');
+    final path = '$dir/capitulos/001-um.odt';
+    await h.workspace.openBook(dir);
+    await h.workspace.openPath(path);
+    h.doc.insertText('x');
+    File('test/fixtures/capitulo-curto.odt').copySync(path);
+    final answer = await apply.apply(dir, ChangePacket('p', texts: [edited()]));
+    expect(answer, isNull);
+    expect(h.kit.saved, isEmpty);
+    expect(h.doc.modified, isTrue);
+  });
+
   test('Dado um capítulo aberto em outro programa, então nada muda, e o '
       'telefone tenta depois', () async {
     h.lock('$dir/capitulos/001-um.odt', host: 'outra-maquina');

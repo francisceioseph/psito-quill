@@ -90,4 +90,16 @@ void applyWorkspaceLabels(
       name: documentName(l10n),
       format: formatNameOf(path),
     );
+  workspace.outside
+    ..names = (
+      theirs: l10n.outsideTheirs,
+      mine: l10n.outsideMine,
+      reloaded: l10n.outsideReloaded,
+      failed: l10n.outsideFailed,
+    )
+    ..ask = ({required inBook}) => showOutsideChangeDialog(
+      context(),
+      name: documentName(l10n),
+      inBook: inBook,
+    );
 }

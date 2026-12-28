@@ -668,6 +668,66 @@ abstract class AppLocalizations {
   /// **'Agora não'**
   String get renameUnsavedLater;
 
+  /// No description provided for @outsideTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” mudou fora do Quill'**
+  String outsideTitle(String name);
+
+  /// No description provided for @outsideBodyBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outro programa gravou neste arquivo, e você tem alterações que ainda não salvou. Escolha qual texto fica. O outro vira um instantâneo do capítulo.'**
+  String get outsideBodyBook;
+
+  /// No description provided for @outsideBodyFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outro programa gravou neste arquivo, e você tem alterações que ainda não salvou. Escolha qual texto fica. O outro fica guardado num arquivo ao lado deste.'**
+  String get outsideBodyFile;
+
+  /// No description provided for @outsideKeepMine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ficar com o meu'**
+  String get outsideKeepMine;
+
+  /// No description provided for @outsideUseTheirs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar o do arquivo'**
+  String get outsideUseTheirs;
+
+  /// No description provided for @outsideLater.
+  ///
+  /// In pt, this message translates to:
+  /// **'Decidir depois'**
+  String get outsideLater;
+
+  /// No description provided for @outsideTheirs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudado por fora'**
+  String get outsideTheirs;
+
+  /// No description provided for @outsideMine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes da mudança de fora'**
+  String get outsideMine;
+
+  /// No description provided for @outsideReloaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo mudou fora do Quill, e o texto novo já está na tela.'**
+  String get outsideReloaded;
+
+  /// No description provided for @outsideFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para guardar os dois textos. Nada foi salvo nem trocado.'**
+  String get outsideFailed;
+
   /// No description provided for @foreignFormatTitle.
   ///
   /// In pt, this message translates to:

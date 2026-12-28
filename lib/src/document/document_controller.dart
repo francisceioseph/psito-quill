@@ -21,6 +21,7 @@ import '../kit/quill_kit.dart';
 import '../kit/lok/vcl_keys.dart';
 import 'comments.dart';
 import 'doc_tab.dart';
+import 'outside_change.dart' show DiskStamp;
 import 'fodt.dart';
 import 'outline.dart';
 import 'indent_keys.dart';
@@ -561,6 +562,7 @@ class DocumentController extends ChangeNotifier {
     _pendingOpens.add(t);
     _cursorQuiet = true;
     _cursorToRestore = cursor == Rect.zero ? null : cursor;
+    t.disk = DiskStamp.of(_openingPath ?? path);
     kit.open(_openingPath ?? path ?? '');
   }
 
@@ -720,6 +722,23 @@ class DocumentController extends ChangeNotifier {
     return ok;
   }
 
+  /// Outro programa mudou o arquivo de [t] desde que o motor o leu ou gravou
+  /// (D-152). Só conta o que o Quill pode salvar por cima, e só com a aba no
+  /// motor: fora dele, ela lê o arquivo de novo ao voltar.
+  bool changedOutside(DocTab t) {
+    final screen = t == _current;
+    final path = screen ? this.path : t.path;
+    if (t.engineId == null ||
+        path == null ||
+        t.disk == null ||
+        t.viewing != null ||
+        (screen ? readOnly : t.readOnly)) {
+      return false;
+    }
+    final now = DiskStamp.of(path);
+    return now != null && now != t.disk;
+  }
+
   void _removeTab(DocTab t) {
     final i = tabs.indexOf(t);
     if (i < 0) return;
@@ -833,6 +852,7 @@ class DocumentController extends ChangeNotifier {
     graphic = null;
     inTable = false;
     notifyListeners();
+    t.disk = DiskStamp.of(path);
     kit.open(path);
   }
 
@@ -895,7 +915,7 @@ class DocumentController extends ChangeNotifier {
     if (!isOpen || busy != null) return;
     userKit.postKey(KeyEventType.input, charCode: charCode, keyCode: keyCode);
     userKit.postKey(KeyEventType.up, charCode: charCode, keyCode: keyCode);
-    _edited();
+    _edited(moved: VclKey.moves(keyCode));
   }
 
   /// Texto confirmado pelo teclado ou pelo IME.
@@ -948,9 +968,10 @@ class DocumentController extends ChangeNotifier {
   /// A pausa de digitação que refaz a Estrutura.
   static const outlinePause = Duration(seconds: 2);
 
-  void _edited() {
+  /// [moved]: uma tecla que só anda pelo texto.
+  void _edited({bool moved = false}) {
     _editedSinceCopy = true;
-    _markRecovery();
+    _markRecovery(moved: moved);
     if (!_liveOutline) return;
     _outlineTimer?.cancel();
     _outlineTimer = Timer(outlinePause, refreshSnapshot);
@@ -1446,12 +1467,28 @@ class DocumentController extends ChangeNotifier {
   final _recoveryWrites =
       <String, ({DocTab tab, String id, String? original, String? title})>{};
 
-  void _markRecovery() {
+  void _markRecovery({bool moved = false}) {
     _editSerial++;
     _recoveryDirty = true;
     _lastEdit = DateTime.now();
+    // Uma edição logo depois de salvar (D-154): a 24.2 não avisa que o
+    // documento voltou a ter o que salvar, porque para ela o "modificado" nem
+    // chegou a mudar. Sem isto, fechar perderia o texto sem perguntar.
+    if (!moved &&
+        !isOn('.uno:ModifiedStatus') &&
+        _lastEdit.difference(_savedAt) < savedSettle) {
+      _onEvent(const CommandStateChanged('.uno:ModifiedStatus', 'true'));
+    }
     _scheduleAutosave();
   }
+
+  /// Quando o motor disse que salvou, e quanto o aviso de "modificado" dele
+  /// ainda pode faltar (medido: até uns 100 ms).
+  DateTime _savedAt = DateTime(0);
+  static const savedSettle = Duration(seconds: 1);
+
+  /// Uma edição de agora há pouco, que o motor pode ainda não ter avisado.
+  bool get justEdited => DateTime.now().difference(_lastEdit) < savedSettle;
 
   void _scheduleAutosave([Duration? after]) {
     if (!_autosave || recovery == null) return;
@@ -2898,6 +2935,8 @@ class DocumentController extends ChangeNotifier {
       case DocumentSaved(:final path):
         _endSaving();
         this.path = path;
+        _current?.disk = DiskStamp.of(path);
+        _savedAt = DateTime.now();
         readOnly = false;
         lockOwner = null;
         commandStates['.uno:ModifiedStatus'] = 'false';

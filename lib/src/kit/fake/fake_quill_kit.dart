@@ -902,8 +902,11 @@ class FakeQuillKit implements QuillKit {
     '.uno:RejectAllTrackedChanges',
   };
 
+  /// Como a 24.2 logo depois de salvar (D-154): a edição não avisa.
+  bool silentModified = false;
+
   void _afterEdit() {
-    _state('.uno:ModifiedStatus', 'true');
+    if (!silentModified) _state('.uno:ModifiedStatus', 'true');
     _state('.uno:Undo', _undo.isEmpty ? 'disabled' : 'enabled');
     _state('.uno:Redo', _redo.isEmpty ? 'disabled' : 'enabled');
     final words = text.trim().isEmpty

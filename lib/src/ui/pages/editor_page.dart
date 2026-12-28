@@ -544,6 +544,7 @@ class _EditorPageState extends State<EditorPage>
     books.removeListener(_onBook);
     if (widget.workspace.onUnsaved != null) widget.workspace.onUnsaved = null;
     widget.workspace.onForeignFormat = null;
+    widget.workspace.outside.ask = null;
     widget.workspace.onRenameUnsaved = null;
     _pluginFlows.dispose();
     _commands?.dispose();

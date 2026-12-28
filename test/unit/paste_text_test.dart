@@ -147,4 +147,23 @@ void main() {
       expect(normalizeNewlines('sem quebra'), 'sem quebra');
     });
   });
+
+  group('stripInvisible (D-153)', () {
+    test('Dado um texto com espaços de largura zero, quando limpo, então só '
+        'eles saem', () {
+      expect(
+        stripInvisible('Ma\u200Brta\uFEFF riu\u00A0alto.'),
+        'Marta riu\u00A0alto.',
+      );
+      expect(
+        stripInvisible('<p>Ma&#8203;r&#x200B;t&ZeroWidthSpace;a &amp; Jay</p>'),
+        '<p>Marta &amp; Jay</p>',
+      );
+    });
+
+    test('Dado um emoji de várias partes, então ele fica inteiro', () {
+      const family = '👨\u200D👩\u200D👧';
+      expect(stripInvisible(family), family);
+    });
+  });
 }

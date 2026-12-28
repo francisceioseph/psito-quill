@@ -33,6 +33,7 @@ import '../kit/quill_kit.dart';
 import '../plugins/plugin_manager.dart';
 import 'document_controller.dart';
 import 'fodt.dart' show TextHit;
+import 'outside_change.dart';
 import 'search.dart';
 import 'style_patch.dart' show stylesOnly;
 import 'templates.dart';
@@ -185,7 +186,18 @@ class Workspace extends ChangeNotifier {
   /// entra o livro (A3).
   void _addRecent(String path) => recents.add(recentEntryFor(path));
 
+  /// O que outro programa mudou nos arquivos das abas (D-152).
+  late final outside = OutsideChanges(this);
+  DocTab? _seenTab;
+
   void _onDoc() {
+    if (doc.currentTab != _seenTab &&
+        doc.docStatus == DocStatus.open &&
+        doc.busy == null) {
+      _seenTab = doc.currentTab;
+      // Só lê de novo: a pergunta fica para o salvar e para a volta do foco.
+      unawaited(outside.check(mayAsk: false));
+    }
     if (_pendingRecents.isEmpty) return;
     for (final path in [..._pendingRecents]) {
       final tab = doc.tabs.where((t) => doc.tabPath(t) == path).firstOrNull;
@@ -808,13 +820,16 @@ class Workspace extends ChangeNotifier {
   /// Guarda um instantâneo do capítulo [node]: o da tela, pelo motor (com o
   /// que ainda não foi salvo); uma aba de fundo, pela cópia de recuperação;
   /// um fechado, o arquivo. O automático é sempre o arquivo, copiado antes
-  /// de qualquer espera (quem chama salva logo depois). null: não gravou.
+  /// de qualquer espera (quem chama salva logo depois). [fromFile]: o que
+  /// está no arquivo, mesmo com o capítulo na tela. null: não gravou.
   Future<Snapshot?> takeSnapshot(
     BookNode node, {
     String name = '',
     bool auto = false,
+    bool fromFile = false,
   }) async {
     final dir = book.dir, path = book.pathOf(node);
+    fromFile = fromFile || auto;
     if (dir == null || path == null) return null;
     final now = DateTime.now();
     final String target;
@@ -824,12 +839,13 @@ class Workspace extends ChangeNotifier {
       return null;
     }
     var ok = false;
-    if (!auto && doc.isOpen && doc.path == path) {
+    if (!fromFile && doc.isOpen && doc.path == path) {
       ok = await doc.exportTo(target, 'odt');
-      _deleteLock(target);
+      deleteLockOf(target);
     } else {
       try {
-        File(auto ? path : doc.backgroundCopyOf(path) ?? path).copySync(target);
+        File(fromFile ? path : doc.backgroundCopyOf(path) ?? path)
+            .copySync(target);
         ok = true;
       } on FileSystemException {
         ok = false;
@@ -868,7 +884,7 @@ class Workspace extends ChangeNotifier {
   }
 
   /// A trava que o motor pode deixar ao lado da cópia.
-  static void _deleteLock(String path) {
+  static void deleteLockOf(String path) {
     final slash = path.lastIndexOf('/');
     _deleteQuietly(
       '${path.substring(0, slash)}/.~lock.${path.substring(slash + 1)}#',
@@ -1122,6 +1138,7 @@ class Workspace extends ChangeNotifier {
           return false;
       }
     }
+    if (outside.mustAsk && !await outside.beforeSave()) return false;
     // Uma queda depois daqui ainda reabre perto.
     _rememberPlace();
     _autoSnapshotBeforeSave(doc.path!);

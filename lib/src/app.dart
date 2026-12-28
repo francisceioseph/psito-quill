@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
@@ -82,6 +83,8 @@ class QuillAppState extends State<QuillApp> with WidgetsBindingObserver {
       // A janela perdeu o foco: a pessoa pode copiar outra coisa em outro
       // programa, e a troca do colar leria a área nova (M3, o defeito 2).
       onInactive: doc.dismissPasteChoice,
+      // A janela voltou: outro programa pode ter mudado o arquivo (D-152).
+      onResume: () => unawaited(widget.workspace.outside.check()),
     );
   }
 

@@ -13,6 +13,12 @@ abstract final class VclKey {
   static const enter = 1280, escape = 1281, tab = 1282, backspace = 1283;
   static const space = 1284, insert = 1285, delete = 1286;
 
+  /// As que só andam pelo texto (e o Esc), com ou sem modificadores.
+  static bool moves(int keyCode) {
+    final base = keyCode & 0xFFF;
+    return base >= down && base <= pageDown || base == escape;
+  }
+
   static const shift = 0x1000, mod1 = 0x2000, mod2 = 0x4000;
 }
 

@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart';
+import 'package:psito_quill/src/kit/lok/vcl_keys.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
+
+import '../support/harness.dart';
 
 void main() {
   late FakeQuillKit kit;
@@ -225,6 +228,26 @@ void main() {
     expect(kit.mice, hasLength(4));
     expect(kit.mouseModifiers, [0, 0, 0, 0]);
   });
+
+  test(
+    'Dado um texto digitado logo depois de salvar, quando o motor não '
+    'avisa, então a aba conta como modificada; uma seta, não (D-154)',
+    () async {
+      final h = Harness();
+      addTearDown(h.dispose);
+      await h.workspace.openPath(h.file('cap.odt'));
+      h.doc.insertText('x');
+      await h.workspace.save();
+      await pumpEventQueue();
+      expect(h.doc.modified, isFalse);
+      // O motor cala.
+      h.kit.silentModified = true;
+      h.doc.postKey(0, VclKey.left);
+      expect(h.doc.modified, isFalse);
+      h.doc.insertText('y');
+      expect(h.doc.modified, isTrue);
+    },
+  );
 }
 
 /// Um kit que abre mas nunca confirma o fechamento.

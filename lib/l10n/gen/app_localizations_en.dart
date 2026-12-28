@@ -316,6 +316,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get renameUnsavedLater => 'Not now';
 
   @override
+  String outsideTitle(String name) {
+    return '“$name” changed outside Quill';
+  }
+
+  @override
+  String get outsideBodyBook =>
+      'Another program wrote to this file, and you have unsaved changes. Choose which text to keep. The other becomes a snapshot of the chapter.';
+
+  @override
+  String get outsideBodyFile =>
+      'Another program wrote to this file, and you have unsaved changes. Choose which text to keep. The other is saved in a file next to this one.';
+
+  @override
+  String get outsideKeepMine => 'Keep mine';
+
+  @override
+  String get outsideUseTheirs => 'Use the file’s';
+
+  @override
+  String get outsideLater => 'Decide later';
+
+  @override
+  String get outsideTheirs => 'Changed outside';
+
+  @override
+  String get outsideMine => 'Before the outside change';
+
+  @override
+  String get outsideReloaded =>
+      'The file changed outside Quill, and the new text is on the screen.';
+
+  @override
+  String get outsideFailed =>
+      'Could not keep both texts. Nothing was saved or replaced.';
+
+  @override
   String foreignFormatTitle(String format) {
     return 'Save as $format?';
   }

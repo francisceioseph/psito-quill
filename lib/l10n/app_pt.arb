@@ -151,6 +151,23 @@
   },
   "renameUnsavedSave": "Salvar e renomear",
   "renameUnsavedLater": "Agora não",
+  "outsideTitle": "“{name}” mudou fora do Quill",
+  "@outsideTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "outsideBodyBook": "Outro programa gravou neste arquivo, e você tem alterações que ainda não salvou. Escolha qual texto fica. O outro vira um instantâneo do capítulo.",
+  "outsideBodyFile": "Outro programa gravou neste arquivo, e você tem alterações que ainda não salvou. Escolha qual texto fica. O outro fica guardado num arquivo ao lado deste.",
+  "outsideKeepMine": "Ficar com o meu",
+  "outsideUseTheirs": "Usar o do arquivo",
+  "outsideLater": "Decidir depois",
+  "outsideTheirs": "Mudado por fora",
+  "outsideMine": "Antes da mudança de fora",
+  "outsideReloaded": "O arquivo mudou fora do Quill, e o texto novo já está na tela.",
+  "outsideFailed": "Não deu para guardar os dois textos. Nada foi salvo nem trocado.",
   "foreignFormatTitle": "Salvar em {format}?",
   "@foreignFormatTitle": {
     "placeholders": {

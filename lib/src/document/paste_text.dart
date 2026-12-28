@@ -64,6 +64,17 @@ bool _isEmbedded(String value) {
   return v.startsWith('data:');
 }
 
+final _invisible = RegExp(
+  '[\u200B\uFEFF]|&(?:#(?:8203|65279|x200b|xfeff)|ZeroWidthSpace);',
+  caseSensitive: false,
+);
+
+/// [text] (ou o HTML) sem os espaços de largura zero que as páginas e os
+/// chats deixam no meio (D-153): ninguém os vê, e uma busca não acha a
+/// palavra. Os que ligam ou separam letras (U+200C, U+200D) ficam: um emoji e
+/// outras escritas precisam deles.
+String stripInvisible(String text) => text.replaceAll(_invisible, '');
+
 /// As quebras do Windows (`\r\n`) e do Mac antigo (`\r`) viram `\n`. Por
 /// quê: o `paste` de texto do LibreOffice só parte no `\n`, e o `\r` ficava
 /// no fim de cada parágrafo, ou juntava tudo num só (a sonda c3-texto).

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../document/outside_change.dart';
 import '../../document/workspace.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_label.dart';
@@ -63,6 +64,27 @@ Future<RenameUnsavedChoice> showRenameUnsavedDialog(
     choices: [
       (l10n.renameUnsavedLater, RenameUnsavedChoice.later),
       (l10n.renameUnsavedSave, RenameUnsavedChoice.save),
+    ],
+  );
+}
+
+/// O arquivo de [name] mudou fora do Quill, e a tela tem texto por salvar
+/// (D-152). Esc é decidir depois: nada muda, e o salvar pergunta de novo.
+Future<OutsideChoice> showOutsideChangeDialog(
+  BuildContext context, {
+  required String name,
+  required bool inBook,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return _showChoices(
+    context,
+    title: l10n.outsideTitle(name),
+    body: inBook ? l10n.outsideBodyBook : l10n.outsideBodyFile,
+    cancel: OutsideChoice.later,
+    choices: [
+      (l10n.outsideLater, OutsideChoice.later),
+      (l10n.outsideUseTheirs, OutsideChoice.theirs),
+      (l10n.outsideKeepMine, OutsideChoice.mine),
     ],
   );
 }

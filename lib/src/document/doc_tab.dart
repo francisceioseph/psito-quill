@@ -8,6 +8,7 @@ import 'dart:ui' show Offset, Rect, Size;
 
 import '../kit/quill_kit.dart';
 import 'fodt.dart';
+import 'outside_change.dart' show DiskStamp;
 import 'recovery.dart';
 
 /// O estado de um documento, na ordem em que o controlador o lê.
@@ -22,6 +23,10 @@ class DocTab {
   /// O número do documento no motor; null enquanto abre ou depois que o
   /// limite o fechou (a aba guarda só o caminho, o zoom e a rolagem).
   int? engineId;
+
+  /// O arquivo como estava quando o motor o leu ou gravou (D-152). Vale
+  /// também para a aba da tela, como o [engineId].
+  DiskStamp? disk;
 
   /// Quando foi a aba da tela pela última vez (para o limite).
   int lastUsed = 0;

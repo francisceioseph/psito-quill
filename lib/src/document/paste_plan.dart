@@ -56,9 +56,9 @@ PasteAction pasteActionFor(
   ForeignRich() when plainOnly => const PasteNothing(),
   ForeignRich(:final mime, :final data) => PasteRich(
     mime,
-    mime == 'text/html' ? sanitizePastedHtml(data) : data,
+    mime == 'text/html' ? sanitizePastedHtml(stripInvisible(data)) : data,
   ),
-  ForeignText(:final text) => _plain(normalizeNewlines(text)),
+  ForeignText(:final text) => _plain(stripInvisible(normalizeNewlines(text))),
   EmptyClipboard() => const PasteNothing(),
 };
 
@@ -69,7 +69,7 @@ PasteAction? mergeActionFor(ClipboardContent content) {
   if (content is ForeignRich && content.mime != 'text/html') return null;
   final paragraphs = switch (content) {
     QuillCopy(:final html?) => mergeParagraphs(html),
-    ForeignRich(:final data) => mergeParagraphs(data),
+    ForeignRich(:final data) => mergeParagraphs(stripInvisible(data)),
     _ => const <List<MergeRun>>[],
   };
   return paragraphs.isEmpty

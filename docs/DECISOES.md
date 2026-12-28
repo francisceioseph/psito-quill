@@ -2376,3 +2376,25 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **A cópia do Quill** também mescla: o `pqk_clipboard_read` ganhou o `html`, que devolve o HTML que o plugin já guardava, no lugar do texto. Nada a mais fica na memória.
 - **O que não vem:** as imagens, as tabelas (o texto das células vira parágrafos), os marcadores das listas, os links, o sobrescrito e as notas de rodapé. Uma imagem sozinha entra como no Ctrl+V. Um RTF sem HTML entra como texto, e a escolha não oferece a mescla.
 - **O negrito que vem só do estilo** da origem (um título) não é marca, e não vem. É o que se quer: o estilo é o daqui.
+
+## D-152 · O arquivo que mudou fora do Quill
+
+- **O pedido** (28/12/2026): o Francisco pede ao Claude que mude capítulos direto na pasta do livro, com o Quill aberto. Provado no motor: o salvar grava por cima do que veio de fora em 26 ms, sem aviso.
+- **A decisão:** cada aba guarda a cara do arquivo (o tamanho e a hora, `DiskStamp`) quando o motor o lê ou grava. O `OutsideChanges` (`outside_change.dart`) compara em três horas: ao salvar, quando a janela volta ao foco e quando a aba vem para a tela. Nada vigia o disco no meio.
+- **Sem nada por salvar,** a aba lê o arquivo de novo sozinha, sem piscar (o `reloadTab` com `hold`, D-145), e avisa na barra.
+- **Com algo por salvar,** pergunta: ficar com o meu, usar o do arquivo ou decidir depois. Depois de "decidir depois", o foco não pergunta de novo pela mesma mudança; o salvar pergunta sempre.
+- **Nenhum dos dois textos some.** O que não fica vira um instantâneo do capítulo ("Mudado por fora", "Antes da mudança de fora") ou, fora de um livro, um arquivo ao lado. Se ele não se guarda, nada é salvo nem trocado.
+- **"Usar o do arquivo" devolve false no `save`:** quem ia salvar para dividir, renomear ou sair para, porque o texto da tela é outro.
+- **Um arquivo pela metade** não se lê: ele tem de ficar 400 ms parado, e o ODT tem de abrir.
+- **O telefone** não faz a pergunta: se o arquivo mudou por fora e a aba tem texto por salvar, ele tenta depois.
+- **O que não cobre:** um programa que grava sem mudar o tamanho nem a hora. E o capítulo da tela só se atualiza na volta do foco: se a janela nunca o perdeu, a mudança aparece ao salvar.
+
+## D-153 · O colar sem os espaços de largura zero
+
+- **O achado:** 30 capítulos do *Dustland* tinham 434 deles, vindos de texto colado. Ninguém os vê, e a busca não acha a palavra.
+- **A decisão:** o `stripInvisible` tira o U+200B e o U+FEFF do que vem de fora, no texto, no HTML (também como entidade) e na mescla. O U+200C e o U+200D ficam: os emojis de várias partes e outras escritas precisam deles. O RTF não é limpo.
+
+## D-154 · O texto digitado logo depois de salvar
+
+- **O defeito,** achado pelo teste do D-152: na 24.2, uma edição até uns 100 ms depois de salvar não avisa que o documento voltou a ter o que salvar. O Quill seguia com "salvo", e fechar perdia o texto sem perguntar, até o próximo salvamento. Medido: 100, 30 e 0 ms falham; 250 e 600 ms, não.
+- **O conserto:** uma edição até 1 s depois do `DocumentSaved` marca a aba como modificada na hora (`_markRecovery`). As teclas que só andam (`VclKey.moves`) não contam. No pior caso, uma edição que não mudou nada pergunta à toa.

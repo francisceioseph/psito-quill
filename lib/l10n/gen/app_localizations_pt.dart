@@ -317,6 +317,42 @@ class AppLocalizationsPt extends AppLocalizations {
   String get renameUnsavedLater => 'Agora não';
 
   @override
+  String outsideTitle(String name) {
+    return '“$name” mudou fora do Quill';
+  }
+
+  @override
+  String get outsideBodyBook =>
+      'Outro programa gravou neste arquivo, e você tem alterações que ainda não salvou. Escolha qual texto fica. O outro vira um instantâneo do capítulo.';
+
+  @override
+  String get outsideBodyFile =>
+      'Outro programa gravou neste arquivo, e você tem alterações que ainda não salvou. Escolha qual texto fica. O outro fica guardado num arquivo ao lado deste.';
+
+  @override
+  String get outsideKeepMine => 'Ficar com o meu';
+
+  @override
+  String get outsideUseTheirs => 'Usar o do arquivo';
+
+  @override
+  String get outsideLater => 'Decidir depois';
+
+  @override
+  String get outsideTheirs => 'Mudado por fora';
+
+  @override
+  String get outsideMine => 'Antes da mudança de fora';
+
+  @override
+  String get outsideReloaded =>
+      'O arquivo mudou fora do Quill, e o texto novo já está na tela.';
+
+  @override
+  String get outsideFailed =>
+      'Não deu para guardar os dois textos. Nada foi salvo nem trocado.';
+
+  @override
   String foreignFormatTitle(String format) {
     return 'Salvar em $format?';
   }

@@ -479,6 +479,12 @@ class PhoneApply {
     final screen = doc.currentTab;
     if (tab != screen) doc.activateTab(tab);
     if (doc.readOnly) throw const _NotNow();
+    // Outro programa mudou o arquivo (D-152): só a pessoa decide qual texto
+    // fica, e o telefone tenta de novo depois.
+    if (doc.changedOutside(doc.currentTab!)) {
+      if (screen != null && doc.tabs.contains(screen)) doc.activateTab(screen);
+      throw const _NotNow();
+    }
     // Numa aba de fundo, o que se digita não espera: entraria nela, e não na
     // da tela (D-145).
     if (!await (tab == screen
