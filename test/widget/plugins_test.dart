@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/plugins/plugin_manager.dart';
+import 'package:psito_quill/src/sync/phone_service.dart';
 import 'package:psito_quill/src/ui/atoms/w_segmented.dart';
 import 'package:psito_quill/src/ui/atoms/w_switch.dart';
 import 'package:psito_quill/src/ui/molecules/w_dialog.dart';
@@ -317,6 +318,12 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
+    // Com o telefone também: é a fileira mais cheia.
+    h.workspace.phone = PhoneService(
+      Directory('${h.dir.path}/telefone'),
+      announce: false,
+    );
+    addTearDown(h.workspace.phone!.dispose);
     tester.view.physicalSize = const Size(1366, 768);
     await openScreen(tester);
     final tabs = find.descendant(

@@ -13,7 +13,10 @@ import '../../panel_widths.dart';
 enum LeftPanel { binder, notes, outline, find, styles, comments, changes }
 
 class PanelsController extends ChangeNotifier {
-  PanelsController({this.onLeftChanged});
+  PanelsController({this.onLeftChanged, this.afterFrame});
+
+  /// Roda algo depois do quadro que vem; null nos testes sem tela.
+  final void Function(void Function(Duration) run)? afterFrame;
 
   /// Quem precisa saber do painel aberto além da tela (o motor refaz a cópia
   /// da Estrutura e a lista das alterações só com o painel aberto).
@@ -113,6 +116,9 @@ class PanelsController extends ChangeNotifier {
     fileOpen = true;
     fileJustOpened = true;
     notifyListeners();
+    // O onRan das barras vem logo depois do comando, antes do quadro: quem
+    // abriu por um atalho não deixa a marca para o próximo clique.
+    afterFrame?.call((_) => settleFileOpen());
   }
 
   /// O botão Arquivo da faixa: abre na escolha do painel, ou fecha.

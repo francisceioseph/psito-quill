@@ -95,7 +95,7 @@ class _PreferencesViewState extends State<PreferencesView> {
         children: [
           WSegmented<PreferencesSection>(
             label: l10n.preferencesTitle,
-            // Com sete abas, partes iguais cortariam "Atalhos de teclado".
+            // Com oito abas, partes iguais cortariam "Atalhos de teclado".
             byLabel: true,
             segments: [
               WSegment(PreferencesSection.general, l10n.prefGeneral),

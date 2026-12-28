@@ -77,7 +77,10 @@ class _EditorPageState extends State<EditorPage>
   final _commentsKey = GlobalKey<CommentsPanelState>();
 
   /// O estado dos painéis: o da esquerda, o localizar, o Arquivo e a cortiça.
-  late final _panels = PanelsController(onLeftChanged: _onLeftChanged);
+  late final _panels = PanelsController(
+    onLeftChanged: _onLeftChanged,
+    afterFrame: WidgetsBinding.instance.addPostFrameCallback,
+  );
   InspectorPart _part = InspectorPart.text;
   DocumentController get doc => widget.workspace.doc;
 
@@ -152,7 +155,7 @@ class _EditorPageState extends State<EditorPage>
     closeFind: _viewFlows.closeFind,
     setLeft: _setLeft,
     openFromCork: _openFromCork,
-    openFile: _openFile,
+    openFile: _panels.openFile,
     tab: () => _tab,
     setTab: (tab) => setState(() => _tab = tab),
     part: () => _part,
@@ -405,23 +408,11 @@ class _EditorPageState extends State<EditorPage>
   void manageStyles() => unawaited(_viewFlows.manageStyles());
 
   @override
-  void openFilePanel() => _openFile(null);
+  void openFilePanel() => _panels.openFile(null);
 
   @override
   void managePlugins() =>
-      _openFile(FileSection.preferences, PreferencesSection.plugins);
-
-  void _openFile(
-    FileSection? section, [
-    PreferencesSection preferences = PreferencesSection.general,
-  ]) {
-    _panels.openFile(section, preferences);
-    // O onRan das barras vem logo depois do comando, antes do quadro: quem
-    // abriu por um atalho não deixa a marca para o próximo clique.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _panels.settleFileOpen(),
-    );
-  }
+      _panels.openFile(FileSection.preferences, PreferencesSection.plugins);
 
   @override
   bool get outlineOpen => _panels.left == LeftPanel.outline;
