@@ -2,7 +2,7 @@
 
 Plano de execução para um agente implementar, testar e revisar a Fase 5. Escrito em 22/12/2026, sobre o commit `d4f020a` (`main`). As linhas citadas podem ter andado. Segue o molde da Etapa 13 (`docs/AJUSTES-ETAPA13.md`).
 
-**Situação:** em andamento. A Etapa 0 (as sondas), a Etapa 1 (os sinônimos) e a Etapa 2 (o processo dos plugins) estão feitas e medidas, sem perda de velocidade. A Etapa 3 (a API, as permissões e a tela Plugins, D-122) está escrita, com os testes de unidade, de tela e nativos verdes; faltam a integração com o LibreOffice e a medida de memória. As escolhas marcadas com "provisório" valem até o Francisco dizer outra coisa.
+**Situação:** em andamento. A Etapa 0 (as sondas), a Etapa 1 (os sinônimos) e a Etapa 2 (o processo dos plugins) estão feitas e medidas, sem perda de velocidade. A Etapa 3 (a API, as permissões e a tela Plugins, D-122) está escrita, testada com o LibreOffice de verdade e medida em 28/12/2026, e está no `main` desde 28/12/2026. As escolhas marcadas com "provisório" valem até o Francisco dizer outra coisa.
 
 ## O que muda para quem escreve
 
@@ -375,7 +375,10 @@ Pare e pergunte ao Francisco:
 - **O menu Plugins do Moderno** fica na aba Revisão, perto do começo. No fim da aba ele caía fora de uma janela de 1500 px.
 - **Um plugin instalado entra desligado,** e a pessoa o liga na lista. Atualizar é remover e instalar de novo.
 - **Provado sem o motor:** o processo de verdade leu um capítulo de 6000 parágrafos em 0,26 s, com o tempo de abrir. Duas permissões que faltavam foram recusadas.
-- **Falta:** a integração com o LibreOffice (o passo 13a2 do `engine_test`, escrito e não rodado) e a medida de memória. As duas abrem janelas.
+- **A integração (28/12/2026):** os 14 arquivos passaram, com o passo 13a2 do `engine_test` (instalar, ligar, usar com o texto do documento e remover). O `clipboard_test` falhou na primeira vez (o colar em 2,4 s, contra o teto de 2 s) com a máquina muito carregada, e passou na repetição (0,9 s).
+- **A memória (28/12/2026), contra o `main` (`0c2db3c`):** o `ab.py` com 5 rodadas de cada (uma da versão nova parou no meio e ficou fora) deu, de anônima, vazio +2,3 MB, com o capítulo +2,3, depois de rolar +1,0 e depois de digitar +2,7. O `--bench` não liga o `PluginManager`; por isso o app foi medido também aberto normalmente, 4 vezes de cada: 244,3 MB sem plugin e 246,4 com o "olá" ligado e parado (+2,1, menos que a variação entre rodadas, de 238 a 253). Fica abaixo dos 5 MB.
+- **A velocidade ficou sem conclusão:** outra compilação ocupava a máquina. Só a primeira rodada foi calma: 59,5 quadros/s nas duas, e a tecla em 3,9 ms contra 4,3 ms.
+- **Achado à parte, também no `main`:** com a máquina sufocada, sair logo depois de abrir pode deixar a trava `.~lock`. O `DocumentController.closeTab` espera o motor por 3 s e segue. Com a CPU limitada a 30 e 60%, ficou em 4 de 8 no `main` e em 6 de 8 na branch; sem o limite, 0 de 8 nas duas. O Quill apaga a trava velha dele ao reabrir.
 
 **As teclas que sumiram no bench (22/12/2026, causa em aberto):** em 2 de 12 rodadas seguidas (12:38 e 12:39), uma de cada versão, as 200 letras não entraram no documento. Não é erro da medida.
 
