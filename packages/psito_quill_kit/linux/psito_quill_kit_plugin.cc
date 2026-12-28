@@ -519,6 +519,7 @@ GtkClipboard* systemClipboard() {
 // apagado em clipboardReply (um lugar só).
 struct ClipboardReadJob {
   bool rich;
+  bool html;  // a cópia do Quill vem no HTML dela
   unsigned generation;
   std::string mime;  // o alvo pedido ao dono
 };
@@ -578,7 +579,10 @@ gboolean readClipboardOnMain(gpointer data) {
   if (!clipboard) {
     clipboardReply(job, "vazio", "", "");
   } else if (g_clip && gtk_clipboard_get_owner(clipboard) == clipboardOwner()) {
-    clipboardReply(job, "quill", kPlainMime, g_clip->text);
+    if (job->html)
+      clipboardReply(job, "quill", "text/html", g_clip->html);
+    else
+      clipboardReply(job, "quill", kPlainMime, g_clip->text);
   } else {
     gtk_clipboard_request_targets(clipboard, onClipboardTargets, job);
   }
@@ -692,14 +696,14 @@ void pqk_clipboard_copy(void) {
   });
 }
 
-bool pqk_clipboard_read(bool rich) {
+bool pqk_clipboard_read(bool rich, bool html) {
   if (!g_kit) return false;
   // O pedido só vira um ponteiro solto quando sai da fila do kit: se o kit
   // desligar antes, a tarefa que não rodou o leva junto.
   const unsigned generation = g_kitGeneration;
-  g_kit->engine().enqueue([rich, generation] {
+  g_kit->engine().enqueue([rich, html, generation] {
     g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, readClipboardOnMain,
-                    new ClipboardReadJob{rich, generation, ""}, nullptr);
+                    new ClipboardReadJob{rich, html, generation, ""}, nullptr);
   });
   return true;
 }

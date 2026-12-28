@@ -509,6 +509,30 @@ void main() {
     );
 
     await scenario(
+      'Dado que copiei com negrito no Quill, quando colo mesclando por cima de '
+      'uma seleção, então ela sai, e o negrito vem (D-151)',
+      () async {
+        await openSourceAndSelectAll();
+        doc.copy();
+        await clipboardUntil((c) => c is QuillCopy, 'o Quill dono da área');
+        await newTab('o destino');
+        doc.insertText('velho');
+        await settle(500);
+        doc.selectAll();
+        await until(() => doc.hasSelection, 'selecionar o velho');
+        await pasteAndWait(doc.pasteMerged);
+        final ps = await paragraphs();
+        expect(filled(ps), [
+          'Primeiro parágrafo da origem.',
+          'Segundo com negrito aqui.',
+          'Terceiro parágrafo da origem.',
+        ]);
+        expect(ps.expand((p) => p.bold), ['negrito'], reason: '$ps');
+        await closeAll();
+      },
+    );
+
+    await scenario(
       'A memória ao copiar um capítulo inteiro: antes, com o Quill dono e '
       'depois de outro programa tomar a área',
       () async {

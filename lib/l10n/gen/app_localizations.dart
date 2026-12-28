@@ -230,6 +230,12 @@ abstract class AppLocalizations {
   /// **'Colar'**
   String get commandPaste;
 
+  /// No description provided for @commandPasteMerged.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colar mesclando a formatação'**
+  String get commandPasteMerged;
+
   /// No description provided for @commandPastePlain.
   ///
   /// In pt, this message translates to:
@@ -247,6 +253,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Manter a formatação'**
   String get pasteKeepFormat;
+
+  /// No description provided for @pasteMergeFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mesclar: só negrito, itálico e afins'**
+  String get pasteMergeFormat;
 
   /// No description provided for @pasteTextOnly.
   ///

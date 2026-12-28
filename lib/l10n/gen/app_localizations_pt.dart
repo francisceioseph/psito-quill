@@ -84,6 +84,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commandPaste => 'Colar';
 
   @override
+  String get commandPasteMerged => 'Colar mesclando a formatação';
+
+  @override
   String get commandPastePlain => 'Colar sem formatação';
 
   @override
@@ -91,6 +94,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pasteKeepFormat => 'Manter a formatação';
+
+  @override
+  String get pasteMergeFormat => 'Mesclar: só negrito, itálico e afins';
 
   @override
   String get pasteTextOnly => 'Só o texto';

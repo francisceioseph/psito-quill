@@ -702,6 +702,9 @@ class FakeQuillKit implements QuillKit {
     _edit(this.text + text);
   }
 
+  /// O que foi colado mesclando ([mergeOps], D-151).
+  final merged = <String>[];
+
   /// Os formatos ricos colados ([pasteData]): o mime e os dados.
   final pastedData = <(String, String)>[];
 
@@ -781,15 +784,20 @@ class FakeQuillKit implements QuillKit {
   }
 
   @override
-  bool readSystemClipboard({required bool rich}) {
+  bool readSystemClipboard({required bool rich, bool html = false}) {
     if (!clipboardAvailable) return false;
-    _clipboardStep(() => _emit(_readClipboard(rich: rich)));
+    _clipboardStep(() => _emit(_readClipboard(rich: rich, html: html)));
     return true;
   }
 
-  ClipboardRead _readClipboard({required bool rich}) {
+  ClipboardRead _readClipboard({required bool rich, required bool html}) {
     const plain = 'text/plain;charset=utf-8';
     return switch (clipboardOwner) {
+      ClipboardOrigin.quill when html => ClipboardRead(
+        ClipboardOrigin.quill,
+        'text/html',
+        _quillCopyHtml ?? '',
+      ),
       ClipboardOrigin.quill => ClipboardRead(
         ClipboardOrigin.quill,
         plain,
@@ -1079,6 +1087,14 @@ class FakeQuillKit implements QuillKit {
       }
       selectedText = '';
       _emit(const SelectionChanged([]));
+      return;
+    }
+    if (command.startsWith(
+      'macro:///$quillMacroLibrary.$quillMacroModule.ColarMesclado(',
+    )) {
+      final ops = RegExp('"([^"]*)"').firstMatch(command)!.group(1)!;
+      merged.add(ops);
+      _edit('$text[mesclado]');
       return;
     }
     if (command == quillMacro('Colar')) {

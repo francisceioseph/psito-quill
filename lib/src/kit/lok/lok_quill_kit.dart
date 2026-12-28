@@ -351,8 +351,8 @@ class LokQuillKit implements QuillKit {
   void copySelectionToSystem() => _native.clipboardCopy();
 
   @override
-  bool readSystemClipboard({required bool rich}) =>
-      _native.clipboardRead(rich: rich);
+  bool readSystemClipboard({required bool rich, bool html = false}) =>
+      _native.clipboardRead(rich: rich, html: html);
 
   @override
   void debugOfferClipboard(String mime, String data) =>

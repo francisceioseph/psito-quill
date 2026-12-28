@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/document/paste_plan.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/ui/molecules/w_paste_options.dart';
 import 'package:psito_quill/src/ui/atoms/w_button.dart';
@@ -89,7 +90,7 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel('Manter a formatação')),
       isSemantics(isChecked: true),
     );
-    expect(h.doc.lastPaste?.asPlain, isFalse);
+    expect(h.doc.lastPaste?.form, PasteForm.keep);
   });
 
   testWidgets('Dada a escolha na tela, quando digito uma letra, então ela '
@@ -117,7 +118,7 @@ void main() {
       expect(h.kit.pasted, [text]);
       // O menu fecha; o botão fica, agora com "Só o texto" marcado.
       expect(plainItem, findsNothing);
-      expect(h.doc.lastPaste?.asPlain, isTrue);
+      expect(h.doc.lastPaste?.form, PasteForm.text);
     },
   );
 
@@ -130,10 +131,33 @@ void main() {
     expect(plainItem, findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(h.kit.unoCommands, ['.uno:Undo']);
     expect(h.kit.pasted, [text]);
+  });
+
+  testWidgets('Dado um HTML na área, quando aperto Ctrl+Alt+V, então mescla, e '
+      'a escolha mostra as três formas (D-151)', (tester) async {
+    final h = await pumpApp(tester);
+    h.kit.setForeignClipboard(text: text, rich: html);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await ctrl(tester, LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pumpAndSettle();
+    expect(h.kit.merged, hasLength(1));
+    await tester.tap(options);
+    await tester.pumpAndSettle();
+    expect(keepItem, findsOneWidget);
+    expect(plainItem, findsOneWidget);
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel('Mesclar: só negrito, itálico e afins'),
+      ),
+      isSemantics(isChecked: true),
+    );
   });
 
   testWidgets('Dada a escolha na tela, quando aperto Esc, então ela some', (

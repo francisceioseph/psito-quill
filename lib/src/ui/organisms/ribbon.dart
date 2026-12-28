@@ -1294,7 +1294,11 @@ class _HomeTab extends StatelessWidget {
     Widget pasteSplit({required bool big}) => CommandSplitButton(
       commands: commands,
       id: CommandIds.paste,
-      menu: const [CommandIds.paste, CommandIds.pastePlain],
+      menu: const [
+        CommandIds.paste,
+        CommandIds.pasteMerged,
+        CommandIds.pastePlain,
+      ],
       menuLabel: l10n.pasteMore,
       big: big,
       width: big ? m.big : null,

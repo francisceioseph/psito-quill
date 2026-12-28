@@ -40,16 +40,16 @@ class QuillKitBindings {
   late final _pqk_clipboard_copy = _pqk_clipboard_copyPtr
       .asFunction<void Function()>();
 
-  bool pqk_clipboard_read(bool rich) {
-    return _pqk_clipboard_read(rich);
+  bool pqk_clipboard_read(bool rich, bool html) {
+    return _pqk_clipboard_read(rich, html);
   }
 
   late final _pqk_clipboard_readPtr =
-      _lookup<ffi.NativeFunction<ffi.Bool Function(ffi.Bool)>>(
+      _lookup<ffi.NativeFunction<ffi.Bool Function(ffi.Bool, ffi.Bool)>>(
         'pqk_clipboard_read',
       );
   late final _pqk_clipboard_read = _pqk_clipboard_readPtr
-      .asFunction<bool Function(bool)>();
+      .asFunction<bool Function(bool, bool)>();
 
   void pqk_close() {
     return _pqk_close();

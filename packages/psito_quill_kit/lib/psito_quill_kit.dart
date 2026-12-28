@@ -233,7 +233,8 @@ class NativeQuillKit {
 
   /// Lê a área; a resposta é um `PQK_EVENT_CLIPBOARD_READ`. false: o kit
   /// não está ligado, e não haverá resposta.
-  bool clipboardRead({required bool rich}) => _b.pqk_clipboard_read(rich);
+  bool clipboardRead({required bool rich, bool html = false}) =>
+      _b.pqk_clipboard_read(rich, html);
 
   /// Só os testes: [data] na área com outro dono.
   void debugClipboardOffer(String mime, String data) => using((arena) {

@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:psito_quill/src/document/paste_plan.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/document/system_clipboard.dart';
@@ -28,6 +29,7 @@ import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
 import '../test/support/harness.dart' show FakeFileDialogs, FakeAppWindow;
 import 'support/color_pixels.dart';
+import 'support/fodt_body.dart';
 import 'support/screen_invariant.dart';
 
 const papelClaro = 0xFFFFFF;
@@ -37,7 +39,7 @@ const papelEscuro = 0x1E2025;
 /// rico dá o HTML, e o de texto, o texto.
 class _ForeignHtmlClipboard implements SystemClipboard {
   _ForeignHtmlClipboard(this.html, this.text);
-  final String html, text;
+  String html, text;
 
   @override
   void copySelection() {}
@@ -46,8 +48,10 @@ class _ForeignHtmlClipboard implements SystemClipboard {
   void copyText(String text) {}
 
   @override
-  Future<ClipboardContent> read({required bool rich}) async =>
-      rich ? ForeignRich('text/html', html) : ForeignText(text);
+  Future<ClipboardContent> read({
+    required bool rich,
+    bool html = false,
+  }) async => rich ? ForeignRich('text/html', this.html) : ForeignText(text);
 
   @override
   void dispose() {}
@@ -99,11 +103,9 @@ void main() {
     const html =
         '<html><body><p>Poeira na estrada de <b>Dustland</b>.</p></body></html>';
     const text = 'Poeira na estrada de Dustland.';
-    final doc = DocumentController(
-      kit,
-      clipboard: _ForeignHtmlClipboard(html, text),
-      deferOpenWork: true,
-    )..author = 'Sonda';
+    final area = _ForeignHtmlClipboard(html, text);
+    final doc = DocumentController(kit, clipboard: area, deferOpenWork: true)
+      ..author = 'Sonda';
     final settings = Settings(null)..useTheme('claro');
     final workspace = Workspace(
       doc: doc,
@@ -442,13 +444,65 @@ void main() {
           reason: 'o negrito entrou',
         );
         trace('só o texto');
-        expect(await doc.repasteAs(plain: true), isTrue);
+        expect(await doc.repasteAs(PasteForm.text), isTrue);
         await settle(1500);
         final plain = await fodtCopy('so-o-texto');
         final body = plain.substring(plain.indexOf('<office:body>'));
         expect(plain, isNot(contains('font-weight="bold"')));
         expect('Dustland'.allMatches(body).length, 1, reason: body);
         expectScreenShowsEngine(doc, kit, paper: papelClaro);
+        await closeAll();
+      },
+    );
+
+    await scenario(
+      'Dado um parágrafo em Citação com letra de 20 pt, quando colo mesclando, '
+      'então tudo entra nele, com o negrito, e um Ctrl+Z desfaz (D-151)',
+      () async {
+        await workspace.newDocument();
+        await waitScreen('o documento novo');
+        kit
+          ..uno(
+            '.uno:StyleApply',
+            '{"Style":{"type":"string","value":"Quotations"},'
+                '"FamilyName":{"type":"string","value":"ParagraphStyles"}}',
+          )
+          ..uno(
+            '.uno:FontHeight',
+            '{"FontHeight.Height":{"type":"float","value":"20"}}',
+          );
+        doc.insertText('Antes. ');
+        await settle(1000);
+        final before = await fodtCopy('antes-de-mesclar');
+        area.html =
+            '<h1>Título</h1><p style="font-family:Arial;font-size:8pt">O '
+            '<b>forte</b> e o <i>leve</i>.</p><p>Fim.</p>';
+        trace('mesclar');
+        await doc.pasteMerged();
+        await until(() => doc.lastPaste != null, 'a escolha depois de colar');
+        final xml = await fodtCopy('mesclado');
+        final ps = fodtParagraphs(xml).where((p) => p.text.isNotEmpty).toList();
+        expect(ps.map((p) => p.text), [
+          'Antes. Título',
+          'O forte e o leve.',
+          'Fim.',
+        ]);
+        expect(ps.expand((p) => p.bold), ['forte'], reason: '$ps');
+        expect(ps.any((p) => p.heading), isFalse);
+        expect(xml, isNot(contains('font-size="8pt"')));
+        expect(xml, isNot(contains('Arial')));
+        doc.undo();
+        await settle(1000);
+        final undone = await fodtCopy('desfeito');
+        expect(
+          fodtParagraphs(undone).map((p) => p.text),
+          fodtParagraphs(before).map((p) => p.text),
+        );
+        trace('digitar depois de mesclar');
+        await doc.pasteMerged();
+        doc.insertText('Depois.');
+        await settle(1000);
+        expect(await fodtCopy('digitado'), contains('Fim.Depois.'));
         await closeAll();
       },
     );

@@ -2185,8 +2185,8 @@ class DocumentController extends ChangeNotifier {
   PasteUndoable? _lastPaste;
 
   /// O colar acabou de ir ao motor e espera a lista do desfazer, que diz a
-  /// marca dele: a forma com que entrou (true: só o texto).
-  bool? _pasteAwaitingMark;
+  /// marca dele: a forma com que entrou, e se há o que mesclar.
+  ({PasteForm form, bool canMerge})? _pasteAwaitingMark;
 
   /// A troca que espera a lista do desfazer para conferir o topo.
   Completer<String?>? _undoTopCheck;
@@ -2226,8 +2226,8 @@ class DocumentController extends ChangeNotifier {
   /// O colar foi ao motor: pede a lista do desfazer, cujo topo é ele (a
   /// sonda: pedida logo atrás na fila, o topo já é o colar). Pelo [kit],
   /// não pelo [userKit]: não é uma ação da pessoa.
-  void _offerPasteChoice({required bool asPlain}) {
-    _pasteAwaitingMark = asPlain;
+  void _offerPasteChoice(PasteForm form, {required bool canMerge}) {
+    _pasteAwaitingMark = (form: form, canMerge: canMerge);
     kit.requestCommandValues('.uno:Undo');
   }
 
@@ -2239,21 +2239,25 @@ class DocumentController extends ChangeNotifier {
       check.complete(top);
       return;
     }
-    final asPlain = _pasteAwaitingMark;
+    final pasted = _pasteAwaitingMark;
     _pasteAwaitingMark = null;
-    if (asPlain == null || top == null) return;
+    if (pasted == null || top == null) return;
     // Os cursores do colar chegam antes desta resposta (vêm durante o colar,
     // e ela vem da tarefa seguinte da fila): o cursor já é o de depois.
-    _lastPaste = PasteUndoable(asPlain: asPlain, at: cursor, undoMark: top);
+    _lastPaste = PasteUndoable(
+      form: pasted.form,
+      canMerge: pasted.canMerge,
+      at: cursor,
+      undoMark: top,
+    );
     notifyListeners();
   }
 
-  /// Desfaz o último colar e cola de novo do outro jeito ([plain]: só o
-  /// texto). false: não há o que trocar, ou o topo do desfazer não é mais o
+  /// Desfaz o último colar e cola de novo na outra [form]. false: não há o que trocar, ou o topo do desfazer não é mais o
   /// colar (nada vai ao motor, e a escolha some).
-  Future<bool> repasteAs({required bool plain}) async {
+  Future<bool> repasteAs(PasteForm form) async {
     final last = _lastPaste;
-    if (last == null || !canEdit || last.asPlain == plain) return false;
+    if (last == null || !canEdit || last.form == form) return false;
     final check = _undoTopCheck = Completer<String?>();
     kit.requestCommandValues('.uno:Undo');
     final top = await check.future.timeout(
@@ -2269,7 +2273,7 @@ class DocumentController extends ChangeNotifier {
       return false;
     }
     undo();
-    await _pasteForm(asPlain: plain, offer: true);
+    await _pasteForm(form);
     return true;
   }
 
@@ -2278,6 +2282,12 @@ class DocumentController extends ChangeNotifier {
 
   /// Ctrl+Shift+V (M2): só o texto, no estilo do parágrafo do cursor.
   Future<void> pastePlain() => _paste(plainOnly: true);
+
+  /// O colar que mescla (D-151): o negrito e o itálico da origem, no estilo do
+  /// parágrafo do cursor.
+  Future<void> pasteMerged() async {
+    if (canEdit) await _pasteForm(PasteForm.merge);
+  }
 
   Future<void> _paste({required bool plainOnly}) async {
     if (!canEdit) return;
@@ -2288,18 +2298,32 @@ class DocumentController extends ChangeNotifier {
       _dispatchPaste(pasteActionFor(content, plainOnly: true));
       return;
     }
-    await _pasteForm(asPlain: !pasteKeepsFormat, offer: true);
+    await _pasteForm(pasteKeepsFormat ? PasteForm.keep : PasteForm.text);
   }
 
-  /// Cola na forma pedida ([asPlain]: só o texto). Com [offer], se a área
-  /// tinha as duas formas ([offersPasteChoice]), a escolha fica oferecida.
-  Future<void> _pasteForm({required bool asPlain, required bool offer}) async {
-    final content = await clipboard.read(rich: true);
+  /// Cola na [form] pedida. Se a área tinha mais de uma
+  /// ([offersPasteChoice]), a escolha fica oferecida.
+  Future<void> _pasteForm(PasteForm form) async {
+    final content = await clipboard.read(
+      rich: true,
+      html: form == PasteForm.merge,
+    );
     // A leitura espera o dono da área: a aba pode ter virado só leitura.
     if (!canEdit) return;
-    final twoForms = offer && offersPasteChoice(content);
-    var action = pasteActionFor(content, plainOnly: false);
-    if (asPlain && twoForms) {
+    PasteAction? action;
+    if (form == PasteForm.merge) {
+      action = mergeActionFor(content);
+      if (action is PasteMerged) {
+        _dispatchPaste(action);
+        _offerPasteChoice(form, canMerge: true);
+        return;
+      }
+      // Um RTF: sem as marcas, o texto ainda entra no estilo daqui.
+      form = action == null ? PasteForm.text : PasteForm.keep;
+    }
+    final twoForms = offersPasteChoice(content);
+    action ??= pasteActionFor(content, plainOnly: false);
+    if (form == PasteForm.text && twoForms) {
       // O texto da mesma área: o dono de fora dá o text/plain dele; a cópia
       // do Quill já traz o texto.
       final plain = content is QuillCopy
@@ -2310,7 +2334,12 @@ class DocumentController extends ChangeNotifier {
     }
     _dispatchPaste(action);
     if (twoForms && action is! PasteNothing) {
-      _offerPasteChoice(asPlain: action is PastePlain);
+      _offerPasteChoice(
+        action is PastePlain ? PasteForm.text : PasteForm.keep,
+        canMerge:
+            content is QuillCopy ||
+            (content is ForeignRich && content.mime == 'text/html'),
+      );
     }
   }
 
@@ -2322,6 +2351,10 @@ class DocumentController extends ChangeNotifier {
         userKit.pasteData(mime, data);
       case PastePlain(:final text):
         userKit.pasteText(text);
+      case PasteMerged(:final paragraphs):
+        userKit.uno(
+          quillMacro('ColarMesclado', [MacroOps(mergeOps(paragraphs))]),
+        );
       case PasteNothing():
         break;
     }

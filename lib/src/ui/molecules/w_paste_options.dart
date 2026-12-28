@@ -1,6 +1,6 @@
 // As opções de colar ao lado do cursor (M3, D-101): um botão pequeno, como o
-// do Word, que abre "Manter a formatação" e "Só o texto", com a forma atual
-// marcada. Só existe enquanto o controlador tem o último colar (o
+// do Word, que abre "Manter a formatação", "Mesclar a formatação" (D-151) e
+// "Só o texto", com a forma atual marcada. Só existe enquanto o controlador tem o último colar (o
 // `lastPaste`): some com a primeira ação da pessoa sem nada aqui saber
 // disso. Lê só os tokens; o botão é o átomo WButton (nome e dica), e as
 // opções são rádios (o leitor de tela diz qual está marcada).
@@ -9,23 +9,28 @@ import 'package:flutter/semantics.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../document/paste_plan.dart' show PasteForm;
 import '../atoms/w_button.dart';
 import '../tokens/tokens.dart';
 
 class WPasteOptions extends StatefulWidget {
   const WPasteOptions({
     super.key,
-    required this.asPlain,
+    required this.form,
+    required this.canMerge,
     required this.onChoose,
     required this.openRequests,
     this.onClosed,
   });
 
-  /// O colar entrou como texto simples (marca "Só o texto").
-  final bool asPlain;
+  /// Como o colar entrou: a marcada.
+  final PasteForm form;
 
-  /// A pessoa escolheu uma forma (true: só o texto).
-  final ValueChanged<bool> onChoose;
+  /// A área tem o que mesclar; sem isso, a opção não aparece.
+  final bool canMerge;
+
+  /// A pessoa escolheu outra forma.
+  final ValueChanged<PasteForm> onChoose;
 
   /// Muda quando o teclado pede o menu aberto (o Ctrl sozinho, o comando
   /// `editar.opcoesDeColar`): a vista não guarda o menu, só conta os pedidos.
@@ -86,14 +91,14 @@ class _WPasteOptionsState extends State<WPasteOptions> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    Widget option(bool plain, String label, {FocusNode? focus}) =>
-        RadioMenuButton<bool>(
-          value: plain,
-          groupValue: widget.asPlain,
+    Widget option(PasteForm form, String label, {FocusNode? focus}) =>
+        RadioMenuButton<PasteForm>(
+          value: form,
+          groupValue: widget.form,
           focusNode: focus,
           onChanged: (v) {
             _menu.close();
-            if (v != null && v != widget.asPlain) widget.onChoose(v);
+            if (v != null && v != widget.form) widget.onChoose(v);
           },
           child: Text(
             label,
@@ -107,8 +112,9 @@ class _WPasteOptionsState extends State<WPasteOptions> {
       controller: _menu,
       onClose: widget.onClosed,
       menuChildren: [
-        option(false, l10n.pasteKeepFormat, focus: _first),
-        option(true, l10n.pasteTextOnly),
+        option(PasteForm.keep, l10n.pasteKeepFormat, focus: _first),
+        if (widget.canMerge) option(PasteForm.merge, l10n.pasteMergeFormat),
+        option(PasteForm.text, l10n.pasteTextOnly),
       ],
       child: DecoratedBox(
         decoration: BoxDecoration(

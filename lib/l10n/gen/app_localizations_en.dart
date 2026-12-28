@@ -84,6 +84,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commandPaste => 'Paste';
 
   @override
+  String get commandPasteMerged => 'Paste and merge formatting';
+
+  @override
   String get commandPastePlain => 'Paste as plain text';
 
   @override
@@ -91,6 +94,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteKeepFormat => 'Keep formatting';
+
+  @override
+  String get pasteMergeFormat => 'Merge: only bold, italic and the like';
 
   @override
   String get pasteTextOnly => 'Text only';

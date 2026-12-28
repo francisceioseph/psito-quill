@@ -23,7 +23,8 @@ abstract interface class SystemClipboard {
   void copyText(String text);
 
   /// O que está na área. Com [rich], o formato mais rico que o motor cola.
-  Future<ClipboardContent> read({required bool rich});
+  /// Com [html], a cópia do próprio Quill traz o HTML dela (D-151).
+  Future<ClipboardContent> read({required bool rich, bool html = false});
 
   /// Solta a escuta do motor; as leituras que esperam respondem vazio.
   void dispose();
@@ -37,8 +38,11 @@ sealed class ClipboardContent {
 /// O Quill é o dono: a seleção guardada pela macro Copiar. [text] pode vir
 /// vazio (só uma imagem selecionada).
 class QuillCopy extends ClipboardContent {
-  const QuillCopy(this.text);
+  const QuillCopy(this.text, {this.html});
   final String text;
+
+  /// O HTML da cópia, no lugar do [text], quando a leitura o pediu.
+  final String? html;
 }
 
 /// Outro programa é o dono e ofereceu um formato rico ([mime]: `text/html`
@@ -63,6 +67,10 @@ class EmptyClipboard extends ClipboardContent {
 /// O conteúdo que uma resposta do plugin representa (a regra, pura).
 ClipboardContent clipboardContentOf(ClipboardRead read) =>
     switch (read.origin) {
+      ClipboardOrigin.quill when read.mime == 'text/html' => QuillCopy(
+        '',
+        html: read.data,
+      ),
       ClipboardOrigin.quill => QuillCopy(read.data),
       ClipboardOrigin.foreign when read.data.isEmpty => const EmptyClipboard(),
       ClipboardOrigin.foreign when read.mime.startsWith('text/plain') =>
@@ -102,11 +110,11 @@ class KitSystemClipboard implements SystemClipboard {
       unawaited(Clipboard.setData(ClipboardData(text: text)));
 
   @override
-  Future<ClipboardContent> read({required bool rich}) {
+  Future<ClipboardContent> read({required bool rich, bool html = false}) {
     final pending = _PendingRead();
     // Na fila antes de pedir: o kit falso responde na hora.
     _waiting.add(pending);
-    if (!kit.readSystemClipboard(rich: rich)) {
+    if (!kit.readSystemClipboard(rich: rich, html: html)) {
       _waiting.remove(pending);
       return Future.value(const EmptyClipboard());
     }
@@ -169,7 +177,10 @@ class MemoryClipboard implements SystemClipboard {
   void copyText(String text) => content = ForeignText(text);
 
   @override
-  Future<ClipboardContent> read({required bool rich}) async =>
+  Future<ClipboardContent> read({
+    required bool rich,
+    bool html = false,
+  }) async =>
       !rich && content is ForeignRich ? const EmptyClipboard() : content;
 
   @override

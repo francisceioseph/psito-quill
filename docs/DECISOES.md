@@ -2366,3 +2366,13 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O que se perde:** sem o campo do Flutter, o que o Android oferece só a ele não vem de graça: o menu não traz "Traduzir" nem "Compartilhar", e o teclado não recebe o lugar do cursor na tela.
 - **Os testes:** o `editor_test` faz mil mudanças sorteadas pelo teclado e confere, a cada uma, que ele e o texto dizem o mesmo; o `select_test`, os gestos e o leitor de tela; o `still_test`, que nenhuma letra anda.
 - **O riscado que não saía** (Francisco, 27/12/2026: "o tachado não destacha"): num parágrafo todo marcado, o arquivo guarda a marca no parágrafo, e o telefone a tomava como parte da cara dele e a somava de volta ao texto. A cara (`_faceOf`, `TextLook.markedAs`) agora traz só o negrito, o itálico, o sublinhado e o riscado do estilo com nome; os postos à mão são do texto (`ParaRun`).
+
+## D-151 · O colar que mescla: o negrito da origem, no estilo daqui
+
+- **O pedido** (Francisco, 28/12/2026): "uma especie de Colar Especial em que ele preserva negrito, itálico e etc mas aplica o estilo corrente". O colar era tudo (a fonte, o tamanho e o estilo de fora) ou nada (só o texto, D-099).
+- **A decisão:** uma terceira forma, `PasteForm.merge`, ao lado de manter a formatação e de só o texto. Ficam os parágrafos, o negrito, o itálico, o sublinhado e o riscado; o estilo, a fonte, o tamanho e a cor são os de onde o cursor está. É o "Mesclar formatação" do Word, e o atalho é o do Colar Especial dele: Ctrl+Alt+V, nos dois jogos.
+- **Por que não o HTML limpo pelo `paste` do motor:** o filtro HTML põe os parágrafos em "Corpo de texto" (a sonda c3-html), e não no estilo do cursor. O `mergeParagraphs` (`paste_merge.dart`, puro) lê o HTML, e a macro `ColarMesclado` escreve os trechos pelo `PorTrechos`, o mesmo do telefone (D-132). Do HTML, só o texto (em hexadecimal) e as marcas chegam ao motor: nada para buscar na rede. Um Ctrl+Z desfaz tudo.
+- **O leitor de HTML é nosso** (umas 200 linhas), e não uma dependência: só entende parágrafos, marcas (as tags e o `style`) e entidades. O Google Docs embrulha tudo num `<b>` de peso normal, e por isso o `style` vence a tag.
+- **A cópia do Quill** também mescla: o `pqk_clipboard_read` ganhou o `html`, que devolve o HTML que o plugin já guardava, no lugar do texto. Nada a mais fica na memória.
+- **O que não vem:** as imagens, as tabelas (o texto das células vira parágrafos), os marcadores das listas, os links, o sobrescrito e as notas de rodapé. Uma imagem sozinha entra como no Ctrl+V. Um RTF sem HTML entra como texto, e a escolha não oferece a mescla.
+- **O negrito que vem só do estilo** da origem (um título) não é marca, e não vem. É o que se quer: o estilo é o daqui.

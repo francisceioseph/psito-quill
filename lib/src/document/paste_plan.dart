@@ -4,6 +4,8 @@
 import 'dart:convert';
 import 'dart:ui' show Rect;
 
+import '../kit/lok/quill_macros.dart' show basicHex;
+import 'paste_merge.dart';
 import 'paste_text.dart';
 import 'system_clipboard.dart';
 
@@ -31,6 +33,13 @@ class PastePlain extends PasteAction {
   final String text;
 }
 
+/// Os parágrafos com as marcas, no estilo do parágrafo do cursor (a macro
+/// `ColarMesclado`, D-151).
+class PasteMerged extends PasteAction {
+  const PasteMerged(this.paragraphs);
+  final List<List<MergeRun>> paragraphs;
+}
+
 class PasteNothing extends PasteAction {
   const PasteNothing();
 }
@@ -53,23 +62,66 @@ PasteAction pasteActionFor(
   EmptyClipboard() => const PasteNothing(),
 };
 
+/// O que colar de [content] mesclando: só o texto e as marcas. Sem texto (uma
+/// imagem sozinha) não há o que mesclar, e ela entra como no Ctrl+V. O RTF não
+/// é lido: null, e quem chamou pede o texto.
+PasteAction? mergeActionFor(ClipboardContent content) {
+  if (content is ForeignRich && content.mime != 'text/html') return null;
+  final paragraphs = switch (content) {
+    QuillCopy(:final html?) => mergeParagraphs(html),
+    ForeignRich(:final data) => mergeParagraphs(data),
+    _ => const <List<MergeRun>>[],
+  };
+  return paragraphs.isEmpty
+      ? pasteActionFor(content, plainOnly: false)
+      : PasteMerged(paragraphs);
+}
+
+/// Os parágrafos na forma que a macro lê: `|` entre eles, `;` entre os
+/// campos (os quatro primeiros são do `PorTrechos`, vazios aqui), e cada
+/// trecho com as marcas num dígito e o texto em hexadecimal.
+String mergeOps(List<List<MergeRun>> paragraphs) => paragraphs
+    .map(
+      (p) => [
+        ';;;',
+        for (final r in p) '${r.marks.toRadixString(16)}:${basicHex(r.text)}',
+      ].join(';'),
+    )
+    .join('|');
+
 PasteAction _plain(String text) =>
     text.isEmpty ? const PasteNothing() : PastePlain(text);
 
 // ------------------------------------ as opções de colar (M3, D-101) --
+
+/// As formas de colar, na ordem da escolha.
+enum PasteForm {
+  /// Com a formatação de origem.
+  keep,
+
+  /// O negrito e o itálico da origem, no estilo de onde o cursor está (D-151).
+  merge,
+
+  /// Só o texto.
+  text,
+}
 
 /// O último colar que ainda pode ser trocado: como entrou, onde o cursor
 /// ficou depois, e a marca dele no desfazer. Nada do conteúdo: a troca lê a
 /// área de novo.
 class PasteUndoable {
   const PasteUndoable({
-    required this.asPlain,
+    required this.form,
+    required this.canMerge,
     required this.at,
     required this.undoMark,
   });
 
-  /// Entrou como texto simples (a escolha oferece "Manter a formatação").
-  final bool asPlain;
+  /// Como entrou.
+  final PasteForm form;
+
+  /// A área tem o que mesclar (um RTF, não).
+  final bool canMerge;
 
   /// O cursor depois do colar, em twips: a escolha aparece ao lado dele.
   final Rect at;

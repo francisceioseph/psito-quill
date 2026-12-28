@@ -72,6 +72,7 @@ List<MenuSpec> editorMenus(
     CommandIds.cut,
     CommandIds.copy,
     CommandIds.paste,
+    CommandIds.pasteMerged,
     CommandIds.pastePlain,
     CommandIds.selectAll,
     null,

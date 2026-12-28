@@ -33,6 +33,7 @@ abstract final class CommandIds {
   static const cut = 'editar.recortar';
   static const copy = 'editar.copiar';
   static const paste = 'editar.colar';
+  static const pasteMerged = 'editar.colarMesclando';
   static const pastePlain = 'editar.colarSemFormatacao';
   static const pasteOptions = 'editar.opcoesDeColar';
   static const selectAll = 'editar.selecionarTudo';
@@ -332,6 +333,16 @@ void registerEditorCommands(
       run: () => unawaited(doc.paste()),
       canRun: editable,
       shortcuts: _both(_ctrl(LogicalKeyboardKey.keyV)),
+    ),
+    // O negrito e o itálico da origem, no estilo daqui (D-151). O atalho é o
+    // do Colar Especial do Word.
+    Command(
+      id: CommandIds.pasteMerged,
+      label: l10n.commandPasteMerged,
+      icon: Symbols.content_paste_go_rounded,
+      run: () => unawaited(doc.pasteMerged()),
+      canRun: editable,
+      shortcuts: _both(_ctrl(LogicalKeyboardKey.keyV, alt: true)),
     ),
     // M2: só o texto, no estilo do parágrafo do cursor (D-099).
     Command(

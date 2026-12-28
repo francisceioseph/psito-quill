@@ -7,6 +7,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/document/paste_plan.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/kit/fake/fake_quill_kit.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart';
@@ -45,7 +46,7 @@ void main() {
     expect(kit.pastedData, hasLength(1));
     final last = doc.lastPaste;
     expect(last, isNotNull);
-    expect(last!.asPlain, isFalse);
+    expect(last!.form, PasteForm.keep);
     expect(last.at, doc.cursor);
     expect(last.at, isNot(Rect.zero));
   });
@@ -55,7 +56,7 @@ void main() {
     await pasteHtml();
     doc.insertText('a');
     expect(doc.lastPaste, isNull);
-    expect(await doc.repasteAs(plain: true), isFalse);
+    expect(await doc.repasteAs(PasteForm.text), isFalse);
     expect(sentUndo(), isFalse);
   });
 
@@ -63,7 +64,7 @@ void main() {
       'recebe o .uno:Undo e depois o pasteText com o texto da área', () async {
     await pasteHtml();
     kit.unoCommands.clear();
-    expect(await doc.repasteAs(plain: true), isTrue);
+    expect(await doc.repasteAs(PasteForm.text), isTrue);
     await settle();
     expect(kit.unoCommands, ['.uno:Undo']);
     expect(kit.unoArgs.single, contains('"Repair"'));
@@ -71,7 +72,7 @@ void main() {
     expect(kit.text, isNot(contains('[text/html]')));
     // O colar novo também tem as duas formas: a escolha continua, com a
     // outra marcada.
-    expect(doc.lastPaste?.asPlain, isTrue);
+    expect(doc.lastPaste?.form, PasteForm.text);
   });
 
   test('Dada a cópia do Quill (a macro Colar), quando escolho "Só o texto", '
@@ -85,10 +86,57 @@ void main() {
     await doc.paste();
     await settle();
     expect(kit.unoCommands.last, quillMacro('Colar'));
-    expect(doc.lastPaste?.asPlain, isFalse);
-    expect(await doc.repasteAs(plain: true), isTrue);
+    expect(doc.lastPaste?.form, PasteForm.keep);
+    expect(await doc.repasteAs(PasteForm.text), isTrue);
     await settle();
     expect(kit.pasted, ['trecho copiado']);
+  });
+
+  test('Dado um HTML, quando colo mesclando, então vai a macro, e a escolha '
+      'fica com a mescla marcada (D-151)', () async {
+    kit.setForeignClipboard(text: text, rich: html);
+    await doc.pasteMerged();
+    await settle();
+    expect(kit.merged.single, contains('1:'));
+    expect(kit.pasted, isEmpty);
+    expect(kit.pastedData, isEmpty);
+    expect(doc.lastPaste?.form, PasteForm.merge);
+    expect(await doc.repasteAs(PasteForm.keep), isTrue);
+    await settle();
+    expect(kit.pastedData.single.$1, 'text/html');
+    expect(await doc.repasteAs(PasteForm.merge), isTrue);
+    await settle();
+    expect(kit.merged, hasLength(2));
+  });
+
+  test('Dada a cópia do Quill, quando colo mesclando, então o HTML dela é que '
+      'vai à macro', () async {
+    kit
+      ..text = ''
+      ..selectedText = 'trecho'
+      ..selectionHtml = '<p>um <i>trecho</i></p>'
+      ..emit(const SelectionChanged([Rect.fromLTWH(0, 0, 10, 10)]));
+    await settle();
+    doc.copy();
+    await doc.pasteMerged();
+    await settle();
+    expect(kit.merged.single, contains('2:'));
+    expect(kit.unoCommands, isNot(contains(quillMacro('Colar'))));
+  });
+
+  test('Dado um RTF de fora, quando colo mesclando, então entra o texto, e a '
+      'escolha não oferece a mescla', () async {
+    kit.setForeignClipboard(
+      text: text,
+      rich: r'{\rtf1 x}',
+      richMime: 'text/rtf',
+    );
+    await doc.pasteMerged();
+    await settle();
+    expect(kit.pasted, [text]);
+    expect(kit.merged, isEmpty);
+    expect(doc.lastPaste?.form, PasteForm.text);
+    expect(doc.lastPaste?.canMerge, isFalse);
   });
 
   test('Dado um texto simples de fora na área, quando aperto Ctrl+V, então a '
@@ -124,13 +172,13 @@ void main() {
     await pasteHtml();
     expect(kit.pasted, [text]);
     expect(kit.pastedData, isEmpty);
-    expect(doc.lastPaste?.asPlain, isTrue);
+    expect(doc.lastPaste?.form, PasteForm.text);
     kit.unoCommands.clear();
-    expect(await doc.repasteAs(plain: false), isTrue);
+    expect(await doc.repasteAs(PasteForm.keep), isTrue);
     await settle();
     expect(kit.unoCommands, ['.uno:Undo']);
     expect(kit.pastedData.single.$1, 'text/html');
-    expect(doc.lastPaste?.asPlain, isFalse);
+    expect(doc.lastPaste?.form, PasteForm.keep);
   });
 
   test('Dada a preferência "só o texto", quando aperto Ctrl+Shift+V, então '
@@ -176,7 +224,7 @@ void main() {
     kit
       ..unoCommands.clear()
       ..pasted.clear();
-    expect(await doc.repasteAs(plain: true), isFalse);
+    expect(await doc.repasteAs(PasteForm.text), isFalse);
     await settle();
     expect(sentUndo(), isFalse);
     expect(kit.pasted, isEmpty);
@@ -189,7 +237,7 @@ void main() {
     kit.unoCommands.clear();
     kit.dropCommandValues = true;
     doc.undoCheckTimeout = const Duration(milliseconds: 50);
-    expect(await doc.repasteAs(plain: true), isFalse);
+    expect(await doc.repasteAs(PasteForm.text), isFalse);
     expect(sentUndo(), isFalse);
   });
 }

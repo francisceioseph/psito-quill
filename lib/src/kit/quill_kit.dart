@@ -105,7 +105,7 @@ enum ClipboardOrigin {
 
 /// A resposta de [QuillKit.readSystemClipboard]: a origem, o formato
 /// (`text/html`, `text/rtf` ou `text/plain;charset=utf-8`) e os dados, em
-/// UTF-8. Com o Quill dono, [data] é o texto da cópia.
+/// UTF-8. Com o Quill dono, [data] é o texto da cópia, ou o HTML.
 class ClipboardRead extends KitEvent {
   const ClipboardRead(this.origin, this.mime, this.data);
   final ClipboardOrigin origin;
@@ -628,7 +628,8 @@ abstract interface class QuillKit {
   /// resposta é um [ClipboardRead], exatamente uma por chamada que devolve
   /// true. false: o motor não está ligado, e não haverá resposta. Com
   /// [rich], o formato rico que o motor cola melhor; sem, só o texto.
-  bool readSystemClipboard({required bool rich});
+  /// Com [html], a cópia do próprio Quill vem no HTML dela (D-151).
+  bool readSystemClipboard({required bool rich, bool html = false});
 
   /// Só os testes: põe [data] no [mime] na área, como outro programa.
   void debugOfferClipboard(String mime, String data);

@@ -45,7 +45,8 @@ enum PqkEvent {
   PQK_EVENT_PRINTED = 10012,       // payload: "ok", "cancelado" ou "erro\n<mensagem>"
   PQK_EVENT_SAVE_PICKED = 10013,   // payload: "" (cancelou) ou "<índice do filtro>\n<caminho>"
   // A resposta de um pqk_clipboard_read: "<origem>\n<mime>\n<dados>". A
-  // origem é "quill" (o Quill é o dono: os dados são o texto da cópia),
+  // origem é "quill" (o Quill é o dono: os dados são o texto da cópia,
+  // ou o HTML dela, se o pedido foi com [html]),
   // "fora" (outro programa: o mime é text/html, text/rtf ou
   // text/plain;charset=utf-8, e os dados vêm em UTF-8) ou "vazio" (o mime
   // e os dados vazios). Os dados podem ter quebras de linha.
@@ -160,7 +161,9 @@ PQK_EXPORT void pqk_clipboard_copy(void);
 // chamada que devolve true recebe exatamente um PQK_EVENT_CLIPBOARD_READ
 // ("vazio" sem a janela), a não ser que o kit desligue antes; false: o kit
 // não está ligado, e não haverá resposta.
-PQK_EXPORT bool pqk_clipboard_read(bool rich);
+// Com [html], a cópia do próprio Quill vem em text/html, e não em texto
+// (o colar que mescla, D-151).
+PQK_EXPORT bool pqk_clipboard_read(bool rich, bool html);
 // Só os testes: põe na área [data] no [mime] (text/html, text/rtf ou
 // text/plain...) com outro dono, como se outro programa tivesse copiado.
 // Passa pela fila do kit, como o copiar.

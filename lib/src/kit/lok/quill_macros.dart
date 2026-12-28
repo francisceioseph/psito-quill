@@ -119,6 +119,32 @@ Sub Colar()
   ThisComponent.getCurrentController().insertTransferable(QuillArea)
 End Sub
 
+REM O colar que mescla (D-151): o texto e as marcas entram no parágrafo do
+REM cursor, com o estilo, a fonte e o tamanho dali. Um Ctrl+Z desfaz. Os
+REM parágrafos vêm como no AplicarParagrafos; o PorTrechos põe as marcas.
+Sub ColarMesclado(trocas As String)
+  Dim vc As Object, txt As Object, c As Object, gestor As Object
+  Dim linhas As Variant, k As Long
+  vc = ThisComponent.getCurrentController().getViewCursor()
+  gestor = ThisComponent.getUndoManager()
+  gestor.enterUndoContext("Colar")
+  On Error Goto Fim
+  If Not vc.isCollapsed() Then vc.setString("")
+  txt = vc.getText()
+  c = txt.createTextCursorByRange(vc.getEnd())
+  linhas = Split(trocas, "|")
+  For k = 0 To UBound(linhas)
+    If k > 0 Then
+      c.collapseToEnd()
+      txt.insertControlCharacter(c, 0, False)
+    End If
+    PorTrechos(txt, c, Split(linhas(k), ";"))
+  Next k
+  vc.gotoRange(c.getEnd(), False)
+Fim:
+  gestor.leaveUndoContext()
+End Sub
+
 REM A cena nova (D-079, C4): por parágrafos, pela API do texto, e não pelas
 REM linhas da tela (o .uno:GoUp e o GoDown caíam noutro lugar com o
 REM parágrafo quebrado em linhas). O parágrafo não se divide: vazio, ele vira

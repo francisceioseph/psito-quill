@@ -1093,9 +1093,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
               top: g.toLocal(paste.at).top,
               child: WPasteOptions(
                 key: _pasteKey,
-                asPlain: paste.asPlain,
+                form: paste.form,
+                canMerge: paste.canMerge,
                 openRequests: doc.pasteChoiceOpens,
-                onChoose: (plain) => unawaited(doc.repasteAs(plain: plain)),
+                onChoose: (form) => unawaited(doc.repasteAs(form)),
                 onClosed: () {
                   if (mounted) _focus.requestFocus();
                 },

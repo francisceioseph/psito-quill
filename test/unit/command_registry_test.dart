@@ -131,7 +131,7 @@ void main() {
       expect(r[CommandIds.pastePlain]!.enabled, isTrue);
     });
 
-    test('o menu de contexto tem o colar sem formatação depois do colar', () {
+    test('o menu de contexto tem as outras formas depois do colar', () {
       final ids = contextEntries(
         const [],
         lookupAppLocalizations(const Locale('pt')),
@@ -139,8 +139,8 @@ void main() {
         onImage: false,
       ).whereType<CommandEntry>().map((e) => e.id).toList();
       expect(
-        ids.indexOf(CommandIds.pastePlain),
-        ids.indexOf(CommandIds.paste) + 1,
+        [CommandIds.pasteMerged, CommandIds.pastePlain].map(ids.indexOf),
+        [1, 2].map((n) => ids.indexOf(CommandIds.paste) + n),
       );
     });
 
