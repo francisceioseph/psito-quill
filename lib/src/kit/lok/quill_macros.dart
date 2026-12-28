@@ -31,10 +31,11 @@ String quillMacro(String sub, [List<Object> args = const []]) {
         bool() => a ? '"1"' : '"0"',
         MacroText(:final text) => '"${basicHex(text)}"',
         MacroName(:final name) => '"$name"',
+        MacroOps(:final ops) => '"$ops"',
         _ => throw ArgumentError.value(
           a,
           'args',
-          'só int, bool, MacroText e MacroName',
+          'só int, bool, MacroText, MacroName e MacroOps',
         ),
       },
   ];
@@ -56,6 +57,17 @@ class MacroName {
     }
   }
   final String name;
+}
+
+/// As trocas de parágrafos (`paragraph_ops.dart`): letras, números, `;`, `:`,
+/// `|` e `-` (o -1, antes do primeiro), com os textos da pessoa já em hexadecimal.
+class MacroOps {
+  MacroOps(this.ops) {
+    if (!RegExp(r'^[A-Za-z0-9;:|-]*$').hasMatch(ops)) {
+      throw ArgumentError('as trocas têm um caractere de fora');
+    }
+  }
+  final String ops;
 }
 
 /// Cada unidade UTF-16 em 4 dígitos hexadecimais (o `Chr` do Basic volta;
@@ -697,6 +709,232 @@ Sub RecuoNoBackspace()
     End If
   End If
   Voltar()
+End Sub
+
+REM Os parágrafos que vieram do telefone (D-133), num documento oculto. O
+REM arquivo tem uma troca por linha, só em ASCII:
+REM   T;índice;estilo;trechos   troca o texto (estilo vazio: o que está)
+REM   I;índice;estilo;trechos   põe um depois do índice (-1: no começo)
+REM   D;índice                  tira
+REM Um trecho é "f:hexa": f é 1 para negrito, 2 para itálico, 3 para os dois.
+REM Os índices são os de antes de qualquer troca.
+REM Os comentários respondidos, resolvidos e reabertos no telefone (D-142).
+REM Cada linha: acao;autor;data;texto;resposta;hora. O comentário se acha pelo
+REM autor, a data e o texto, e a resposta entra depois da última da conversa.
+Sub Comentarios(autor As String, trocas As String)
+  Dim linhas As Variant, v As Variant, k As Long, a As Object, grava As Boolean
+  On Error GoTo Fim
+  grava = ThisComponent.RecordChanges
+  ThisComponent.RecordChanges = False
+  linhas = Split(trocas, "|")
+  For k = 0 To UBound(linhas)
+    v = Split(linhas(k), ";")
+    a = AcharComentario(De(v(1)), CStr(v(2)), De(v(3)))
+    If Not IsNull(a) Then
+      If v(0) = "R" Then
+        Responder(a, De(autor), De(v(4)), CStr(v(5)))
+      Else
+        a.Resolved = (v(0) = "S")
+      End If
+    End If
+  Next k
+Fim:
+  ThisComponent.RecordChanges = grava
+End Sub
+
+Function Selo(d As Object) As String
+  Selo = Format(d.Year, "0000") & Format(d.Month, "00") & Format(d.Day, "00") & _
+    Format(d.Hours, "00") & Format(d.Minutes, "00") & Format(d.Seconds, "00")
+End Function
+
+REM Sem o texto igual (a formatação do comentário muda a leitura), vale o do
+REM mesmo autor na mesma hora, se é um só.
+Function AcharComentario(autor As String, data As String, texto As String) As Object
+  Dim e As Object, f As Object, quase As Object, n As Long
+  e = ThisComponent.getTextFields().createEnumeration()
+  Do While e.hasMoreElements()
+    f = e.nextElement()
+    If f.supportsService("com.sun.star.text.textfield.Annotation") Then
+      If f.Author = autor And Selo(f.DateTimeValue) = data Then
+        If f.Content = texto Then
+          AcharComentario = f
+          Exit Function
+        End If
+        quase = f
+        n = n + 1
+      End If
+    End If
+  Loop
+  If n = 1 Then AcharComentario = quase
+End Function
+
+Sub Responder(a As Object, autor As String, texto As String, hora As String)
+  Dim e As Object, f As Object, r As Object, onde As Object, t As Object
+  Dim d As New com.sun.star.util.DateTime
+  REM Um comentário sem trecho pode não ter nome, e a resposta aponta para ele.
+  If a.Name = "" Then a.Name = "__Quill__" & hora
+  t = a.getAnchor().getText()
+  onde = a.getAnchor().getEnd()
+  e = ThisComponent.getTextFields().createEnumeration()
+  Do While e.hasMoreElements()
+    f = e.nextElement()
+    If f.supportsService("com.sun.star.text.textfield.Annotation") Then
+      If f.ParentName = a.Name Then
+        If t.compareRegionEnds(onde, f.getAnchor()) = 1 Then onde = f.getAnchor().getEnd()
+      End If
+    End If
+  Loop
+  d.Year = CInt(Mid(hora, 1, 4))
+  d.Month = CInt(Mid(hora, 5, 2))
+  d.Day = CInt(Mid(hora, 7, 2))
+  d.Hours = CInt(Mid(hora, 9, 2))
+  d.Minutes = CInt(Mid(hora, 11, 2))
+  d.Seconds = CInt(Mid(hora, 13, 2))
+  r = ThisComponent.createInstance("com.sun.star.text.textfield.Annotation")
+  r.Author = autor
+  r.Content = texto
+  r.DateTimeValue = d
+  r.ParentName = a.Name
+  t.insertTextContent(onde, r, False)
+End Sub
+
+Sub AplicarParagrafos(trocas As String)
+  Dim txt As Object, e As Object, ps() As Object, n As Long, k As Long
+  Dim linhas As Variant, v As Variant, i As Long, x As Object
+  REM Um erro sem dono abriria uma janela que ninguém vê, e o motor pararia:
+  REM a macro só acaba, e o Quill confere o resultado.
+  On Error GoTo Fim
+  txt = ThisComponent.getText()
+  REM Conta antes: com um ReDim Preserve no laço, o Basic não anda na lista.
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    x = e.nextElement()
+    n = n + 1
+  Loop
+  ReDim ps(n)
+  n = 0
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    ps(n) = e.nextElement()
+    n = n + 1
+  Loop
+  linhas = Split(trocas, "|")
+  For k = 0 To UBound(linhas)
+    v = Split(linhas(k), ";")
+    i = CLng(v(1))
+    If v(0) = "T" Then
+      TrocarParagrafo(txt, ps(i), v)
+    ElseIf v(0) = "I" Then
+      PorNoIndice(txt, ps, i, n, v)
+    ElseIf v(0) = "D" Then
+      TirarParagrafo(txt, ps, i)
+    End If
+  Next k
+Fim:
+End Sub
+
+REM Junta com o de cima, que fica como está. O dispose() do parágrafo leva
+REM junto a nota de rodapé do de baixo (a 24.2).
+Sub TirarParagrafo(txt As Object, ps As Variant, i As Long)
+  Dim c As Object, sobe As Boolean
+  c = txt.createTextCursorByRange(ps(i).getStart())
+  If i > 0 Then sobe = Not (EhTabela(ps(i - 1)) Or NaSecao(ps(i - 1)))
+  REM O itálico do que sai não fica no fim do de cima.
+  ps(i).setPropertyToDefault("CharWeight")
+  ps(i).setPropertyToDefault("CharPosture")
+  If sobe Then
+    c.goLeft(1, False)
+    c.goRight(1, True)
+    c.gotoEndOfParagraph(True)
+  Else
+    c.gotoEndOfParagraph(True)
+    c.goRight(1, True)
+  End If
+  c.setString("")
+  REM Quem procura o de baixo acha o que ficou no lugar.
+  If i + 1 < UBound(ps) Then ps(i) = ps(i + 1)
+End Sub
+
+Sub TrocarParagrafo(txt As Object, p As Object, v As Variant)
+  Dim c As Object
+  If v(2) <> "" Then p.ParaStyleName = De(v(2))
+  c = txt.createTextCursorByRange(p.getStart())
+  c.gotoEndOfParagraph(True)
+  c.setString("")
+  REM O negrito do parágrafo inteiro mora no parágrafo, e não no texto.
+  p.setPropertyToDefault("CharWeight")
+  p.setPropertyToDefault("CharPosture")
+  PorTrechos(txt, c, v)
+End Sub
+
+REM Depois de uma tabela ou de uma seção (um sumário, colunas), o texto novo
+REM entra antes do parágrafo de baixo, para não cair dentro dela.
+Sub PorNoIndice(txt As Object, ps As Variant, i As Long, n As Long, v As Variant)
+  Dim baixo As Boolean
+  If i < 0 Then
+    ps(0) = PorParagrafo(txt, ps(0), v, True)
+    Exit Sub
+  End If
+  If i + 1 < n Then
+    If NaSecao(ps(i)) Then baixo = Not NaSecao(ps(i + 1))
+    If EhTabela(ps(i)) Then baixo = Not EhTabela(ps(i + 1))
+  End If
+  If baixo Then
+    ps(i + 1) = PorParagrafo(txt, ps(i + 1), v, True)
+  Else
+    ps(i) = PorParagrafo(txt, ps(i), v, False)
+  End If
+End Sub
+
+Function EhTabela(p As Object) As Boolean
+  EhTabela = p.supportsService("com.sun.star.text.TextTable")
+End Function
+
+Function NaSecao(p As Object) As Boolean
+  Dim d As Variant
+  d = p.TextSection
+  NaSecao = Not (IsNull(d) Or IsEmpty(d))
+End Function
+
+REM Põe um parágrafo antes ou depois de p e devolve o que o próximo usa: o
+REM novo (antes) ou o p (depois). Dividir um parágrafo deixa o objeto dele na
+REM metade de baixo, então o p é achado de novo.
+Function PorParagrafo(txt As Object, p As Object, v As Variant, antes As Boolean) As Object
+  Dim c As Object, d As Object
+  If EhTabela(p) Then
+    REM Só o texto novo antes da tabela que abre o documento.
+    d = ThisComponent.createInstance("com.sun.star.text.Paragraph")
+    txt.insertTextContentBefore(d, p)
+    c = txt.createTextCursor()
+    c.gotoStart(False)
+  ElseIf antes Then
+    c = txt.createTextCursorByRange(p.getStart())
+    txt.insertControlCharacter(c, com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+    c.goLeft(1, False)
+  Else
+    c = txt.createTextCursorByRange(p.getEnd())
+    txt.insertControlCharacter(c, com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+    d = txt.createTextCursorByRange(c.getStart())
+    d.goLeft(1, False)
+    PorParagrafo = d.createEnumeration().nextElement()
+  End If
+  c.NumberingStyleName = ""
+  c.ParaStyleName = De(v(2))
+  c.setPropertyToDefault("CharWeight")
+  c.setPropertyToDefault("CharPosture")
+  PorTrechos(txt, c, v)
+  If antes Then PorParagrafo = c.createEnumeration().nextElement()
+End Function
+
+Sub PorTrechos(txt As Object, c As Object, v As Variant)
+  Dim i As Integer, f As Integer
+  For i = 3 To UBound(v)
+    f = CInt(Left(v(i), 1))
+    c.collapseToEnd()
+    txt.insertString(c, De(Mid(v(i), 3)), True)
+    If f And 1 Then c.CharWeight = 150 Else c.setPropertyToDefault("CharWeight")
+    If f And 2 Then c.CharPosture = 2 Else c.setPropertyToDefault("CharPosture")
+  Next i
 End Sub
 
 REM As etiquetas vêm separadas por quebras de linha.

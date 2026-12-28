@@ -118,6 +118,7 @@ class CommandMenuButton extends StatelessWidget {
     required this.icon,
     required this.label,
     this.big = false,
+    this.showLabel = false,
     this.width,
     this.onRan,
   });
@@ -127,6 +128,9 @@ class CommandMenuButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool big;
+
+  /// O ícone e o nome numa linha (o Compartilhar da fileira de abas).
+  final bool showLabel;
   final double? width;
   final VoidCallback? onRan;
 
@@ -145,6 +149,13 @@ class CommandMenuButton extends StatelessWidget {
                 label: label,
                 width: width,
                 dropdown: true,
+                onPressed: enabled ? toggle : null,
+              )
+            : showLabel
+            ? WTextButton(
+                icon: icon,
+                label: label,
+                tab: true,
                 onPressed: enabled ? toggle : null,
               )
             : WButton(

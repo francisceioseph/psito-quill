@@ -140,6 +140,7 @@ class _FilePanelState extends State<FilePanel> {
           initial: widget.preferences,
           phone: widget.workspace.phone,
           openBookDir: widget.workspace.book.dir,
+          onCopy: widget.workspace.doc.clipboard.copyText,
         ),
       ),
     };
@@ -182,6 +183,7 @@ class _FilePanelState extends State<FilePanel> {
                       command(BookCommandIds.openBook),
                       command(BookCommandIds.importManuscript),
                       command(BookCommandIds.compile),
+                      command(BookCommandIds.takeToPhone),
                       divider(),
                       section(
                         FileSection.recent,

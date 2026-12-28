@@ -44,6 +44,12 @@ kotlin {
     }
 }
 
+dependencies {
+    // Só decodifica o QR, no próprio telefone: sem rede e sem os serviços do
+    // Google (D-135).
+    implementation("com.google.zxing:core:3.5.3")
+}
+
 flutter {
     source = "../.."
 }

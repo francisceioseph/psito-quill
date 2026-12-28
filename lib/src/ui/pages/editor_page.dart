@@ -37,6 +37,7 @@ import 'editor/flow_scope.dart';
 import 'editor/layout_flows.dart';
 import 'editor/page_keys.dart';
 import 'editor/panels_controller.dart';
+import 'editor/phone_flows.dart';
 import 'editor/plan_flows.dart';
 import 'editor/plugin_flows.dart';
 
@@ -92,6 +93,7 @@ class _EditorPageState extends State<EditorPage>
     _panels.addListener(_rebuild);
     // O Ctrl+clique num link (D-076): pergunta antes de abrir.
     doc.onLinkClicked = openLink;
+    _phoneFlows.start();
   }
 
   // ------------------------- os fluxos de diálogo (a página só repassa) --
@@ -300,6 +302,11 @@ class _EditorPageState extends State<EditorPage>
     if (!binderOpen) _setLeft(LeftPanel.binder);
   }
 
+  late final _phoneFlows = PhoneFlows(
+    workspace: widget.workspace,
+    scope: _flowScope,
+  );
+
   late final _bookFlows = BookFlows(
     workspace: widget.workspace,
     scope: _flowScope,
@@ -333,6 +340,8 @@ class _EditorPageState extends State<EditorPage>
   void showGoals() => _bookFlows.showGoals();
   @override
   void compileBook() => _bookFlows.compileBook();
+  @override
+  void takeToPhone() => _bookFlows.takeToPhone();
 
   /// Os atalhos escolhidos que o registro já recebeu (D-093).
   Map<String, String>? _appliedShortcuts;
@@ -538,6 +547,7 @@ class _EditorPageState extends State<EditorPage>
   @override
   void dispose() {
     if (doc.onLinkClicked == openLink) doc.onLinkClicked = null;
+    _phoneFlows.dispose();
     _sync.releaseSound();
     widget.settings.removeListener(_onSettings);
     books.removeListener(_onBook);

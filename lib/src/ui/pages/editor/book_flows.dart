@@ -16,6 +16,7 @@ import '../../molecules/w_dialog.dart';
 import '../../organisms/book_dialogs.dart';
 import '../../organisms/compile_dialog.dart';
 import '../../organisms/goals_dialog.dart';
+import '../../organisms/phone_pairing_dialog.dart';
 import '../../organisms/snapshots_dialog.dart';
 import 'flow_scope.dart';
 
@@ -346,6 +347,14 @@ class BookFlows {
         today: writtenToday ?? 0,
       ),
     );
+  }
+
+  /// "Levar para o telefone…" (D-130): o livro aberto, sem passar pelas
+  /// Preferências.
+  void takeToPhone() {
+    final phone = workspace.phone, dir = _books.dir;
+    if (phone == null || dir == null) return;
+    unawaited(showTakeToPhone(scope.context(), phone, dir));
   }
 
   void compileBook() {

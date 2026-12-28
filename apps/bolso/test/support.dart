@@ -5,7 +5,7 @@ import 'package:bolso/src/app.dart';
 import 'package:bolso/src/library.dart';
 import 'package:bolso/src/phone.dart';
 import 'package:bolso/src/sync.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
@@ -27,6 +27,19 @@ class FakePhone implements Phone {
 
   @override
   Future<String> deviceName() async => 'Pixel 8';
+
+  /// Se o acerto no fundo está marcado, e o que o sistema chama.
+  bool? scheduled;
+  Future<void> Function() background = () async {};
+  @override
+  Future<void> scheduleSync(bool on) async => scheduled = on;
+  @override
+  void onBackground(Future<void> Function() sync) => background = sync;
+
+  /// O que a câmera do app lê.
+  Future<String?> Function() onScan = () async => null;
+  @override
+  Future<String?> scanCode(ScanTexts texts) => onScan();
 
   /// Um link que chega (a câmera).
   void Function(String) sendLink = (_) {};
@@ -135,17 +148,27 @@ String tempRoot() {
 }
 
 /// O app com a biblioteca de [root], já lida.
-Future<Library> pumpBolso(WidgetTester tester, FakePhone phone) async {
+Future<Library> pumpBolso(
+  WidgetTester tester,
+  FakePhone phone, {
+  PhoneSync Function(Library)? sync,
+}) async {
   final library = Library(phone, phone.root)..load();
   await tester.pumpWidget(
     BolsoApp(
       phone: phone,
       library: library,
-      sync: PhoneSync(phone, library, phone.root),
+      sync: sync?.call(library) ?? PhoneSync(phone, library, phone.root),
     ),
   );
   await tester.pumpAndSettle();
   return library;
+}
+
+/// O app abre no livro (D-140): a estante fica um voltar atrás.
+Future<void> toShelf(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton).last);
+  await tester.pumpAndSettle();
 }
 
 /// Toca em [f] e espera a leitura abrir.

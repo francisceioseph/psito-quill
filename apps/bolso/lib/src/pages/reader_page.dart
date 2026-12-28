@@ -1,46 +1,38 @@
-// A leitura de um capítulo, de uma nota ou de um texto fora do manuscrito.
+// Um capítulo, uma nota ou um texto fora do manuscrito: ler e escrever são a
+// mesma página (D-139). O que se toca vira um campo no lugar, com a mesma
+// letra e as mesmas medidas, e nada sai do lugar.
 //
 // A lista é montada aos poucos (só os parágrafos da tela), e abre no ponto em
 // que a leitura parou sem medir o que vem antes: o parágrafo guardado é o
 // `center` do CustomScrollView, os de antes crescem para cima.
+//
+// Só se escreve num livro do computador pareado. O que se muda mora no
+// `page_editor.dart`.
+import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
+import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/chapter_text.dart';
+import 'package:psito_quill_book/comments.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
+import '../pending.dart' show wordsIn;
 import '../theme.dart';
+import '../typeset.dart';
 import 'block_view.dart';
+import 'comments_sheet.dart';
+import 'page_bars.dart';
+import 'page_editor.dart';
+import 'page_text.dart';
 import 'plan_sheet.dart';
-
-/// O que se lê: o id e o arquivo (relativo à pasta do livro), e a ficha do
-/// capítulo, se é um.
-class ReadingDoc {
-  ReadingDoc.chapter(BookNode this.node)
-    : id = node.id,
-      note = null,
-      inManuscript = true;
-  ReadingDoc.loose(BookNode this.node)
-    : id = node.id,
-      note = null,
-      inManuscript = false;
-  ReadingDoc.note(BookNote this.note)
-    : id = note.id,
-      node = null,
-      inManuscript = false;
-
-  final String id;
-  final bool inManuscript;
-  final BookNode? node;
-  final BookNote? note;
-
-  String get title => node?.title ?? note!.name;
-  String? get file => node != null ? node!.file : note!.file;
-}
+import 'search_view.dart';
+import 'size_sheet.dart';
+import 'versions_page.dart';
+import 'write_tools.dart';
 
 class ReaderPage extends StatefulWidget {
   const ReaderPage({
@@ -49,72 +41,445 @@ class ReaderPage extends StatefulWidget {
     required this.book,
     required this.dir,
     required this.doc,
+    this.write = false,
+    this.at,
   });
   final Library library;
   final Book book;
   final String dir;
   final ReadingDoc doc;
 
+  /// Já abre escrevendo (um rascunho novo).
+  final bool write;
+
+  /// Abre neste parágrafo, com um realce que some (um achado da busca).
+  final int? at;
+
   @override
   State<ReaderPage> createState() => _ReaderPageState();
 }
 
-class _ReaderPageState extends State<ReaderPage> {
-  final _center = GlobalKey();
-  final _scroll = ScrollController();
+class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
+  /// O espaço antes do primeiro parágrafo, fora a barra, e o dos lados.
+  static const _headSpace = 16.0, _side = 24.0;
 
-  /// Os parágrafos montados agora, pelo índice.
-  final _built = <int, BuildContext>{};
+  /// O que o campo guarda para o cursor à direita do texto: ele ganha isso a
+  /// mais, e as linhas quebram no mesmo lugar da leitura.
+  static const _caretRoom = 3.0;
+
+  final _center = GlobalKey();
+  ScrollController? _scroll;
+  late final PageEditor _editor;
+  late final AppLifecycleListener _life;
+
+  /// As barras à vista.
+  final _bars = ValueNotifier(true);
 
   /// Quanto do texto já passou, de 0 a 1.
   final _progress = ValueNotifier<double>(0);
 
-  ChapterText? _text;
+  PageText? _read;
+
+  /// O que o computador conta neste texto fora dos parágrafos.
+  int _uncounted = 0;
   bool _failed = false;
 
-  /// Os caracteres até o fim de cada bloco (para o progresso).
-  List<int> _ends = const [];
-  int _start = 0;
+  /// Cada texto tem as suas listas: uma lista reaproveitada guardaria o lugar
+  /// dos parágrafos de antes, e a tela andaria.
+  int _lists = 0;
+  int? _firstShown;
 
   @override
   void initState() {
     super.initState();
+    // Já: `late` com valor só o leria no primeiro aviso, tarde demais.
+    _version = _currentVersion;
+    _editor = PageEditor(widget.library, _folder, widget.doc.id)
+      ..onFar = _restart
+      ..addListener(_onEditor);
+    _life = AppLifecycleListener(onHide: _editor.flush);
+    WidgetsBinding.instance.addObserver(this);
     widget.library.readerOpened();
-    _load();
+    widget.library.addListener(_onLibrary);
+    widget.library.fonts.addListener(_onFonts);
+    unawaited(
+      _load().then((_) {
+        if (widget.write && mounted && _canWrite) _editor.openEmpty();
+      }),
+    );
   }
 
   @override
   void dispose() {
+    _keyboardGone?.cancel();
+    _editor
+      ..removeListener(_onEditor)
+      ..dispose();
+    _life.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    widget.library.removeListener(_onLibrary);
+    widget.library.fonts.removeListener(_onFonts);
     widget.library.readerClosed();
-    _scroll.dispose();
+    _scroll?.dispose();
+    _bars.dispose();
     _progress.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final file = widget.doc.file;
+  String get _folder => nameOf(widget.dir);
+
+  // --------------------------------------------------------- os comentários --
+
+  /// As conversas da cópia, pelo parágrafo: ele muda de lugar ao se escrever.
+  final _threadsAt = <Key, List<BookThread>>{};
+
+  /// As abertas do parágrafo [x], com o que se fez aqui.
+  List<BookThread> _openIn(PageItem x) {
+    final all = _threadsAt[x.key];
+    if (all == null) return const [];
+    return [
+      for (final t in widget.library.pending.commentsOver(
+        _folder,
+        widget.doc.id,
+        all,
+      ))
+        if (!t.resolved) t,
+    ];
+  }
+
+  void _showComments([List<BookThread>? some]) {
+    unawaited(
+      showComments(
+        context,
+        library: widget.library,
+        folder: _folder,
+        doc: widget.doc.id,
+        threads: _read!.threads,
+        only: some == null ? null : {for (final t in some) t.root.key},
+        onGo: some != null ? null : _goToThread,
+      ),
+    );
+  }
+
+  /// Leva ao parágrafo de uma conversa, com o realce.
+  void _goToThread(BookThread t) {
+    final at = _editor.items.indexWhere(
+      (x) => _threadsAt[x.key]?.any((o) => o.root.key == t.root.key) ?? false,
+    );
+    if (at < 0) return;
+    setState(() {
+      _lit = at;
+      _editor.start = at;
+      _bars.value = true;
+      _restart();
+    });
+    _settleAfterFrame();
+  }
+
+  /// Onde o trecho de cada conversa está no bloco [b]: a vez dele mais perto
+  /// de onde o comentário está.
+  static List<(int, int)> _marksIn(TextBlock b, List<BookThread> threads) {
+    final text = b.runs.map((r) => r.text).join();
+    return [
+      for (final t in threads)
+        if (t.root.quote.isNotEmpty)
+          if (_nearest(text, t.root.quote, t.offset) case final at?)
+            (at, at + t.root.quote.length),
+    ];
+  }
+
+  static int? _nearest(String text, String part, int want) {
+    int? best;
+    for (var i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + 1)) {
+      if (best == null || (i - want).abs() < (best - want).abs()) best = i;
+    }
+    return best;
+  }
+
+  Future<void> _showVersions() async {
+    _editor.close();
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => VersionsPage(
+          library: widget.library,
+          folder: _folder,
+          doc: widget.doc.id,
+          title: widget.doc.title,
+          now: [for (final x in _editor.items) x.para],
+        ),
+      ),
+    );
+  }
+
+  /// O menu do canto; null se não há nada para ele.
+  Widget? _menu(AppLocalizations l10n) {
+    final library = widget.library, threads = _read?.threads ?? const [];
+    final items = <PopupMenuEntry<void>>[
+      if (threads.isNotEmpty)
+        PopupMenuItem(
+          onTap: _showComments,
+          child: Text(l10n.commentCount(threads.length)),
+        ),
+      if (_file != null &&
+          _read != null &&
+          library.isLinked(_folder) &&
+          (library.desk?.can('versoes') ?? false))
+        PopupMenuItem(
+          onTap: () => unawaited(_showVersions()),
+          child: Text(l10n.versions),
+        ),
+      if (library.pending.canDiscard(_folder, widget.doc.id))
+        PopupMenuItem(
+          onTap: () => unawaited(_discard()),
+          child: Text(l10n.writeDiscard),
+        ),
+    ];
+    return items.isEmpty
+        ? null
+        : PopupMenuButton<void>(
+            tooltip: l10n.moreOptions,
+            itemBuilder: (_) => items,
+          );
+  }
+
+  // --------------------------------------------------------------- o texto --
+
+  /// Qual cópia do livro se leu: a sincronização pode trocá-la com a página
+  /// aberta.
+  late int _version;
+  int get _currentVersion => widget.library.versions[_folder] ?? 0;
+  late String? _file = widget.doc.file ?? _fileIn(widget.book);
+
+  /// O arquivo do documento em [book]: o que nasceu aqui ganha um depois.
+  String? _fileIn(Book? book) {
+    final id = widget.doc.id;
+    return book?.findAny(id)?.file ??
+        book?.notes.where((n) => n.id == id).firstOrNull?.file;
+  }
+
+  /// O parágrafo com o realce.
+  late int? _lit = widget.at;
+
+  /// A cópia mudou enquanto se escrevia: lê-se de novo ao parar.
+  bool _stale = false;
+
+  void _onLibrary() {
+    if (_version == _currentVersion) return;
+    _version = _currentVersion;
+    // O computador pode ter mudado o nome do arquivo, e o rascunho nascido
+    // aqui agora tem um.
+    _file = _fileIn(widget.library.open(widget.dir)) ?? _file;
+    unawaited(_load(keep: true));
+  }
+
+  void _onEditor() {
+    if (_editor.writing) {
+      _bars.value = true;
+    } else if (_stale) {
+      unawaited(_load(keep: true));
+    }
+    setState(() {});
+  }
+
+  /// As fontes do livro chegaram com ele aberto.
+  Future<void> _onFonts() async {
+    final read = _read;
+    if (read == null) return;
+    await widget.library.fonts.prepare(_folder, read.fonts);
+    if (mounted) setState(() {});
+  }
+
+  /// O primeiro parágrafo da tela, e onde o alto dele está.
+  (int, double)? _top() {
+    final at = _firstShown;
+    return at == null || at >= _editor.items.length
+        ? null
+        : switch (_boxOf(at)) {
+            (final RenderBox box, final RenderBox port) => (
+              at,
+              box.localToGlobal(Offset.zero, ancestor: port).dy,
+            ),
+            _ => null,
+          };
+  }
+
+  /// O lugar montado do parágrafo [i], e a janela da lista.
+  (RenderBox, RenderBox)? _boxOf(int i) {
+    final box = _editor.items[i].key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final port = RenderAbstractViewport.maybeOf(box);
+    return port is RenderBox ? (box, port! as RenderBox) : null;
+  }
+
+  /// O parágrafo de [now] que está no lugar do [at] de [old].
+  static int _sameSpot(List<PageItem> old, List<PageItem> now, int at) {
+    // O mais perto com o mesmo texto; sem ele, o que vem depois.
+    for (var i = at; i < old.length && i < at + 20; i++) {
+      final want = old[i].para.text;
+      if (want.trim().isEmpty) continue;
+      for (var far = 0; far < now.length; far++) {
+        for (final k in {i - far, i + far}) {
+          if (k < 0 || k >= now.length || now[k].para.text != want) continue;
+          // O próprio mudou: é o que está o mesmo tanto antes do achado.
+          return (k - (i - at)).clamp(0, now.length - 1);
+        }
+      }
+    }
+    return now.isEmpty ? 0 : at.clamp(0, now.length - 1);
+  }
+
+  /// Lê o arquivo e põe por cima o que se escreveu aqui. [keep]: a cópia mudou
+  /// debaixo de quem lê (D-137), e a tela não sai do lugar.
+  Future<void> _load({bool keep = false}) async {
+    if (_editor.writing) {
+      _stale = true;
+      return;
+    }
+    _stale = false;
+    final file = _file;
     // O caminho vem do `livro.json`: não sai da pasta do livro.
     final safe = file != null && !file.startsWith('/') && !file.contains('..');
     final path = '${widget.dir}/$file';
-    final text = safe && File(path).existsSync() ? await _parse(path) : null;
+    final edit = widget.library.pending.textOf(_folder, widget.doc.id);
+    final here = safe && File(path).existsSync();
+    final read = here || edit != null
+        ? await PageText.read(here ? path : null, edit?.paras, _firstChapter)
+        : null;
     if (!mounted) return;
-    setState(() {
-      _text = text;
-      _failed = text == null;
-      if (text == null) return;
-      var sum = 0;
-      _ends = [for (final b in text.blocks) sum += b.text.length + 1];
-      final point = widget.library.pointOf(widget.dir, widget.doc.id);
-      _start = point < text.blocks.length ? point : 0;
-    });
-    if (text != null) {
-      _settleAfterFrame();
+    if (read != null) {
+      await widget.library.fonts.prepare(_folder, read.fonts);
+      if (!mounted) return;
     }
+    // Começou a escrever enquanto se lia: fica o que está na tela.
+    if (_editor.writing) {
+      _stale = true;
+      return;
+    }
+    if (read == null) {
+      setState(() {
+        _read = null;
+        _failed = true;
+      });
+      return;
+    }
+    // As notas de rodapé e as caixas o computador conta, e os parágrafos não.
+    final node = widget.library.open(widget.dir)?.findAny(widget.doc.id);
+    _uncounted = node == null || node.words == 0
+        ? 0
+        : node.words - wordsIn(read.doc.paras);
+    final base = edit?.base ?? read.doc.paras;
+    final items = [
+      for (final (i, p) in (edit?.paras ?? read.doc.paras).indexed)
+        PageItem(
+          edit == null ? i : edit.now[i].origin,
+          p,
+          frame: read.frames[i],
+          blocks: read.blocks[i],
+        ),
+    ];
+    final old = _editor.items, top = keep ? _top() : null;
+    final at = top != null
+        ? _sameSpot(old, items, top.$1)
+        : widget.at != null && _read == null
+        ? widget.at!.clamp(0, items.isEmpty ? 0 : items.length - 1)
+        : _itemOf(
+            read.blocks,
+            widget.library.pointOf(widget.dir, widget.doc.id),
+          );
+    _read = read;
+    _failed = false;
+    _editor.put(items, base, at: at);
+    _threadsAt
+      ..clear()
+      ..addAll({
+        for (final t in read.threads)
+          if (t.para >= 0 && t.para < _editor.items.length)
+            _editor.items[t.para].key: const [],
+      });
+    for (final t in read.threads) {
+      if (t.para < 0 || t.para >= _editor.items.length) continue;
+      final k = _editor.items[t.para].key;
+      _threadsAt[k] = [..._threadsAt[k]!, t];
+    }
+    // O mesmo texto, com outra cara ou nem isso: a lista continua.
+    if (!identical(_editor.items, items)) {
+      _settleAfterFrame();
+      return;
+    }
+    setState(() => _restart(top == null ? null : -top.$2));
+    _settleAfterFrame();
   }
 
-  /// Estático, para o isolate não levar o State junto.
-  static Future<ChapterText?> _parse(String path) =>
-      Isolate.run(() => readChapterText(path));
+  /// A lista recomeça no parágrafo do começo, que é o zero da rolagem: ele fica
+  /// logo abaixo da barra ou, com [pixels], onde estava.
+  void _restart([double? pixels]) {
+    _lists++;
+    final to = pixels ?? -topBarHeight - (_editor.start == 0 ? _headSpace : 0);
+    final scroll = _scroll;
+    if (scroll == null || !scroll.hasClients) {
+      scroll?.dispose();
+      _scroll = ScrollController(initialScrollOffset: to);
+      return;
+    }
+    // Para uma rolagem no embalo, que seguiria do lugar velho. Sem `jumpTo` no
+    // fim: ele se acertaria pelos limites da lista de antes.
+    scroll
+      ..jumpTo(scroll.position.pixels)
+      ..position.correctPixels(to);
+  }
+
+  /// O ponto guardado conta os blocos que se veem: o parágrafo do bloco
+  /// [point].
+  static int _itemOf(List<List<TextBlock>> blocks, int point) {
+    var n = 0;
+    for (final (i, b) in blocks.indexed) {
+      n += b.length;
+      if (n > point) return i;
+    }
+    return 0;
+  }
+
+  /// O arquivo do primeiro capítulo: um rascunho novo se parece com ele.
+  String? get _firstChapter {
+    for (final c in widget.book.chapters) {
+      final f = c.file;
+      if (f == null || f.startsWith('/') || f.contains('..')) continue;
+      return '${widget.dir}/$f';
+    }
+    return null;
+  }
+
+  Future<void> _discard() async {
+    final l10n = AppLocalizations.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.writeDiscardTitle),
+        content: Text(l10n.writeDiscardBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.writeDiscard),
+          ),
+        ],
+      ),
+    );
+    if (!(sure ?? false) || !mounted) return;
+    _editor.close();
+    widget.library.pending.discard(_folder, widget.doc.id);
+    // Um rascunho que nunca foi deixa de existir.
+    if (_file == null &&
+        widget.library.pending.textOf(_folder, widget.doc.id) == null) {
+      return Navigator.pop(context);
+    }
+    await _load(keep: true);
+  }
+
+  // -------------------------------------------------------------- a rolagem --
 
   /// O fim da rolagem chega antes do quadro que põe os parágrafos no lugar.
   void _settleAfterFrame() => WidgetsBinding.instance
@@ -123,38 +488,149 @@ class _ReaderPageState extends State<ReaderPage> {
 
   /// Depois de rolar: guarda o primeiro parágrafo da tela e o progresso.
   void _settle() {
-    if (!mounted || _built.isEmpty || _ends.isEmpty) return;
+    final read = _read;
+    if (!mounted || read == null) return;
     int? first, last;
-    for (final MapEntry(key: i, value: c) in _built.entries) {
-      final box = c.findRenderObject();
-      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final port = RenderAbstractViewport.maybeOf(box);
-      if (port is! RenderBox) continue;
-      final top = box
-          .localToGlobal(Offset.zero, ancestor: port as RenderBox)
-          .dy;
-      final height = (port as RenderBox).size.height;
-      if (top + box.size.height <= 1 || top >= height) continue;
-      if (first == null || i < first) first = i;
-      if (last == null || i > last) last = i;
+    for (var i = 0; i < _editor.items.length; i++) {
+      final boxes = _boxOf(i);
+      if (boxes == null) continue;
+      final (box, port) = boxes;
+      if (box.size.height == 0) continue;
+      final top = box.localToGlobal(Offset.zero, ancestor: port).dy;
+      // O alto da janela fica debaixo da barra.
+      if (top + box.size.height <= topBarHeight + 1) continue;
+      if (top >= port.size.height) continue;
+      first ??= i;
+      last = i;
     }
     if (first == null || last == null) return;
-    _progress.value = _ends[last] / _ends.last;
+    _firstShown = first;
+    var point = 0, seen = 0, all = 0;
+    for (final (i, x) in _editor.items.indexed) {
+      if (i < first) point += x.shown(read.styles).length;
+      all += x.para.text.length + 1;
+      if (i == last) seen = all;
+    }
+    _progress.value = seen / all;
     widget.library.keepPoint(
       widget.dir,
       widget.doc.id,
-      first,
+      point,
       isChapter: widget.doc.inManuscript,
+      text: _editor.items[first].para.text,
     );
   }
 
-  void _go(ReadingDoc doc, {bool replace = false}) {
+  /// Quanto se rolou no mesmo sentido, e se foi o dedo.
+  double _run = 0;
+  bool _byHand = false;
+
+  /// As barras só obedecem depois disto no mesmo sentido: o dedo treme, e o
+  /// Android devolve uma fração para trás no fim do arrasto.
+  static const _barsAfter = 24.0;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollEndNotification) _settleAfterFrame();
+    // Quem usa o leitor de tela não adivinha uma barra que sumiu.
+    if (n is UserScrollNotification) {
+      _byHand = n.direction != ScrollDirection.idle;
+      if (!_byHand) _run = 0;
+    } else if (n is ScrollUpdateNotification &&
+        _byHand &&
+        !_editor.writing &&
+        !MediaQuery.accessibleNavigationOf(context)) {
+      final delta = n.scrollDelta ?? 0;
+      _run = delta.sign == _run.sign ? _run + delta : delta;
+      if (_run.abs() >= _barsAfter) _bars.value = _run < 0;
+      // No começo do texto elas estão sempre à vista.
+      if (n.metrics.extentBefore == 0) _bars.value = true;
+    }
+    return false;
+  }
+
+  // -------------------------------------------------------------- a escrita --
+
+  /// Só num livro do computador: só dele o texto tem para onde ir.
+  bool get _canWrite =>
+      widget.library.isLinked(_folder) && _read != null && !_read!.doc.tracked;
+
+  /// O teclado foi embora sem avisar (o voltar do Android): para de escrever.
+  /// Um instante depois, porque ele também pisca ao trocar de campo.
+  Timer? _keyboardGone;
+  bool _keyboard = false;
+
+  @override
+  void didChangeMetrics() {
+    final up = View.of(context).viewInsets.bottom > 0, was = _keyboard;
+    _keyboard = up;
+    if (up) {
+      _keyboardGone?.cancel();
+      _keyboardGone = null;
+    } else if (was && _editor.writing) {
+      _keyboardGone = Timer(const Duration(milliseconds: 400), () {
+        final state = WidgetsBinding.instance.lifecycleState;
+        if (mounted && state == AppLifecycleState.resumed) _editor.close();
+      });
+    }
+  }
+
+  void _say(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  /// Um toque no parágrafo [i]: com as barras escondidas, elas voltam; à vista,
+  /// escreve-se ali. [at] é o ponto do toque; null é o leitor de tela.
+  void _tap(int i, Offset? at) {
+    if (at != null && !_bars.value) {
+      _bars.value = true;
+      return;
+    }
+    final l10n = AppLocalizations.of(context), x = _editor.items[i];
+    if (_canWrite) {
+      if (x.para.locked) return _say(l10n.writeLocked);
+      _editor.open(i, at == null ? x.para.text.length : _offsetAt(x, at));
+    } else if (widget.library.isLinked(_folder) &&
+        (_read?.doc.tracked ?? false)) {
+      _say(l10n.writeTracked);
+    }
+  }
+
+  /// A posição no texto de [x] debaixo do ponto [at].
+  int _offsetAt(PageItem x, Offset at) {
+    RenderParagraph? text;
+    void look(RenderObject o) {
+      if (text != null) return;
+      if (o is RenderParagraph) {
+        text = o;
+      } else {
+        o.visitChildren(look);
+      }
+    }
+
+    final length = x.para.text.length;
+    final o = x.key.currentContext?.findRenderObject();
+    if (o == null || length == 0) return 0;
+    look(o);
+    final p = text;
+    if (p == null) return length;
+    final lead = BlockView.indentOf(
+      x.look(_read!.styles),
+      _typeset(context, writing: true),
+    );
+    final offset = p.getPositionForOffset(p.globalToLocal(at)).offset;
+    return (offset - (lead == null ? 0 : 1)).clamp(0, length);
+  }
+
+  void _go(ReadingDoc doc, {bool replace = false, int? at}) {
+    _editor.close();
     final route = MaterialPageRoute<void>(
       builder: (_) => ReaderPage(
         library: widget.library,
         book: widget.book,
         dir: widget.dir,
         doc: doc,
+        at: at,
       ),
     );
     if (replace) {
@@ -211,8 +687,9 @@ class _ReaderPageState extends State<ReaderPage> {
               ),
               const SizedBox(height: 8),
               BlockView(
-                block: TextBlock(BlockKind.paragraph, _text!.notes[index]),
+                block: TextBlock(BlockKind.paragraph, _read!.notes[index]),
                 style: _style(context),
+                typeset: _typeset(context),
               ),
             ],
           ),
@@ -221,117 +698,403 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
+  /// O capítulo de antes e o de depois.
+  (BookNode?, BookNode?) get _around {
+    if (!widget.doc.inManuscript) return (null, null);
+    final all = widget.book.chapters.toList();
+    final at = all.indexWhere((c) => c.id == widget.doc.id);
+    return (
+      at > 0 ? all[at - 1] : null,
+      at >= 0 && at + 1 < all.length ? all[at + 1] : null,
+    );
+  }
+
+  // ---------------------------------------------------------------- a tela --
+
   TextStyle _style(BuildContext context) =>
       readingStyle(Theme.of(context).colorScheme, widget.library.textStep);
+
+  /// [writing]: uma fonte que só se deixa ver não serve num campo.
+  Typeset? _typeset(BuildContext context, {bool writing = false}) {
+    final read = _read;
+    if (!widget.library.bookLook || read == null) return null;
+    return Typeset(
+      Theme.of(context).colorScheme,
+      fontSize: readingSizes[widget.library.textStep],
+      bodyPt: read.bodySize,
+      fontOf: (f) => widget.library.fonts.nameFor(_folder, f, writing: writing),
+      justify: widget.library.bookAlign,
+    );
+  }
+
+  void _search() => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchPage(
+          library: widget.library,
+          dir: widget.dir,
+          book: widget.library.open(widget.dir) ?? widget.book,
+          onOpen: _go,
+        ),
+      ),
+    ),
+  );
 
   void _showSize() => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    builder: (context) => _SizeSheet(library: widget.library),
+    isScrollControlled: true,
+    builder: (context) => SizeSheet(
+      library: widget.library,
+      folder: _folder,
+      fonts: _read?.fonts ?? const {},
+    ),
   );
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final node = widget.doc.node;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.doc.title),
-        actions: [
-          if (node != null)
-            IconButton(
-              tooltip: l10n.plan,
-              onPressed: () => showPlanSheet(context, node),
-              icon: const Icon(Icons.checklist),
-            ),
-          IconButton(
-            tooltip: l10n.textSize,
-            onPressed: _showSize,
-            icon: const Icon(Icons.format_size),
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(2),
-          child: ExcludeSemantics(
-            child: ValueListenableBuilder(
-              valueListenable: _progress,
-              builder: (context, v, _) =>
-                  LinearProgressIndicator(value: v, minHeight: 2),
+    final writing = _editor.writing;
+    return PopScope(
+      canPop: !writing,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _editor.close();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              widget.library,
+              widget.library.pending,
+            ]),
+            builder: (context, _) => Column(
+              children: [
+                Expanded(child: _page(context)),
+                if (writing && _read != null)
+                  WriteTools(
+                    editor: _editor,
+                    styles: _read!.styles,
+                    offered: _read!.offered,
+                    typeset: _typeset(context, writing: true),
+                  ),
+              ],
             ),
           ),
         ),
       ),
-      body: _body(context, l10n),
     );
   }
 
-  Widget _body(BuildContext context, AppLocalizations l10n) {
-    if (_failed) return _Message(l10n.chapterUnreadable);
-    final text = _text;
-    // Um capítulo se lê em milissegundos: sem animação de espera.
-    if (text == null) return const SizedBox.shrink();
-    if (text.blocks.isEmpty) return _Message(l10n.chapterEmpty);
-    return ListenableBuilder(
-      listenable: widget.library,
-      builder: (context, _) {
-        final style = _style(context);
-        Widget item(int i) => _Tracked(
-          index: i,
-          built: _built,
-          child: BlockView(
-            block: text.blocks[i],
-            style: style,
-            onLink: _followLink,
-            onNote: _showNote,
-          ),
-        );
-        return NotificationListener<ScrollEndNotification>(
-          onNotification: (_) {
-            _settleAfterFrame();
-            return false;
-          },
-          child: Scrollbar(
-            controller: _scroll,
-            child: CustomScrollView(
-              key: const Key('leitura'),
-              controller: _scroll,
-              center: _center,
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                  sliver: SliverList.builder(
-                    itemCount: _start,
-                    itemBuilder: (_, i) => item(_start - 1 - i),
-                  ),
-                ),
-                SliverPadding(
-                  key: _center,
-                  padding: EdgeInsets.fromLTRB(24, _start == 0 ? 16 : 0, 24, 0),
-                  sliver: SliverList.builder(
-                    itemCount: text.blocks.length - _start,
-                    itemBuilder: (_, i) => item(_start + i),
-                  ),
-                ),
-                if (widget.doc.inManuscript)
-                  SliverToBoxAdapter(child: _neighbors(l10n)),
-                const SliverSafeArea(
-                  top: false,
-                  sliver: SliverToBoxAdapter(child: SizedBox(height: 32)),
-                ),
-              ],
+  Widget _page(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final node = widget.doc.node, pending = widget.library.pending;
+    final (before, after) = _around;
+    Neighbor? neighbor(BookNode? n) => n == null
+        ? null
+        : (
+            title: n.title,
+            open: () => _go(ReadingDoc.chapter(n), replace: true),
+          );
+    return Stack(
+      children: [
+        Positioned.fill(child: _body(context, l10n)),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: SlidingBar(
+            shown: _bars,
+            out: const Offset(0, -1),
+            child: TopBar(
+              title: widget.doc.title,
+              progress: _progress,
+              count: _editor.writing ? _count(context, l10n) : null,
+              problem: pending.failed ? l10n.writeDisk : null,
+              onBack: () {
+                _editor.close();
+                Navigator.of(context).pop();
+              },
+              menu: _menu(l10n),
             ),
+          ),
+        ),
+        if (!_editor.writing)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SlidingBar(
+              shown: _bars,
+              out: const Offset(0, 1),
+              child: BottomPill(
+                before: neighbor(before),
+                after: neighbor(after),
+                onSize: _showSize,
+                onSearch: _search,
+                onPlan: node == null
+                    ? null
+                    : () => showPlanSheet(
+                        context,
+                        library: widget.library,
+                        dir: widget.dir,
+                        node: node,
+                      ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// As palavras do texto, pela conta do computador, e as de agora.
+  Widget _count(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: _editor.tools,
+      builder: (context, _) {
+        final now = _editor.wordsNow;
+        return Text(
+          [
+            l10n.words(max(0, _editor.words + _uncounted)),
+            if (now > 0) l10n.wordsNow(now),
+          ].join(' · '),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         );
       },
     );
   }
 
+  Widget _body(BuildContext context, AppLocalizations l10n) {
+    if (_failed) return _Message(l10n.chapterUnreadable);
+    final read = _read;
+    // Um capítulo se lê em milissegundos: sem animação de espera.
+    if (read == null) return const SizedBox.shrink();
+    final items = _editor.items, start = _editor.start;
+    if (!_editor.writing &&
+        !items.any((x) => x.touched || x.shown(read.styles).isNotEmpty)) {
+      return _Message(
+        l10n.chapterEmpty,
+        action: _canWrite ? l10n.write : null,
+        onAction: _editor.openEmpty,
+      );
+    }
+    final style = _style(context), typeset = _typeset(context);
+    Widget item(int i) => KeyedSubtree(
+      key: items[i].key,
+      child: i == _lit && !_editor.writing
+          ? _Glow(
+              onGone: () => setState(() => _lit = null),
+              child: _paragraph(context, l10n, i, style, typeset),
+            )
+          : _paragraph(context, l10n, i, style, typeset),
+    );
+    // O lado direito é do parágrafo: a marca de um comentário mora ali.
+    const sides = EdgeInsets.only(left: _side);
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: Scrollbar(
+        controller: _scroll,
+        // O Ctrl+Z de um teclado de verdade: o do campo não conhece os
+        // parágrafos nem o negrito.
+        child: Actions(
+          actions: {
+            UndoTextIntent: CallbackAction<UndoTextIntent>(
+              onInvoke: (_) => _editor.undo(),
+            ),
+            RedoTextIntent: CallbackAction<RedoTextIntent>(
+              onInvoke: (_) => _editor.redo(),
+            ),
+          },
+          // Um toque na margem também traz as barras.
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            onTap: () => _bars.value = true,
+            child: CustomScrollView(
+              key: const Key('leitura'),
+              controller: _scroll,
+              center: _center,
+              slivers: [
+                SliverPadding(
+                  padding:
+                      sides +
+                      const EdgeInsets.only(top: topBarHeight + _headSpace),
+                  sliver: SliverList.builder(
+                    key: ValueKey(_lists),
+                    itemCount: start,
+                    itemBuilder: (_, i) => item(start - 1 - i),
+                  ),
+                ),
+                SliverPadding(
+                  key: _center,
+                  padding: sides,
+                  sliver: SliverList.builder(
+                    key: ValueKey(_lists),
+                    itemCount: items.length - start,
+                    itemBuilder: (_, i) => item(start + i),
+                  ),
+                ),
+                if (_canWrite)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(_side - 12, 8, 12, 0),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: _editor.append,
+                          icon: const Icon(Icons.add),
+                          label: Text(l10n.writeAppend),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (widget.doc.inManuscript)
+                  SliverToBoxAdapter(child: _neighbors(l10n)),
+                const SliverSafeArea(
+                  top: false,
+                  sliver: SliverToBoxAdapter(child: SizedBox(height: 100)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _paragraph(
+    BuildContext context,
+    AppLocalizations l10n,
+    int i,
+    TextStyle style,
+    Typeset? typeset,
+  ) {
+    final read = _read!, x = _editor.items[i];
+    const side = EdgeInsets.only(right: _side - _caretRoom);
+    if (i == _editor.active) {
+      return Padding(padding: side, child: _fieldOf(context, x, style));
+    }
+    var blocks = x.shown(read.styles);
+    final locked = x.para.locked, empty = blocks.isEmpty;
+    final open = _openIn(x);
+    if (empty) {
+      if (!x.touched) return const SizedBox.shrink();
+      // Um vazio que se acabou de fazer ocupa a linha dele.
+      blocks = [
+        x.look(read.styles).withRuns(const [TextRun('\u200b')]),
+      ];
+    }
+    final body = Padding(
+      padding: const EdgeInsets.only(right: _caretRoom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final b in blocks)
+            BlockView(
+              block: b,
+              style: style,
+              typeset: typeset,
+              onLink: _followLink,
+              onNote: _showNote,
+              marks: blocks.length == 1 && open.isNotEmpty
+                  ? _marksIn(b, open)
+                  : const [],
+            ),
+        ],
+      ),
+    );
+    final writable = _canWrite && !locked;
+    final Widget text = Semantics(
+      label: empty ? l10n.writeEmpty : null,
+      hint: writable ? l10n.writeTapHint : null,
+      onTap: writable ? () => _tap(i, null) : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        onTapUp: (d) => _tap(i, d.globalPosition),
+        child: !locked || !_editor.writing
+            ? body
+            : Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  body,
+                  // Na margem, para o texto não mudar de largura.
+                  Positioned(
+                    right: _caretRoom - _side + 2,
+                    top: 4,
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      semanticLabel: l10n.writeLocked,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+    final page = Padding(padding: side, child: text);
+    if (_editor.writing) {
+      // O foco (D-141): só o que se escreve fica aceso.
+      return widget.library.focusMode
+          ? Opacity(opacity: 0.35, child: page)
+          : page;
+    }
+    if (open.isEmpty) return page;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Stack(
+        children: [
+          page,
+          Positioned(
+            right: 0,
+            top: 0,
+            child: IconButton(
+              tooltip: l10n.commentCount(open.length),
+              padding: const EdgeInsets.only(left: 26),
+              color: Theme.of(context).colorScheme.tertiary,
+              onPressed: () => _showComments(open),
+              icon: const Icon(Icons.chat_bubble_outline, size: 18),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// O campo no lugar do parágrafo: a mesma letra, o mesmo recuo, os mesmos
+  /// espaços e a mesma largura de linha.
+  Widget _fieldOf(BuildContext context, PageItem x, TextStyle style) {
+    final look = x.look(_read!.styles);
+    final page = _typeset(context, writing: true);
+    _editor.field!.lead = BlockView.indentOf(look, page);
+    return BlockView.place(
+      look,
+      style.fontSize!,
+      page,
+      TextField(
+        key: const Key('campo'),
+        controller: _editor.field,
+        focusNode: _editor.focus,
+        maxLines: null,
+        textAlign: BlockView.alignOf(look, page),
+        strutStyle: StrutStyle.disabled,
+        keyboardType: TextInputType.multiline,
+        textInputAction: TextInputAction.newline,
+        textCapitalization: TextCapitalization.sentences,
+        style: BlockView.fieldStyle(look, style, page),
+        // Sem ficar debaixo da barra de cima.
+        scrollPadding: const EdgeInsets.fromLTRB(20, topBarHeight + 12, 20, 24),
+        decoration: const InputDecoration.collapsed(hintText: null),
+      ),
+    );
+  }
+
   /// No fim do capítulo: o próximo e o anterior.
   Widget _neighbors(AppLocalizations l10n) {
-    final all = widget.book.chapters.toList();
-    final at = all.indexWhere((c) => c.id == widget.doc.id);
-    final before = at > 0 ? all[at - 1] : null;
-    final after = at >= 0 && at + 1 < all.length ? all[at + 1] : null;
+    final (before, after) = _around;
     Widget row(String label, BookNode n, IconData icon) => ListTile(
       title: Text(n.title),
       subtitle: Text(label),
@@ -358,95 +1121,46 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 }
 
-/// Um parágrafo que se registra enquanto está montado, para o [_settle] achar
-/// o primeiro da tela sem percorrer a árvore.
-class _Tracked extends StatefulWidget {
-  const _Tracked({
-    required this.index,
-    required this.built,
-    required this.child,
-  });
-  final int index;
-  final Map<int, BuildContext> built;
+/// O realce de onde a busca parou: some sozinho.
+class _Glow extends StatelessWidget {
+  const _Glow({required this.child, required this.onGone});
   final Widget child;
+  final VoidCallback onGone;
 
   @override
-  State<_Tracked> createState() => _TrackedState();
-}
-
-class _TrackedState extends State<_Tracked> {
-  @override
-  void initState() {
-    super.initState();
-    widget.built[widget.index] = context;
-  }
-
-  @override
-  void dispose() {
-    if (identical(widget.built[widget.index], context)) {
-      widget.built.remove(widget.index);
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 1, end: 0),
+    duration: const Duration(milliseconds: 2600),
+    curve: Curves.easeInCubic,
+    onEnd: onGone,
+    child: child,
+    builder: (context, v, child) => ColoredBox(
+      color: Theme.of(context).colorScheme.secondaryContainer
+          .withValues(alpha: v),
+      child: child,
+    ),
+  );
 }
 
 class _Message extends StatelessWidget {
-  const _Message(this.text);
+  const _Message(this.text, {this.action, this.onAction});
   final String text;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(32),
-      child: Text(text, textAlign: TextAlign.center),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          Text(text, textAlign: TextAlign.center),
+          if (action case final a?)
+            FilledButton(onPressed: onAction, child: Text(a)),
+        ],
+      ),
     ),
   );
-}
-
-class _SizeSheet extends StatelessWidget {
-  const _SizeSheet({required this.library});
-  final Library library;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: ListenableBuilder(
-          listenable: library,
-          builder: (context, _) => Row(
-            children: [
-              IconButton(
-                tooltip: l10n.smaller,
-                onPressed: library.textStep == 0
-                    ? null
-                    : () => library.setTextStep(library.textStep - 1),
-                icon: const Icon(Icons.text_decrease),
-              ),
-              Expanded(
-                child: Slider(
-                  value: library.textStep.toDouble(),
-                  max: Library.maxTextStep.toDouble(),
-                  divisions: Library.maxTextStep,
-                  label: '${readingSizes[library.textStep].round()}',
-                  onChanged: (v) => library.setTextStep(v.round()),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.larger,
-                onPressed: library.textStep == Library.maxTextStep
-                    ? null
-                    : () => library.setTextStep(library.textStep + 1),
-                icon: const Icon(Icons.text_increase),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

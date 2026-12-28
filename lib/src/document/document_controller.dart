@@ -1409,6 +1409,9 @@ class DocumentController extends ChangeNotifier {
   /// Sobe a cada edição mandada daqui (a cópia da busca sabe que ficou velha).
   int _editSerial = 0;
   DateTime _lastEdit = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Há quanto tempo ninguém escreve no documento da tela.
+  Duration get quietFor => DateTime.now().difference(_lastEdit);
   Timer? _autosaveTimer;
 
   /// As cópias que o motor está gravando: o caminho e de que aba.

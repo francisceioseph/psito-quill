@@ -1,4 +1,5 @@
 import 'package:bolso/src/library.dart';
+import 'package:bolso/src/pages/page_bars.dart';
 import 'package:bolso/src/phone.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +39,7 @@ void main() {
       ..onPick = () async => throw const NotABookException();
     await pumpBolso(tester, empty);
     expect(find.text('Nenhum livro aqui ainda'), findsOneWidget);
-    await tester.tap(find.text('Trazer um livro'));
+    await tester.tap(find.text('Abrir uma pasta do telefone'));
     await tester.pumpAndSettle();
     expect(find.textContaining('não é um livro do Quill'), findsOneWidget);
   });
@@ -117,13 +118,16 @@ void main() {
     final point = library.pointOf(dir, 'c2');
     expect(point, greaterThan(20));
 
-    await tester.tap(find.byType(BackButton));
+    // As barras saíram ao rolar: volta-se pelo sistema.
+    expect(find.byType(BackButton).hitTestable(), findsNothing);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Continuar lendo'), findsOneWidget);
-    await tapAndRead(tester, find.text('Continuar lendo'));
+    expect(find.text('Continuar em'), findsOneWidget);
+    await tapAndRead(tester, find.text('Continuar em'));
     final top = tester.getTopLeft(find.byKey(const Key('leitura'))).dy;
     final line = find.text('Parágrafo $point do poço.', findRichText: true);
-    expect(tester.getTopLeft(line).dy, closeTo(top, 2));
+    // Logo abaixo da barra.
+    expect(tester.getTopLeft(line).dy, closeTo(top + topBarHeight, 4));
     // Só abrir não anda com o ponto.
     expect(library.pointOf(dir, 'c2'), point);
 
@@ -155,31 +159,36 @@ void main() {
     await tapAndRead(tester, find.text('O poço'));
     final line = find.text('Parágrafo 0 do poço.', findRichText: true);
     final before = tester.getSize(line).height;
-    await tester.tap(find.byTooltip('Tamanho do texto'));
+    await tester.tap(find.byTooltip('Letra e escrita'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Aumentar o texto'));
     await tester.pumpAndSettle();
     expect(tester.getSize(line).height, greaterThan(before));
   });
 
-  testWidgets('Dado as notas e os rascunhos, quando abro as abas, então cada '
-      'um se lê', (tester) async {
-    await openBook(tester);
-    await tester.tap(find.text('Notas'));
-    await tester.pumpAndSettle();
-    expect(find.text('Personagens'), findsOneWidget);
-    expect(find.text('Também: o Balseiro'), findsOneWidget);
-    await tester.tap(find.text('Outros'));
-    await tester.pumpAndSettle();
-    await tapAndRead(tester, find.text('O fim'));
-    expect(_shown(tester), contains('O fim na torre.'));
-    // Fora do manuscrito não há próximo capítulo.
-    expect(find.text('Próximo capítulo'), findsNothing);
-  });
+  testWidgets(
+    'Dado as notas e os rascunhos, então as notas têm a aba delas, os '
+    'rascunhos vêm depois do manuscrito, e cada um se lê',
+    (tester) async {
+      await openBook(tester);
+      await tester.tap(find.text('Notas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Personagens'), findsOneWidget);
+      expect(find.text('Também: o Balseiro'), findsOneWidget);
+      await tester.tap(find.text('Livro'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rascunhos'), findsOneWidget);
+      await tapAndRead(tester, find.text('O fim'));
+      expect(_shown(tester), contains('O fim na torre.'));
+      // Fora do manuscrito não há próximo capítulo.
+      expect(find.text('Próximo capítulo'), findsNothing);
+    },
+  );
 
   testWidgets('Dado um livro, quando o tiro do telefone, então ele pergunta '
       'antes', (tester) async {
     final library = await pumpBolso(tester, phone);
+    await toShelf(tester);
     await tester.tap(find.byTooltip('Mais opções'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tirar do telefone'));

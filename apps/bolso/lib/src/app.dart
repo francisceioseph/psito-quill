@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import 'library.dart';
+import 'pages/book_page.dart';
+import 'pages/capture_sheet.dart';
 import 'pages/computer_page.dart';
 import 'pages/library_page.dart';
 import 'phone.dart';
@@ -34,11 +36,13 @@ class _BolsoAppState extends State<BolsoApp> {
     super.initState();
     _life = AppLifecycleListener(
       onResume: widget.sync.resume,
-      onHide: widget.sync.pause,
+      onHide: widget.sync.rest,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      widget.phone.onLink((l) => unawaited(_onLink(l)));
+      widget.phone
+        ..onLink((l) => unawaited(_onLink(l)))
+        ..onBackground(widget.sync.syncInBackground);
       widget.sync.resume();
     });
   }
@@ -46,7 +50,7 @@ class _BolsoAppState extends State<BolsoApp> {
   @override
   void dispose() {
     _life.dispose();
-    widget.sync.pause();
+    widget.sync.rest();
     super.dispose();
   }
 
@@ -58,6 +62,7 @@ class _BolsoAppState extends State<BolsoApp> {
     if (nav == null || _asking) return;
     _asking = true;
     try {
+      if (link == captureLink) return await _capture(nav);
       nav.popUntil((r) => r.isFirst);
       unawaited(nav.push(computerRoute(widget.sync)));
       await WidgetsBinding.instance.endOfFrame;
@@ -69,8 +74,37 @@ class _BolsoAppState extends State<BolsoApp> {
     }
   }
 
+  /// O widget ou o atalho do ícone (D-140): a folha de anotar por cima do que
+  /// estiver na tela, para o último livro que recebe o que se escreve aqui.
+  Future<void> _capture(NavigatorState nav) async {
+    await WidgetsBinding.instance.endOfFrame;
+    final top = nav.overlay?.context, library = widget.library;
+    if (top == null || !top.mounted) return;
+    final entry = library.entry;
+    final book = [
+      ?entry,
+      ...library.books,
+    ].where((b) => library.isLinked(nameOf(b.dir))).firstOrNull;
+    if (book == null) {
+      _messenger.currentState?.showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(top).ideaNoBook)),
+      );
+      return;
+    }
+    await captureIdea(
+      top,
+      library: library,
+      dir: book.dir,
+      messenger: _messenger.currentState!,
+      push: nav.push,
+    );
+  }
+
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
   @override
   Widget build(BuildContext context) => MaterialApp(
+    scaffoldMessengerKey: _messenger,
     navigatorKey: _navigator,
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
     debugShowCheckedModeBanner: false,
@@ -78,6 +112,16 @@ class _BolsoAppState extends State<BolsoApp> {
     darkTheme: bolsoTheme(Brightness.dark),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
-    home: LibraryPage(library: widget.library, sync: widget.sync),
+    onGenerateRoute: (_) => _shelf(),
+    // Direto no livro (D-140): a estante fica por baixo, no voltar.
+    onGenerateInitialRoutes: (_) => [
+      _shelf(),
+      if (widget.library.entry case final b?)
+        bookRoute(widget.library, widget.sync, b.dir),
+    ],
+  );
+
+  Route<void> _shelf() => MaterialPageRoute(
+    builder: (_) => LibraryPage(library: widget.library, sync: widget.sync),
   );
 }

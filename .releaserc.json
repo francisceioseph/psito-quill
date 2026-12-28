@@ -5,7 +5,14 @@
       "@semantic-release/commit-analyzer",
       { "releaseRules": [{ "scope": "bolso", "release": false }] }
     ],
-    "@semantic-release/release-notes-generator",
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "parserOpts": {
+          "headerPattern": "^(?!\\w*\\(bolso\\))(\\w*)(?:\\((.*)\\))?: (.*)$"
+        }
+      }
+    ],
     [
       "@semantic-release/exec",
       { "prepareCmd": "tool/set-version.sh ${nextRelease.version}" }

@@ -1,14 +1,18 @@
-// O lado do telefone (D-129): acha o computador, confere que é ele e traz o
-// que mudou do livro.
+// O lado do telefone (D-129): acha o computador, confere que é ele, manda o
+// que se mudou aqui (D-132) e traz o que mudou do livro.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:psito_quill_book/book_io.dart';
 
+import 'fonts.dart';
 import 'link.dart';
 import 'manifest.dart';
-import 'server.dart' show cleanName, protocolVersion;
+import 'packet.dart';
+import 'server.dart' show SyncServer, cleanName, protocolVersion;
 import 'wire.dart';
 
 enum SyncError {
@@ -29,6 +33,9 @@ enum SyncError {
 
   /// O livro mudou no meio: a próxima vez resolve.
   changed,
+
+  /// O computador não pôde juntar agora; o que se escreveu aqui continua.
+  busy,
 }
 
 class SyncException implements Exception {
@@ -50,6 +57,14 @@ class SyncClient {
 
   /// O nome do computador, depois do [pair] ou do [hello].
   String computerName = '';
+
+  /// O que o computador sabe fazer além da versão (`abilities`).
+  Set<String> _can = const {};
+  bool can(String what) => _can.contains(what);
+  Set<String> get abilities => _can;
+
+  /// A lista do último [bringBook]: o que o livro tem agora.
+  List<BookFile> lastList = const [];
 
   static const _wait = Duration(seconds: 30);
   static const _maxAnswer = 4 << 20;
@@ -113,6 +128,7 @@ class SyncClient {
   Future<void> _enter(Map<String, Object?> m, Duration wait) async {
     final r = await _ask(m, wait);
     if (r['nome'] case final String n) computerName = cleanName(n);
+    if (r['pode'] case final List<Object?> l) _can = {...l.whereType<String>()};
   }
 
   Future<List<RemoteBook>> books() async {
@@ -126,6 +142,22 @@ class SyncClient {
     ];
   }
 
+  /// Manda o que se mudou no livro [book] e espera o computador juntar: ele
+  /// abre cada capítulo no motor, então pode demorar. Uma queda aqui não diz
+  /// se ele aplicou: mandar o mesmo pacote de novo é seguro.
+  Future<PacketAnswer> sendChanges(String book, ChangePacket packet) async {
+    final body = utf8.encode(jsonEncode(packet.toJson()));
+    if (body.length > maxPacketBytes) {
+      throw const SyncException(SyncError.broken);
+    }
+    final r = await _ask(
+      {'pede': 'mudancas', 'livro': book, 't': body.length},
+      const Duration(minutes: 10),
+      body,
+    );
+    return answerFromJson(r) ?? (throw const SyncException(SyncError.broken));
+  }
+
   /// Diz ao computador que terminou.
   Future<void> done() async {
     await _ask({'pede': 'fim'});
@@ -136,17 +168,28 @@ class SyncClient {
   /// pela rede; null se nada mudou, e aí [target] não é criada. Lança
   /// [SyncException] ou [FileSystemException]; [target] pode sobrar pela
   /// metade, e quem chama a apaga.
-  Future<int?> bringBook(String id, String target, {String? current}) async {
-    final files = _checkedList(await _ask({'pede': 'lista', 'livro': id}));
+  ///
+  /// [onlyChanged]: só o que mudou fica em [target], para trocar no lugar.
+  /// [known]: os resumos do que está em [current], se já se sabem.
+  Future<int?> bringBook(
+    String id,
+    String target, {
+    String? current,
+    bool onlyChanged = false,
+    Map<String, String>? known,
+  }) async {
+    final files = lastList = _checkedList(
+      await _ask({'pede': 'lista', 'livro': id}),
+    );
     final have = current == null
         ? const <String, String>{}
-        : await hashFiles(current, [for (final f in files) f.path]);
+        : known ?? await hashFiles(current, [for (final f in files) f.path]);
     final wanted = [
       for (final f in files)
         if (have[f.path] != f.hash) f,
     ];
     if (wanted.isEmpty) return null;
-    for (final f in files) {
+    for (final f in onlyChanged ? wanted : files) {
       final to = File('$target/${f.path}')..parent.createSync(recursive: true);
       if (have[f.path] == f.hash) {
         await File('$current/${f.path}').copy(to.path);
@@ -163,6 +206,117 @@ class SyncClient {
       await _receive(f, target);
     }
     return wanted.length;
+  }
+
+  /// As fontes que o livro [id] usa.
+  Future<List<BookFont>> fonts(String id) async {
+    // O computador lê o livro inteiro na primeira vez.
+    final r = await _ask({
+      'pede': 'fontes',
+      'livro': id,
+    }, const Duration(minutes: 2));
+    final list = r['fontes'];
+    if (list is! List<Object?> || list.length > BookFont.maxFamilies) {
+      throw const SyncException(SyncError.broken);
+    }
+    return [for (final f in list) ?BookFont.fromJson(f)];
+  }
+
+  /// Traz o arquivo [f] de uma fonte; null se o computador não o tem mais.
+  Future<Uint8List?> font(FontFile f) async {
+    final Map<String, Object?> head;
+    try {
+      head = await _ask({'pede': 'fonte', 'h': f.hash});
+    } on SyncException catch (e) {
+      if (e.error == SyncError.changed) return null;
+      rethrow;
+    }
+    if (head['t'] != f.size) throw const SyncException(SyncError.broken);
+    final out = BytesBuilder(copy: true);
+    await _guard(() => _wire.readBytes(f.size, out.add, timeout: _wait));
+    final bytes = out.takeBytes();
+    return sha256.convert(bytes).toString() == f.hash ? bytes : null;
+  }
+
+  /// De onde se contam as palavras de hoje no livro [id]; null: não se sabe.
+  Future<DayWords?> day(String id) async {
+    // O computador pode ter de recontar o livro.
+    final r = await _ask({
+      'pede': 'metas',
+      'livro': id,
+    }, const Duration(minutes: 2));
+    if (r
+        case {'dia': final String day, 'base': final Map<String, Object?> base}
+        when day.length == 10 && base.length <= maxFiles) {
+      return (
+        day: day,
+        base: {
+          for (final MapEntry(:key, :value) in base.entries)
+            if (value case final int n when n >= 0) key: n,
+        },
+      );
+    }
+    return null;
+  }
+
+  /// As versões guardadas do documento [doc] do livro [id] (D-142).
+  Future<List<DocVersion>> versions(String id, String doc) async {
+    final r = await _ask({'pede': 'versoes', 'livro': id, 'doc': doc});
+    final list = r['versoes'];
+    if (list is! List<Object?>) throw const SyncException(SyncError.broken);
+    return [
+      for (final v in list)
+        if (v case {
+          'a': final String file,
+          'em': final int at,
+          'nome': final String name,
+          'palavras': final int words,
+        })
+          (
+            file: file,
+            at: DateTime.fromMillisecondsSinceEpoch(at),
+            name: cleanName(name, max: maxTitle),
+            words: words,
+          ),
+    ];
+  }
+
+  /// O arquivo de uma versão.
+  Future<Uint8List> version(String id, String doc, String file) async {
+    final head = await _ask({
+      'pede': 'versao',
+      'livro': id,
+      'doc': doc,
+      'a': file,
+    });
+    final size = head['t'];
+    if (size is! int || size < 0 || size > maxFileBytes) {
+      throw const SyncException(SyncError.broken);
+    }
+    final out = BytesBuilder(copy: true);
+    await _guard(() => _wire.readBytes(size, out.add, timeout: _wait));
+    return out.takeBytes();
+  }
+
+  /// Pede ao computador que volte o documento à versão [file].
+  Future<void> restore(String id, String doc, String file) => _ask({
+    'pede': 'voltar',
+    'livro': id,
+    'doc': doc,
+    'a': file,
+  }, const Duration(minutes: 2));
+
+  /// Espera um livro mudar desde a marca [seen] (a primeira é vazia). Devolve
+  /// a marca nova, ou a mesma se o prazo passou.
+  Future<String> waitChange(String seen) async {
+    final r = await _ask({
+      'pede': 'espera',
+      'marca': seen,
+    }, SyncServer.waitTime + _wait);
+    return switch (r['marca']) {
+      final String m => m,
+      _ => throw const SyncException(SyncError.broken),
+    };
   }
 
   static List<BookFile> _checkedList(Map<String, Object?> r) {
@@ -221,9 +375,10 @@ class SyncClient {
   Future<Map<String, Object?>> _ask(
     Map<String, Object?> m, [
     Duration wait = _wait,
+    Uint8List? body,
   ]) async {
     final r = await _guard(() async {
-      await _wire.send(m);
+      await _wire.send(m, body);
       return _wire.read(max: _maxAnswer, timeout: wait);
     });
     if (r == null) throw const SyncException(SyncError.broken);
@@ -234,6 +389,8 @@ class SyncClient {
         throw const SyncException(SyncError.refused);
       case 'versao':
         throw const SyncException(SyncError.version);
+      case 'ocupado':
+        throw const SyncException(SyncError.busy);
       default:
         throw const SyncException(SyncError.changed);
     }

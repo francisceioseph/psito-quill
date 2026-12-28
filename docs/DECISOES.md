@@ -2114,7 +2114,7 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 ## D-128 · O app do telefone: ler o livro (B2 do Quill de bolso)
 
 - **No mesmo repositório** (`apps/bolso`, decisão do Francisco em 22/12/2026), para o livro ter um código só. É um pacote à parte: versão própria, análise e testes próprios (o `test.sh` e o CI rodam os dois).
-- **As versões não se misturam:** um commit com o escopo `bolso` (`feat(bolso): …`) não lança versão do desktop (o `releaseRules` do `.releaserc.json`). Uma mudança no `psito_quill_book` que o desktop também usa vai sem o escopo.
+- **As versões não se misturam:** um commit com o escopo `bolso` (`feat(bolso): …`) não lança versão do desktop (o `releaseRules` do `.releaserc.json`) nem aparece nas notas dela (o `headerPattern` do gerador não reconhece o escopo; a 0.32.0 saiu antes disso). Uma mudança no `psito_quill_book` que o desktop também usa vai sem o escopo.
 - **O livro chega à mão:** a pessoa copia a pasta `.psitobook` para o telefone e a escolhe no seletor do sistema (`ACTION_OPEN_DOCUMENT_TREE`), que dá acesso só a ela e dispensa permissão. O app copia o `livro.json` e os ODTs para a pasta particular; as versões e a lixeira ficam no computador. A pasta escolhida não muda.
 - **Trocar a cópia** é renomear a velha, pôr a nova e apagar a velha; uma queda no meio se conserta ao abrir.
 - **Sem rede:** o app de verdade não tem a permissão `INTERNET` (as builds de desenvolvimento têm, por causa das ferramentas do Flutter). A cópia de segurança do Android fica desligada, para o livro não ir para a conta Google.
@@ -2134,9 +2134,148 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O certificado** nasce no GnuTLS do sistema, e **o anúncio** (mDNS), no Avahi pelo GIO: os dois por FFI, em Dart, sem mudar o C++ e sem dependência nova no pacote. Sem o GnuTLS, o serviço não liga e diz; sem o Avahi, vale o último endereço. O nome anunciado não diz de quem é o computador, mas o Avahi responde com o nome da máquina na rede, como já faz sem o Quill.
 - **O livro vai por diferença:** a lista traz o tamanho e o resumo de cada arquivo, e o telefone pede só os que mudaram, confere cada um e só então troca a cópia inteira. Vão o `livro.json` e os ODTs que ele cita; o telefone não escolhe um caminho do disco. Vai o que está salvo, e a lista espera uma gravação terminar.
 - **Quais livros:** a pessoa escolhe nas Preferências. Um livro tirado do telefone só volta a pedido, e um livro diferente com o mesmo nome não é trocado.
-- **Quando:** com o app aberto, ao voltar para a frente e a cada 2 minutos. Nunca durante uma leitura: o texto não muda debaixo de quem lê. No fundo, só na B6.
+- **Quando:** com o app aberto, ao voltar para a frente e a cada 2 minutos. Nunca durante uma leitura: o texto não muda debaixo de quem lê (o D-137 mudou isto). No fundo, só na B6.
 - **O app do telefone ganha a permissão `INTERNET`**, sem a qual o Android não deixa abrir nem a rede local.
 - **Duas dependências pequenas, em Dart puro:** o `qr` (o desenho do código) e o `crypto` (o SHA-256, do time do Dart).
 - **Medido** (22/12/2026): ligado e parado, uns 5,6 MB a mais num processo de teste, que inclui carregar o GnuTLS (o app já o traz pelo GTK). No emulador, um livro de 42 capítulos chegou, atualizou-se sozinho e foi recusado depois do "Esquecer".
 - **Desligado, no `tool/ab.py`** (mediana de 3): de −2,1 a +1,4 MB de memória anônima, menos depois de rolar (+5,8), que volta a +0,2 depois de digitar. O bench não cria o serviço, então a subida não é dele. Abrir e a latência da tecla ficaram iguais.
 - **O que não está provado:** um telefone e uma câmera de verdade, a busca do Android pelo mDNS, um firewall ligado e o Fedora.
+
+## D-130 · Levar para o telefone: o caminho curto da sincronização
+
+- **O motivo:** o Francisco usou o Quill de bolso num telefone de verdade (26/12/2026). Funcionou, mas o caminho era longo: a seção escondida nas Preferências, a escolha do livro à parte, um fim sem o livro à vista, e nada dizia se ele estava em dia.
+- **"Levar para o telefone…"** (`livro.telefone`, no Compartilhar do D-131 e no painel Arquivo) faz tudo numa janela: liga o serviço, escolhe o livro aberto e mostra o QR. Com um telefone já pareado, diz para onde o livro vai, sem outro QR.
+- **Continua desligado por padrão** (D-129): só o comando liga, e a janela diz que ligou e onde desligar. Fechada sem nenhum telefone pareado, ela desfaz o que mudou: o serviço desliga e o livro sai da lista.
+- **"Parear um telefone…"**, nas Preferências, escolhe o livro aberto se nenhum foi escolhido.
+- **No telefone, o fim é o livro:** pareado, o app volta a "Seus livros" e diz qual chegou.
+- **A faixa "Atualizado às 10:52"** em cima dos livros mostra também a sincronização em curso e o que falhou, com o botão ao lado; puxar a lista faz o mesmo. Não achar o computador não é um erro em vermelho: longe de casa é o normal.
+- **Sincronizar não traz de volta o livro que a pessoa tirou.** Antes, o "Trazer agora" trazia; com o gesto de puxar, isso seria uma surpresa. Há um botão só para isso na tela Computador, quando há um livro tirado.
+- **Os nomes:** "Sincronizar", e não "acerto" nem "Trazer agora"; "Trazer um livro" virou "Abrir uma pasta do telefone", num menu quando há um computador pareado.
+- **O número igual nos dois lados fica:** é o que diz que o telefone é o da pessoa. **Fora, por ora:** um leitor de QR no app, que tiraria uma pergunta e pediria a permissão da câmera e uma dependência.
+
+## D-131 · O menu Compartilhar
+
+- **O pedido** (Francisco, 26/12/2026): um lugar só para levar o texto para fora do Quill, no Clássico e no moderno.
+- **O que tem:** "Levar para o telefone…", "Exportar como PDF…", "Compilar o livro…" e "Imprimir…". Uma lista só (`shareMenuItems`, em `menus.dart`) serve os dois modos.
+- **Onde fica:** no moderno, um botão na ponta direita das abas, antes da pesquisa, que não some com a faixa recolhida; numa janela estreita, ou com a aba Tabela ou Imagem numa tela menor, só o ícone. No Clássico, um menu entre Livro e Revisar.
+- **Os itens antigos ficam onde estavam** (Arquivo e Livro): quem já sabe o caminho não o perde. O "Levar para o telefone…" não entra no menu Livro.
+- **O nome não promete internet:** nada ali manda um arquivo para fora do computador, a não ser para o telefone pareado (D-129).
+
+## D-132 · O que o telefone muda volta para o computador (B4)
+
+- **O que volta:** a sinopse, o status e as batidas de um capítulo, os rascunhos novos e (D-133) o texto. O desenho está na seção 9 do `BOLSO-PLANO.md`.
+- **Estados, e não operações.** O telefone manda, por documento, a **base** de onde partiu e o valor **novo**; a junção é de três vias. Uma lista de operações pediria uma ordem e um registro sem fim.
+- **Só o computador junta**, por uma função pura (`merge.dart`, no `psito_quill_book`). Mudou só de um lado, vale esse lado. Mudou nos dois, fica o do computador, e o do telefone volta num aviso, com o texto para copiar, nos dois aparelhos. **Nenhum texto escrito some em silêncio.**
+- **O diário do telefone** (`apps/bolso/lib/src/pending.dart`) guarda dois pacotes por livro: o enviado, congelado, e o de agora, que parte dele. A cópia do livro nunca muda; a tela mostra o diário por cima dela. O enviado só se esquece depois de a cópia nova chegar.
+- **Repetir um pacote é seguro duas vezes:** ele tem um id sorteado, e o computador guarda a resposta do último de cada telefone e livro (`telefone/pacotes.json`). Sem esse registro, a junção ainda reconhece o que já entrou. Os testes cortam a conexão depois da junção, depois da resposta e com o computador fora.
+- **O canal** ganha o pedido `mudancas`, com o corpo de até 32 MB e tudo conferido antes de tocar no livro (`packet.dart`): um id que vira nome de pasta só tem letras, números, `-` e `_`. O protocolo sobe para a versão 2: o computador e o telefone se atualizam juntos.
+- **O livro não precisa estar aberto no Quill** (`phone_apply.dart`): aberto, a mudança passa pelo `BookController`; fechado, pelo `livro.json`. A escolha e a gravação acontecem sem nada no meio.
+- **Se agora não dá** (o Quill ocupado, o capítulo aberto em outro programa, o motor falhou), o computador diz "ocupado", nada muda, e o telefone guarda tudo para a próxima.
+- **Um capítulo apagado aqui e mexido lá** vira um rascunho "(do telefone)".
+- **Só se escreve num livro que veio do computador pareado.** Uma cópia aberta à mão continua só para ler: o que se escrevesse nela não teria para onde ir.
+
+## D-133 · Escrever nos capítulos pelo telefone (B5)
+
+- **O que se edita:** parágrafos de texto puro, com negrito, itálico, quebra de linha e um estilo com nome. Um parágrafo com nota, link, campo, imagem, marcador ou comentário, uma tabela, uma lista e uma seção ficam **travados**: aparecem com um cadeado, servem de âncora na comparação e nunca mudam.
+- **Um texto com alterações por aceitar na Revisão é só para ler no telefone.** O texto apagado também conta na ordem do motor, e a troca cairia no parágrafo errado.
+- **Quem escreve no ODT é o motor** (a regra do D-120). A macro `AplicarParagrafos` recebe as trocas no próprio argumento (os índices de antes, os textos em hexadecimal; o Basic do Quill não abre arquivo) e muda só os parágrafos pedidos, num documento oculto. Achados na 24.2:
+  - contar os parágrafos antes: um `ReDim Preserve` dentro da enumeração faz o motor nunca acabar;
+  - o `dispose()` de um parágrafo leva junto a nota de rodapé do vizinho; apagar é juntar com o de cima pelo cursor;
+  - depois de uma tabela ou de uma seção, o texto novo entra antes do parágrafo de baixo, senão cai dentro dela;
+  - um erro sem dono no Basic pararia o motor: a macro tem o `On Error`, e o `pqk_convert_with` agora olha o `success` da resposta de uma macro.
+- **A conferência é a garantia.** O arquivo que sai é lido de novo: cada parágrafo tem de ser o esperado, e os não tocados têm de ter a mesma formatação de antes. Se não for assim, o capítulo não troca. Um arquivo que o motor muda só de regravar é comparado com ele mesmo regravado.
+- **Antes de trocar, um instantâneo** ("Antes do que veio do telefone"). Num conflito, ou se a conferência recusa, a versão inteira do telefone vira o instantâneo "Do telefone", e os dois aparelhos avisam. O que não conflita entra do mesmo jeito.
+- **A tela** (`writer_page.dart`): uma lista de parágrafos, e o que se toca vira um campo no lugar. Enter divide, apagar no começo junta (com um caractere invisível no começo, porque o teclado de tela não avisa esse apagar). Só o campo aberto existe; os outros são texto.
+- **A leitura mostra o que se escreveu** por cima da cópia, com os links e as notas do resto (`overlay.dart`).
+- **Medido:** 251 de 252 casos sorteados saíram exatos no motor real. No que sobrou (apagar os últimos parágrafos depois de uma seção), fica um parágrafo vazio a mais no fim, que a conferência aceita; o `integration_test/phone_apply_test.dart` guarda 60 deles. Um capítulo leva uns 0,7 s; um de 400 parágrafos, todo novo, 4,2 s.
+- **O desktop não pesa mais** (`tool/ab.py`, 6 rodadas): a memória com um capítulo aberto fica a menos de 1,5 MB da de antes, e abrir, nos mesmos ~0,5 s.
+- **Fora, por ora:** notas de rodapé, listas e links novos no telefone.
+
+## D-134 · A sincronização com o app fechado (B6)
+
+- **O `JobScheduler` do Android**, em Kotlin, sem biblioteca (`SyncJob.kt`): a cada 15 minutos, o mínimo do sistema, só em rede sem tarifa e com a bateria boa. Quem escolhe a hora é o Android.
+- **Com o app na memória, quem sincroniza é ele;** senão, um motor do Flutter sem tela roda o `backgroundSync` do `main.dart` e sai. **Nunca os dois:** abrir o app encerra o do fundo, e toda gravação é atômica.
+- **Uma leitura esquecida aberta não segura a sincronização do fundo; um campo aberto, sim:** o que se escreve parte de uma base, e o pacote não se congela no meio.
+- **Ligada ao parear, com uma chave na tela Computador.** Sem computador pareado, nada fica agendado.
+- **Duas permissões a mais**, das que o Android não pergunta: ver o estado da rede (para esperar o Wi-Fi) e voltar depois de religar o telefone.
+- **Medido no emulador** (Android 16, um livro pequeno): uns 0,65 s do pedido do sistema ao fim da sincronização, com o processo encerrado antes, e uns 54 MB de pico, soltos em seguida. **A bateria não foi medida:** só um telefone de verdade diz.
+
+## D-135 · Desfazer na escrita e o leitor de QR no telefone
+
+- **O pedido** (Francisco, 26/12/2026): os dois itens que ficaram fora do D-130 e do D-133.
+- **Desfazer e refazer**, no alto da escrita. Um passo é uma frase, o que se digitou até uma pausa de 1 s, um Enter, uma junção, um estilo ou um negrito; apagar não se mistura com escrever. O cursor volta para onde estava, e a lista vai até lá se estiver longe.
+- **Cada passo guarda só os parágrafos mudados** (o padrão Memento, por trecho), até 200 passos, enquanto a tela está aberta. Desfeito tudo, não sobra nada para mandar ao computador. O Ctrl+Z de um teclado de verdade faz o mesmo: o do campo não conhece os parágrafos nem o negrito.
+- **O leitor de QR** é uma tela nativa (`ScanActivity.kt`): a câmera do próprio Android (Camera2) e o **ZXing** (`core` 3.5.3, Apache 2.0) só para decodificar. **Descartados:** o leitor do Google (ML Kit), fechado e com coleta de uso, e os pacotes do Flutter, que o usam ou trazem o CameraX.
+- **A permissão da câmera** só se pede ao tocar em "Ler o código QR"; nenhuma imagem se grava. Sem ela, ficam a câmera do telefone e o "Colar o código".
+- **Lido dentro do app, pareia sem perguntar de novo:** a pergunta protege de um link aberto por uma página. Trocar de computador ainda pergunta, e o número igual nos dois lados continua. Um QR que não é do Quill se explica na própria câmera.
+- **Provado no emulador** com o QR na parede da cena virtual: um código alheio, o do Quill, o pareamento e a permissão negada.
+
+## D-136 · As fontes e os estilos do livro no telefone
+
+- **O pedido** (Francisco, 26/12/2026): ler e escrever no telefone com as fontes e os estilos que ele escolheu, como nos apps do Google Docs e do Office.
+- **O computador manda a fonte; o telefone nunca baixa nada.** O aplicativo do Google baixa as fontes do Google, e o D-041 não deixa. O computador já tem as que o livro usa (o fontconfig diz onde, por FFI), e elas vão pelo canal do D-129, uma vez, conferidas pelo resumo.
+- **A própria fonte diz se pode ir.** O `fsType` (a tabela OS/2 do arquivo) é lido na hora: a de instalação livre e a "editável" vão; a "só ver" vai, e só serve à leitura; a restrita, a que só deixa os bitmaps e a que não diz nada, não. É a mesma regra de quem põe a fonte dentro de um DOCX ou PDF.
+- **Sem a do livro, uma parecida, com o aviso** do motivo, em "Letra e escrita": não está no computador, ou não permite cópia. Quatro livres (OFL) vão dentro do app, do tamanho das comuns: Gelasio (Georgia), Tinos (Times), Arimo (Arial) e Cascadia Mono. A Verdana não tem uma livre igual e não pode ir no APK; ela vai do computador da pessoa.
+- **A página em proporção** (`typeset.dart`): o corpo do livro fica do tamanho que a pessoa escolheu para ler, e os títulos, os recuos, os espaços e o entrelinhas seguem dele. As cores do livro se ajustam até o contraste de 4,5 no claro e no escuro (a regra do D-109).
+- **Na escrita, a mesma cara**, e o menu de estilo oferece os do documento, cada um desenhado como é. Um rascunho novo se parece com o primeiro capítulo.
+- **"Fonte de leitura"**, na mesma folha, volta à letra de antes.
+- **O canal continua na versão 2:** cada lado diz o que sabe (`pode`: `fontes`, `espera`), e um app mais velho continua a sincronizar.
+- **Medido no livro do Francisco** (215 documentos, só lidos): a primeira resposta das fontes leva 1,7 s, e as seguintes, 7 ms; Georgia e Verdana somam uns 500 KB cada. A Cascadia Mono não está no computador dele: vai a do app.
+- **Provado no LibreOffice de verdade:** os 15 estilos do livro dele, aplicados pelo telefone em parágrafos antigos e novos, voltaram exatos.
+
+## D-137 · Sincronizar em segundos, com a situação à vista
+
+- **Revê o "nunca durante uma leitura" do D-129.** Com o app aberto, a mudança chega e aparece; em troca, **a leitura não sai do lugar**: o parágrafo do alto da tela fica onde está (o `anchor_test`).
+- **Do computador para o telefone:** o telefone deixa um pedido esperando (*long polling*, 45 s, um por telefone), e o computador responde quando um arquivo do livro muda. O disco só é vigiado (inotify) enquanto há quem espere. **Descartado:** perguntar a cada poucos segundos, que gasta bateria nos dois lados.
+- **Do telefone para o computador:** o que se escreve vai numa pausa de 4 s, sem fechar o texto, e não mais que a cada 10 s. Enviado, o texto aberto passa a contar a partir do que foi (o `rebase`), e o desfazer continua.
+- **Um conflito para o envio** até o texto fechar: insistir guardaria uma versão nova no computador a cada pausa.
+- **Um instantâneo por sessão de escrita** (30 min), e não um por envio, e um aviso no computador a cada 10 min. Se alguém mexeu no capítulo no computador no meio, sai outro instantâneo.
+- **A situação** embaixo do título: guardado no telefone, indo para o computador ou no computador. Na lista de capítulos, só o que ainda não foi.
+- **Só com o app à vista.** Fechado, valem os 15 minutos do D-134.
+- **O desktop não pesa mais** (`tool/ab.py`, 6 rodadas, com o serviço desligado): de −2,4 a +3,1 MB de memória anônima, e abrir e a tecla iguais.
+- **Provado no emulador:** a mudança salva no computador chegou em 1,4 s, com a página parada; o que se digitou chegou ao computador sem fechar o texto.
+
+## D-138 · A pontuação do livro na escrita do telefone
+
+- **Enquanto se digita** (`runs_controller.dart`): as aspas retas ficam curvas, `--` vira travessão, também o hífen com espaço no começo do parágrafo, e `...` vira reticências. É o que o motor já faz no computador (D-076); o telefone não tem o motor.
+- **Só o que se digita, nunca o que se cola,** e o desfazer volta ao que foi digitado. Há uma chave para desligar.
+- **O botão do travessão** na barra, porque muitos teclados de tela o escondem.
+
+## D-139 · Uma página só no telefone
+
+- **O pedido** (Francisco, 26/12/2026): a etapa U1 do estudo de uso (`BOLSO-UX.md`).
+- **Ler e escrever são a mesma tela** (`reader_page.dart`): o parágrafo que se toca vira o campo, no lugar, com o cursor no ponto do toque. **Revê o D-133**, das duas telas e do lápis. A escrita mora no `PageEditor` (`page_editor.dart`), sem widgets.
+- **O texto não anda ao abrir o campo.** O campo do Flutter guarda 3 pontos para o cursor e usa a própria altura de linha; os dois são compensados. O `still_test` confere cada letra, antes e depois, em nove parágrafos, com a fonte do livro, com o texto justificado e com a de leitura. A exceção é a fonte "só ver" (D-136): o campo usa a parecida.
+- **As barras ficam por cima do texto** e somem ao rolar para a frente. Com elas escondidas, um toque só as traz; à vista, escreve. Elas só obedecem depois de 24 pontos no mesmo sentido, porque o Android devolve uma fração para trás no fim do arrasto (visto no emulador). Com o leitor de tela, nunca somem.
+- **Fechar o teclado para de escrever,** pelo botão ou pelo voltar do Android.
+- **O silêncio** (revê "a situação à vista" do D-137): a tela só fala do que não se resolve sozinho. Puxar a estante diz o resultado.
+- **O texto justificado aparece à esquerda** no telefone, com a chave "Alinhar como no livro". O livro não muda.
+- **Se o capítulo muda no computador enquanto se escreve,** a página só o relê ao parar.
+- **Fica por resolver:** ao trocar o claro pelo escuro com o app aberto, a barra de botões do Android fica na cor de antes até o app reabrir.
+
+## D-140 · O livro é a entrada, e anotar em dois toques
+
+- **O pedido** (Francisco, 26/12/2026): seguir com as etapas U2 a U5 do `BOLSO-UX.md`.
+- **O app abre no último livro**, com "Continuar em" e o trecho onde a leitura parou. A estante fica um voltar atrás. O livro tem três abas (Livro, Buscar, Notas), e os rascunhos e a referência ficam na mesma lista dos capítulos.
+- **O estado do capítulo se vê pela forma** (vazio, pela metade, feito) e pelo nome, não só pela cor.
+- **A ideia** (`capture_sheet.dart`) pede só o texto: o título sai das primeiras palavras. Vira rascunho, nota ou batida do último capítulo. Fechar sem guardar não a perde. O widget e o atalho do ícone abrem a mesma folha pelo link `psitoquill://anotar`.
+- **A nota nova** é uma mudança nova do pacote (`NewNote`, a habilidade `notas`). Um computador antigo a recebe como rascunho.
+- **A busca** (`finder.dart`) lê os documentos num isolate, sem índice guardado: não gasta memória parada, e um livro de 42 capítulos fica dentro de 1 s no teste.
+
+## D-141 · Quanto se escreveu, no telefone
+
+- **Uma conta só:** a do computador (`textWordCount`). O telefone soma à cópia o que se escreveu aqui.
+- **As palavras de hoje** partem da base do dia do computador (o pedido `metas`), porque só ele sabe com quantas palavras o dia começou. Encolher conta zero, como no D-083.
+- **O computador reconta** antes e depois de aplicar o que veio do telefone (`word_count.dart`), com o livro aberto ou fechado: senão, a base do dia sairia já com o texto novo.
+- **O foco no parágrafo** apaga os outros ao escrever. É opção, desligada.
+
+## D-142 · Os comentários e as versões no telefone
+
+- **Ler:** o telefone lê os comentários do `content.xml` (`comments.dart`, em Dart puro). O trecho fica marcado, com um balão na margem; os resolvidos ficam no menu.
+- **Um comentário se acha pelo autor, pela data e pelo texto,** nunca pelo nome no arquivo, que o motor pode trocar ao gravar.
+- **Gravar é do motor:** a macro `Comentarios` num arquivo ao lado. O `.uno:ReplyComment` pede a vista e o `Id` da sessão, e a API não. A conferência relê as conversas e compara o texto sem elas; se algo não bate, o capítulo não troca.
+- **O telefone não assina:** a resposta fica com o autor das Preferências do computador.
+- **Nada se repete nem se perde:** a resposta leva a hora em que foi escrita, e a mesma hora com o mesmo texto não entra duas vezes. A de um comentário apagado volta como aviso, com o texto. Um computador antigo não recebe comentários, e eles esperam no telefone.
+- **Um parágrafo comentado continua travado para a escrita** no telefone (D-133).
+- **As versões** ficam no computador: o telefone pede a lista e uma de cada vez, compara (`version_diff.dart`) e pede a volta. Antes, o que se escreveu vai; se não puder ir, a volta se recusa. O computador guarda o texto de agora antes de trocar.
+- **A memória do computador não cresceu:** pelo `ab.py`, a diferença fica entre −3,9 e +2,4 MB, dentro do ruído.

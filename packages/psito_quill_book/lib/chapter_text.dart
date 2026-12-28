@@ -5,12 +5,15 @@
 // Um varredor de marcas, com uma pilha, e não as expressões regulares do
 // `odf_text.dart`: uma nota, um comentário e uma caixa de texto trazem
 // parágrafos dentro de um parágrafo. Só leitura, e só o que a tela usa: a
-// página, as fontes e as medidas do documento ficam com o motor.
+// página fica com o motor.
 import 'dart:convert';
 import 'dart:io';
 
 import 'odf_text.dart';
 import 'odt_zip.dart';
+import 'text_look.dart';
+
+export 'text_look.dart' show BlockAlign, TextLook;
 
 /// Um trecho com a mesma formatação.
 class TextRun {
@@ -22,10 +25,18 @@ class TextRun {
     this.strike = false,
     this.href,
     this.note,
+    this.font,
+    this.size,
+    this.color,
   });
 
   final String text;
   final bool bold, italic, underline, strike;
+
+  /// O que o trecho tem de diferente do parágrafo dele (ver [TextLook]).
+  final String? font;
+  final double? size;
+  final int? color;
 
   /// O destino de um link (`quill:nota/<id>`, `https://…`).
   final String? href;
@@ -34,19 +45,36 @@ class TextRun {
   /// [text] é o número que o documento mostra.
   final int? note;
 
-  bool _sameLook(TextRun o) =>
-      note == null &&
-      o.note == null &&
+  /// Um pedaço dele, com a mesma cara.
+  TextRun cut(int from, int to) => TextRun(
+    text.substring(from, to),
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strike: strike,
+    href: href,
+    note: note,
+    font: font,
+    size: size,
+    color: color,
+  );
+
+  bool _sameLook(TextRun o) => note == null && o.note == null && _look(o);
+
+  bool _look(TextRun o) =>
       bold == o.bold &&
       italic == o.italic &&
       underline == o.underline &&
       strike == o.strike &&
+      font == o.font &&
+      size == o.size &&
+      color == o.color &&
       href == o.href;
+
+  bool sameAs(TextRun o) => text == o.text && note == o.note && _look(o);
 }
 
 enum BlockKind { paragraph, heading, scene, listItem, image }
-
-enum BlockAlign { start, center, end }
 
 /// Um bloco do capítulo, na ordem do texto.
 class TextBlock {
@@ -58,6 +86,8 @@ class TextBlock {
     this.firstLineIndent = false,
     this.inset = false,
     this.marker = '',
+    this.source = -1,
+    this.look = const TextLook(),
     this.style = '',
   });
 
@@ -81,12 +111,75 @@ class TextBlock {
   /// documento, e não o automático que a formatação direta cria.
   final String style;
 
+  /// O índice dele nos parágrafos de `readParagraphs` (uma tabela conta um);
+  /// −1 se não está lá.
+  final int source;
+
+  /// A letra e as medidas do parágrafo.
+  final TextLook look;
+
+  bool sameAs(TextBlock o) {
+    if (kind != o.kind ||
+        level != o.level ||
+        marker != o.marker ||
+        look != o.look ||
+        runs.length != o.runs.length) {
+      return false;
+    }
+    for (var i = 0; i < runs.length; i++) {
+      if (!runs[i].sameAs(o.runs[i])) return false;
+    }
+    return true;
+  }
+
+  /// O mesmo lugar no capítulo, com outro texto.
+  TextBlock withRuns(List<TextRun> runs) => TextBlock(
+    kind,
+    runs,
+    level: level,
+    align: align,
+    firstLineIndent: firstLineIndent,
+    inset: inset,
+    marker: marker,
+    style: style,
+    source: source,
+    look: look,
+  );
+
   String get text => runs.map((r) => r.note == null ? r.text : '').join();
 }
 
 class ChapterText {
-  const ChapterText(this.blocks, this.notes);
+  const ChapterText(this.blocks, this.notes, {this.styles = const []});
   final List<TextBlock> blocks;
+
+  /// Os estilos de parágrafo com nome do documento.
+  final List<NamedStyle> styles;
+
+  /// O tamanho do texto corrido, em pontos: o que tem mais letras. É a medida
+  /// de que saem as outras na tela.
+  double get bodySize {
+    final count = <double, int>{};
+    for (final b in blocks) {
+      final s = b.look.size;
+      if (s != null) count[s] = (count[s] ?? 0) + b.text.length;
+    }
+    var best = 12.0, n = 0;
+    count.forEach((s, c) {
+      if (c > n) (best, n) = (s, c);
+    });
+    return best;
+  }
+
+  /// As famílias que o texto usa.
+  Set<String> get fonts => {
+    for (final b in blocks) ...[
+      if (b.look.font case final f? when b.runs.any((r) => r.font == null)) f,
+      for (final r in b.runs) ?r.font,
+    ],
+    for (final n in notes)
+      for (final r in n) ?r.font,
+  };
 
   /// O texto de cada nota de rodapé ou de fim, na ordem das chamadas.
   final List<List<TextRun>> notes;
@@ -113,149 +206,15 @@ ChapterText? readChapterText(String path) {
   }
 }
 
-/// O que se usa de um estilo; null é "não diz" (vale o do pai).
-class _Look {
-  const _Look({
-    this.bold,
-    this.italic,
-    this.underline,
-    this.strike,
-    this.align,
-    this.indent,
-    this.left,
-  });
-  final bool? bold, italic, underline, strike;
-  final BlockAlign? align;
-
-  /// O recuo da primeira linha e o da margem esquerda, em centímetros.
-  final double? indent, left;
-
-  _Look over(_Look base) => _Look(
-    bold: bold ?? base.bold,
-    italic: italic ?? base.italic,
-    underline: underline ?? base.underline,
-    strike: strike ?? base.strike,
-    align: align ?? base.align,
-    indent: indent ?? base.indent,
-    left: left ?? base.left,
-  );
-}
-
-final _styleDecl = RegExp(
-  r'<style:style\s([^>]*?)(?:/>|>([\s\S]*?)</style:style>)',
-);
-final _textProps = RegExp(r'<style:text-properties\s([^>]*?)/?>');
-final _paraProps = RegExp(r'<style:paragraph-properties\s([^>]*?)/?>');
-final _listDecl = RegExp(
-  r'<text:list-style\s([^>]*?)>([\s\S]*?)</text:list-style>',
-);
-final _listLevel = RegExp(r'<text:list-level-style-(\w+)\s([^>]*?)/?>');
-final _length = RegExp(r'^(-?[\d.]+)(cm|mm|in|pt)$');
-
-double? _cm(String? v) {
-  final m = _length.firstMatch(v ?? '');
-  final n = double.tryParse(m?[1] ?? '');
-  if (m == null || n == null) return null;
-  return switch (m[2]) {
-    'mm' => n / 10,
-    'in' => n * 2.54,
-    'pt' => n * 2.54 / 72,
-    _ => n,
-  };
-}
-
-/// Os estilos do documento, com o que vem dos pais.
-class _Styles {
-  _Styles(String stylesXml, String contentXml) {
-    for (final xml in [stylesXml, contentXml]) {
-      final automatic = (
-        xml.indexOf('<office:automatic-styles'),
-        xml.indexOf('</office:automatic-styles>'),
-      );
-      for (final m in _styleDecl.allMatches(xml)) {
-        final a = odfAttrs(m[1]!);
-        final family = a['style:family'], name = a['style:name'];
-        if (name == null || (family != 'text' && family != 'paragraph')) {
-          continue;
-        }
-        final body = m[2] ?? '';
-        final t = odfAttrs(_textProps.firstMatch(body)?[1] ?? '');
-        final p = odfAttrs(_paraProps.firstMatch(body)?[1] ?? '');
-        bool? line(String? v) => v == null ? null : v != 'none';
-        _raw['$family $name'] = (
-          parent: a['style:parent-style-name'],
-          automatic: m.start > automatic.$1 && m.start < automatic.$2,
-          look: _Look(
-            bold: switch (t['fo:font-weight']) {
-              null => null,
-              'bold' => true,
-              final w => (int.tryParse(w) ?? 400) >= 600,
-            },
-            italic: switch (t['fo:font-style']) {
-              null => null,
-              final s => s != 'normal',
-            },
-            underline: line(t['style:text-underline-style']),
-            strike: line(t['style:text-line-through-style']),
-            align: switch (p['fo:text-align']) {
-              null => null,
-              'center' => BlockAlign.center,
-              'end' || 'right' => BlockAlign.end,
-              _ => BlockAlign.start,
-            },
-            indent: _cm(p['fo:text-indent']),
-            left: _cm(p['fo:margin-left']),
-          ),
-        );
-      }
-      for (final m in _listDecl.allMatches(xml)) {
-        final name = odfAttrs(m[1]!)['style:name'];
-        if (name == null) continue;
-        _numbered[name] = {
-          for (final l in _listLevel.allMatches(m[2]!))
-            if (l[1] == 'number')
-              if (odfAttrs(l[2]!) case final a
-                  when (a['style:num-format'] ?? '').isNotEmpty)
-                int.tryParse(a['text:level'] ?? '') ?? 1,
-        };
-      }
-    }
-  }
-
-  final _raw = <String, ({String? parent, bool automatic, _Look look})>{};
-  final _done = <String, _Look>{};
-  final _numbered = <String, Set<int>>{};
-
-  _Look look(String family, String? name, [int depth = 0]) {
-    if (name == null || depth > 20) return const _Look();
-    final key = '$family $name';
-    final known = _done[key];
-    if (known != null) return known;
-    final s = _raw[key];
-    if (s == null) return const _Look();
-    return _done[key] = s.look.over(look(family, s.parent, depth + 1));
-  }
-
-  /// O nome do estilo com nome de um parágrafo.
-  String paragraphName(String? name) {
-    final s = _raw['paragraph $name'];
-    final named = s != null && s.automatic ? s.parent : name;
-    return named == null ? '' : odfUnescape(decodeStyleName(named));
-  }
-
-  bool isNumbered(String? list, int level) =>
-      _numbered[list]?.contains(level) ?? false;
-}
-
 /// Um parágrafo sendo lido.
 class _Open {
   _Open(this.tag, this.style, this.look, this.level);
   final String tag;
   final String? style;
-  final _Look look;
+  final TextLook look;
   final int level;
   final runs = <TextRun>[];
-  final spans = <_Look>[];
+  final spans = <TextLook>[];
   final links = <String?>[];
 
   void add(TextRun r) {
@@ -270,6 +229,9 @@ class _Open {
           underline: r.underline,
           strike: r.strike,
           href: r.href,
+          font: r.font,
+          size: r.size,
+          color: r.color,
         ),
       );
     } else {
@@ -303,14 +265,14 @@ const _skipped = {
 };
 
 /// Um recuo menor que isto é da medida, não da intenção.
-const _minIndentCm = 0.2;
+const minIndentCm = 0.2;
 
 /// Lê o corpo de [contentXml] com os estilos dele e os de [stylesXml].
 ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
   final xml = contentXml;
   final bodyTag = xml.indexOf('<office:text');
   if (bodyTag < 0) return ChapterText.empty;
-  final styles = _Styles(stylesXml, xml);
+  final styles = OdfStyles(stylesXml, xml);
   final scenes = sceneStyleNames(xml);
   final blocks = <TextBlock>[];
   final notes = <List<TextRun>>[];
@@ -318,6 +280,9 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
   final lists = <_OpenList>[];
   // As notas abertas: o índice e quantos parágrafos havia abertos por fora.
   final noteStack = <({int index, int depth})>[];
+  // A contagem do `readParagraphs`: um por parágrafo do corpo, vazio ou não,
+  // e um por tabela. O que está solto fora deles não conta.
+  var source = -1, tables = 0, frames = 0;
   // Dentro da `text:note-citation`: o texto é o número da chamada.
   StringBuffer? citation;
 
@@ -356,9 +321,11 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         p.runs,
         level: item ? lists.length : p.level,
         align: look.align ?? BlockAlign.start,
-        firstLineIndent: (look.indent ?? 0) > _minIndentCm,
-        inset: (look.left ?? 0) > _minIndentCm,
+        firstLineIndent: (look.indent ?? 0) > minIndentCm,
+        inset: (look.left ?? 0) > minIndentCm,
         marker: marker,
+        source: frames > 0 && tables == 0 ? -1 : source,
+        look: look,
         style: styles.paragraphName(p.style),
       ),
     );
@@ -384,6 +351,9 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         underline: look.underline ?? false,
         strike: look.strike ?? false,
         href: p.links.isEmpty ? null : p.links.last,
+        font: look.font == p.look.font ? null : look.font,
+        size: look.size == p.look.size ? null : look.size,
+        color: look.color == p.look.color ? null : look.color,
       ),
     );
   }
@@ -399,7 +369,7 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
     if (xml.codeUnitAt(lt + 1) == 0x2F) {
       switch (xml.substring(lt + 2, gt).trim()) {
         case 'office:text':
-          return ChapterText(blocks, notes);
+          return ChapterText(blocks, notes, styles: styles.paragraphStyles);
         case 'text:p' || 'text:h':
           if (open.isNotEmpty) close();
         case 'text:span':
@@ -410,6 +380,10 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
           if (open.isNotEmpty && open.last.links.isNotEmpty) {
             open.last.links.removeLast();
           }
+        case 'table:table':
+          if (tables > 0) tables--;
+        case 'draw:frame':
+          if (frames > 0) frames--;
         case 'text:list':
           if (lists.isNotEmpty) lists.removeLast();
         case 'text:note-citation':
@@ -437,7 +411,13 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
     Map<String, String> attrs() =>
         cut < 0 ? const {} : odfAttrs(inside.substring(cut));
     switch (name) {
+      case 'table:table':
+        if (tables == 0 && frames == 0 && open.isEmpty) source++;
+        if (!empty) tables++;
+      case 'draw:frame':
+        if (!empty) frames++;
       case 'text:p' || 'text:h':
+        if (tables == 0 && frames == 0 && open.isEmpty) source++;
         // Um parágrafo vazio é um espaço a mais no papel; aqui, nada.
         if (empty) continue;
         final a = attrs();
@@ -480,11 +460,11 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         if (!empty) citation = StringBuffer();
       case 'draw:image':
         if (noteStack.isEmpty) {
-          blocks.add(const TextBlock(BlockKind.image, []));
+          blocks.add(TextBlock(BlockKind.image, const [], source: source));
         }
     }
   }
-  return ChapterText(blocks, notes);
+  return ChapterText(blocks, notes, styles: styles.paragraphStyles);
 }
 
 final _space = RegExp(r'\s');

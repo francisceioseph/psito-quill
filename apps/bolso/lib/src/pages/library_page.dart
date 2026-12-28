@@ -10,6 +10,7 @@ import '../phone.dart';
 import '../sync.dart';
 import 'book_page.dart';
 import 'computer_page.dart';
+import 'sync_strip.dart';
 
 class LibraryPage extends StatelessWidget {
   const LibraryPage({super.key, required this.library, required this.sync});
@@ -45,7 +46,11 @@ class LibraryPage extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.removeBookTitle(book.title ?? nameOf(book.dir))),
-        content: Text(l10n.removeBookBody),
+        content: Text(
+          library.pending.hasUnsent(nameOf(book.dir))
+              ? '${l10n.removeBookBody}\n\n${l10n.removeBookUnsent}'
+              : l10n.removeBookBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -65,63 +70,89 @@ class LibraryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: library,
-      builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.libraryTitle),
-          actions: [
-            IconButton(
-              tooltip: l10n.computer,
-              onPressed: () => _computer(context),
-              icon: const Icon(Icons.computer),
-            ),
-          ],
-        ),
-        floatingActionButton: library.books.isEmpty
-            ? null
-            : FloatingActionButton.extended(
-                onPressed: library.bringing ? null : () => _bring(context),
-                icon: const Icon(Icons.add),
-                label: Text(library.bringing ? l10n.bringing : l10n.bringBook),
+      listenable: Listenable.merge([library, sync, library.pending]),
+      builder: (context, _) {
+        final paired = sync.computer != null;
+        final bringLabel = Text(
+          library.bringing ? l10n.bringing : l10n.bringBook,
+        );
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.libraryTitle),
+            actions: [
+              IconButton(
+                tooltip: l10n.computer,
+                onPressed: () => _computer(context),
+                icon: const Icon(Icons.computer),
               ),
-        body: library.books.isEmpty
-            ? _Empty(
-                bringing: library.bringing,
-                onBring: () => _bring(context),
-                onPair: () => _computer(context),
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                itemCount: library.books.length,
-                itemBuilder: (context, i) {
-                  final b = library.books[i];
-                  return _BookCard(
-                    book: b,
-                    onOpen: b.title == null
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  BookPage(library: library, dir: b.dir),
-                            ),
-                          ),
-                    onRemove: () => _remove(context, b),
-                  );
-                },
+              if (paired)
+                PopupMenuButton<void>(
+                  tooltip: l10n.moreOptions,
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      enabled: !library.bringing,
+                      onTap: () => unawaited(_bring(context)),
+                      child: bringLabel,
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          // Com o computador pareado, os livros vêm de lá.
+          floatingActionButton: paired || library.books.isEmpty
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: library.bringing ? null : () => _bring(context),
+                  icon: const Icon(Icons.add),
+                  label: bringLabel,
+                ),
+          body: Column(
+            children: [
+              SyncStrip(sync: sync),
+              Expanded(
+                child: library.books.isEmpty
+                    ? _Empty(
+                        paired: paired,
+                        bringing: library.bringing,
+                        onBring: () => _bring(context),
+                        onPair: () => _computer(context),
+                      )
+                    : SyncPull(sync: sync, child: _books(context)),
               ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
+
+  Widget _books(BuildContext context) => ListView.builder(
+    // Curta ou não, a lista desce para sincronizar.
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+    itemCount: library.books.length,
+    itemBuilder: (context, i) {
+      final b = library.books[i];
+      return _BookCard(
+        book: b,
+        onOpen: b.title == null
+            ? null
+            : () => Navigator.of(context).push(bookRoute(library, sync, b.dir)),
+        onRemove: () => _remove(context, b),
+      );
+    },
+  );
 }
 
 class _Empty extends StatelessWidget {
   const _Empty({
+    required this.paired,
     required this.bringing,
     required this.onBring,
     required this.onPair,
   });
   final VoidCallback onPair;
-  final bool bringing;
+  final bool paired, bringing;
   final VoidCallback onBring;
 
   @override
@@ -140,20 +171,22 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              l10n.libraryEmptyBody,
+              paired ? l10n.libraryEmptyPaired : l10n.libraryEmptyBody,
               style: text.bodyLarge,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: onPair,
-              child: Text(l10n.computerPairTitle),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: bringing ? null : onBring,
-              child: Text(bringing ? l10n.bringing : l10n.bringBook),
-            ),
+            if (!paired) ...[
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: onPair,
+                child: Text(l10n.computerPairTitle),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: bringing ? null : onBring,
+                child: Text(bringing ? l10n.bringing : l10n.bringBook),
+              ),
+            ],
           ],
         ),
       ),

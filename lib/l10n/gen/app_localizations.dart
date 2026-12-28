@@ -3032,6 +3032,12 @@ abstract class AppLocalizations {
   /// **'Livro'**
   String get menuBook;
 
+  /// No description provided for @menuShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get menuShare;
+
   /// No description provided for @railBinder.
   ///
   /// In pt, this message translates to:
@@ -8048,6 +8054,42 @@ abstract class AppLocalizations {
   /// **'Não foi possível ligar. Falta a biblioteca GnuTLS no sistema, ou a pasta das preferências não aceita gravação.'**
   String get phoneFailed;
 
+  /// No description provided for @commandTakeToPhone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Levar para o telefone…'**
+  String get commandTakeToPhone;
+
+  /// No description provided for @phoneTakeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Levar {book} para o telefone'**
+  String phoneTakeTitle(String book);
+
+  /// No description provided for @phoneTakeOnNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill passa a atender os telefones pareados na rede local. Nada passa pela internet. Para desligar: Arquivo, Preferências, Telefone.'**
+  String get phoneTakeOnNote;
+
+  /// No description provided for @phoneTakeAlready.
+  ///
+  /// In pt, this message translates to:
+  /// **'{book} vai para {phones}. Ele chega sozinho em até 2 minutos com o Quill de bolso aberto na mesma rede, ou assim que você sincronizar lá.'**
+  String phoneTakeAlready(String book, String phones);
+
+  /// No description provided for @phoneTakeAnother.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear outro telefone'**
+  String get phoneTakeAnother;
+
+  /// No description provided for @phonePairArrived.
+  ///
+  /// In pt, this message translates to:
+  /// **'{book} já está no telefone. O que você salvar aqui vai sozinho.'**
+  String phonePairArrived(String book);
+
   /// No description provided for @phonePort.
   ///
   /// In pt, this message translates to:
@@ -8075,13 +8117,13 @@ abstract class AppLocalizations {
   /// No description provided for @phoneNeverSynced.
   ///
   /// In pt, this message translates to:
-  /// **'ainda não trouxe nenhum livro'**
+  /// **'ainda não sincronizou'**
   String get phoneNeverSynced;
 
   /// No description provided for @phoneLastSync.
   ///
   /// In pt, this message translates to:
-  /// **'último acerto em {when}'**
+  /// **'sincronizado em {when}'**
   String phoneLastSync(String when);
 
   /// No description provided for @phoneForget.
@@ -8195,14 +8237,104 @@ abstract class AppLocalizations {
   /// No description provided for @phonePairDoneBody.
   ///
   /// In pt, this message translates to:
-  /// **'Os livros escolhidos chegam a ele em seguida.'**
-  String get phonePairDoneBody;
+  /// **'{book} está a caminho…'**
+  String phonePairDoneBody(String book);
 
   /// No description provided for @phonePairNoBooks.
   ///
   /// In pt, this message translates to:
   /// **'Escolha agora, nas Preferências, os livros que vão para ele.'**
   String get phonePairNoBooks;
+
+  /// No description provided for @phoneSnapshotBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes do que veio do telefone'**
+  String get phoneSnapshotBefore;
+
+  /// No description provided for @phoneSnapshotFrom.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do telefone'**
+  String get phoneSnapshotFrom;
+
+  /// No description provided for @phoneRescued.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} (do telefone)'**
+  String phoneRescued(String title);
+
+  /// No description provided for @phoneArrived.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veio do telefone: {book} foi atualizado.'**
+  String phoneArrived(String book);
+
+  /// No description provided for @phoneArrivedConflicts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veio do telefone: {book} foi atualizado, e {count, plural, =1{uma mudança não entrou} other{{count} mudanças não entraram}}. Veja em Preferências, Telefone.'**
+  String phoneArrivedConflicts(String book, int count);
+
+  /// No description provided for @phoneConflicts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não entrou no livro'**
+  String get phoneConflicts;
+
+  /// No description provided for @phoneConflictsNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudou aqui e no telefone. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.'**
+  String get phoneConflictsNote;
+
+  /// No description provided for @phoneConflictSynopsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'a sinopse'**
+  String get phoneConflictSynopsis;
+
+  /// No description provided for @phoneConflictBeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma batida'**
+  String get phoneConflictBeat;
+
+  /// No description provided for @phoneConflictText.
+  ///
+  /// In pt, this message translates to:
+  /// **'o texto; a versão do telefone está nos instantâneos, como “Do telefone”'**
+  String get phoneConflictText;
+
+  /// No description provided for @phoneConflictDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'foi apagado aqui; o que era texto está nos rascunhos'**
+  String get phoneConflictDeleted;
+
+  /// No description provided for @phoneConflictComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma resposta a um comentário que não está mais no texto'**
+  String get phoneConflictComment;
+
+  /// No description provided for @phoneSnapshotRestored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes de voltar pelo telefone'**
+  String get phoneSnapshotRestored;
+
+  /// No description provided for @phoneConflictCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar'**
+  String get phoneConflictCopy;
+
+  /// No description provided for @phoneConflictsDismiss.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já vi, limpar a lista'**
+  String get phoneConflictsDismiss;
 }
 
 class _AppLocalizationsDelegate

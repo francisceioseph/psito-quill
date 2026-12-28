@@ -119,13 +119,13 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmptyBody.
   ///
   /// In pt, this message translates to:
-  /// **'Pareie com o computador para os livros virem sozinhos. Ou copie a pasta .psitobook para o telefone e escolha-a aqui: o Quill guarda uma cópia e não mexe nela.'**
+  /// **'Pareie com o computador, e os livros vêm sozinhos. Ou copie a pasta .psitobook para o telefone e abra-a aqui: o Quill guarda uma cópia e não mexe nela.'**
   String get libraryEmptyBody;
 
   /// No description provided for @bringBook.
   ///
   /// In pt, this message translates to:
-  /// **'Trazer um livro'**
+  /// **'Abrir uma pasta do telefone'**
   String get bringBook;
 
   /// No description provided for @bringing.
@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeBookBody.
   ///
   /// In pt, this message translates to:
-  /// **'Só esta cópia é apagada. O livro continua no computador. Um livro que vem de lá sozinho só volta quando você tocar em “Trazer agora”.'**
+  /// **'Só esta cópia é apagada. O livro continua no computador. Se ele veio de lá, dá para trazê-lo de volta na tela Computador.'**
   String get removeBookBody;
 
   /// No description provided for @cancel.
@@ -188,34 +188,16 @@ abstract class AppLocalizations {
   /// **'Este livro não abre. Traga-o de novo.'**
   String get bookUnreadable;
 
-  /// No description provided for @tabManuscript.
-  ///
-  /// In pt, this message translates to:
-  /// **'Manuscrito'**
-  String get tabManuscript;
-
   /// No description provided for @tabNotes.
   ///
   /// In pt, this message translates to:
   /// **'Notas'**
   String get tabNotes;
 
-  /// No description provided for @tabOthers.
-  ///
-  /// In pt, this message translates to:
-  /// **'Outros'**
-  String get tabOthers;
-
-  /// No description provided for @continueReading.
-  ///
-  /// In pt, this message translates to:
-  /// **'Continuar lendo'**
-  String get continueReading;
-
   /// No description provided for @words.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =1{1 palavra} other{{count} palavras}}'**
+  /// **'{count, plural, =0{Sem texto} =1{1 palavra} other{{count} palavras}}'**
   String words(int count);
 
   /// No description provided for @beatsProgress.
@@ -265,12 +247,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O livro ainda não tem notas.'**
   String get noNotes;
-
-  /// No description provided for @noOthers.
-  ///
-  /// In pt, this message translates to:
-  /// **'O livro não tem rascunhos nem referência.'**
-  String get noOthers;
 
   /// No description provided for @kindCharacter.
   ///
@@ -347,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @textSize.
   ///
   /// In pt, this message translates to:
-  /// **'Tamanho do texto'**
+  /// **'Letra e escrita'**
   String get textSize;
 
   /// No description provided for @smaller.
@@ -425,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @computerPairHow.
   ///
   /// In pt, this message translates to:
-  /// **'No computador, abra o Psito Quill em Arquivo, Preferências, Telefone, e ligue “Levar os livros ao telefone”. Toque em “Parear um telefone” lá e aponte a câmera do telefone para o código. Os dois precisam estar na mesma rede.'**
+  /// **'No computador, com o livro aberto no Psito Quill, escolha Compartilhar, “Levar para o telefone…”, e leia o código que aparece. Os dois precisam estar na mesma rede.'**
   String get computerPairHow;
 
   /// No description provided for @computerPaste.
@@ -434,10 +410,46 @@ abstract class AppLocalizations {
   /// **'Colar o código'**
   String get computerPaste;
 
+  /// No description provided for @computerScan.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler o código QR'**
+  String get computerScan;
+
+  /// No description provided for @computerScanOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear outro computador'**
+  String get computerScanOther;
+
+  /// No description provided for @computerScanAim.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aponte para o código na tela do computador.'**
+  String get computerScanAim;
+
+  /// No description provided for @computerScanWrong.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esse código não é do Quill. No computador, escolha Compartilhar, “Levar para o telefone…”.'**
+  String get computerScanWrong;
+
+  /// No description provided for @computerScanDenied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem acesso à câmera. Dê a permissão nas configurações do Android, leia o código com a câmera do telefone ou cole-o aqui.'**
+  String get computerScanDenied;
+
+  /// No description provided for @computerScanFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível usar a câmera. Leia o código com a câmera do telefone ou cole-o aqui.'**
+  String get computerScanFailed;
+
   /// No description provided for @computerPasteHow.
   ///
   /// In pt, this message translates to:
-  /// **'Se a câmera só mostrar o texto do código, copie-o e cole aqui.'**
+  /// **'Se não der para usar a câmera, copie o texto do código e cole aqui.'**
   String get computerPasteHow;
 
   /// No description provided for @computerBadCode.
@@ -491,31 +503,25 @@ abstract class AppLocalizations {
   /// No description provided for @computerSyncing.
   ///
   /// In pt, this message translates to:
-  /// **'Trazendo o que mudou…'**
+  /// **'Sincronizando…'**
   String get computerSyncing;
 
   /// No description provided for @computerSyncNow.
   ///
   /// In pt, this message translates to:
-  /// **'Trazer agora'**
+  /// **'Sincronizar agora'**
   String get computerSyncNow;
-
-  /// No description provided for @computerLast.
-  ///
-  /// In pt, this message translates to:
-  /// **'Último acerto: {when}'**
-  String computerLast(String when);
 
   /// No description provided for @computerNever.
   ///
   /// In pt, this message translates to:
-  /// **'Ainda não trouxe nada.'**
+  /// **'Ainda não sincronizou'**
   String get computerNever;
 
   /// No description provided for @computerNothing.
   ///
   /// In pt, this message translates to:
-  /// **'Nenhum livro foi escolhido no computador. Escolha em Arquivo, Preferências, Telefone.'**
+  /// **'Nenhum livro foi escolhido no computador. Abra o livro lá e escolha Compartilhar, “Levar para o telefone…”.'**
   String get computerNothing;
 
   /// No description provided for @computerAuto.
@@ -529,6 +535,54 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Esquecer o computador'**
   String get computerForget;
+
+  /// No description provided for @syncedAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizado às {hour}'**
+  String syncedAt(String hour);
+
+  /// No description provided for @syncedOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizado em {day}, às {hour}'**
+  String syncedOn(String day, String hour);
+
+  /// No description provided for @syncAway.
+  ///
+  /// In pt, this message translates to:
+  /// **'Computador fora de alcance. {last}'**
+  String syncAway(String last);
+
+  /// No description provided for @syncArrived.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} chegou ao telefone'**
+  String syncArrived(String title);
+
+  /// No description provided for @syncArrivedMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} livros chegaram ao telefone'**
+  String syncArrivedMany(String count);
+
+  /// No description provided for @computerBringBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trazer de volta os livros tirados'**
+  String get computerBringBack;
+
+  /// No description provided for @computerPasteOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear outro computador pelo código'**
+  String get computerPasteOther;
+
+  /// No description provided for @libraryEmptyPaired.
+  ///
+  /// In pt, this message translates to:
+  /// **'No computador, abra o livro no Psito Quill e escolha Compartilhar, “Levar para o telefone…”. Ele chega aqui sozinho.'**
+  String get libraryEmptyPaired;
 
   /// No description provided for @computerForgetBody.
   ///
@@ -577,6 +631,750 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível gravar o livro. Confira o espaço livre.'**
   String get syncDisk;
+
+  /// No description provided for @write.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escrever'**
+  String get write;
+
+  /// No description provided for @writeAppend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo parágrafo no fim'**
+  String get writeAppend;
+
+  /// No description provided for @writeTapHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque para escrever aqui'**
+  String get writeTapHint;
+
+  /// No description provided for @writeEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parágrafo vazio'**
+  String get writeEmpty;
+
+  /// No description provided for @writeLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este parágrafo só se muda no computador: tem uma nota, um link, uma lista, uma imagem ou uma tabela.'**
+  String get writeLocked;
+
+  /// No description provided for @writeTracked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este texto tem alterações por aceitar na Revisão. Aceite-as ou rejeite-as no computador para escrever aqui.'**
+  String get writeTracked;
+
+  /// No description provided for @writeBold.
+  ///
+  /// In pt, this message translates to:
+  /// **'Negrito'**
+  String get writeBold;
+
+  /// No description provided for @writeItalic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Itálico'**
+  String get writeItalic;
+
+  /// No description provided for @writeUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfazer'**
+  String get writeUndo;
+
+  /// No description provided for @writeRedo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Refazer'**
+  String get writeRedo;
+
+  /// No description provided for @writeStyle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estilo do parágrafo'**
+  String get writeStyle;
+
+  /// No description provided for @writeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get writeBody;
+
+  /// No description provided for @writeHeading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título {level}'**
+  String writeHeading(int level);
+
+  /// No description provided for @writeScene.
+  ///
+  /// In pt, this message translates to:
+  /// **'Separador de cena'**
+  String get writeScene;
+
+  /// No description provided for @writeHideKeyboard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar o teclado'**
+  String get writeHideKeyboard;
+
+  /// No description provided for @writeDisk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível guardar o que você escreveu. Libere espaço no telefone antes de sair daqui.'**
+  String get writeDisk;
+
+  /// No description provided for @writeDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desistir das mudanças'**
+  String get writeDiscard;
+
+  /// No description provided for @writeDiscardTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desistir do que você escreveu aqui?'**
+  String get writeDiscardTitle;
+
+  /// No description provided for @writeDiscardBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O texto volta a ser o que veio do computador. O que você escreveu e ainda não foi para lá se perde.'**
+  String get writeDiscardBody;
+
+  /// No description provided for @beatNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova batida'**
+  String get beatNew;
+
+  /// No description provided for @beatDo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marcar como feita'**
+  String get beatDo;
+
+  /// No description provided for @beatUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marcar como por fazer'**
+  String get beatUndo;
+
+  /// No description provided for @beatRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar a batida'**
+  String get beatRemove;
+
+  /// No description provided for @beatMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudar de lugar'**
+  String get beatMove;
+
+  /// No description provided for @draftNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo rascunho'**
+  String get draftNew;
+
+  /// No description provided for @draftTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título'**
+  String get draftTitle;
+
+  /// No description provided for @draftCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get draftCreate;
+
+  /// No description provided for @draftFresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escrito aqui, ainda não foi para o computador'**
+  String get draftFresh;
+
+  /// No description provided for @lostBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Uma mudança não entrou no livro} other{{count} mudanças não entraram no livro}}'**
+  String lostBanner(int count);
+
+  /// No description provided for @lostTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não entrou no livro'**
+  String get lostTitle;
+
+  /// No description provided for @lostBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Isto mudou aqui e no computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.'**
+  String get lostBody;
+
+  /// No description provided for @lostSynopsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'a sinopse'**
+  String get lostSynopsis;
+
+  /// No description provided for @lostBeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma batida'**
+  String get lostBeat;
+
+  /// No description provided for @lostText.
+  ///
+  /// In pt, this message translates to:
+  /// **'o texto; a sua versão inteira está nos instantâneos do capítulo, no computador'**
+  String get lostText;
+
+  /// No description provided for @lostDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'foi apagado no computador; o texto de um capítulo fica nos rascunhos de lá'**
+  String get lostDeleted;
+
+  /// No description provided for @lostDismiss.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já vi, limpar a lista'**
+  String get lostDismiss;
+
+  /// No description provided for @copy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar'**
+  String get copy;
+
+  /// No description provided for @pendingHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há mudanças para mandar ao computador. {last}'**
+  String pendingHere(String last);
+
+  /// No description provided for @removeBookUnsent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há mudanças feitas aqui que ainda não foram para o computador. Elas se perdem.'**
+  String get removeBookUnsent;
+
+  /// No description provided for @syncBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador não pôde juntar as mudanças agora. O que você escreveu continua guardado aqui, e vai na próxima vez.'**
+  String get syncBusy;
+
+  /// No description provided for @computerBackground.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar com o app fechado'**
+  String get computerBackground;
+
+  /// No description provided for @computerBackgroundNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'De tempos em tempos, só no Wi-Fi e com a bateria boa. Quem escolhe a hora é o Android.'**
+  String get computerBackgroundNote;
+
+  /// No description provided for @lookBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fonte do livro'**
+  String get lookBook;
+
+  /// No description provided for @lookReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fonte de leitura'**
+  String get lookReading;
+
+  /// No description provided for @fontAbsent.
+  ///
+  /// In pt, this message translates to:
+  /// **'A fonte {name} não está no computador. Aqui aparece uma parecida.'**
+  String fontAbsent(String name);
+
+  /// No description provided for @fontForbidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'A fonte {name} não permite cópia. Aqui aparece uma parecida.'**
+  String fontForbidden(String name);
+
+  /// No description provided for @fontNotYet.
+  ///
+  /// In pt, this message translates to:
+  /// **'A fonte {name} ainda não veio do computador. Por ora, aparece uma parecida.'**
+  String fontNotYet(String name);
+
+  /// No description provided for @alignBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alinhar como no livro'**
+  String get alignBook;
+
+  /// No description provided for @alignBookNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um texto justificado abre buracos entre as palavras numa tela estreita.'**
+  String get alignBookNote;
+
+  /// No description provided for @smartMarks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontuação de livro'**
+  String get smartMarks;
+
+  /// No description provided for @smartMarksNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao escrever, “aspas” curvas, -- vira travessão e ... vira reticências. Desfazer volta ao que você digitou.'**
+  String get smartMarksNote;
+
+  /// No description provided for @docHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardado no telefone'**
+  String get docHere;
+
+  /// No description provided for @docGoing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Indo para o computador…'**
+  String get docGoing;
+
+  /// No description provided for @writeDash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Travessão'**
+  String get writeDash;
+
+  /// No description provided for @styleTextBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Corpo do texto'**
+  String get styleTextBody;
+
+  /// No description provided for @styleTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título do livro'**
+  String get styleTitle;
+
+  /// No description provided for @styleSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Subtítulo'**
+  String get styleSubtitle;
+
+  /// No description provided for @styleQuote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Citação'**
+  String get styleQuote;
+
+  /// No description provided for @styleStrongQuote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Citação forte'**
+  String get styleStrongQuote;
+
+  /// No description provided for @styleStandard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Padrão'**
+  String get styleStandard;
+
+  /// No description provided for @styleNoSpacing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem espaço'**
+  String get styleNoSpacing;
+
+  /// No description provided for @continueIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar em'**
+  String get continueIn;
+
+  /// No description provided for @tabBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Livro'**
+  String get tabBook;
+
+  /// No description provided for @find.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar'**
+  String get find;
+
+  /// No description provided for @findInBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar no livro'**
+  String get findInBook;
+
+  /// No description provided for @findHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capítulos, notas e batidas'**
+  String get findHint;
+
+  /// No description provided for @findClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar a busca'**
+  String get findClear;
+
+  /// No description provided for @findCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Nada encontrado} =1{1 resultado} other{{count} resultados}}'**
+  String findCount(int count);
+
+  /// No description provided for @findMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os primeiros {shown} de {total} resultados'**
+  String findMany(int shown, int total);
+
+  /// No description provided for @findInTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'no título'**
+  String get findInTitle;
+
+  /// No description provided for @ideaNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anotar uma ideia'**
+  String get ideaNew;
+
+  /// No description provided for @ideaDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rascunho'**
+  String get ideaDraft;
+
+  /// No description provided for @ideaNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota'**
+  String get ideaNote;
+
+  /// No description provided for @ideaBeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batida'**
+  String get ideaBeat;
+
+  /// No description provided for @ideaDraftHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fica nos rascunhos do livro. O título sai das primeiras palavras.'**
+  String get ideaDraftHow;
+
+  /// No description provided for @ideaBeatHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entra no plano de {title}.'**
+  String ideaBeatHow(String title);
+
+  /// No description provided for @ideaKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar'**
+  String get ideaKeep;
+
+  /// No description provided for @ideaOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir'**
+  String get ideaOpen;
+
+  /// No description provided for @ideaInDrafts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada nos rascunhos'**
+  String get ideaInDrafts;
+
+  /// No description provided for @ideaInNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada nas notas'**
+  String get ideaInNotes;
+
+  /// No description provided for @ideaInBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada nas batidas de {title}'**
+  String ideaInBeats(String title);
+
+  /// No description provided for @ideaNoBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para anotar, traga um livro do computador pareado.'**
+  String get ideaNoBook;
+
+  /// No description provided for @colorLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rótulo {name}'**
+  String colorLabel(String name);
+
+  /// No description provided for @colorRed.
+  ///
+  /// In pt, this message translates to:
+  /// **'vermelho'**
+  String get colorRed;
+
+  /// No description provided for @colorOrange.
+  ///
+  /// In pt, this message translates to:
+  /// **'laranja'**
+  String get colorOrange;
+
+  /// No description provided for @colorGreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'verde'**
+  String get colorGreen;
+
+  /// No description provided for @colorBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'azul'**
+  String get colorBlue;
+
+  /// No description provided for @colorPurple.
+  ///
+  /// In pt, this message translates to:
+  /// **'roxo'**
+  String get colorPurple;
+
+  /// No description provided for @wordsToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} hoje'**
+  String wordsToday(int count);
+
+  /// No description provided for @wordsTodayOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} de {goal} hoje'**
+  String wordsTodayOf(int count, int goal);
+
+  /// No description provided for @wordsNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} agora'**
+  String wordsNow(int count);
+
+  /// No description provided for @focusMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foco no parágrafo'**
+  String get focusMode;
+
+  /// No description provided for @focusModeNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao escrever, os outros parágrafos se apagam.'**
+  String get focusModeNote;
+
+  /// No description provided for @lostComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'a resposta a um comentário que não está mais no texto'**
+  String get lostComment;
+
+  /// No description provided for @commentCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 comentário} other{{count} comentários}}'**
+  String commentCount(int count);
+
+  /// No description provided for @commentsOldComputer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para responder daqui, abra a versão nova do Quill no computador.'**
+  String get commentsOldComputer;
+
+  /// No description provided for @commentResolve.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolver'**
+  String get commentResolve;
+
+  /// No description provided for @commentReopen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabrir'**
+  String get commentReopen;
+
+  /// No description provided for @commentResolved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolvido'**
+  String get commentResolved;
+
+  /// No description provided for @commentReply.
+  ///
+  /// In pt, this message translates to:
+  /// **'Responder'**
+  String get commentReply;
+
+  /// No description provided for @commentKeepReply.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar a resposta'**
+  String get commentKeepReply;
+
+  /// No description provided for @commentDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar a resposta'**
+  String get commentDelete;
+
+  /// No description provided for @commentYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você'**
+  String get commentYou;
+
+  /// No description provided for @commentWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'vai na próxima sincronização'**
+  String get commentWaiting;
+
+  /// No description provided for @commentGo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver no texto'**
+  String get commentGo;
+
+  /// No description provided for @commentGoHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'leva ao parágrafo'**
+  String get commentGoHint;
+
+  /// No description provided for @whenToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'hoje, {hour}'**
+  String whenToday(String hour);
+
+  /// No description provided for @whenYesterday.
+  ///
+  /// In pt, this message translates to:
+  /// **'ontem, {hour}'**
+  String whenYesterday(String hour);
+
+  /// No description provided for @versions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versões'**
+  String get versions;
+
+  /// No description provided for @versionsOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versões de {title}'**
+  String versionsOf(String title);
+
+  /// No description provided for @versionsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador ainda não guardou nenhuma versão deste texto.'**
+  String get versionsNone;
+
+  /// No description provided for @versionAuto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardada sozinha'**
+  String get versionAuto;
+
+  /// No description provided for @versionGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador não tem mais essa versão, ou ela não se lê.'**
+  String get versionGone;
+
+  /// No description provided for @versionRetry.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar de novo'**
+  String get versionRetry;
+
+  /// No description provided for @versionSame.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta versão é igual ao texto de agora.'**
+  String get versionSame;
+
+  /// No description provided for @versionFolded.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 parágrafo igual} other{{count} parágrafos iguais}}'**
+  String versionFolded(int count);
+
+  /// No description provided for @versionLegendBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que volta'**
+  String get versionLegendBack;
+
+  /// No description provided for @versionLegendGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que sai'**
+  String get versionLegendGone;
+
+  /// No description provided for @versionRestore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar a esta versão'**
+  String get versionRestore;
+
+  /// No description provided for @versionRestoreAsk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar a esta versão?'**
+  String get versionRestoreAsk;
+
+  /// No description provided for @versionRestoreHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador troca o texto e guarda o de agora entre as versões.'**
+  String get versionRestoreHow;
+
+  /// No description provided for @versionRestoreYes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar'**
+  String get versionRestoreYes;
+
+  /// No description provided for @versionRestored.
+  ///
+  /// In pt, this message translates to:
+  /// **'O texto voltou. O de antes está nas versões.'**
+  String get versionRestored;
+
+  /// No description provided for @versionBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador não pôde trocar o texto agora, e nada mudou. Tente de novo daqui a pouco.'**
+  String get versionBusy;
 }
 
 class _AppLocalizationsDelegate

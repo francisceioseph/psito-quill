@@ -20,10 +20,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryEmptyBody =>
-      'Pair with the computer and the books come by themselves. Or copy the .psitobook folder to the phone and choose it here: Quill keeps a copy and does not touch it.';
+      'Pair with the computer, and the books come by themselves. Or copy the .psitobook folder to the phone and open it here: Quill keeps a copy and does not touch it.';
 
   @override
-  String get bringBook => 'Bring a book';
+  String get bringBook => 'Open a folder on the phone';
 
   @override
   String get bringing => 'Copying the book…';
@@ -51,7 +51,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeBookBody =>
-      'Only this copy is deleted. The book stays on the computer. A book that comes from there by itself only returns when you tap “Bring now”.';
+      'Only this copy is deleted. The book stays on the computer. If it came from there, you can bring it back on the Computer screen.';
 
   @override
   String get cancel => 'Cancel';
@@ -63,16 +63,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookUnreadable => 'This book won\'t open. Bring it again.';
 
   @override
-  String get tabManuscript => 'Manuscript';
-
-  @override
   String get tabNotes => 'Notes';
-
-  @override
-  String get tabOthers => 'Other';
-
-  @override
-  String get continueReading => 'Continue reading';
 
   @override
   String words(int count) {
@@ -85,6 +76,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$countString words',
       one: '1 word',
+      zero: 'No text',
     );
     return '$_temp0';
   }
@@ -114,9 +106,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noNotes => 'The book has no notes yet.';
-
-  @override
-  String get noOthers => 'The book has no drafts or reference.';
 
   @override
   String get kindCharacter => 'Characters';
@@ -157,7 +146,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get textSize => 'Text size';
+  String get textSize => 'Type and writing';
 
   @override
   String get smaller => 'Smaller text';
@@ -200,14 +189,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get computerPairHow =>
-      'On the computer, open Psito Quill at File, Preferences, Phone, and turn on “Take books to the phone”. Choose “Pair a phone” there and point the phone camera at the code. Both must be on the same network.';
+      'On the computer, with the book open in Psito Quill, choose Share, “Take to the phone…”, and scan the code that appears. Both must be on the same network.';
 
   @override
   String get computerPaste => 'Paste the code';
 
   @override
+  String get computerScan => 'Scan the QR code';
+
+  @override
+  String get computerScanOther => 'Pair another computer';
+
+  @override
+  String get computerScanAim => 'Point at the code on the computer screen.';
+
+  @override
+  String get computerScanWrong =>
+      'That code is not from Quill. On the computer, choose Share, “Take to the phone…”.';
+
+  @override
+  String get computerScanDenied =>
+      'No access to the camera. Allow it in the Android settings, scan the code with the phone camera, or paste it here.';
+
+  @override
+  String get computerScanFailed =>
+      'The camera could not be used. Scan the code with the phone camera, or paste it here.';
+
+  @override
   String get computerPasteHow =>
-      'If the camera only shows the text of the code, copy it and paste it here.';
+      'If you cannot use the camera, copy the text of the code and paste it here.';
 
   @override
   String get computerBadCode => 'That is not a Quill pairing code.';
@@ -239,22 +249,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get computerSyncing => 'Bringing what changed…';
+  String get computerSyncing => 'Syncing…';
 
   @override
-  String get computerSyncNow => 'Bring now';
+  String get computerSyncNow => 'Sync now';
 
   @override
-  String computerLast(String when) {
-    return 'Last sync: $when';
-  }
-
-  @override
-  String get computerNever => 'Has not brought anything yet.';
+  String get computerNever => 'Has not synced yet';
 
   @override
   String get computerNothing =>
-      'No book was chosen on the computer. Choose at File, Preferences, Phone.';
+      'No book was chosen on the computer. Open the book there and choose Share, “Take to the phone…”.';
 
   @override
   String get computerAuto =>
@@ -262,6 +267,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get computerForget => 'Forget the computer';
+
+  @override
+  String syncedAt(String hour) {
+    return 'Updated at $hour';
+  }
+
+  @override
+  String syncedOn(String day, String hour) {
+    return 'Updated on $day, at $hour';
+  }
+
+  @override
+  String syncAway(String last) {
+    return 'Computer out of reach. $last';
+  }
+
+  @override
+  String syncArrived(String title) {
+    return '$title is on the phone';
+  }
+
+  @override
+  String syncArrivedMany(String count) {
+    return '$count books are on the phone';
+  }
+
+  @override
+  String get computerBringBack => 'Bring back the removed books';
+
+  @override
+  String get computerPasteOther => 'Pair another computer with the code';
+
+  @override
+  String get libraryEmptyPaired =>
+      'On the computer, open the book in Psito Quill and choose Share, “Take to the phone…”. It arrives here by itself.';
 
   @override
   String get computerForgetBody =>
@@ -293,4 +333,487 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncDisk => 'Could not save the book. Check the free space.';
+
+  @override
+  String get write => 'Write';
+
+  @override
+  String get writeAppend => 'New paragraph at the end';
+
+  @override
+  String get writeTapHint => 'Tap to write here';
+
+  @override
+  String get writeEmpty => 'Empty paragraph';
+
+  @override
+  String get writeLocked =>
+      'This paragraph can only be changed on the computer: it has a footnote, a link, a list, an image or a table.';
+
+  @override
+  String get writeTracked =>
+      'This text has tracked changes to accept. Accept or reject them on the computer to write here.';
+
+  @override
+  String get writeBold => 'Bold';
+
+  @override
+  String get writeItalic => 'Italic';
+
+  @override
+  String get writeUndo => 'Undo';
+
+  @override
+  String get writeRedo => 'Redo';
+
+  @override
+  String get writeStyle => 'Paragraph style';
+
+  @override
+  String get writeBody => 'Text';
+
+  @override
+  String writeHeading(int level) {
+    return 'Heading $level';
+  }
+
+  @override
+  String get writeScene => 'Scene break';
+
+  @override
+  String get writeHideKeyboard => 'Close the keyboard';
+
+  @override
+  String get writeDisk =>
+      'Could not save what you wrote. Free some space on the phone before leaving.';
+
+  @override
+  String get writeDiscard => 'Discard changes';
+
+  @override
+  String get writeDiscardTitle => 'Discard what you wrote here?';
+
+  @override
+  String get writeDiscardBody =>
+      'The text goes back to what came from the computer. What you wrote and has not been sent is lost.';
+
+  @override
+  String get beatNew => 'New beat';
+
+  @override
+  String get beatDo => 'Mark as done';
+
+  @override
+  String get beatUndo => 'Mark as pending';
+
+  @override
+  String get beatRemove => 'Delete the beat';
+
+  @override
+  String get beatMove => 'Move';
+
+  @override
+  String get draftNew => 'New draft';
+
+  @override
+  String get draftTitle => 'Title';
+
+  @override
+  String get draftCreate => 'Create';
+
+  @override
+  String get draftFresh => 'Written here, not on the computer yet';
+
+  @override
+  String lostBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes were left out of the book',
+      one: 'One change was left out of the book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lostTitle => 'Left out of the book';
+
+  @override
+  String get lostBody =>
+      'This changed here and on the computer. What was there stayed, and what you wrote is here to copy.';
+
+  @override
+  String get lostSynopsis => 'the synopsis';
+
+  @override
+  String get lostBeat => 'a beat';
+
+  @override
+  String get lostText =>
+      'the text; your whole version is in the chapter\'s snapshots, on the computer';
+
+  @override
+  String get lostDeleted =>
+      'was deleted on the computer; a chapter\'s text stays in the drafts there';
+
+  @override
+  String get lostDismiss => 'Got it, clear the list';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String pendingHere(String last) {
+    return 'There are changes to send to the computer. $last';
+  }
+
+  @override
+  String get removeBookUnsent =>
+      'Some changes made here have not reached the computer. They will be lost.';
+
+  @override
+  String get syncBusy =>
+      'The computer could not merge the changes now. What you wrote is still saved here and will go next time.';
+
+  @override
+  String get computerBackground => 'Sync with the app closed';
+
+  @override
+  String get computerBackgroundNote =>
+      'From time to time, only on Wi-Fi and with enough battery. Android picks the moment.';
+
+  @override
+  String get lookBook => 'Book font';
+
+  @override
+  String get lookReading => 'Reading font';
+
+  @override
+  String fontAbsent(String name) {
+    return 'The font $name is not on the computer. A similar one is shown here.';
+  }
+
+  @override
+  String fontForbidden(String name) {
+    return 'The font $name does not allow copying. A similar one is shown here.';
+  }
+
+  @override
+  String fontNotYet(String name) {
+    return 'The font $name has not come from the computer yet. A similar one is shown for now.';
+  }
+
+  @override
+  String get alignBook => 'Align as in the book';
+
+  @override
+  String get alignBookNote =>
+      'Justified text opens gaps between words on a narrow screen.';
+
+  @override
+  String get smartMarks => 'Book punctuation';
+
+  @override
+  String get smartMarksNote =>
+      'As you write, “quotes” curl, -- becomes a dash and ... becomes an ellipsis. Undo goes back to what you typed.';
+
+  @override
+  String get docHere => 'Saved on the phone';
+
+  @override
+  String get docGoing => 'On its way to the computer…';
+
+  @override
+  String get writeDash => 'Dash';
+
+  @override
+  String get styleTextBody => 'Body text';
+
+  @override
+  String get styleTitle => 'Book title';
+
+  @override
+  String get styleSubtitle => 'Subtitle';
+
+  @override
+  String get styleQuote => 'Quote';
+
+  @override
+  String get styleStrongQuote => 'Strong quote';
+
+  @override
+  String get styleStandard => 'Default';
+
+  @override
+  String get styleNoSpacing => 'No spacing';
+
+  @override
+  String get continueIn => 'Continue in';
+
+  @override
+  String get tabBook => 'Book';
+
+  @override
+  String get find => 'Search';
+
+  @override
+  String get findInBook => 'Search the book';
+
+  @override
+  String get findHint => 'Chapters, notes and beats';
+
+  @override
+  String get findClear => 'Clear the search';
+
+  @override
+  String findCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString results',
+      one: '1 result',
+      zero: 'Nothing found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String findMany(int shown, int total) {
+    final intl.NumberFormat shownNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String shownString = shownNumberFormat.format(shown);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'The first $shownString of $totalString results';
+  }
+
+  @override
+  String get findInTitle => 'in the title';
+
+  @override
+  String get ideaNew => 'Jot down an idea';
+
+  @override
+  String get ideaDraft => 'Draft';
+
+  @override
+  String get ideaNote => 'Note';
+
+  @override
+  String get ideaBeat => 'Beat';
+
+  @override
+  String get ideaDraftHow =>
+      'It goes to the book\'s drafts. The title comes from the first words.';
+
+  @override
+  String ideaBeatHow(String title) {
+    return 'It goes to the plan of $title.';
+  }
+
+  @override
+  String get ideaKeep => 'Save';
+
+  @override
+  String get ideaOpen => 'Open';
+
+  @override
+  String get ideaInDrafts => 'Saved to the drafts';
+
+  @override
+  String get ideaInNotes => 'Saved to the notes';
+
+  @override
+  String ideaInBeats(String title) {
+    return 'Saved to the beats of $title';
+  }
+
+  @override
+  String get ideaNoBook =>
+      'To jot down ideas, bring a book from the paired computer.';
+
+  @override
+  String colorLabel(String name) {
+    return '$name label';
+  }
+
+  @override
+  String get colorRed => 'red';
+
+  @override
+  String get colorOrange => 'orange';
+
+  @override
+  String get colorGreen => 'green';
+
+  @override
+  String get colorBlue => 'blue';
+
+  @override
+  String get colorPurple => 'purple';
+
+  @override
+  String wordsToday(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString today';
+  }
+
+  @override
+  String wordsTodayOf(int count, int goal) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat goalNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String goalString = goalNumberFormat.format(goal);
+
+    return '$countString of $goalString today';
+  }
+
+  @override
+  String wordsNow(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString now';
+  }
+
+  @override
+  String get focusMode => 'Focus on the paragraph';
+
+  @override
+  String get focusModeNote => 'While you write, the other paragraphs fade.';
+
+  @override
+  String get lostComment =>
+      'the reply to a comment that is no longer in the text';
+
+  @override
+  String commentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comments',
+      one: '1 comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get commentsOldComputer =>
+      'To reply from here, open the new version of Quill on the computer.';
+
+  @override
+  String get commentResolve => 'Resolve';
+
+  @override
+  String get commentReopen => 'Reopen';
+
+  @override
+  String get commentResolved => 'Resolved';
+
+  @override
+  String get commentReply => 'Reply';
+
+  @override
+  String get commentKeepReply => 'Save the reply';
+
+  @override
+  String get commentDelete => 'Delete the reply';
+
+  @override
+  String get commentYou => 'You';
+
+  @override
+  String get commentWaiting => 'goes with the next sync';
+
+  @override
+  String get commentGo => 'See it in the text';
+
+  @override
+  String get commentGoHint => 'goes to the paragraph';
+
+  @override
+  String whenToday(String hour) {
+    return 'today, $hour';
+  }
+
+  @override
+  String whenYesterday(String hour) {
+    return 'yesterday, $hour';
+  }
+
+  @override
+  String get versions => 'Versions';
+
+  @override
+  String versionsOf(String title) {
+    return 'Versions of $title';
+  }
+
+  @override
+  String get versionsNone =>
+      'The computer has not saved any version of this text yet.';
+
+  @override
+  String get versionAuto => 'Saved automatically';
+
+  @override
+  String get versionGone =>
+      'The computer no longer has that version, or it cannot be read.';
+
+  @override
+  String get versionRetry => 'Try again';
+
+  @override
+  String get versionSame => 'This version is the same as the current text.';
+
+  @override
+  String versionFolded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unchanged paragraphs',
+      one: '1 unchanged paragraph',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get versionLegendBack => 'What comes back';
+
+  @override
+  String get versionLegendGone => 'What goes away';
+
+  @override
+  String get versionRestore => 'Restore this version';
+
+  @override
+  String get versionRestoreAsk => 'Restore this version?';
+
+  @override
+  String get versionRestoreHow =>
+      'The computer replaces the text and keeps the current one among the versions.';
+
+  @override
+  String get versionRestoreYes => 'Restore';
+
+  @override
+  String get versionRestored =>
+      'The text is back. The previous one is in the versions.';
+
+  @override
+  String get versionBusy =>
+      'The computer could not replace the text now, and nothing changed. Try again in a moment.';
 }

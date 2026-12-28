@@ -3,6 +3,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/document/paragraph_ops.dart';
+import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_book/paragraphs.dart';
 import 'package:psito_quill/src/book/compile.dart';
 import 'package:psito_quill/src/book/fodt_join.dart';
 import 'package:psito_quill/src/document/fodt.dart';
@@ -85,6 +88,28 @@ void main() {
             .toSet(),
         {'com.sun.star.frame.DispatchHelper', 'com.sun.star.awt.Toolkit'},
       );
+    });
+
+    test('as trocas de parágrafos só têm os caracteres da lista, também antes '
+        'do primeiro (o -1)', () {
+      final paras = [
+        Para('Text body', const [ParaRun('a')]),
+      ];
+      final novo = Para('Text body', const [ParaRun('"); Shell("x')]);
+      final merge = mergeText(
+        TextEdit(paras, [
+          (origin: null, para: novo),
+          (origin: 0, para: paras.single),
+        ]),
+        paras,
+      );
+      final ops = paragraphOps(merge.ops, paras);
+      expect(ops, startsWith('I;-1;'));
+      expect(
+        quillMacro('AplicarParagrafos', [MacroOps(ops)]),
+        isNot(contains('Shell')),
+      );
+      expect(() => MacroOps('a"b'), throwsArgumentError);
     });
 
     test('o perfil: a biblioteca, e a lista com ela uma vez só', () {

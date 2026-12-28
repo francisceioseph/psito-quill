@@ -96,10 +96,12 @@ final _wordBreaks = RegExp(
 /// conta, e o hífen, o apóstrofo, as reticências, a barra e os dois-pontos
 /// dentro da palavra não separam. O cabeçalho e o rodapé do estilo de página
 /// o LibreOffice conta uma vez, e aqui ficam de fora (é a prosa do capítulo).
-int odfWordCount(String bodyXml) {
-  final text = odfUnescape(
-    bodyXml.replaceAll(_wordBreaks, ' ').replaceAll(odfTag, ''),
-  );
+int odfWordCount(String bodyXml) => textWordCount(
+  odfUnescape(bodyXml.replaceAll(_wordBreaks, ' ').replaceAll(odfTag, '')),
+);
+
+/// O mesmo, de um texto já sem as marcas.
+int textWordCount(String text) {
   var words = 0;
   var inWord = false;
   for (final c in text.runes) {

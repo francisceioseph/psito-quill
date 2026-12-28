@@ -600,6 +600,8 @@ class _NoBookView implements BookViewActions {
   bool get corkboardOpen => false;
   @override
   void compileBook() {}
+  @override
+  void takeToPhone() {}
 }
 
 class _NoPageView implements PageViewActions {

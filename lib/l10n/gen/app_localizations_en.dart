@@ -1634,6 +1634,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuBook => 'Book';
 
   @override
+  String get menuShare => 'Share';
+
+  @override
   String get railBinder => 'Binder';
 
   @override
@@ -4546,6 +4549,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not turn on. The GnuTLS library is missing from the system, or the preferences folder is not writable.';
 
   @override
+  String get commandTakeToPhone => 'Take to the phone…';
+
+  @override
+  String phoneTakeTitle(String book) {
+    return 'Take $book to the phone';
+  }
+
+  @override
+  String get phoneTakeOnNote =>
+      'Quill now answers paired phones on the local network. Nothing goes through the internet. To turn it off: File, Preferences, Phone.';
+
+  @override
+  String phoneTakeAlready(String book, String phones) {
+    return '$book goes to $phones. It arrives by itself within 2 minutes with the pocket Quill open on the same network, or as soon as you sync there.';
+  }
+
+  @override
+  String get phoneTakeAnother => 'Pair another phone';
+
+  @override
+  String phonePairArrived(String book) {
+    return '$book is on the phone. What you save here goes by itself.';
+  }
+
+  @override
   String phonePort(String port) {
     return 'If the phone cannot find the computer, open port $port (TCP) in the firewall.';
   }
@@ -4560,11 +4588,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phonePair => 'Pair a phone…';
 
   @override
-  String get phoneNeverSynced => 'has not brought any book yet';
+  String get phoneNeverSynced => 'has not synced yet';
 
   @override
   String phoneLastSync(String when) {
-    return 'last synced on $when';
+    return 'synced on $when';
   }
 
   @override
@@ -4631,9 +4659,72 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get phonePairDoneBody => 'The chosen books will reach it next.';
+  String phonePairDoneBody(String book) {
+    return '$book is on its way…';
+  }
 
   @override
   String get phonePairNoBooks =>
       'Now choose, in Preferences, the books that go to it.';
+
+  @override
+  String get phoneSnapshotBefore => 'Before the phone\'s changes';
+
+  @override
+  String get phoneSnapshotFrom => 'From the phone';
+
+  @override
+  String phoneRescued(String title) {
+    return '$title (from the phone)';
+  }
+
+  @override
+  String phoneArrived(String book) {
+    return 'From the phone: $book was updated.';
+  }
+
+  @override
+  String phoneArrivedConflicts(String book, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes were left out',
+      one: 'one change was left out',
+    );
+    return 'From the phone: $book was updated, and $_temp0. See Preferences, Phone.';
+  }
+
+  @override
+  String get phoneConflicts => 'Left out of the book';
+
+  @override
+  String get phoneConflictsNote =>
+      'It changed here and on the phone. What was on this computer stayed, and nothing written on the phone was lost.';
+
+  @override
+  String get phoneConflictSynopsis => 'the synopsis';
+
+  @override
+  String get phoneConflictBeat => 'a beat';
+
+  @override
+  String get phoneConflictText =>
+      'the text; the phone\'s version is in the snapshots, as “From the phone”';
+
+  @override
+  String get phoneConflictDeleted =>
+      'was deleted here; any chapter text is in the drafts';
+
+  @override
+  String get phoneConflictComment =>
+      'a reply to a comment that is no longer in the text';
+
+  @override
+  String get phoneSnapshotRestored => 'Before restoring from the phone';
+
+  @override
+  String get phoneConflictCopy => 'Copy';
+
+  @override
+  String get phoneConflictsDismiss => 'Got it, clear the list';
 }

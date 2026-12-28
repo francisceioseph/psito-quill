@@ -13,6 +13,15 @@ class NotABookException implements Exception {
   const NotABookException();
 }
 
+/// O que a tela da câmera diz.
+typedef ScanTexts = ({String aim, String wrong, String cancel});
+
+/// A câmera não abriu; [denied] se a pessoa não deu a permissão.
+class NoCameraException implements Exception {
+  const NoCameraException({required this.denied});
+  final bool denied;
+}
+
 abstract interface class Phone {
   /// A pasta particular do app: nenhum outro app a lê.
   Future<String> filesDir();
@@ -25,12 +34,22 @@ abstract interface class Phone {
   /// A marca e o modelo: é o que o computador mostra ao parear.
   Future<String> deviceName();
 
+  /// Lê um código de parear com a câmera; null se a pessoa desistiu. Lança
+  /// [NoCameraException].
+  Future<String?> scanCode(ScanTexts texts);
+
   /// Quem recebe um link de parear, o que abriu o app e os seguintes.
   void onLink(void Function(String) listener);
 
   /// O endereço do computador que anuncia [name] na rede local; null se
   /// ninguém responde.
   Future<({String host, int port})?> findComputer(String name);
+
+  /// Liga ou desliga o acerto de tempos em tempos com o app fechado (D-134).
+  Future<void> scheduleSync(bool on);
+
+  /// Quem acerta quando o sistema chama, com o app na memória.
+  void onBackground(Future<void> Function() sync);
 }
 
 class AndroidPhone implements Phone {
@@ -58,10 +77,52 @@ class AndroidPhone implements Phone {
       await _channel.invokeMethod<String>('deviceName') ?? 'Android';
 
   @override
+  Future<String?> scanCode(ScanTexts texts) async {
+    try {
+      return await _channel.invokeMethod<String>('scanCode', {
+        'aim': texts.aim,
+        'wrong': texts.wrong,
+        'cancel': texts.cancel,
+      });
+    } on PlatformException catch (e) {
+      throw NoCameraException(denied: e.code == 'camera-denied');
+    }
+  }
+
+  static void Function(String)? _link;
+  static Future<void> Function()? _sync;
+
+  static void _listen() => _channel.setMethodCallHandler((call) async {
+    switch (call.method) {
+      case 'link':
+        _link?.call(call.arguments as String);
+      case 'sync':
+        await _sync?.call();
+    }
+  });
+
+  @override
+  Future<void> scheduleSync(bool on) async {
+    try {
+      await _channel.invokeMethod<void>('scheduleSync', on);
+    } on PlatformException {
+      // Sem o fundo, o acerto com o app aberto continua.
+    }
+  }
+
+  @override
+  void onBackground(Future<void> Function() sync) {
+    _sync = sync;
+    _listen();
+  }
+
+  /// O motor sem tela terminou: o sistema pode encerrar o trabalho.
+  Future<void> backgroundDone() => _channel.invokeMethod<void>('syncDone');
+
+  @override
   void onLink(void Function(String) listener) {
-    _channel.setMethodCallHandler((call) async {
-      if (call.method == 'link') listener(call.arguments as String);
-    });
+    _link = listener;
+    _listen();
     unawaited(
       _channel.invokeMethod<String>('takeLink').then((l) {
         if (l != null) listener(l);
