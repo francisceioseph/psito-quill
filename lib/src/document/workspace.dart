@@ -30,6 +30,7 @@ import '../files/recent_files.dart';
 import '../files/save_target.dart';
 import '../sync/phone_service.dart';
 import '../kit/quill_kit.dart';
+import '../plugins/plugin_manager.dart';
 import 'document_controller.dart';
 import 'fodt.dart' show TextHit;
 import 'search.dart';
@@ -138,6 +139,9 @@ class Workspace extends ChangeNotifier {
 
   /// O livro aberto (Fase 3, D-071). Os capítulos abrem como abas.
   final BookController book;
+
+  /// Os plugins instalados (D-122); null nas medições e em quase todo teste.
+  PluginManager? plugins;
 
   /// O acerto com o telefone (D-129); null nas medições e nos testes.
   PhoneService? phone;
@@ -699,25 +703,29 @@ class Workspace extends ChangeNotifier {
       final path = book.pathOf(node);
       if (path == null) continue;
       titles[node.id] = node.title;
-      final onScreen = doc.isOpen && doc.path == path;
       // A busca única já mostra o capítulo da tela (o searchText): uma
       // segunda cópia do motor seria desperdício (A4).
-      if (onScreen && skipCurrent) continue;
-      // O da tela vai sempre pela cópia: o "modificado" do motor chega depois.
-      if (onScreen) {
-        final copy = await doc.searchCopy(fresh: true);
-        if (copy != null) {
-          sources.add((id: node.id, path: copy, flat: true));
-          continue;
-        }
-      }
-      sources.add((
-        id: node.id,
-        path: doc.backgroundCopyOf(path) ?? path,
-        flat: false,
-      ));
+      if (skipCurrent && doc.isOpen && doc.path == path) continue;
+      sources.add(await _readableSource(node.id, path));
     }
     return searchChapters(sources, q, titles: titles);
+  }
+
+  /// De onde ler um capítulo do manuscrito, com o que ainda não foi salvo;
+  /// null se ele não está no livro.
+  Future<ChapterSource?> chapterSource(String id) async {
+    final node = book.book?.chapters.where((c) => c.id == id).firstOrNull;
+    final path = node == null ? null : book.pathOf(node);
+    return path == null ? null : _readableSource(id, path);
+  }
+
+  Future<ChapterSource> _readableSource(String id, String path) async {
+    // O da tela vai sempre pela cópia: o "modificado" do motor chega depois.
+    if (doc.isOpen && doc.path == path) {
+      final copy = await doc.searchCopy(fresh: true);
+      if (copy != null) return (id: id, path: copy, flat: true);
+    }
+    return (id: id, path: doc.backgroundCopyOf(path) ?? path, flat: false);
   }
 
   // ------------------------------------------ o compilar (Fase 4) --

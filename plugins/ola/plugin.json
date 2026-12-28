@@ -1,6 +1,11 @@
 {
   "id": "ola",
-  "versao": "0.0.1",
+  "nome": "Olá",
+  "versao": "1.0.0",
   "autor": "Psito",
-  "permissoes": []
+  "api": 1,
+  "permissoes": ["documento:ler"],
+  "comandos": [
+    { "id": "contar", "nome": "Contar os parágrafos do documento", "icone": "numero" }
+  ]
 }

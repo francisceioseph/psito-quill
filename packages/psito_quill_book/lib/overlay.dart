@@ -122,6 +122,7 @@ TextBlock _faceOf(TextBlock b, TextLook? style) => TextBlock(
   firstLineIndent: b.firstLineIndent,
   inset: b.inset,
   marker: b.marker,
+  style: b.style,
   source: b.source,
   look: b.look.markedAs(style),
 );
@@ -140,6 +141,7 @@ TextBlock? heirOf(TextBlock above, TextLook? style) =>
         align: above.align,
         firstLineIndent: above.firstLineIndent,
         inset: above.inset,
+        style: above.style,
         look: above.look.markedAs(style),
       );
 
@@ -174,6 +176,7 @@ TextBlock alignedAs(TextBlock b, Para p, TextLook? style) {
     firstLineIndent: b.firstLineIndent,
     inset: b.inset,
     marker: b.marker,
+    style: b.style,
     source: b.source,
     look: b.look.aligned(want),
   );
@@ -187,6 +190,7 @@ TextBlock blockOfStyle(String style, [TextLook? look]) {
       BlockKind.scene,
       const [],
       align: BlockAlign.center,
+      style: style,
       look: l,
     );
   }
@@ -198,6 +202,7 @@ TextBlock blockOfStyle(String style, [TextLook? look]) {
     align: l.align ?? BlockAlign.start,
     firstLineIndent: (l.indent ?? 0) > minIndentCm,
     inset: (l.left ?? 0) > minIndentCm,
+    style: style,
     look: l,
   );
 }

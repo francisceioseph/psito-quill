@@ -191,4 +191,25 @@ void main() {
       }
     },
   );
+
+  test('o estilo é o que tem nome, e não o automático da formatação', () {
+    final t = parseChapterText(
+      '<office:document><office:styles>'
+      '<style:style style:name="Text_20_body" style:family="paragraph"/>'
+      '<style:style style:name="Carta" style:family="paragraph" '
+      'style:parent-style-name="Text_20_body"/></office:styles>'
+      '<office:automatic-styles>'
+      '<style:style style:name="P1" style:family="paragraph" '
+      'style:parent-style-name="Text_20_body"/></office:automatic-styles>'
+      '<office:body><office:text>'
+      '<text:p text:style-name="P1">a</text:p>'
+      '<text:p text:style-name="Carta">b</text:p>'
+      '<text:h text:style-name="Heading_20_1">c</text:h>'
+      '<text:p>d</text:p></office:text></office:body></office:document>',
+    );
+    expect(
+      [for (final b in t.blocks) b.style],
+      ['Text body', 'Carta', 'Heading 1', ''],
+    );
+  });
 }

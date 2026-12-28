@@ -38,7 +38,6 @@ class ClassicMenuBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final l10n = AppLocalizations.of(context);
-    final menus = editorMenus(l10n);
     return ListenableBuilder(
       listenable: commands,
       builder: (context, _) => Container(
@@ -51,7 +50,10 @@ class ClassicMenuBar extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: MenuBar(
             children: [
-              for (final m in menus)
+              for (final m in editorMenus(
+                l10n,
+                plugins: commands.pluginCommandIds,
+              ))
                 SubmenuButton(
                   menuChildren: [
                     ..._entries(context, m),

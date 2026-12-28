@@ -379,46 +379,68 @@ class Ribbon extends StatelessWidget {
                                 ],
                               ),
                             ]),
-                            RibbonTab.review => _groups(commands, onRan, [
-                              (
-                                l10n.groupProofing,
-                                [
-                                  CommandIds.spellOnline,
-                                  ViewCommandIds.thesaurus,
-                                ],
-                              ),
-                              (
-                                l10n.groupComments,
-                                [
-                                  ViewCommandIds.newComment,
-                                  ViewCommandIds.comments,
-                                ],
-                              ),
-                              (
-                                l10n.groupTracking,
-                                [
-                                  ViewCommandIds.modeReview,
-                                  ViewCommandIds.showChanges,
-                                  ViewCommandIds.changes,
-                                ],
-                              ),
-                              (
-                                l10n.groupChanges,
-                                [
-                                  ViewCommandIds.previousChange,
-                                  ViewCommandIds.nextChange,
-                                  ViewCommandIds.acceptChange,
-                                  ViewCommandIds.rejectChange,
-                                  ViewCommandIds.acceptAll,
-                                  ViewCommandIds.rejectAll,
-                                ],
-                              ),
-                              (l10n.groupReading, [ViewCommandIds.modeReading]),
-                              (
-                                l10n.groupEditing,
-                                [ViewCommandIds.find, ViewCommandIds.replace],
-                              ),
-                            ]),
+                            RibbonTab.review => Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _groups(commands, onRan, [
+                                  (
+                                    l10n.groupProofing,
+                                    [
+                                      CommandIds.spellOnline,
+                                      ViewCommandIds.thesaurus,
+                                    ],
+                                  ),
+                                ], more: true),
+                                RibbonGroup(
+                                  title: l10n.menuTools,
+                                  firstRow: [
+                                    _PluginsMenu(
+                                      commands: commands,
+                                      onRan: onRan,
+                                    ),
+                                  ],
+                                ),
+                                _groups(commands, onRan, [
+                                  (
+                                    l10n.groupComments,
+                                    [
+                                      ViewCommandIds.newComment,
+                                      ViewCommandIds.comments,
+                                    ],
+                                  ),
+                                  (
+                                    l10n.groupTracking,
+                                    [
+                                      ViewCommandIds.modeReview,
+                                      ViewCommandIds.showChanges,
+                                      ViewCommandIds.changes,
+                                    ],
+                                  ),
+                                  (
+                                    l10n.groupChanges,
+                                    [
+                                      ViewCommandIds.previousChange,
+                                      ViewCommandIds.nextChange,
+                                      ViewCommandIds.acceptChange,
+                                      ViewCommandIds.rejectChange,
+                                      ViewCommandIds.acceptAll,
+                                      ViewCommandIds.rejectAll,
+                                    ],
+                                  ),
+                                  (
+                                    l10n.groupReading,
+                                    [ViewCommandIds.modeReading],
+                                  ),
+                                  (
+                                    l10n.groupEditing,
+                                    [
+                                      ViewCommandIds.find,
+                                      ViewCommandIds.replace,
+                                    ],
+                                  ),
+                                ]),
+                              ],
+                            ),
                             RibbonTab.view => _ViewTab(
                               commands: commands,
                               onRan: onRan,
@@ -541,14 +563,15 @@ class _SearchButton extends StatelessWidget {
 Widget _groups(
   CommandRegistry commands,
   VoidCallback onRan,
-  List<(String, List<String>)> groups,
-) => Row(
+  List<(String, List<String>)> groups, {
+  bool more = false, // outro grupo vem depois
+}) => Row(
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: [
     for (final (i, (title, ids)) in groups.indexed)
       RibbonGroup(
         title: title,
-        last: i == groups.length - 1,
+        last: !more && i == groups.length - 1,
         firstRow: [
           for (final id in ids)
             CommandButton(
@@ -1539,6 +1562,53 @@ class _ImageSizeGroupState extends State<ImageSizeGroup> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// O menu Plugins (D-122): os comandos dos ligados e a tela deles.
+class _PluginsMenu extends StatelessWidget {
+  const _PluginsMenu({required this.commands, required this.onRan});
+  final CommandRegistry commands;
+  final VoidCallback onRan;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = QuillTokens.of(context);
+    return MenuAnchor(
+      menuChildren: [
+        for (final id in [...commands.pluginCommandIds, ViewCommandIds.plugins])
+          if (commands[id] case final c?)
+            MenuItemButton(
+              leadingIcon: Icon(
+                c.icon,
+                size: t.density.icon,
+                color: t.colors.onSurface,
+              ),
+              shortcut: commands.shortcutOf(id),
+              onPressed: c.enabled
+                  ? () {
+                      commands.run(id);
+                      onRan();
+                    }
+                  : null,
+              child: Text(
+                c.label,
+                style: t.font.body.copyWith(
+                  color: t.colors.onSurface,
+                  fontFamily: t.font.family,
+                ),
+              ),
+            ),
+      ],
+      builder: (context, controller, _) => WTextButton(
+        icon: Symbols.extension_rounded,
+        label: l10n.menuPlugins,
+        pill: false,
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 }

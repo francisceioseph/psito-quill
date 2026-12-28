@@ -42,7 +42,11 @@ const shareMenuItems = <String?>[
   PageCommandIds.print,
 ];
 
-List<MenuSpec> editorMenus(AppLocalizations l10n) => [
+/// [plugins]: os ids dos comandos dos plugins ligados (`pluginCommandIds`).
+List<MenuSpec> editorMenus(
+  AppLocalizations l10n, {
+  List<String> plugins = const [],
+}) => [
   MenuSpec(l10n.menuFile, const [
     CommandIds.newDocument,
     LayoutCommandIds.newFromTemplate,
@@ -303,6 +307,11 @@ List<MenuSpec> editorMenus(AppLocalizations l10n) => [
   MenuSpec(l10n.menuTools, const [
     CommandIds.spellOnline,
     ViewCommandIds.thesaurus,
+  ]),
+  MenuSpec(l10n.menuPlugins, [
+    ...plugins,
+    if (plugins.isNotEmpty) null,
+    ViewCommandIds.plugins,
   ]),
   MenuSpec(l10n.menuTable, const [
     ViewCommandIds.insertTable,

@@ -48,6 +48,8 @@ target_link_libraries(${PLUGIN_NAME} PRIVATE flutter PkgConfig::GTK PkgConfig::F
 # o instala no bundle é o linux/CMakeLists.txt do app, como programa.
 add_executable(psito-quill-plugin
   "plugin/main.cc"
+  "core/json_scan.cc"
+  "core/lua_json.cc"
   "core/lua_sandbox.cc"
   "core/plugin_confine.cc"
   "core/plugin_wire.cc"

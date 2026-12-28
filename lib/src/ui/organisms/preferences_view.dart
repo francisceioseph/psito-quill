@@ -9,7 +9,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../commands/command_registry.dart';
 import '../../diagnostics/diagnostic_log.dart';
+import '../../files/file_dialogs.dart';
 import '../../files/open_folder.dart';
+import '../../plugins/plugin_manager.dart';
 import '../../settings/settings.dart';
 import '../../sync/phone_service.dart';
 import '../atoms/w_button.dart';
@@ -21,6 +23,7 @@ import '../atoms/w_text_field.dart';
 import '../theme_labels.dart';
 import '../tokens/themes/families.dart';
 import '../tokens/tokens.dart';
+import 'plugins_view.dart';
 import 'phone_section.dart';
 import 'shortcut_dialog.dart';
 
@@ -32,6 +35,7 @@ enum PreferencesSection {
   phone,
   quickAccess,
   shortcuts,
+  plugins,
 }
 
 class PreferencesView extends StatefulWidget {
@@ -39,6 +43,8 @@ class PreferencesView extends StatefulWidget {
     super.key,
     required this.settings,
     this.commands,
+    this.plugins,
+    this.dialogs,
     this.phone,
     this.openBookDir,
     this.onCopy,
@@ -49,6 +55,10 @@ class PreferencesView extends StatefulWidget {
 
   /// Os comandos, para o acesso rápido e os atalhos; sem eles, só o jogo.
   final CommandRegistry? commands;
+
+  /// Os plugins e a janela de escolher a pasta; sem eles, a seção não aparece.
+  final PluginManager? plugins;
+  final FileDialogs? dialogs;
 
   /// O acerto com o telefone (D-129); null: a seção não aparece.
   final PhoneService? phone;
@@ -85,6 +95,8 @@ class _PreferencesViewState extends State<PreferencesView> {
         children: [
           WSegmented<PreferencesSection>(
             label: l10n.preferencesTitle,
+            // Com oito abas, partes iguais cortariam "Atalhos de teclado".
+            byLabel: true,
             segments: [
               WSegment(PreferencesSection.general, l10n.prefGeneral),
               WSegment(PreferencesSection.appearance, l10n.prefAppearance),
@@ -98,6 +110,8 @@ class _PreferencesViewState extends State<PreferencesView> {
               if (widget.commands != null)
                 WSegment(PreferencesSection.quickAccess, l10n.prefQuickAccess),
               WSegment(PreferencesSection.shortcuts, l10n.prefShortcuts),
+              if (widget.plugins != null)
+                WSegment(PreferencesSection.plugins, l10n.menuPlugins),
             ],
             selected: _section,
             onChanged: (v) => setState(() => _section = v),
@@ -118,6 +132,9 @@ class _PreferencesViewState extends State<PreferencesView> {
             ],
             PreferencesSection.quickAccess => _quickAccess(l10n, s),
             PreferencesSection.shortcuts => _shortcuts(l10n, s),
+            PreferencesSection.plugins => [
+              PluginsView(plugins: widget.plugins!, dialogs: widget.dialogs!),
+            ],
           },
         ],
       ),

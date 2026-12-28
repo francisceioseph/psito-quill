@@ -3,7 +3,10 @@
 // quem conta o tempo, e o mata se passar.
 //
 //   Quill  → {"tipo":"rodar","nome":"ola/plugin.lua","codigo":"..."}
+//   Quill  → {"tipo":"comando","id":"verificar"}
 //   plugin → {"tipo":"log","texto":"..."}   (zero ou mais)
+//   plugin → {"tipo":"pedir","funcao":"doc.selecao","args":{...}}, e espera
+//   Quill  → {"valor":...}   ou   {"erro":"..."}
 //   plugin → {"tipo":"fim"}   ou   {"tipo":"fim","erro":"..."}
 #include <unistd.h>
 
@@ -33,16 +36,30 @@ void send(const std::string& body) {
 int main() {
   if (!pqk::confinePlugin()) return kExitNotConfined;
   int logs = 0;
-  pqk::LuaSandbox sandbox(kMemory, kInstructions, [&logs](const std::string& s) {
+  const auto log = [&logs](const std::string& s) {
     if (++logs > kMaxLogs) return;
     send("{\"tipo\":\"log\",\"texto\":" + pqk::jsonString(s.substr(0, kMaxText)) + "}");
-  });
+  };
+  const auto ask = [](const std::string& name, const std::string& args) {
+    send("{\"tipo\":\"pedir\",\"funcao\":" + pqk::jsonString(name) + ",\"args\":" + args + "}");
+    auto reply = pqk::readPluginMessage(STDIN_FILENO);
+    if (!reply) _exit(0);  // o Quill se foi
+    return std::move(*reply);
+  };
+  pqk::LuaSandbox sandbox(kMemory, kInstructions, log, ask);
   while (auto body = pqk::readPluginMessage(STDIN_FILENO)) {
     auto fields = pqk::parseTextFields(*body);
     body.reset();
-    if (!fields || (*fields)["tipo"] != "rodar") _exit(kExitBadMessage);
+    if (!fields) _exit(kExitBadMessage);
     logs = 0;
-    const pqk::LuaResult r = sandbox.run((*fields)["codigo"], (*fields)["nome"]);
+    pqk::LuaResult r;
+    if ((*fields)["tipo"] == "rodar") {
+      r = sandbox.run((*fields)["codigo"], (*fields)["nome"]);
+    } else if ((*fields)["tipo"] == "comando") {
+      r = sandbox.command((*fields)["id"]);
+    } else {
+      _exit(kExitBadMessage);
+    }
     send(r.ok ? "{\"tipo\":\"fim\"}"
               : "{\"tipo\":\"fim\",\"erro\":" + pqk::jsonString(r.error.substr(0, kMaxText)) + "}");
   }

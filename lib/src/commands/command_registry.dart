@@ -66,8 +66,26 @@ class CommandRegistry extends ChangeNotifier {
       throw ArgumentError('comando repetido: ${command.id}');
     }
     _commands[command.id] = command;
+    revision++;
     notifyListeners();
   }
+
+  /// Tira um comando (o de um plugin desligado). O atalho que a pessoa escolheu
+  /// para ele fica nas preferências, e vale de novo se ele voltar.
+  void unregister(String id) {
+    if (_commands.remove(id) == null) return;
+    revision++;
+    notifyListeners();
+  }
+
+  /// Sobe quando um comando entra ou sai: a faixa memoizada olha (D-037).
+  int revision = 0;
+
+  /// Os comandos dos plugins ligados (D-122), na ordem em que entraram.
+  List<String> get pluginCommandIds => [
+    for (final id in _commands.keys)
+      if (id.startsWith('plugin:')) id,
+  ];
 
   Command? operator [](String id) => _commands[id];
   Iterable<Command> get all => _commands.values;
@@ -126,7 +144,8 @@ class CommandRegistry extends ChangeNotifier {
   bool run(String id) {
     final c = _commands[id];
     if (c == null || !c.enabled) return false;
-    // Só o id, uma constante do código (D-118); desligado, nada.
+    // Só o id, uma constante do código (D-118), e o de um plugin entra sem
+    // nome nenhum; desligado, nada.
     diagnostics?.command(id);
     c.run();
     return true;

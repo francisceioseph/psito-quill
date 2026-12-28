@@ -88,6 +88,7 @@ class TextBlock {
     this.marker = '',
     this.source = -1,
     this.look = const TextLook(),
+    this.style = '',
   });
 
   final BlockKind kind;
@@ -105,6 +106,10 @@ class TextBlock {
 
   /// O marcador de um item de lista: "•" ou "3.".
   final String marker;
+
+  /// O estilo com nome do parágrafo ("Text body", "Heading 1", "Cena"): o do
+  /// documento, e não o automático que a formatação direta cria.
+  final String style;
 
   /// O índice dele nos parágrafos de `readParagraphs` (uma tabela conta um);
   /// −1 se não está lá.
@@ -136,6 +141,7 @@ class TextBlock {
     firstLineIndent: firstLineIndent,
     inset: inset,
     marker: marker,
+    style: style,
     source: source,
     look: look,
   );
@@ -320,6 +326,7 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         marker: marker,
         source: frames > 0 && tables == 0 ? -1 : source,
         look: look,
+        style: styles.paragraphName(p.style),
       ),
     );
   }

@@ -13,13 +13,34 @@ class PluginLimits {
   const PluginLimits({
     this.call = const Duration(seconds: 5),
     this.idle = const Duration(seconds: 60),
+    this.requests = 5000,
   });
 
-  /// O tempo de trabalho de uma chamada.
+  /// O tempo de trabalho de uma chamada, sem a espera pelo Quill e pela pessoa.
   final Duration call;
 
   /// Quanto um processo parado espera antes de sair.
   final Duration idle;
+
+  /// Quantos pedidos cabem numa chamada: um plugin que pede sem parar não gasta
+  /// o tempo dele, gasta o do Quill.
+  final int requests;
+}
+
+/// Responde um pedido do plugin (o PluginBroker). Um [PluginDenied] vira um
+/// erro no Lua, com a mensagem dele.
+typedef PluginAnswer = Future<Object?> Function(
+  String name,
+  Map<String, Object?> args,
+);
+
+/// O pedido não pode: a mensagem é para quem escreve o plugin.
+class PluginDenied implements Exception {
+  const PluginDenied(this.message);
+  final String message;
+
+  @override
+  String toString() => 'PluginDenied';
 }
 
 enum PluginFailure {
@@ -41,6 +62,12 @@ enum PluginFailure {
 
   /// O Quill o parou.
   stopped,
+
+  /// Os arquivos mudaram desde que a pessoa o ligou: nada rodou.
+  changed,
+
+  /// Ainda trabalha na chamada anterior.
+  busy,
 }
 
 class PluginResult {
@@ -83,7 +110,22 @@ class PluginHost {
 
   /// Roda [source] no processo do plugin [id]. Uma chamada de cada vez: a
   /// seguinte espera a anterior.
-  Future<PluginResult> run(String id, String source) async {
+  Future<PluginResult> run(String id, String source) =>
+      _use(id, (p) => p.run('$id/plugin.lua', source));
+
+  /// Roda o [command] do plugin [id]. O [source] só vai na primeira vez: o
+  /// processo aberto já o tem.
+  Future<PluginResult> command(
+    String id,
+    String source,
+    String command,
+    PluginAnswer answer,
+  ) => _use(id, (p) => p.command('$id/plugin.lua', source, command, answer));
+
+  Future<PluginResult> _use(
+    String id,
+    Future<PluginResult> Function(_RunningPlugin) work,
+  ) async {
     if (_disposed) return const PluginResult.failed(PluginFailure.stopped);
     final plugin = _running[id] ??= _RunningPlugin(
       launch,
@@ -93,7 +135,7 @@ class PluginHost {
         if (identical(_running[id], p)) _running.remove(id);
       },
     );
-    final result = await plugin.run('$id/plugin.lua', source);
+    final result = await work(plugin);
     if (!result.ok && result.failure != PluginFailure.stopped) {
       diagnostics?.event(DiagEvent.pluginFailed);
     }
@@ -137,22 +179,55 @@ class _RunningPlugin {
   PluginFailure? _ended;
   int _logs = 0;
 
-  Future<PluginResult> run(String name, String source) {
-    final result = _queue.then((_) => _run(name, source));
+  /// Quem responde a chamada de agora; null: ela não pode pedir nada.
+  PluginAnswer? _answer;
+  final _work = Stopwatch();
+  int _requests = 0;
+  bool _waiting = false; // o plugin espera uma resposta
+  bool _loaded = false;
+
+  Future<PluginResult> run(String name, String source) =>
+      _queued(() => _send(_load(name, source)));
+
+  Future<PluginResult> command(
+    String name,
+    String source,
+    String id,
+    PluginAnswer answer,
+  ) => _queued(() async {
+    if (!_loaded) {
+      final r = await _send(_load(name, source), answer);
+      if (!r.ok) {
+        // Pela metade, ele não serve: a chamada seguinte começa de novo.
+        end(PluginFailure.stopped);
+        return r;
+      }
+      _loaded = true;
+    }
+    return _send({'tipo': 'comando', 'id': id}, answer);
+  });
+
+  static Map<String, Object?> _load(String name, String source) => {
+    'tipo': 'rodar',
+    'nome': name,
+    'codigo': source,
+  };
+
+  Future<PluginResult> _queued(Future<PluginResult> Function() work) {
+    final result = _queue.then((_) => work());
     _queue = result.then((_) {});
     return result;
   }
 
-  Future<PluginResult> _run(String name, String source) async {
+  Future<PluginResult> _send(
+    Map<String, Object?> request, [
+    PluginAnswer? answer,
+  ]) async {
     // Parado, ou morto pela chamada que estava na frente.
     if (_ended != null) return const PluginResult.failed(PluginFailure.stopped);
     final Uint8List message;
     try {
-      message = encodePluginMessage({
-        'tipo': 'rodar',
-        'nome': name,
-        'codigo': source,
-      });
+      message = encodePluginMessage(request);
     } on FormatException {
       return const PluginResult.failed(PluginFailure.badMessage);
     }
@@ -161,10 +236,47 @@ class _RunningPlugin {
       return PluginResult.failed(_ended ?? PluginFailure.notStarted);
     }
     final call = _call = Completer();
-    _logs = 0;
-    _timer = Timer(_limits.call, () => end(PluginFailure.timedOut));
+    _answer = answer;
+    _logs = _requests = 0;
+    _work.reset();
     _process!.send(message);
+    _countTime();
     return call.future;
+  }
+
+  void _countTime() {
+    _work.start();
+    _timer = Timer(
+      _limits.call - _work.elapsed,
+      () => end(PluginFailure.timedOut),
+    );
+  }
+
+  /// Responde um pedido. Enquanto isso, o tempo do plugin não corre.
+  Future<void> _ask(String name, Object? args) async {
+    _waiting = true;
+    _work.stop();
+    _timer?.cancel();
+    Uint8List message;
+    try {
+      final answer = _answer;
+      if (answer == null) throw const PluginDenied('aqui não dá para pedir');
+      if (args is! Map<String, Object?>) {
+        throw const PluginDenied('esperava uma tabela com campos');
+      }
+      message = encodePluginMessage({'valor': ?await answer(name, args)});
+    } on PluginDenied catch (e) {
+      message = encodePluginMessage({'erro': e.message});
+    } on FormatException {
+      message = encodePluginMessage({'erro': 'a resposta passou de 1 MB'});
+    } on Object catch (e, stack) {
+      diagnostics?.error(e, stack);
+      message = encodePluginMessage({'erro': 'o Quill não pôde responder'});
+    }
+    if (_ended != null) return; // desligado enquanto a pessoa respondia
+    _waiting = false;
+    _process!.send(message);
+    _countTime();
   }
 
   Future<bool> _start() async {
@@ -206,11 +318,19 @@ class _RunningPlugin {
 
   void _handle(Map<String, Object?> m) {
     final call = _call;
-    if (call == null) throw const FormatException('mensagem sem chamada');
+    if (call == null || _waiting) {
+      throw const FormatException('mensagem fora de hora');
+    }
     switch (m) {
       case {'tipo': 'log', 'texto': final String text}:
         if (++_logs > _maxLogs) throw const FormatException('linhas demais');
         onLog(text);
+      case {'tipo': 'pedir', 'funcao': final String name, 'args': final args}
+          when m.length == 3:
+        if (++_requests > _limits.requests) {
+          throw const FormatException('pedidos demais');
+        }
+        unawaited(_ask(name, args));
       case {'tipo': 'fim', 'erro': final String error}:
         _finish(PluginResult.failed(PluginFailure.script, error));
       case {'tipo': 'fim'} when m.length == 1:
@@ -222,6 +342,8 @@ class _RunningPlugin {
 
   void _finish(PluginResult result) {
     _timer?.cancel();
+    _work.stop();
+    _answer = null;
     _timer = Timer(_limits.idle, () => end(PluginFailure.stopped));
     final call = _call;
     _call = null;
@@ -233,6 +355,7 @@ class _RunningPlugin {
     if (_ended != null) return;
     _ended = reason;
     _timer?.cancel();
+    _answer = null;
     unawaited(_output?.cancel());
     _process?.kill();
     onGone(this);

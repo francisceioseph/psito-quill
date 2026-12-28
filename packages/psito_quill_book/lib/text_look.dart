@@ -193,6 +193,10 @@ class OdfStyles {
     // Os com nome: os que estão no `office:styles`, e não os automáticos.
     final namedEnd = stylesXml.indexOf('</office:styles>');
     for (final (xml, first) in [(stylesXml, true), (contentXml, false)]) {
+      final automatic = (
+        xml.indexOf('<office:automatic-styles'),
+        xml.indexOf('</office:automatic-styles>'),
+      );
       for (final m in _styleDecl.allMatches(xml)) {
         final a = odfAttrs(m[2]!);
         final family = a['style:family'], name = a['style:name'];
@@ -204,6 +208,7 @@ class OdfStyles {
         if (name == null) continue;
         _raw['$family $name'] = (
           parent: a['style:parent-style-name'],
+          automatic: m.start > automatic.$1 && m.start < automatic.$2,
           look: _lookOf(m[3] ?? ''),
         );
         if (first && family == 'paragraph' && m.start < namedEnd) {
@@ -271,7 +276,7 @@ class OdfStyles {
   }
 
   final _faces = <String, String>{};
-  final _raw = <String, ({String? parent, TextLook look})>{};
+  final _raw = <String, ({String? parent, bool automatic, TextLook look})>{};
   final _done = <String, TextLook>{};
   final _numbered = <String, Set<int>>{};
   final _named = <String>[];
@@ -287,6 +292,14 @@ class OdfStyles {
     final s = _raw[key];
     if (s == null) return end;
     return _done[key] = s.look.over(look(family, s.parent, depth + 1));
+  }
+
+  /// O nome do estilo com nome de um parágrafo, e não o do automático que a
+  /// formatação direta cria.
+  String paragraphName(String? name) {
+    final s = _raw['paragraph $name'];
+    final named = s != null && s.automatic ? s.parent : name;
+    return named == null ? '' : odfUnescape(decodeStyleName(named));
   }
 
   bool isNumbered(String? list, int level) =>

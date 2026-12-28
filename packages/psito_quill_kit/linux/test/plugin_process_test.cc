@@ -52,6 +52,10 @@ class Plugin {
     ASSERT_TRUE(pqk::writePluginMessage(
         to, "{\"tipo\":\"rodar\",\"nome\":\"t.lua\",\"codigo\":" + pqk::jsonString(code) + "}"));
   }
+  void command(const std::string& id) {
+    ASSERT_TRUE(pqk::writePluginMessage(to, "{\"tipo\":\"comando\",\"id\":" + pqk::jsonString(id) + "}"));
+  }
+  void reply(const std::string& body) { ASSERT_TRUE(pqk::writePluginMessage(to, body)); }
   bool answers(int ms) {
     pollfd p{from, POLLIN, 0};
     return poll(&p, 1, ms) > 0;
@@ -118,6 +122,76 @@ TEST(PluginProcess, LoopsAndFinalizersFailWithAnError) {
   EXPECT_NE(p.next().find("memória"), std::string::npos);
   p.run("psito.log('vivo')");
   EXPECT_NE(p.next().find("vivo"), std::string::npos);
+}
+
+TEST(PluginProcess, ACommandRunsItsFunction) {
+  Plugin p;
+  p.run("local n = 0; psito.comando('contar', function() n = n + 1; psito.log(n) end)");
+  EXPECT_EQ(p.next(), "{\"tipo\":\"fim\"}");
+  for (const char* n : {"1", "2"}) {
+    p.command("contar");
+    EXPECT_EQ(p.next(), std::string("{\"tipo\":\"log\",\"texto\":\"") + n + "\"}");
+    EXPECT_EQ(p.next(), "{\"tipo\":\"fim\"}");
+  }
+  p.command("outro");
+  EXPECT_NE(p.next().find("não liga o comando"), std::string::npos);
+}
+
+TEST(PluginProcess, AskingWaitsForTheAnswer) {
+  Plugin p;
+  p.run("for _, c in ipairs(psito.livro.capitulos()) do psito.log(c.titulo, c.palavras + 1) end");
+  EXPECT_EQ(p.next(), "{\"tipo\":\"pedir\",\"funcao\":\"livro.capitulos\",\"args\":{}}");
+  EXPECT_FALSE(p.answers(100));
+  p.reply("{\"valor\":[{\"titulo\":\"Pó\",\"palavras\":41,\"parte\":null},{\"titulo\":\"Sal\",\"palavras\":2}]}");
+  EXPECT_NE(p.next().find("Pó\\u000942"), std::string::npos);
+  EXPECT_NE(p.next().find("Sal\\u00093"), std::string::npos);
+  EXPECT_EQ(p.next(), "{\"tipo\":\"fim\"}");
+}
+
+TEST(PluginProcess, ParagraphsComeInBlocks) {
+  Plugin p;
+  p.run("for x in psito.livro.paragrafos('c1') do psito.log(x.texto) end");
+  EXPECT_NE(p.next().find("\"de\":1"), std::string::npos);
+  p.reply("{\"valor\":{\"itens\":[{\"texto\":\"um\"}],\"proximo\":2}}");
+  EXPECT_NE(p.next().find("um"), std::string::npos);
+  EXPECT_NE(p.next().find("\"de\":2"), std::string::npos);
+  p.reply("{\"valor\":{\"itens\":[]}}");
+  EXPECT_EQ(p.next(), "{\"tipo\":\"fim\"}");
+}
+
+TEST(PluginProcess, ARefusalIsAnErrorAtThePluginLine) {
+  Plugin p;
+  p.run("\nlocal ok, e = pcall(psito.doc.selecao)\npsito.log(ok)\nlocal s = psito.doc.selecao()");
+  p.next();
+  p.reply("{\"erro\":\"falta a permissão\"}");
+  EXPECT_NE(p.next().find("false"), std::string::npos);
+  p.next();
+  p.reply("{\"erro\":\"falta a permissão\"}");
+  EXPECT_NE(p.next().find("t.lua:4: falta a permissão"), std::string::npos);
+}
+
+TEST(PluginProcess, ValuesThatDoNotTravelAreErrors) {
+  Plugin p;
+  for (const char* v : {"print", "{print}", "{1, nil, 3}", "{1, a = 2}", "{[2.5] = 1}", "1/0", "0/0",
+                        "(function() local t = {} t.t = t return t end)()", "('x'):rep(2000000)"}) {
+    p.run(std::string("psito.guardar(") + v + ")");
+    EXPECT_NE(p.next().find("\"erro\""), std::string::npos) << v;
+  }
+  p.run("psito.guardar({a = {1, 2.5, true, 'é\"'}, b = {}})");
+  const std::string m = p.next();
+  EXPECT_NE(m.find("\"a\":[1,2.5,true,\"é\\\"\"]"), std::string::npos) << m;
+  EXPECT_NE(m.find("\"b\":{}"), std::string::npos) << m;
+}
+
+TEST(PluginProcess, ABrokenAnswerIsAnError) {
+  Plugin p;
+  for (const char* a : {"", "{", "[1", "{\"valor\":[1,]}", "{\"valor\":01x}", "1", "{\"valor\":\"a}",
+                        "[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]"}) {
+    p.run("psito.ler()");
+    p.next();
+    p.reply(a);
+    EXPECT_NE(p.next().find("não se lê"), std::string::npos) << a;
+  }
 }
 
 TEST(PluginProcess, AnEndlessPatternDiesWithTheKill) {

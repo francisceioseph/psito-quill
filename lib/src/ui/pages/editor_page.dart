@@ -19,6 +19,7 @@ import '../organisms/find_panel.dart';
 import '../organisms/inspector.dart';
 import '../organisms/comments_panel.dart';
 import '../organisms/notes_panel.dart';
+import '../organisms/preferences_view.dart';
 import '../organisms/ribbon.dart';
 import '../templates/editor_template.dart';
 import '../tokens/tokens.dart';
@@ -38,6 +39,7 @@ import 'editor/page_keys.dart';
 import 'editor/panels_controller.dart';
 import 'editor/phone_flows.dart';
 import 'editor/plan_flows.dart';
+import 'editor/plugin_flows.dart';
 
 /// A tela do editor: a faixa (ou os menus do tema 97), a barra de
 /// localizar, a página, o painel Formatar e a barra de status.
@@ -75,7 +77,10 @@ class _EditorPageState extends State<EditorPage>
   final _commentsKey = GlobalKey<CommentsPanelState>();
 
   /// O estado dos painéis: o da esquerda, o localizar, o Arquivo e a cortiça.
-  late final _panels = PanelsController(onLeftChanged: _onLeftChanged);
+  late final _panels = PanelsController(
+    onLeftChanged: _onLeftChanged,
+    afterFrame: WidgetsBinding.instance.addPostFrameCallback,
+  );
   InspectorPart _part = InspectorPart.text;
   DocumentController get doc => widget.workspace.doc;
 
@@ -150,7 +155,7 @@ class _EditorPageState extends State<EditorPage>
     closeFind: _viewFlows.closeFind,
     setLeft: _setLeft,
     openFromCork: _openFromCork,
-    openFile: _openFile,
+    openFile: _panels.openFile,
     tab: () => _tab,
     setTab: (tab) => setState(() => _tab = tab),
     part: () => _part,
@@ -164,6 +169,7 @@ class _EditorPageState extends State<EditorPage>
     panels: _panels,
     backToDocument: _backToDocument,
   );
+  late final _pluginFlows = PluginFlows(widget.workspace, _flowScope);
   late final _slots = EditorSlots(_env);
   late final _sync = ViewSync(
     doc: doc,
@@ -402,16 +408,11 @@ class _EditorPageState extends State<EditorPage>
   void manageStyles() => unawaited(_viewFlows.manageStyles());
 
   @override
-  void openFilePanel() => _openFile(null);
+  void openFilePanel() => _panels.openFile(null);
 
-  void _openFile(FileSection? section) {
-    _panels.openFile(section);
-    // O onRan das barras vem logo depois do comando, antes do quadro: quem
-    // abriu por um atalho não deixa a marca para o próximo clique.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _panels.settleFileOpen(),
-    );
-  }
+  @override
+  void managePlugins() =>
+      _panels.openFile(FileSection.preferences, PreferencesSection.plugins);
 
   @override
   bool get outlineOpen => _panels.left == LeftPanel.outline;
@@ -513,6 +514,7 @@ class _EditorPageState extends State<EditorPage>
         plan: _planFlows,
         l10n: l10n,
       );
+      _pluginFlows.attach(_commands!);
     }
     applyWorkspaceLabels(
       widget.workspace,
@@ -543,6 +545,7 @@ class _EditorPageState extends State<EditorPage>
     if (widget.workspace.onUnsaved != null) widget.workspace.onUnsaved = null;
     widget.workspace.onForeignFormat = null;
     widget.workspace.onRenameUnsaved = null;
+    _pluginFlows.dispose();
     _commands?.dispose();
     _docFocus.dispose();
     HardwareKeyboard.instance.removeHandler(_zenEscape);
@@ -672,6 +675,7 @@ class _EditorPageState extends State<EditorPage>
   /// novo que eles leiam entra aqui, ou o widget fica velho.
   Object _memoKey(BuildContext context) => (
     doc.stateRevision,
+    _commands!.revision, // os comandos dos plugins entram e saem
     books.revision, // o fichário e o título do capítulo
     widget.settings.shortcuts,
     QuillTokens.of(context).id, // o tema aplicado (as preferências mudam antes)

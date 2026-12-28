@@ -272,7 +272,11 @@ class _CommandPaletteState extends State<CommandPalette> {
 
   List<_Item> _items(AppLocalizations l10n) {
     final q = _query.text;
-    final commands = searchCommands(widget.commands, editorMenus(l10n), q);
+    final commands = searchCommands(
+      widget.commands,
+      editorMenus(l10n, plugins: widget.commands.pluginCommandIds),
+      q,
+    );
     final text = _textSearch && q.trim().length >= 2;
     // Os comandos recentes com o menu deles (a lista toda só com o campo
     // vazio: é a mesma que já se monta abaixo).

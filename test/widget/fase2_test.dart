@@ -629,6 +629,8 @@ class _NoView implements EditorViewActions {
       rulerShown = true,
       zenOpen = false;
   @override
+  void managePlugins() {}
+  @override
   void toggleZen() {}
   @override
   void zoomToFit({required bool page}) {}
