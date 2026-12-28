@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../ai/ai_service.dart';
 import '../../commands/command_registry.dart';
 import '../../diagnostics/diagnostic_log.dart';
 import '../../files/file_dialogs.dart';
@@ -23,6 +24,7 @@ import '../atoms/w_text_field.dart';
 import '../theme_labels.dart';
 import '../tokens/themes/families.dart';
 import '../tokens/tokens.dart';
+import 'ai_section.dart';
 import 'plugins_view.dart';
 import 'phone_section.dart';
 import 'shortcut_dialog.dart';
@@ -33,6 +35,7 @@ enum PreferencesSection {
   accessibility,
   privacy,
   phone,
+  ai,
   quickAccess,
   shortcuts,
   plugins,
@@ -46,6 +49,7 @@ class PreferencesView extends StatefulWidget {
     this.plugins,
     this.dialogs,
     this.phone,
+    this.ai,
     this.openBookDir,
     this.onCopy,
     this.initial = PreferencesSection.general,
@@ -62,6 +66,9 @@ class PreferencesView extends StatefulWidget {
 
   /// O acerto com o telefone (D-129); null: a seção não aparece.
   final PhoneService? phone;
+
+  /// A integração com IA (D-155); null: a seção não aparece.
+  final AiService? ai;
   final String? openBookDir;
   final ValueChanged<String>? onCopy;
   final PreferencesSection initial;
@@ -95,7 +102,7 @@ class _PreferencesViewState extends State<PreferencesView> {
         children: [
           WSegmented<PreferencesSection>(
             label: l10n.preferencesTitle,
-            // Com oito abas, partes iguais cortariam "Atalhos de teclado".
+            // Com nove abas, partes iguais cortariam "Atalhos de teclado".
             byLabel: true,
             segments: [
               WSegment(PreferencesSection.general, l10n.prefGeneral),
@@ -107,6 +114,8 @@ class _PreferencesViewState extends State<PreferencesView> {
               WSegment(PreferencesSection.privacy, l10n.prefPrivacy),
               if (widget.phone != null)
                 WSegment(PreferencesSection.phone, l10n.prefPhone),
+              if (widget.ai != null)
+                WSegment(PreferencesSection.ai, l10n.prefAi),
               if (widget.commands != null)
                 WSegment(PreferencesSection.quickAccess, l10n.prefQuickAccess),
               WSegment(PreferencesSection.shortcuts, l10n.prefShortcuts),
@@ -126,6 +135,14 @@ class _PreferencesViewState extends State<PreferencesView> {
               if (widget.phone case final p?)
                 PhoneSection(
                   service: p,
+                  openBookDir: widget.openBookDir,
+                  onCopy: widget.onCopy,
+                ),
+            ],
+            PreferencesSection.ai => [
+              if (widget.ai case final ai?)
+                AiSection(
+                  service: ai,
                   openBookDir: widget.openBookDir,
                   onCopy: widget.onCopy,
                 ),

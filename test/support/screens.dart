@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:psito_quill/src/ai/ai_service.dart';
 import 'package:psito_quill/src/commands/commands_book.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
@@ -190,6 +191,7 @@ Future<ScreenDriver> pumpScreen(
   );
   // Antes da página, como no app.
   fakePhone(h);
+  fakeAi(h);
   if (!screen.document) {
     h.recents.add(h.file('conto.odt'));
   }
@@ -374,6 +376,13 @@ final inventoryScreens = <Screen>[
   }),
   const Screen('Preferências', _openPreferences),
   const Screen('Preferências, o telefone', _openPhone),
+  const Screen('Preferências, a integração com IA', _openAi),
+  Screen('diálogo Ligar a integração com IA', (d) async {
+    fakeAi(d.harness, on: false);
+    await _openAi(d);
+    await d.tester.tap(find.bySemanticsLabel('Ligar a integração com IA'));
+    await d.settle();
+  }),
   Screen('diálogo Parear um telefone', (d) async {
     await _openPhone(d);
     final pair = find.text('Parear um telefone…');
@@ -440,6 +449,27 @@ Future<void> _openPhone(ScreenDriver d) async {
 }
 
 /// O serviço do telefone que parece ligado, sem abrir a rede.
+/// A seção da IA (D-155).
+Future<void> _openAi(ScreenDriver d) async {
+  await _openPreferences(d);
+  await d.tester.tap(find.text('Integração com IA').last);
+  await d.settle();
+}
+
+/// A integração com um livro liberado, sem abrir o socket: ela só parece ligada.
+AiService fakeAi(Harness h, {bool on = true}) {
+  final store = File('${h.dir.path}/ia.json')
+    ..writeAsStringSync(
+      jsonEncode({
+        if (on) 'entendido': true,
+        if (on) 'ligada': true,
+        'livros': ['/livros/Dustland.psitobook'],
+      }),
+    );
+  return h.workspace.ai = AiService(store, h.workspace, session: h.dir)
+    ..state = on ? AiState.on : AiState.off;
+}
+
 PhoneService fakePhone(Harness h, {bool paired = false}) {
   final dir = Directory('${h.dir.path}/telefone')..createSync(recursive: true);
   if (paired) {

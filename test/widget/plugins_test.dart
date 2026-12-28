@@ -22,6 +22,7 @@ import '../support/clickables.dart';
 import '../support/fake_plugin_process.dart';
 import '../support/harness.dart';
 import '../support/plugin_stub.dart';
+import '../support/screens.dart' show fakeAi;
 import '../support/real_fonts.dart';
 
 void main() {
@@ -318,7 +319,8 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    // Com o telefone também: é a fileira mais cheia.
+    // Com o telefone e a IA também: é a fileira mais cheia.
+    fakeAi(h);
     h.workspace.phone = PhoneService(
       Directory('${h.dir.path}/telefone'),
       announce: false,

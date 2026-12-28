@@ -4577,6 +4577,125 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pluginExportLabel => 'Arquivo de texto';
 
   @override
+  String get prefAi => 'Integração com IA';
+
+  @override
+  String get commandAi => 'Integração com IA…';
+
+  @override
+  String get aiWarnTitle => 'O seu texto pode sair deste computador';
+
+  @override
+  String get aiWarnBody =>
+      'Uma IA só trabalha com o que recebe. Ao liberar um livro, tudo o que ela ler dele será enviado a um modelo de linguagem (LLM), que pode estar na nuvem, nos servidores de outra empresa.';
+
+  @override
+  String get aiWarnWhere =>
+      'O Quill não sabe para onde o texto vai, nem o que é feito dele depois. Isso depende do programa que você conectar e dos termos dele.';
+
+  @override
+  String get aiWarnGone =>
+      'O que já foi enviado não volta: desligar aqui só impede as próximas leituras.';
+
+  @override
+  String get aiWarnLocal =>
+      'Com um modelo que roda neste computador, o texto pode não sair daqui. Confirme no programa que você usa.';
+
+  @override
+  String get aiWarnFiles =>
+      'O Quill só controla o que passa por ele. Um programa com acesso às suas pastas pode abrir o arquivo do livro por conta própria.';
+
+  @override
+  String get aiUnderstood => 'Entendi que o texto pode sair deste computador';
+
+  @override
+  String get aiTurnOnTitle => 'Ligar a integração com IA?';
+
+  @override
+  String get aiTurnOn => 'Ligar';
+
+  @override
+  String get aiSwitch => 'Ligar a integração com IA';
+
+  @override
+  String get aiSwitchNote =>
+      'Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. Ele não muda nada no livro.';
+
+  @override
+  String get aiFailed =>
+      'Não deu para ligar a integração. Pode haver outro Quill aberto.';
+
+  @override
+  String get aiBooks => 'Livros que a IA pode ler';
+
+  @override
+  String get aiBooksNote =>
+      'Só os capítulos do manuscrito, também com o que ainda não foi salvo. As notas, as batidas, os rascunhos, a referência e os comentários não vão. A IA só alcança o livro que estiver aberto.';
+
+  @override
+  String get aiNoBooks => 'Abra um livro para poder liberá-lo.';
+
+  @override
+  String get aiConnect => 'Conectar uma IA';
+
+  @override
+  String get aiConnectNote =>
+      'No Claude Code, rode o comando no terminal. Nos outros programas que aceitam servidores MCP locais, cole a configuração no arquivo deles.';
+
+  @override
+  String get aiCopyCommand => 'Copiar o comando do Claude Code';
+
+  @override
+  String get aiCopyConfig => 'Copiar a configuração';
+
+  @override
+  String get aiSession => 'O que aconteceu nesta sessão';
+
+  @override
+  String get aiSessionNote =>
+      'Só fica na memória, sem o texto, e some ao fechar o Quill.';
+
+  @override
+  String get aiNothing => 'Nada foi lido.';
+
+  @override
+  String get aiUnknown => 'Um programa';
+
+  @override
+  String aiDidList(String program) {
+    return '$program: viu a lista de capítulos';
+  }
+
+  @override
+  String aiDidChapter(String program, String title) {
+    return '$program: leu “$title”';
+  }
+
+  @override
+  String aiDidSearch(String program) {
+    return '$program: procurou no livro';
+  }
+
+  @override
+  String aiDidSelection(String program, String title) {
+    return '$program: leu a seleção em “$title”';
+  }
+
+  @override
+  String get aiStatus => 'IA conectada: lendo';
+
+  @override
+  String get aiStatusTip =>
+      'Um programa de IA está ligado ao Quill. Clique para ver o que ele leu ou para desligar.';
+
+  @override
+  String get aiConnected =>
+      'Uma IA se conectou ao Quill. O que ela ler pode sair deste computador.';
+
+  @override
+  String get aiConnectedSee => 'Ver';
+
+  @override
   String get prefPhone => 'Telefone';
 
   @override

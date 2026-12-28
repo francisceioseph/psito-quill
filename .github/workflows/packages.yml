@@ -57,6 +57,8 @@ jobs:
           dpkg-deb -c build/deb/*.deb | grep -q 'usr/bin/psito-quill'
           # The plugin process (D-121) must be there, and be executable.
           dpkg-deb -c build/deb/*.deb | grep -q '^-rwxr-xr-x.*/lib/psito-quill-plugin$'
+          # And the one an AI opens (D-155).
+          dpkg-deb -c build/deb/*.deb | grep -q '^-rwxr-xr-x.*/lib/psito-quill-mcp$'
       - name: Attach them to the release
         run: gh release upload "$TAG" build/deb/*.deb build/rpm/*.rpm build/tar/*.tar.gz --clobber
       - name: Fetch the last three versions

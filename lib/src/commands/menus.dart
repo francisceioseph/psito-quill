@@ -308,6 +308,8 @@ List<MenuSpec> editorMenus(
   MenuSpec(l10n.menuTools, const [
     CommandIds.spellOnline,
     ViewCommandIds.thesaurus,
+    null,
+    ViewCommandIds.ai,
   ]),
   MenuSpec(l10n.menuPlugins, [
     ...plugins,

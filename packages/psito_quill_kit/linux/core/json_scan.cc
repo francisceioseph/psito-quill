@@ -142,4 +142,58 @@ bool JsonScan::string(std::string& out) {
   return false;
 }
 
+bool JsonScan::skip(int depth) {
+  if (depth <= 0) return false;
+  size_t begin, end;
+  std::string text;
+  switch (peek()) {
+    case '"': return string(text);
+    case 't': return word("true");
+    case 'f': return word("false");
+    case 'n': return word("null");
+    case '[':
+      eat('[');
+      if (eat(']')) return true;
+      do {
+        if (!skip(depth - 1)) return false;
+      } while (eat(','));
+      return eat(']');
+    case '{':
+      eat('{');
+      if (eat('}')) return true;
+      do {
+        text.clear();
+        if (!string(text) || !eat(':') || !skip(depth - 1)) return false;
+      } while (eat(','));
+      return eat('}');
+    default: return number(begin, end);
+  }
+}
+
+std::optional<std::map<std::string, std::string>> parseRawFields(const std::string& json) {
+  constexpr int kMaxDepth = 32;
+  JsonScan scan(json);
+  std::map<std::string, std::string> fields;
+  if (!scan.eat('{')) return std::nullopt;
+  if (!scan.eat('}')) {
+    do {
+      std::string key;
+      if (!scan.string(key) || !scan.eat(':')) return std::nullopt;
+      const size_t from = scan.position();
+      if (!scan.skip(kMaxDepth)) return std::nullopt;
+      fields[key] = json.substr(from, scan.position() - from);
+    } while (scan.eat(','));
+    if (!scan.eat('}')) return std::nullopt;
+  }
+  if (!scan.atEnd()) return std::nullopt;
+  return fields;
+}
+
+std::optional<std::string> rawString(const std::string& raw) {
+  JsonScan scan(raw);
+  std::string out;
+  if (!scan.string(out) || !scan.atEnd()) return std::nullopt;
+  return out;
+}
+
 }  // namespace pqk

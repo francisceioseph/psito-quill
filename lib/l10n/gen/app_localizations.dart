@@ -8102,6 +8102,204 @@ abstract class AppLocalizations {
   /// **'Arquivo de texto'**
   String get pluginExportLabel;
 
+  /// No description provided for @prefAi.
+  ///
+  /// In pt, this message translates to:
+  /// **'Integração com IA'**
+  String get prefAi;
+
+  /// No description provided for @commandAi.
+  ///
+  /// In pt, this message translates to:
+  /// **'Integração com IA…'**
+  String get commandAi;
+
+  /// No description provided for @aiWarnTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'O seu texto pode sair deste computador'**
+  String get aiWarnTitle;
+
+  /// No description provided for @aiWarnBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma IA só trabalha com o que recebe. Ao liberar um livro, tudo o que ela ler dele será enviado a um modelo de linguagem (LLM), que pode estar na nuvem, nos servidores de outra empresa.'**
+  String get aiWarnBody;
+
+  /// No description provided for @aiWarnWhere.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill não sabe para onde o texto vai, nem o que é feito dele depois. Isso depende do programa que você conectar e dos termos dele.'**
+  String get aiWarnWhere;
+
+  /// No description provided for @aiWarnGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que já foi enviado não volta: desligar aqui só impede as próximas leituras.'**
+  String get aiWarnGone;
+
+  /// No description provided for @aiWarnLocal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com um modelo que roda neste computador, o texto pode não sair daqui. Confirme no programa que você usa.'**
+  String get aiWarnLocal;
+
+  /// No description provided for @aiWarnFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill só controla o que passa por ele. Um programa com acesso às suas pastas pode abrir o arquivo do livro por conta própria.'**
+  String get aiWarnFiles;
+
+  /// No description provided for @aiUnderstood.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entendi que o texto pode sair deste computador'**
+  String get aiUnderstood;
+
+  /// No description provided for @aiTurnOnTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligar a integração com IA?'**
+  String get aiTurnOnTitle;
+
+  /// No description provided for @aiTurnOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligar'**
+  String get aiTurnOn;
+
+  /// No description provided for @aiSwitch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligar a integração com IA'**
+  String get aiSwitch;
+
+  /// No description provided for @aiSwitchNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. Ele não muda nada no livro.'**
+  String get aiSwitchNote;
+
+  /// No description provided for @aiFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para ligar a integração. Pode haver outro Quill aberto.'**
+  String get aiFailed;
+
+  /// No description provided for @aiBooks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Livros que a IA pode ler'**
+  String get aiBooks;
+
+  /// No description provided for @aiBooksNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só os capítulos do manuscrito, também com o que ainda não foi salvo. As notas, as batidas, os rascunhos, a referência e os comentários não vão. A IA só alcança o livro que estiver aberto.'**
+  String get aiBooksNote;
+
+  /// No description provided for @aiNoBooks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra um livro para poder liberá-lo.'**
+  String get aiNoBooks;
+
+  /// No description provided for @aiConnect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectar uma IA'**
+  String get aiConnect;
+
+  /// No description provided for @aiConnectNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'No Claude Code, rode o comando no terminal. Nos outros programas que aceitam servidores MCP locais, cole a configuração no arquivo deles.'**
+  String get aiConnectNote;
+
+  /// No description provided for @aiCopyCommand.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar o comando do Claude Code'**
+  String get aiCopyCommand;
+
+  /// No description provided for @aiCopyConfig.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar a configuração'**
+  String get aiCopyConfig;
+
+  /// No description provided for @aiSession.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que aconteceu nesta sessão'**
+  String get aiSession;
+
+  /// No description provided for @aiSessionNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só fica na memória, sem o texto, e some ao fechar o Quill.'**
+  String get aiSessionNote;
+
+  /// No description provided for @aiNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada foi lido.'**
+  String get aiNothing;
+
+  /// No description provided for @aiUnknown.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um programa'**
+  String get aiUnknown;
+
+  /// No description provided for @aiDidList.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: viu a lista de capítulos'**
+  String aiDidList(String program);
+
+  /// No description provided for @aiDidChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: leu “{title}”'**
+  String aiDidChapter(String program, String title);
+
+  /// No description provided for @aiDidSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: procurou no livro'**
+  String aiDidSearch(String program);
+
+  /// No description provided for @aiDidSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: leu a seleção em “{title}”'**
+  String aiDidSelection(String program, String title);
+
+  /// No description provided for @aiStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'IA conectada: lendo'**
+  String get aiStatus;
+
+  /// No description provided for @aiStatusTip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um programa de IA está ligado ao Quill. Clique para ver o que ele leu ou para desligar.'**
+  String get aiStatusTip;
+
+  /// No description provided for @aiConnected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma IA se conectou ao Quill. O que ela ler pode sair deste computador.'**
+  String get aiConnected;
+
+  /// No description provided for @aiConnectedSee.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver'**
+  String get aiConnectedSee;
+
   /// No description provided for @prefPhone.
   ///
   /// In pt, this message translates to:

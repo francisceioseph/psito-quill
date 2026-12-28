@@ -2398,3 +2398,14 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 
 - **O defeito,** achado pelo teste do D-152: na 24.2, uma edição até uns 100 ms depois de salvar não avisa que o documento voltou a ter o que salvar. O Quill seguia com "salvo", e fechar perdia o texto sem perguntar, até o próximo salvamento. Medido: 100, 30 e 0 ms falham; 250 e 600 ms, não.
 - **O conserto:** uma edição até 1 s depois do `DocumentSaved` marca a aba como modificada na hora (`_markRecovery`). As teclas que só andam (`VclKey.moves`) não contam. No pior caso, uma edição que não mudou nada pergunta à toa.
+
+## D-155 · A integração com IA, só a leitura
+
+- **O pedido:** o Francisco leva o texto ao Claude e traz de volta, copiando e colando. A ideia é a IA ler o livro aberto no Quill. O plano inteiro está no `docs/IA-PLANO.md`; esta decisão cobre as etapas 0 a 2 (ligar, avisar e ler). A escrita vem depois, com a própria decisão.
+- **A regra de privacidade muda:** a integração começa desligada. Ligada, um programa deste computador lê só os livros liberados, e o que ele lê pode ir para a nuvem: o Quill avisa antes e não esconde. O Quill, ele mesmo, não abre conexão com a internet.
+- **O caminho:** a IA abre o `psito-quill-mcp` (C++, no bundle), que fala MCP pela entrada e pela saída padrão e repassa cada pedido por um socket do sistema de arquivos (`$XDG_RUNTIME_DIR/psito-quill/ia.sock`). O `AiChannel` só atende numa pasta da sessão fechada às outras contas, e só com a integração ligada. Com o Quill fechado, as ferramentas continuam na lista e dizem o que fazer.
+- **Quem responde** é o `AiBroker` (Proxy de proteção), com quatro ferramentas: `livro`, `ler_capitulo`, `procurar` e `selecao`. Só o manuscrito: as notas, as batidas, os rascunhos, a referência e os comentários não têm caminho. Um livro não liberado não diz nem o título.
+- **A licença é por livro e deste computador** (`ia.json`, na pasta de configuração), nunca no `livro.json`: copiar o livro, ou levá-lo ao telefone, não a leva junto.
+- **O aviso** fica sempre no alto da seção, e a primeira ligação pede para marcar "Entendi". Enquanto há uma IA conectada, a barra de status diz; a primeira conexão da sessão também dá um aviso, para quem esconde a barra. O que foi lido fica numa lista só na memória, sem o texto.
+- **As duas formas do MCP:** a de 2026-07-28 (sem o `initialize`) e as de antes. O Claude Code 2.1.358 usou a nova.
+- **O que não cobre:** um programa com acesso às pastas da pessoa abre o arquivo do livro por conta própria. O aviso diz isso.

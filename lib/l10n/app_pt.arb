@@ -2088,6 +2088,73 @@
   "pluginWindowTitle": "Plugin: {name}",
   "@pluginWindowTitle": {"placeholders": {"name": {"type": "String"}}},
   "pluginExportLabel": "Arquivo de texto",
+  "prefAi": "Integração com IA",
+  "commandAi": "Integração com IA…",
+  "aiWarnTitle": "O seu texto pode sair deste computador",
+  "aiWarnBody": "Uma IA só trabalha com o que recebe. Ao liberar um livro, tudo o que ela ler dele será enviado a um modelo de linguagem (LLM), que pode estar na nuvem, nos servidores de outra empresa.",
+  "aiWarnWhere": "O Quill não sabe para onde o texto vai, nem o que é feito dele depois. Isso depende do programa que você conectar e dos termos dele.",
+  "aiWarnGone": "O que já foi enviado não volta: desligar aqui só impede as próximas leituras.",
+  "aiWarnLocal": "Com um modelo que roda neste computador, o texto pode não sair daqui. Confirme no programa que você usa.",
+  "aiWarnFiles": "O Quill só controla o que passa por ele. Um programa com acesso às suas pastas pode abrir o arquivo do livro por conta própria.",
+  "aiUnderstood": "Entendi que o texto pode sair deste computador",
+  "aiTurnOnTitle": "Ligar a integração com IA?",
+  "aiTurnOn": "Ligar",
+  "aiSwitch": "Ligar a integração com IA",
+  "aiSwitchNote": "Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. Ele não muda nada no livro.",
+  "aiFailed": "Não deu para ligar a integração. Pode haver outro Quill aberto.",
+  "aiBooks": "Livros que a IA pode ler",
+  "aiBooksNote": "Só os capítulos do manuscrito, também com o que ainda não foi salvo. As notas, as batidas, os rascunhos, a referência e os comentários não vão. A IA só alcança o livro que estiver aberto.",
+  "aiNoBooks": "Abra um livro para poder liberá-lo.",
+  "aiConnect": "Conectar uma IA",
+  "aiConnectNote": "No Claude Code, rode o comando no terminal. Nos outros programas que aceitam servidores MCP locais, cole a configuração no arquivo deles.",
+  "aiCopyCommand": "Copiar o comando do Claude Code",
+  "aiCopyConfig": "Copiar a configuração",
+  "aiSession": "O que aconteceu nesta sessão",
+  "aiSessionNote": "Só fica na memória, sem o texto, e some ao fechar o Quill.",
+  "aiNothing": "Nada foi lido.",
+  "aiUnknown": "Um programa",
+  "aiDidList": "{program}: viu a lista de capítulos",
+  "@aiDidList": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDidChapter": "{program}: leu “{title}”",
+  "@aiDidChapter": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDidSearch": "{program}: procurou no livro",
+  "@aiDidSearch": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDidSelection": "{program}: leu a seleção em “{title}”",
+  "@aiDidSelection": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiStatus": "IA conectada: lendo",
+  "aiStatusTip": "Um programa de IA está ligado ao Quill. Clique para ver o que ele leu ou para desligar.",
+  "aiConnected": "Uma IA se conectou ao Quill. O que ela ler pode sair deste computador.",
+  "aiConnectedSee": "Ver",
   "prefPhone": "Telefone",
   "prefPhoneOn": "Levar os livros ao telefone",
   "prefPhoneOnNote": "O Quill de bolso traz os livros escolhidos quando o telefone está na mesma rede que este computador. Ligado, o Quill atende uma porta da rede local, e só os telefones pareados entram. Nada passa pela internet.",

@@ -661,6 +661,8 @@ O que a fase cobre (a lista de 23/11/2026):
 
 **A Etapa 14 dos ajustes, antes da Fase 5: o dia de quem escreve um livro longo** (22/12/2026, `docs/AJUSTES-ETAPA14.md`, D-118 a D-120). O app visto com um livro de 42 capítulos, e dezesseis melhorias por ROI: o livro reabre onde a pessoa parou, o fichário, a cortiça e o Roteiro mostram o capítulo da tela, Alt+Page Up/Down anda pelos capítulos, o Esc fecha qualquer janela, e "Substituir no livro" troca um nome no manuscrito inteiro, com um instantâneo de cada capítulo. Entrou também o registro de diagnóstico, desligado por padrão.
 
+**A integração com IA** (28/12/2026, `docs/IA-PLANO.md`, D-155): o Claude, ou outro programa com MCP, lê o livro aberto, se a pessoa ligar e liberar. Feitas as etapas 0 a 2; falta a escrita.
+
 **Fase 5: plugins**
 - **O plano detalhado** está no `docs/FASE5-PLANO.md` (22/12/2026, proposta): oito etapas, dos sinônimos à IA local. Ele revê o `psito.doc.uno` da seção 7, que não é seguro, e a thread de plugins (1.4), que já virou um processo (D-121).
 - A API `psito.*` v1, o gerenciador de plugins com permissões, os 4 plugins de exemplo, e temas vindos de plugins.

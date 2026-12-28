@@ -100,7 +100,14 @@ void main() {
   }
 
   test('o código do app não abre a rede', () {
-    expect(networkIn('lib'), isEmpty);
+    // O canal da integração com IA (D-155) é um socket do sistema de arquivos.
+    const channel = 'lib/src/ai/ai_channel.dart';
+    expect(networkIn('lib').keys, [channel]);
+    final text = File(channel).readAsStringSync();
+    expect(text, contains('InternetAddressType.unix'));
+    final reaches = RegExp(r'(?:Socket\.connect|Socket\.bind)\((\w+)');
+    expect(reaches.allMatches(text).map((m) => m[1]).toSet(), {'address'});
+    expect('InternetAddress('.allMatches(text), hasLength(1));
     expect(networkIn('packages/psito_quill_book/lib'), isEmpty);
     expect(networkIn('apps/bolso/lib'), isEmpty);
   });
@@ -130,7 +137,8 @@ void main() {
   test('o núcleo nativo não abre a rede nem grava arquivo', () {
     // As ferramentas de medição (linux/tools) gravam PPMs: não entram no app.
     // O plugin_process_test tenta abrir a rede para provar que o processo de um
-    // plugin não consegue (D-121).
+    // plugin não consegue (D-121). O psito-quill-mcp só usa um socket do
+    // sistema de arquivos (D-155): o teste a seguir confere.
     final core = Directory('packages/psito_quill_kit/linux');
     final writes = RegExp(
       r'fopen\([^)]*"[wa]|ofstream|<sys/socket\.h>|curl|SAL_LOG_FILE',
@@ -144,11 +152,22 @@ void main() {
               (f) =>
                   !f.path.contains('/tools/') &&
                   !f.path.endsWith('/test/plugin_process_test.cc') &&
+                  !f.path.endsWith('/test/mcp_test.cc') &&
+                  !f.path.endsWith('/mcp/main.cc') &&
                   (f.path.endsWith('.cc') || f.path.endsWith('.h')),
             )) {
       final m = writes.firstMatch(f.readAsStringSync());
       if (m != null) hits.add('${f.path}: ${m[0]}');
     }
     expect(hits, isEmpty);
+  });
+
+  test('o programa que a IA abre só fala com o socket do Quill (D-155)', () {
+    final text = File('packages/psito_quill_kit/linux/mcp/main.cc')
+        .readAsStringSync();
+    expect(RegExp(r'\bAF_\w+').allMatches(text).map((m) => m[0]).toSet(), {
+      'AF_UNIX',
+    });
+    expect(text, isNot(contains(RegExp(r'netinet|arpa/|netdb|fopen|fstream'))));
   });
 }

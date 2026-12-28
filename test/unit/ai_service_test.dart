@@ -1,0 +1,390 @@
+// A integração com IA (D-155) pelo socket de verdade, com um cliente que fala
+// como o psito-quill-mcp.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ai/ai_broker.dart';
+import 'package:psito_quill/src/ai/ai_channel.dart';
+import 'package:psito_quill/src/ai/ai_service.dart';
+import 'package:psito_quill/src/book/book.dart';
+import 'package:psito_quill_book/paragraphs.dart';
+
+import '../support/harness.dart';
+import '../support/odt_stub.dart';
+
+class _Client {
+  _Client(this.socket) {
+    unawaited(socket.done.then((_) {}, onError: (_) {}));
+    socket.listen(
+      (d) {
+        _in.add(d);
+        _look();
+      },
+      onError: (_) {},
+      onDone: () {
+        closed = true;
+        _next?.complete(null);
+        _next = null;
+      },
+    );
+  }
+  static Future<_Client> connect(String session) async => _Client(
+    await Socket.connect(
+      InternetAddress(
+        '$session/psito-quill/ia.sock',
+        type: InternetAddressType.unix,
+      ),
+      0,
+    ),
+  );
+
+  final Socket socket;
+  final _in = BytesBuilder();
+  Completer<Map<String, Object?>?>? _next;
+  bool closed = false;
+
+  void _look() {
+    final b = _in.toBytes();
+    if (b.length < 4 || _next == null) return;
+    final size = ByteData.sublistView(b).getUint32(0, Endian.little);
+    if (b.length < 4 + size) return;
+    _in.clear();
+    final next = _next!;
+    _next = null;
+    next.complete(
+      jsonDecode(utf8.decode(b.sublist(4, 4 + size))) as Map<String, Object?>,
+    );
+  }
+
+  /// null: a conexão caiu.
+  Future<Map<String, Object?>?> raw(List<int> body, {int? size}) {
+    final next = _next = Completer();
+    final head = ByteData(4)..setUint32(0, size ?? body.length, Endian.little);
+    socket
+      ..add(head.buffer.asUint8List())
+      ..add(body);
+    return next.future.timeout(const Duration(seconds: 5));
+  }
+
+  Future<Map<String, Object?>?> call(
+    String tool, [
+    Map<String, Object?> args = const {},
+  ]) => raw(
+    utf8.encode(
+      jsonEncode({
+        'programa': 'Claude',
+        'ferramenta': tool,
+        'argumentos': args,
+      }),
+    ),
+  );
+}
+
+void main() {
+  late Harness h;
+  late AiService ai;
+  late Directory session;
+  late String dir;
+  final more = <AiService>[];
+
+  AiService service() {
+    final s = AiService(
+      File('${h.dir.path}/ia.json'),
+      h.workspace,
+      session: session,
+    );
+    more.add(s);
+    return s;
+  }
+
+  setUp(() {
+    h = Harness();
+    session = Directory.systemTemp.createTempSync('ia-');
+    // Como a pasta da sessão de verdade: só desta conta.
+    Process.runSync('chmod', ['700', session.path]);
+    dir = '${h.dir.path}/b.psitobook';
+    Directory('$dir/capitulos').createSync(recursive: true);
+    BookNode chapter(String id, String title, List<String> text) {
+      writeOdtStub('$dir/capitulos/$id.odt', text);
+      return BookNode(
+        id: id,
+        kind: BookNodeKind.chapter,
+        title: title,
+        file: 'capitulos/$id.odt',
+        words: 3,
+      );
+    }
+
+    h.workspace.book.adopt(
+      dir,
+      Book(
+        title: 'Terra',
+        nodes: [
+          chapter('c1', 'Pó', ['Um poço.', 'Dois * dois.']),
+          BookNode(
+            id: 'p1',
+            kind: BookNodeKind.part,
+            title: 'Parte I',
+            children: [
+              chapter('c2', 'Sal', [
+                for (var i = 0; i < 1200; i++) 'Linha $i ${'x' * 60}',
+              ]),
+            ],
+          ),
+        ],
+        drafts: [
+          chapter('r1', 'Segredo', ['Um poço secreto.']),
+        ],
+      ),
+    );
+    ai = service();
+  });
+  tearDown(() async {
+    for (final s in more) {
+      await s.setEnabled(false);
+      s.dispose();
+    }
+    more.clear();
+    h.dispose();
+    session.deleteSync(recursive: true);
+  });
+
+  String sock() => '${session.path}/psito-quill/ia.sock';
+  bool there(String p) =>
+      FileSystemEntity.typeSync(p, followLinks: false) !=
+      FileSystemEntityType.notFound;
+
+  Future<_Client> on({bool allow = true}) async {
+    await ai.setEnabled(true, understood: true);
+    expect(ai.state, AiState.on);
+    if (allow) ai.setCanRead(dir, true);
+    return _Client.connect(session.path);
+  }
+
+  test('Dado o Quill recém-instalado, então está desligada, sem socket, e não '
+      'liga sem a pessoa ter entendido o aviso', () async {
+    await ai.resume();
+    expect((ai.enabled, ai.state), (false, AiState.off));
+    await ai.setEnabled(true);
+    expect((ai.enabled, ai.state), (false, AiState.off));
+    expect(there(sock()), isFalse);
+  });
+
+  test('Dada a integração ligada, quando a desligo, então a conexão cai e o '
+      'socket some; ligada, volta com o Quill, com os livros', () async {
+    final c = await on();
+    expect((await c.call('livro'))?['erro'], isNull);
+    expect(ai.connected, isTrue);
+    await ai.setEnabled(false);
+    expect((ai.connected, ai.state), (false, AiState.off));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(c.closed, isTrue);
+    expect(there(sock()), isFalse);
+
+    await ai.setEnabled(true); // já entendeu
+    await ai.setEnabled(false);
+    File('${h.dir.path}/ia.json').writeAsStringSync(
+      jsonEncode({
+        'entendido': true,
+        'ligada': true,
+        'livros': [dir],
+      }),
+    );
+    final again = service();
+    await again.resume();
+    expect((again.state, again.canRead(dir)), (AiState.on, true));
+  });
+
+  test('Dadas preferências estragadas, então começa desligada', () {
+    for (final bad in ['{', '[]', '{"ligada":true}', '{"livros":7}']) {
+      File('${h.dir.path}/ia.json').writeAsStringSync(bad);
+      expect(service().enabled, isFalse);
+    }
+  });
+
+  test('Dado um livro não liberado, então nenhuma resposta diz nem o título, e '
+      'nada entra na lista', () async {
+    final c = await on(allow: false);
+    for (final (tool, args) in [
+      ('livro', <String, Object?>{}),
+      ('ler_capitulo', {'capitulo': 'c1'}),
+      ('procurar', {'texto': 'poço'}),
+      ('selecao', <String, Object?>{}),
+    ]) {
+      final r = await c.call(tool, args);
+      expect(r?['erro'], 'sim', reason: tool);
+      expect(r?['texto'], contains('não liberou'));
+      expect(r?['texto'], isNot(contains('Terra')));
+      expect(r?['texto'], isNot(contains(h.dir.path)));
+    }
+    expect(ai.events, isEmpty);
+    // Liberado e tirado de novo: vale na hora.
+    ai.setCanRead(dir, true);
+    expect((await c.call('livro'))?['erro'], isNull);
+    ai.setCanRead(dir, false);
+    expect((await c.call('livro'))?['erro'], 'sim');
+  });
+
+  test('Dado um livro liberado, então a lista traz só o manuscrito, na ordem, '
+      'sem caminhos', () async {
+    final c = await on();
+    final text = (await c.call('livro'))!['texto']! as String;
+    expect(text, contains('Livro: Terra'));
+    expect(text, matches(RegExp(r'1\. \[c1\] Pó · \d+ · rascunho')));
+    expect(text, contains('Parte: Parte I\n2. [c2] Sal'));
+    expect(text, isNot(contains('Segredo')));
+    expect(text, isNot(contains('capitulos/')));
+    expect(ai.events.single.deed, AiDeed.list);
+  });
+
+  test('Dado um capítulo, então vem com os índices; um longo vem em blocos que '
+      'não perdem nem repetem um parágrafo', () async {
+    final c = await on();
+    final short = (await c.call('ler_capitulo', {'capitulo': 'c1'}))!;
+    expect(short['texto'], contains('] Um poço.'));
+    expect(short['texto'], contains(r'Dois \* dois.'));
+    expect(short['texto'], isNot(contains('continua')));
+
+    final seen = <int>[];
+    var from = 1, blocks = 0;
+    while (true) {
+      final r = await c.call('ler_capitulo', {'capitulo': 'c2', 'desde': from});
+      final text = r!['texto']! as String;
+      expect(text.length, lessThan(AiBroker.blockChars + 1000));
+      seen.addAll([
+        for (final m in RegExp(r'Linha (\d+) ').allMatches(text))
+          int.parse(m[1]!),
+      ]);
+      blocks++;
+      final next = RegExp(r'desde=(\d+)').firstMatch(text);
+      if (next == null) break;
+      from = int.parse(next[1]!);
+    }
+    expect(blocks, greaterThan(2));
+    expect(seen, List.generate(1200, (i) => i));
+    // Os blocos são uma leitura só na lista.
+    expect([for (final e in ai.events) e.where], ['Sal', 'Pó']);
+    final past = await c.call('ler_capitulo', {'capitulo': 'c1', 'desde': 99});
+    expect(past?['erro'], isNull);
+  });
+
+  test('Dado o que não foi liberado ou não existe, então é recusado', () async {
+    final c = await on();
+    for (final args in <Map<String, Object?>>[
+      {},
+      {'capitulo': 7},
+      {'capitulo': 'r1'}, // um rascunho
+      {'capitulo': '../../etc/passwd'},
+      {'capitulo': 'c1', 'desde': 0},
+      {'capitulo': 'c1', 'desde': '2'},
+    ]) {
+      final r = await c.call('ler_capitulo', args);
+      expect(r?['erro'], 'sim', reason: '$args');
+    }
+    expect((await c.call('procurar', {'texto': 'x'}))?['erro'], 'sim');
+    expect((await c.call('mudar_paragrafos'))?['erro'], 'sim');
+    expect((await c.call('selecao'))?['erro'], 'sim');
+  });
+
+  test(
+    'Dada uma busca, então diz os capítulos do manuscrito e o trecho',
+    () async {
+      final c = await on();
+      final r = (await c.call('procurar', {'texto': 'poço'}))!;
+      expect(r['texto'], contains('Ocorrências: 1, em 1 capítulos'));
+      expect(r['texto'], contains('Um «poço»'));
+      expect(r['texto'], isNot(contains('secreto')));
+    },
+  );
+
+  test(
+    'Dadas mensagens estragadas ou enormes, então só a conexão delas cai',
+    () async {
+      await on();
+      for (final (body, size) in [
+        (utf8.encode('{'), null),
+        (utf8.encode('[]'), null),
+        (utf8.encode('{"programa":1}'), null),
+        (const <int>[1, 2, 3], 50 << 20),
+      ]) {
+        final c = await _Client.connect(session.path);
+        expect(await c.raw(body, size: size), isNull);
+      }
+      final fine = await _Client.connect(session.path);
+      expect((await fine.call('livro'))?['erro'], isNull);
+    },
+  );
+
+  test('Dada uma mensagem aos pedaços e duas de uma vez, então responde '
+      'certo', () async {
+    final c = await on();
+    final body = utf8.encode(
+      '{"programa":"\u202eClaude\\n","ferramenta":"livro","argumentos":{}}',
+    );
+    final head = ByteData(4)..setUint32(0, body.length, Endian.little);
+    final all = [...head.buffer.asUint8List(), ...body];
+    final next = c._next = Completer();
+    for (final b in all) {
+      c.socket.add([b]);
+      await c.socket.flush();
+    }
+    expect(await next.future, isNotNull);
+    // O nome do programa vem de fora: sem os invisíveis nem quebras.
+    expect(ai.events.first.program, 'Claude');
+  });
+
+  test('Dado outro Quill atendendo, então este não toma o lugar; dado o socket '
+      'de um que caiu, toma', () async {
+    await on();
+    final other = service();
+    await other.resume();
+    expect(other.state, AiState.failed);
+    expect(
+      (await (await _Client.connect(session.path)).call('livro')),
+      isNotNull,
+    );
+    await ai.setEnabled(false);
+
+    // Um processo morto deixa o arquivo.
+    await Process.run('python3', [
+      '-c',
+      'import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1])',
+      sock(),
+    ]);
+    expect(there(sock()), isTrue);
+    await ai.setEnabled(true);
+    expect(ai.state, AiState.on);
+  });
+
+  test('Dada uma pasta da sessão aberta a outros, então não liga', () async {
+    await Process.run('chmod', ['755', session.path]);
+    await ai.setEnabled(true, understood: true);
+    expect(ai.state, AiState.failed);
+    expect(there(sock()), isFalse);
+  });
+
+  test('Dadas conexões demais, então as de mais caem', () async {
+    await on();
+    final extra = [
+      for (var i = 0; i < AiChannel.maxConnections + 2; i++)
+        await _Client.connect(session.path),
+    ];
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(extra.where((c) => c.closed), hasLength(3));
+  });
+
+  test('o negrito e o itálico vão marcados, colados na palavra', () {
+    expect(
+      aiMarkup([
+        const ParaRun('Ela '),
+        const ParaRun('correu ', italic: true),
+        const ParaRun('muito', bold: true, italic: true),
+        const ParaRun('.\nFim', underline: true),
+      ]),
+      r'Ela *correu* ***muito***.\nFim',
+    );
+  });
+}

@@ -24,6 +24,7 @@ add_library(pqk_core STATIC
   ${KIT}/core/lua_sandbox.cc
   ${KIT}/core/plugin_confine.cc
   ${KIT}/core/plugin_wire.cc
+  ${KIT}/core/mcp_protocol.cc
   ${KIT}/core/font_info.cc
   ${KIT}/core/typewriter_sound.cc
   ${KIT}/core/file_names.cc
@@ -38,6 +39,7 @@ add_executable(pqk_tests
   ${KIT}/test/tile_cache_test.cc
   ${KIT}/test/lua_sandbox_test.cc
   ${KIT}/test/plugin_process_test.cc
+  ${KIT}/test/mcp_test.cc
   ${KIT}/test/font_info_test.cc
   ${KIT}/test/paper_invert_test.cc
   ${KIT}/test/typewriter_sound_test.cc
@@ -54,6 +56,12 @@ add_executable(psito-quill-plugin ${KIT}/plugin/main.cc)
 target_link_libraries(psito-quill-plugin PRIVATE pqk_core)
 add_dependencies(pqk_tests psito-quill-plugin)
 target_compile_definitions(pqk_tests PRIVATE PQK_PLUGIN_EXE="$<TARGET_FILE:psito-quill-plugin>")
+
+# O programa que a IA abre (D-155), também de verdade.
+add_executable(psito-quill-mcp ${KIT}/mcp/main.cc)
+target_link_libraries(psito-quill-mcp PRIVATE pqk_core)
+add_dependencies(pqk_tests psito-quill-mcp)
+target_compile_definitions(pqk_tests PRIVATE PQK_MCP_EXE="$<TARGET_FILE:psito-quill-mcp>")
 
 add_executable(lok_probe ${KIT}/tools/lok_probe.cc)
 target_link_libraries(lok_probe PRIVATE pqk_core)

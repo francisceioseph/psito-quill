@@ -20,6 +20,7 @@ import 'package:psito_quill/src/ui/organisms/file_panel.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
 
 import '../support/harness.dart';
+import '../support/screens.dart' show fakeAi;
 import '../support/real_fonts.dart';
 import '../support/writer_book.dart';
 
@@ -87,6 +88,7 @@ void main() {
         ..bodyParagraphs = ['A poeira subia da estrada.', 'Ana contou.']
         ..headings = [(1, 'O poço')];
       h.recents.add(h.file('conto.odt'));
+      fakeAi(h);
       await tester.pumpWidget(
         RepaintBoundary(
           key: _root,
@@ -165,6 +167,9 @@ void main() {
       await tester.tap(find.text('Privacidade').last, warnIfMissed: false);
       await _settle(tester);
       await _shot(tester, '$theme-16-privacidade');
+      await tester.tap(find.text('Integração com IA').last);
+      await _settle(tester);
+      await _shot(tester, '$theme-16b-ia');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await _settle(tester);
       await command('exibir.zen', '17-zen', again: false);

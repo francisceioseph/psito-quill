@@ -2,7 +2,10 @@ import 'dart:async';
 
 import '../../../document/document_controller.dart';
 import 'document_flows.dart';
+import '../../organisms/file_panel.dart' show FileSection;
+import '../../organisms/preferences_view.dart' show PreferencesSection;
 import 'layout_flows.dart';
+import 'panels_controller.dart';
 
 /// Os comandos da página que só repassam a um fluxo de diálogo (o PDF, a
 /// impressão, os links, os modelos, a página e o parágrafo). Saíram do
@@ -11,6 +14,13 @@ import 'layout_flows.dart';
 mixin FlowDelegates {
   DocumentFlows get documentFlows;
   LayoutFlows get layoutFlows;
+  PanelsController get panels;
+
+  void openFilePanel() => panels.openFile(null);
+  void managePlugins() =>
+      panels.openFile(FileSection.preferences, PreferencesSection.plugins);
+  void manageAi() =>
+      panels.openFile(FileSection.preferences, PreferencesSection.ai);
 
   void exportPdf() => unawaited(documentFlows.exportPdf());
   void printDocument() => unawaited(documentFlows.printDocument());

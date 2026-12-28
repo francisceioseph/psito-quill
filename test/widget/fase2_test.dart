@@ -631,6 +631,8 @@ class _NoView implements EditorViewActions {
   @override
   void managePlugins() {}
   @override
+  void manageAi() {}
+  @override
   void toggleZen() {}
   @override
   void zoomToFit({required bool page}) {}

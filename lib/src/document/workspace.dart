@@ -30,6 +30,7 @@ import '../files/recent_files.dart';
 import '../files/save_target.dart';
 import '../sync/phone_service.dart';
 import '../kit/quill_kit.dart';
+import '../ai/ai_service.dart';
 import '../plugins/plugin_manager.dart';
 import 'document_controller.dart';
 import 'fodt.dart' show TextHit;
@@ -143,6 +144,9 @@ class Workspace extends ChangeNotifier {
 
   /// Os plugins instalados (D-122); null nas medições e em quase todo teste.
   PluginManager? plugins;
+
+  /// A integração com IA (D-155); null nas medições e em quase todo teste.
+  AiService? ai;
 
   /// O acerto com o telefone (D-129); null nas medições e nos testes.
   PhoneService? phone;

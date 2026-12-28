@@ -5,6 +5,7 @@ import 'dart:ui' show PlatformDispatcher, Size;
 import 'package:flutter/material.dart';
 
 import 'src/book/book_places.dart';
+import 'src/ai/ai_service.dart';
 import 'src/app.dart';
 import 'src/bench/bench_runner.dart';
 import 'src/diagnostics/diagnostic_hooks.dart';
@@ -123,6 +124,12 @@ void main(List<String> args) {
       isBusy: () => doc.busy != null,
     );
     unawaited(phone.resume());
+    // A integração com IA (D-155): sem a pessoa ligar, nenhum socket.
+    final ai = workspace.ai = AiService(
+      File('${config.path}/ia.json'),
+      workspace,
+    );
+    unawaited(ai.resume());
   }
   final scroll = ScrollController();
   final app = GlobalKey<QuillAppState>();

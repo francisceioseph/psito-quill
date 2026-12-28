@@ -14,12 +14,10 @@ import '../../document/workspace.dart';
 import '../../files/app_window.dart';
 import '../../settings/settings.dart';
 import '../organisms/document_view.dart';
-import '../organisms/file_panel.dart';
 import '../organisms/find_panel.dart';
 import '../organisms/inspector.dart';
 import '../organisms/comments_panel.dart';
 import '../organisms/notes_panel.dart';
-import '../organisms/preferences_view.dart';
 import '../organisms/ribbon.dart';
 import '../templates/editor_template.dart';
 import '../tokens/tokens.dart';
@@ -37,6 +35,7 @@ import 'editor/flow_scope.dart';
 import 'editor/layout_flows.dart';
 import 'editor/page_keys.dart';
 import 'editor/panels_controller.dart';
+import 'editor/ai_flows.dart';
 import 'editor/phone_flows.dart';
 import 'editor/plan_flows.dart';
 import 'editor/plugin_flows.dart';
@@ -97,6 +96,7 @@ class _EditorPageState extends State<EditorPage>
     // O Ctrl+clique num link (D-076): pergunta antes de abrir.
     doc.onLinkClicked = openLink;
     _phoneFlows.start();
+    _aiFlows.start();
   }
 
   // ------------------------- os fluxos de diálogo (a página só repassa) --
@@ -108,6 +108,9 @@ class _EditorPageState extends State<EditorPage>
   );
 
   void _focusDocument() => _docFocus.requestFocus();
+
+  @override
+  PanelsController get panels => _panels;
 
   late final _documentFlows = DocumentFlows(
     workspace: widget.workspace,
@@ -310,6 +313,8 @@ class _EditorPageState extends State<EditorPage>
     scope: _flowScope,
   );
 
+  late final _aiFlows = AiFlows(widget.workspace.ai, _flowScope, manageAi);
+
   late final _bookFlows = BookFlows(
     workspace: widget.workspace,
     scope: _flowScope,
@@ -406,13 +411,6 @@ class _EditorPageState extends State<EditorPage>
 
   @override
   void manageStyles() => unawaited(_viewFlows.manageStyles());
-
-  @override
-  void openFilePanel() => _panels.openFile(null);
-
-  @override
-  void managePlugins() =>
-      _panels.openFile(FileSection.preferences, PreferencesSection.plugins);
 
   @override
   bool get outlineOpen => _panels.left == LeftPanel.outline;
@@ -539,6 +537,7 @@ class _EditorPageState extends State<EditorPage>
   void dispose() {
     if (doc.onLinkClicked == openLink) doc.onLinkClicked = null;
     _phoneFlows.dispose();
+    _aiFlows.dispose();
     _sync.releaseSound();
     widget.settings.removeListener(_onSettings);
     books.removeListener(_onBook);
@@ -625,14 +624,13 @@ class _EditorPageState extends State<EditorPage>
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final commands = _commands!;
     return Focus(
       onKeyEvent: _onPageKey,
       child: ListenableBuilder(
-        listenable: Listenable.merge([doc, commands, books]),
+        listenable: Listenable.merge([doc, commands, books, _aiFlows]),
         builder: (context, _) {
           widget.window?.setTitle(_windowTitle(l10n));
           if (widget.settings.zen && doc.isOpen && !doc.documentSize.isEmpty) {
@@ -665,7 +663,10 @@ class _EditorPageState extends State<EditorPage>
             rightRail: _slots.rightRail(l10n, frame, key),
             banner: _slots.banner(l10n),
             body: _slots.body(context, l10n),
-            statusBar: _slots.status.statusBar(context, statusKey),
+            statusBar: _slots.status.statusBar(context, (
+              statusKey,
+              _aiFlows.value,
+            )),
           );
         },
       ),

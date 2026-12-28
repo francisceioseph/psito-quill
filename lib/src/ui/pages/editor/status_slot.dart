@@ -56,6 +56,15 @@ class StatusSlot {
         // O nome basta para ler; o caminho inteiro fica na dica (D-119).
         tooltip: doc.isOpen ? doc.path : null,
       ),
+      // Enquanto uma IA estiver ligada, a barra diz (D-155).
+      if (env.workspace.ai?.connected ?? false)
+        StatusField(
+          l10n.aiStatus,
+          icon: Symbols.smart_toy_rounded,
+          tooltip: l10n.aiStatusTip,
+          tone: WLabelTone.normal,
+          onTap: env.actions.manageAi,
+        ),
       if (doc.isOpen) ...[
         if (doc.page case (final page, final pages))
           StatusField(

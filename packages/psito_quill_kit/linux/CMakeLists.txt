@@ -60,6 +60,18 @@ target_include_directories(psito-quill-plugin PRIVATE "${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(psito-quill-plugin PRIVATE PkgConfig::LUA)
 set_target_properties(psito-quill-plugin PROPERTIES INSTALL_RPATH "$ORIGIN")
 
+# O programa que uma IA abre para falar com o Quill (D-155): só a biblioteca
+# padrão. Também vai como programa no bundle.
+add_executable(psito-quill-mcp
+  "mcp/main.cc"
+  "core/json_scan.cc"
+  "core/mcp_protocol.cc"
+  "core/plugin_wire.cc"
+)
+apply_standard_settings(psito-quill-mcp)
+target_compile_features(psito-quill-mcp PRIVATE cxx_std_20)
+target_include_directories(psito-quill-mcp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+
 # O Lua vai junto no bundle, ao lado do executável (o rpath $ORIGIN o acha): o nome
 # da biblioteca muda de uma distribuição para outra (liblua5.4.so.0 no Debian,
 # liblua-5.4.so no Fedora), e o pacote não pode depender do nome de uma só (D-077).

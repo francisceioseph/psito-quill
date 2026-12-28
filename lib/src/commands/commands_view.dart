@@ -60,6 +60,7 @@ abstract final class ViewCommandIds {
   static const inspectorImage = 'exibir.formatarImagem';
   static const inspectorTable = 'exibir.formatarTabela';
   static const plugins = 'ferramentas.plugins';
+  static const ai = 'ferramentas.ia';
 }
 
 /// Os três modos do documento (D-089): editar, revisar (as alterações
@@ -102,6 +103,9 @@ abstract interface class EditorViewActions {
 
   /// A tela Plugins, nas Preferências (D-122).
   void managePlugins();
+
+  /// A Integração com IA, nas Preferências (D-155).
+  void manageAi();
 
   /// Os sinônimos da seleção ou da palavra do cursor (D-124).
   void openThesaurus();
@@ -561,6 +565,12 @@ void registerViewCommands(
       label: l10n.commandPlugins,
       icon: Symbols.extension_rounded,
       run: view.managePlugins,
+    ),
+    Command(
+      id: ViewCommandIds.ai,
+      label: l10n.commandAi,
+      icon: Symbols.smart_toy_rounded,
+      run: view.manageAi,
     ),
     Command(
       id: ViewCommandIds.about,

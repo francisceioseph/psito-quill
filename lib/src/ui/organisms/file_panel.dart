@@ -139,6 +139,7 @@ class _FilePanelState extends State<FilePanel> {
           dialogs: widget.workspace.dialogs,
           initial: widget.preferences,
           phone: widget.workspace.phone,
+          ai: widget.workspace.ai,
           openBookDir: widget.workspace.book.dir,
           onCopy: widget.workspace.doc.clipboard.copyText,
         ),
