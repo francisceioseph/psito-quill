@@ -1795,7 +1795,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get binderKeysHint =>
-      'Alt+arrows move, F2 renames, Delete moves to trash, → and ← show the scenes';
+      'Alt+arrows move, F2 renames, Delete moves to trash, → and ← expand and collapse';
+
+  @override
+  String get binderFoldAll => 'Collapse all parts';
+
+  @override
+  String get binderUnfoldAll => 'Expand all parts';
+
+  @override
+  String binderPartInside(int chapters, String words) {
+    String _temp0 = intl.Intl.pluralLogic(
+      chapters,
+      locale: localeName,
+      other: '$chapters chapters',
+      one: '1 chapter',
+      zero: 'no chapters',
+    );
+    return '$_temp0 · $words';
+  }
 
   @override
   String get binderEmpty => 'The book has no chapters.';

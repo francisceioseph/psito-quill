@@ -3323,8 +3323,26 @@ abstract class AppLocalizations {
   /// No description provided for @binderKeysHint.
   ///
   /// In pt, this message translates to:
-  /// **'Alt+setas move, F2 renomeia, Delete manda para a lixeira, → e ← mostram as cenas'**
+  /// **'Alt+setas move, F2 renomeia, Delete manda para a lixeira, → e ← abrem e recolhem'**
   String get binderKeysHint;
+
+  /// No description provided for @binderFoldAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recolher todas as partes'**
+  String get binderFoldAll;
+
+  /// No description provided for @binderUnfoldAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Expandir todas as partes'**
+  String get binderUnfoldAll;
+
+  /// No description provided for @binderPartInside.
+  ///
+  /// In pt, this message translates to:
+  /// **'{chapters, plural, =0{nenhum capítulo} =1{1 capítulo} other{{chapters} capítulos}} · {words}'**
+  String binderPartInside(int chapters, String words);
 
   /// No description provided for @binderEmpty.
   ///

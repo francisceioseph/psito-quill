@@ -897,7 +897,20 @@
       }
     }
   },
-  "binderKeysHint": "Alt+setas move, F2 renomeia, Delete manda para a lixeira, → e ← mostram as cenas",
+  "binderKeysHint": "Alt+setas move, F2 renomeia, Delete manda para a lixeira, → e ← abrem e recolhem",
+  "binderFoldAll": "Recolher todas as partes",
+  "binderUnfoldAll": "Expandir todas as partes",
+  "binderPartInside": "{chapters, plural, =0{nenhum capítulo} =1{1 capítulo} other{{chapters} capítulos}} · {words}",
+  "@binderPartInside": {
+    "placeholders": {
+      "chapters": {
+        "type": "int"
+      },
+      "words": {
+        "type": "String"
+      }
+    }
+  },
   "binderEmpty": "O livro não tem capítulos.",
   "statusBookWords": "{count} no livro",
   "@statusBookWords": {

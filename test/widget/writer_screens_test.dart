@@ -8,10 +8,12 @@ library;
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
@@ -108,6 +110,17 @@ void main() {
       h.workspace.openChapter(h.workspace.book.book!.findAny('c17')!);
       await _settle(tester);
       await _shot(tester, '$theme-02-capitulo');
+      // As partes recolhidas (D-156).
+      final folders = find.byIcon(Symbols.folder_rounded);
+      await tester.tap(folders.first, buttons: kSecondaryButton);
+      await _settle(tester);
+      await tester.tap(find.text('Recolher todas as partes'));
+      await _settle(tester);
+      await _shot(tester, '$theme-02b-partes');
+      await tester.tap(folders.first, buttons: kSecondaryButton);
+      await _settle(tester);
+      await tester.tap(find.text('Expandir todas as partes'));
+      await _settle(tester);
 
       Future<void> command(String id, String shot, {bool again = true}) async {
         _commands(tester).run(id);

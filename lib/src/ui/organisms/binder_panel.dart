@@ -10,6 +10,9 @@
 // da cópia dele (ao vivo, abertas), e as dos outros, do `livro.json`
 // (fechadas; a seta ou a tecla → abre). O clique leva à cena.
 //
+// Uma parte se recolhe (D-156): a seta, Enter, → e ←. Fechada, ela mostra as
+// palavras dela; ir a um capítulo de dentro a abre.
+//
 // O painel é memoizado pela `revision` do livro (D-037): ele só se refaz
 // quando o livro muda, nunca a cada tecla no capítulo.
 import 'dart:async';
@@ -55,10 +58,12 @@ String chapterStatusLabel(AppLocalizations l10n, ChapterStatus s) =>
 typedef BinderRow = ({BookNode node, BookNode? part, int? scene});
 
 /// A árvore como lista, na ordem do livro. [scenesOf] diz quantas cenas
-/// mostrar embaixo de cada capítulo (0: fechado).
+/// mostrar embaixo de cada capítulo (0: fechado); [closed], se uma parte está
+/// recolhida (os capítulos dela não viram linha).
 List<BinderRow> binderRows(
   Book book, {
   int Function(BookNode chapter)? scenesOf,
+  bool Function(BookNode part)? closed,
 }) {
   final rows = <BinderRow>[];
   void chapter(BookNode c, BookNode? part) {
@@ -72,6 +77,7 @@ List<BinderRow> binderRows(
   for (final n in book.nodes) {
     if (n.isPart) {
       rows.add((node: n, part: null, scene: null));
+      if (closed?.call(n) ?? false) continue;
       for (final c in n.children) {
         chapter(c, n);
       }
@@ -86,13 +92,15 @@ List<BinderRow> binderRows(
 /// `ReorderableListView`, contada antes de tirar o item): a parte (null, o
 /// primeiro nível) e o índice nela, também contado antes de tirar o item
 /// (como o `BookController.move`). Um capítulo solto logo abaixo de uma
-/// parte entra nela; uma parte vai sempre para o primeiro nível.
+/// parte entra nela (no fim, se ela está recolhida, por [closed]); uma parte
+/// vai sempre para o primeiro nível.
 ({String? partId, int index}) binderDrop(
   Book book,
   List<BinderRow> rows,
   int from,
-  int to,
-) {
+  int to, {
+  bool Function(BookNode part)? closed,
+}) {
   final moving = rows[from].node;
   // As cenas do capítulo que se move vão com ele; as de outro contam como
   // o capítulo delas.
@@ -115,7 +123,13 @@ List<BinderRow> binderRows(
       index: book.nodes.indexOf(above.part ?? above.node) + 1,
     );
   }
-  if (above.node.isPart) return (partId: above.node.id, index: 0);
+  if (above.node.isPart) {
+    final folded = closed?.call(above.node) ?? false;
+    return (
+      partId: above.node.id,
+      index: folded ? above.node.children.length : 0,
+    );
+  }
   if (above.part != null) {
     return (
       partId: above.part!.id,
@@ -142,7 +156,7 @@ class BinderPanel extends StatefulWidget {
     this.onCorkboard,
     this.onDemote,
     this.sections = const [],
-    this.closed = const {},
+    this.closed,
     this.onClosedChanged,
     required this.onClose,
     required this.closeLabel,
@@ -155,9 +169,11 @@ class BinderPanel extends StatefulWidget {
   /// referência, as notas e as versões antigas (`BinderSections`).
   final List<BinderSection> sections;
 
-  /// As seções fechadas ao montar (os ids de `BinderSectionIds`), do
-  /// `Settings`. Depois, o painel guarda as dele e avisa cada troca.
-  final Set<String> closed;
+  /// O que está fechado ao montar, do `Settings`: as seções (os ids de
+  /// `BinderSectionIds`) e as partes recolhidas (os ids delas, D-156). Depois, o painel guarda as dele e avisa cada troca.
+  /// Uma pergunta, não o valor: a página memoiza este widget, e o painel que
+  /// fecha e reabre leria o de antes.
+  final Set<String> Function()? closed;
   final ValueChanged<Set<String>>? onClosedChanged;
 
   final BookController books;
@@ -204,9 +220,9 @@ class _BinderPanelState extends State<BinderPanel> {
 
   BookController get books => widget.books;
 
-  /// As seções fechadas da sanfona (D-116): do painel, para abrir e fechar
+  /// As seções fechadas da sanfona (D-116) e as partes recolhidas: do painel, para abrir e fechar
   /// sem passar pelo memo da página.
-  late final Set<String> _closed = {...widget.closed};
+  late final Set<String> _closed = {...?widget.closed?.call()};
 
   bool _open(String id) => !_closed.contains(id);
 
@@ -214,6 +230,25 @@ class _BinderPanelState extends State<BinderPanel> {
     setState(() => _closed.contains(id) ? _closed.remove(id) : _closed.add(id));
     if (id == BinderSectionIds.manuscript) _revealCurrent();
     widget.onClosedChanged?.call({..._closed});
+  }
+
+  bool _folded(BookNode n) => n.isPart && _closed.contains(n.id);
+
+  void _foldParts(Iterable<BookNode> parts, {required bool fold}) {
+    final ids = [for (final p in parts) p.id];
+    // O item escolhido não fica escondido: a escolha passa para a parte.
+    final part = _selected == null ? null : books.book?.parentOf(_selected!);
+    if (fold && part != null && ids.contains(part.id)) _select(part);
+    setState(() => fold ? _closed.addAll(ids) : _closed.removeAll(ids));
+    widget.onClosedChanged?.call({..._closed});
+  }
+
+  void _togglePart(BookNode part) => _foldParts([part], fold: !_folded(part));
+
+  /// Abre a parte em que está o capítulo [id], se ela está recolhida.
+  void _unfoldAround(String id) {
+    final part = books.book?.parentOf(id);
+    if (part != null && _folded(part)) _foldParts([part], fold: false);
   }
 
   /// Os capítulos com as cenas trocadas (abertas ou fechadas) por quem usa:
@@ -244,17 +279,34 @@ class _BinderPanelState extends State<BinderPanel> {
   @override
   void didUpdateWidget(BinderPanel old) {
     super.didUpdateWidget(old);
-    if (old.currentPath != widget.currentPath) _revealCurrent();
+    if (old.currentPath != widget.currentPath) _revealCurrent(unfold: true);
   }
 
   /// Rola a árvore até o capítulo da tela, se ele não está à vista (D-119).
   /// Só quando a tela muda de documento: a rolagem de quem procura outro
   /// capítulo não é desfeita.
-  void _revealCurrent() => WidgetsBinding.instance.addPostFrameCallback((_) {
+  /// Com [unfold], a parte recolhida em que ele está se abre (depois do
+  /// quadro: gravar a preferência avisa a página).
+  void _revealCurrent({bool unfold = false}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final book = books.book;
+        if (!mounted || book == null) return;
+        final current = book.chapters.where(_isCurrent).firstOrNull;
+        if (current == null) return;
+        final part = book.parentOf(current.id);
+        if (unfold && part != null && _folded(part)) {
+          _unfoldAround(current.id);
+          // A lista só cresce no próximo quadro.
+          return _revealCurrent();
+        }
+        _reveal(current);
+      });
+
+  void _reveal(BookNode node) {
     final book = books.book;
-    if (!mounted || book == null || !_scroll.hasClients) return;
+    if (book == null || !_scroll.hasClients) return;
     final i = _rowsOf(book)
-        .indexWhere((r) => r.scene == null && _isCurrent(r.node));
+        .indexWhere((r) => r.scene == null && r.node.id == node.id);
     if (i < 0) return;
     final row = binderRowExtent(QuillTokens.of(context));
     final p = _scroll.position;
@@ -269,11 +321,21 @@ class _BinderPanelState extends State<BinderPanel> {
         p.maxScrollExtent,
       ),
     );
-  });
+  }
+
+  /// Leva o foco à linha de [n], que pode estar fora da vista.
+  void _focusRow(BookNode n) {
+    _reveal(n);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _focusOf(n.id)?.requestFocus(),
+    );
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   List<BinderRow> _rowsOf(Book book) => binderRows(
     book,
     scenesOf: (c) => _expanded(c) ? _sceneLabels(c).length : 0,
+    closed: _folded,
   );
 
   @override
@@ -346,9 +408,10 @@ class _BinderPanelState extends State<BinderPanel> {
         ],
       ),
     );
-    if (ok == true && await widget.onRemove(n.id) && _selected == n.id) {
-      _selected = null;
-    }
+    if (ok != true || !await widget.onRemove(n.id)) return;
+    if (_selected == n.id) _selected = null;
+    // A parte que saiu do livro não fica na preferência.
+    if (_closed.remove(n.id)) widget.onClosedChanged?.call({..._closed});
   }
 
   Future<void> _menu(BookNode n, Offset at) async {
@@ -365,6 +428,10 @@ class _BinderPanelState extends State<BinderPanel> {
       items: [
         if (!n.isPart)
           PopupMenuItem(value: 'open', child: Text(l10n.binderOpen)),
+        if (n.isPart) ...[
+          PopupMenuItem(value: 'fold', child: Text(l10n.binderFoldAll)),
+          PopupMenuItem(value: 'unfold', child: Text(l10n.binderUnfoldAll)),
+        ],
         PopupMenuItem(value: 'rename', child: Text(l10n.binderRename)),
         if (!n.isPart && widget.onSnapshots != null)
           PopupMenuItem(value: 'snapshots', child: Text(l10n.binderSnapshots)),
@@ -376,6 +443,11 @@ class _BinderPanelState extends State<BinderPanel> {
     switch (choice) {
       case 'open':
         widget.onOpen(n);
+      case 'fold' || 'unfold':
+        _foldParts(
+          books.book!.nodes.where((p) => p.isPart),
+          fold: choice == 'fold',
+        );
       case 'rename':
         _startRename(n);
       case 'snapshots':
@@ -430,17 +502,26 @@ class _BinderPanelState extends State<BinderPanel> {
     final alt = HardwareKeyboard.instance.isAltPressed;
     final key = e.logicalKey;
     if (!alt &&
-        !n.isPart &&
         (key == LogicalKeyboardKey.arrowRight ||
             key == LogicalKeyboardKey.arrowLeft)) {
       final open = key == LogicalKeyboardKey.arrowRight;
-      if (_sceneLabels(n).isNotEmpty && _expanded(n) != open) _toggle(n);
+      if (n.isPart) {
+        if (_folded(n) == open) _togglePart(n);
+      } else if (_sceneLabels(n).isNotEmpty && _expanded(n) != open) {
+        _toggle(n);
+      } else if (!open) {
+        // Sem o que fechar, ← sobe para a parte, como em toda árvore.
+        final part = books.book?.parentOf(n.id);
+        if (part != null) _focusRow(part);
+      }
       return KeyEventResult.handled;
     }
     if (alt &&
         (key == LogicalKeyboardKey.arrowUp ||
             key == LogicalKeyboardKey.arrowDown)) {
       books.nudge(n.id, up: key == LogicalKeyboardKey.arrowUp);
+      // Caiu numa parte recolhida: ela abre, ou a linha sumiria da mão.
+      _unfoldAround(n.id);
       // A linha muda de lugar: o foco vai com ela no próximo quadro.
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _focusOf(n.id)?.requestFocus(),
@@ -458,7 +539,7 @@ class _BinderPanelState extends State<BinderPanel> {
     }
     if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
-      _activate(n);
+      n.isPart ? _togglePart(n) : _activate(n);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.f2) {
@@ -656,6 +737,7 @@ class _BinderPanelState extends State<BinderPanel> {
                     rows,
                     from,
                     after >= from ? after + 1 : after,
+                    closed: _folded,
                   );
                   books.move(
                     rows[from].node.id,
@@ -688,7 +770,11 @@ class _BinderPanelState extends State<BinderPanel> {
                     child: _BinderRowView(
                       node: n,
                       inPart: r.part != null,
-                      open: !n.isPart && books.pathOf(n) == widget.currentPath,
+                      // A parte recolhida marca o capítulo da tela por ele.
+                      open: _folded(n)
+                          ? n.children.any(_isCurrent)
+                          : _isCurrent(n),
+                      folded: _folded(n),
                       selected: n.id == _selected,
                       focusNode: _focusNodes.putIfAbsent(
                         n.id,
@@ -707,7 +793,7 @@ class _BinderPanelState extends State<BinderPanel> {
                                 ? widget.currentComments
                                 : n.comments),
                       expanded: sceneCount > 0 && _expanded(n),
-                      onToggle: () => _toggle(n),
+                      onToggle: () => n.isPart ? _togglePart(n) : _toggle(n),
                     ),
                   );
                 },
@@ -801,8 +887,12 @@ class _BinderRowView extends StatefulWidget {
     this.scenes = 0,
     this.comments = 0,
     this.expanded = false,
+    this.folded = false,
     this.onToggle,
   });
+
+  /// A parte recolhida (D-156).
+  final bool folded;
 
   /// Quantas cenas o capítulo tem, e se elas estão à mostra.
   final int scenes;
@@ -846,8 +936,16 @@ class _BinderRowViewState extends State<_BinderRowView> {
         ? null
         : c.labels[n.label!];
     final beats = beatCountLabel(n);
+    final partWords = n.children.fold(0, (s, c) => s + c.words);
+    final hasArrow = n.isPart ? n.children.isNotEmpty : widget.scenes > 0;
+    final arrowOpen = n.isPart ? !widget.folded : widget.expanded;
+    // O que a parte recolhida esconde.
+    final inside = l10n.binderPartInside(
+      n.children.length,
+      l10n.binderWords(partWords),
+    );
     final status = n.isPart
-        ? ''
+        ? ', $inside'
         : ', ${chapterStatusLabel(l10n, n.status)}, ${l10n.binderWords(n.words)}'
               '${beats == null ? '' : ', ${l10n.statusBeats(beats)}'}'
               '${widget.scenes > 0 ? ', ${l10n.binderScenes(widget.scenes)}' : ''}'
@@ -858,7 +956,7 @@ class _BinderRowViewState extends State<_BinderRowView> {
       fontFamily: t.font.family,
     );
     final renaming = widget.renaming;
-    final row = Container(
+    Widget row = Container(
       margin: EdgeInsets.only(bottom: t.space.xs),
       padding: EdgeInsets.only(
         left: binderItemInset(t) + (widget.inPart ? binderGutter : 0),
@@ -876,30 +974,45 @@ class _BinderRowViewState extends State<_BinderRowView> {
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
-            // A seta das cenas: só o mouse a usa; pelo teclado, → e ←.
-            SizedBox(
-              width: 18,
-              child: widget.scenes == 0
-                  ? null
-                  : ExcludeSemantics(
-                      child: GestureDetector(
-                        onTap: widget.onToggle,
-                        child: Icon(
-                          widget.expanded
-                              ? Symbols.expand_more_rounded
-                              : Symbols.chevron_right_rounded,
-                          size: 18,
-                          color: widget.open
-                              ? c.onSecondaryContainer
-                              : c.onSurfaceVariant,
-                        ),
-                      ),
+            // A seta das cenas ou da parte: só o mouse a usa; pelo teclado,
+            // → e ←. Na parte, a pasta também clica: a seta sozinha é pequena.
+            ExcludeSemantics(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: hasArrow && n.isPart ? widget.onToggle : null,
+                child: Row(
+                  // A altura toda da linha clica.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      child: !hasArrow
+                          ? null
+                          : GestureDetector(
+                              onTap: n.isPart ? null : widget.onToggle,
+                              child: Icon(
+                                arrowOpen
+                                    ? Symbols.expand_more_rounded
+                                    : Symbols.chevron_right_rounded,
+                                size: 18,
+                                color: widget.open
+                                    ? c.onSecondaryContainer
+                                    : c.onSurfaceVariant,
+                              ),
+                            ),
                     ),
-            ),
-            Icon(
-              n.isPart ? Symbols.folder_rounded : Symbols.description_rounded,
-              size: 18,
-              color: widget.open ? c.onSecondaryContainer : c.onSurfaceVariant,
+                    Icon(
+                      n.isPart
+                          ? Symbols.folder_rounded
+                          : Symbols.description_rounded,
+                      size: 18,
+                      color: widget.open
+                          ? c.onSecondaryContainer
+                          : c.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
             ),
             SizedBox(width: t.space.sm),
             Expanded(
@@ -967,10 +1080,11 @@ class _BinderRowViewState extends State<_BinderRowView> {
                 ),
               ),
             ],
-            if (!n.isPart && renaming == null) ...[
+            if ((!n.isPart || widget.folded) && renaming == null) ...[
               SizedBox(width: t.space.sm),
               Text(
-                MaterialLocalizations.of(context).formatDecimal(n.words),
+                MaterialLocalizations.of(context)
+                    .formatDecimal(n.isPart ? partWords : n.words),
                 style: text.copyWith(
                   color: widget.open
                       ? c.onSecondaryContainer
@@ -984,11 +1098,14 @@ class _BinderRowViewState extends State<_BinderRowView> {
         ),
       ),
     );
+    if (widget.folded) {
+      row = Tooltip(message: inside, excludeFromSemantics: true, child: row);
+    }
     return Semantics(
       container: true,
       button: true,
-      selected: widget.open,
-      expanded: widget.scenes > 0 ? widget.expanded : null,
+      selected: widget.open && !n.isPart,
+      expanded: hasArrow ? arrowOpen : null,
       label: '${n.title}$status',
       hint: l10n.binderKeysHint,
       child: Focus(

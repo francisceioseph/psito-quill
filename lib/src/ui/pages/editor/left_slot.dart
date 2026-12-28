@@ -136,7 +136,7 @@ class LeftSlot {
           (node) => env.bookFlows.showSnapshotsOf(node, all: true),
         ),
       ).build(l10n),
-      closed: env.settings.binderClosed,
+      closed: () => env.settings.binderClosed,
       onClosedChanged: (closed) => env.settings.binderClosed = closed,
       onClose: env.actions.toggleBinder,
       closeLabel: l10n.binderClose,

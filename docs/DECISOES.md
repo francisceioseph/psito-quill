@@ -2409,3 +2409,12 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O aviso** fica sempre no alto da seção, e a primeira ligação pede para marcar "Entendi". Enquanto há uma IA conectada, a barra de status diz; a primeira conexão da sessão também dá um aviso, para quem esconde a barra. O que foi lido fica numa lista só na memória, sem o texto.
 - **As duas formas do MCP:** a de 2026-07-28 (sem o `initialize`) e as de antes. O Claude Code 2.1.358 usou a nova.
 - **O que não cobre:** um programa com acesso às pastas da pessoa abre o arquivo do livro por conta própria. O aviso diz isso.
+
+## D-156 · As partes se recolhem no fichário
+
+- **O pedido:** com o *Dustland* em cinco partes e 211 capítulos, a lista não cabia na mão. Só as seções e as cenas se recolhiam.
+- **A parte tem a seta das cenas,** e a pasta clica junto com ela (a seta sozinha é pequena). O clique no nome só escolhe a parte, porque o rótulo e a sinopse dependem disso. Pelo teclado, a árvore de sempre: → abre, ← fecha ou sobe do capítulo para a parte, Enter troca. O menu da parte recolhe e expande todas.
+- **Recolhida,** ela mostra a soma das palavras; a dica (e o leitor de tela) diz também quantos capítulos. Se o capítulo da tela está dentro, a linha da parte fica marcada.
+- **Nada some da mão:** ir a um capítulo de uma parte recolhida a abre, e o Alt+setas também. Um capítulo solto em cima dela entra no fim.
+- **O que está recolhido** fica no `Settings.binderClosed`, com as seções: é desta máquina, não do livro. Os ids das partes são únicos entre livros, e o de uma parte apagada sai da lista.
+- **Um defeito achado junto:** o painel fechado e reaberto lia as seções fechadas de antes, porque a página memoiza o widget. O `BinderPanel.closed` virou uma pergunta.

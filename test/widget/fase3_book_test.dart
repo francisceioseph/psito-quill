@@ -3,9 +3,11 @@
 // inicial e os recentes.
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:psito_quill/src/ui/atoms/w_button.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
@@ -299,6 +301,126 @@ void main() {
     );
   });
 
+  group('Partes recolhidas (D-156)', () {
+    Finder row(String title) => find.descendant(
+      of: find.byType(BinderPanel),
+      matching: find.text(title),
+    );
+    Finder arrow(IconData icon) => find.descendant(
+      of: find.byType(BinderPanel),
+      matching: find.byIcon(icon),
+    );
+
+    /// O ícone da pasta da parte: ele e a seta clicam juntos.
+    Finder folder() => arrow(Symbols.folder_rounded);
+
+    testWidgets(
+      'a seta recolhe a parte, mostra as palavras dela e fica gravada',
+      (tester) async {
+        final h = await pumpApp(tester);
+        await openBook(tester, h, makeBook(h));
+        expect(row('A poeira'), findsOneWidget);
+
+        await tester.tap(folder());
+        await tester.pumpAndSettle();
+        expect(row('A poeira'), findsNothing);
+        expect(row('O poço'), findsNothing);
+        expect(row('Parte I'), findsOneWidget);
+        expect(row('5.000'), findsOneWidget);
+        expect(find.byTooltip('2 capítulos · 5.000 palavras'), findsOneWidget);
+        expect(h.settings.binderClosed, contains('p'));
+
+        // O painel que se monta de novo lembra.
+        await tester.tap(find.byTooltip('Fechar o fichário'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BinderPanel), findsNothing);
+        await tester.tap(find.byTooltip('Fichário'));
+        await tester.pumpAndSettle();
+        expect(row('A poeira'), findsNothing);
+
+        await tester.tap(folder());
+        await tester.pumpAndSettle();
+        expect(row('A poeira'), findsOneWidget);
+        expect(h.settings.binderClosed, isNot(contains('p')));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('pelo teclado: ← sobe à parte e a recolhe, → e Enter a abrem', (
+      tester,
+    ) async {
+      final h = await pumpApp(tester);
+      await openBook(tester, h, makeBook(h));
+      await tester.tap(row('O poço'));
+      await tester.pumpAndSettle();
+
+      Future<void> press(LogicalKeyboardKey k) async {
+        await tester.sendKeyEvent(k);
+        await tester.pumpAndSettle();
+      }
+
+      await press(LogicalKeyboardKey.arrowLeft);
+      expect(row('O poço'), findsOneWidget, reason: 'só o foco subiu');
+      await press(LogicalKeyboardKey.arrowLeft);
+      expect(row('O poço'), findsNothing);
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(row('O poço'), findsOneWidget);
+      await press(LogicalKeyboardKey.enter);
+      expect(row('O poço'), findsNothing);
+    });
+
+    testWidgets('ir a um capítulo de uma parte recolhida a abre', (
+      tester,
+    ) async {
+      final h = await pumpApp(tester);
+      await openBook(tester, h, makeBook(h));
+      await tester.tap(folder());
+      await tester.pumpAndSettle();
+      expect(row('O poço'), findsNothing);
+
+      final c = h.workspace.book.book!.find('c')!.$1;
+      await tester.runAsync(() async => h.workspace.openChapter(c));
+      await tester.pumpAndSettle();
+      expect(row('O poço'), findsOneWidget);
+      expect(h.settings.binderClosed, isNot(contains('p')));
+    });
+
+    testWidgets('Alt+↓ para dentro de uma parte recolhida a abre', (
+      tester,
+    ) async {
+      final h = await pumpApp(tester);
+      await openBook(tester, h, makeBook(h));
+      await tester.tap(folder());
+      await tester.pumpAndSettle();
+      await tester.tap(row('Abertura'));
+      await tester.pumpAndSettle();
+      await pressAlt(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(row('Abertura'), findsOneWidget);
+    });
+
+    testWidgets('o menu da parte recolhe e expande todas', (tester) async {
+      final h = await pumpApp(tester);
+      await openBook(tester, h, makeBook(h));
+      h.workspace.book.addPart('Parte II');
+      await tester.pumpAndSettle();
+
+      Future<void> choose(String item) async {
+        await tester.tap(row('Parte I'), buttons: kSecondaryButton);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(item));
+        await tester.pumpAndSettle();
+      }
+
+      await choose('Recolher todas as partes');
+      expect(row('A poeira'), findsNothing);
+      expect(h.settings.binderClosed.contains('p'), isTrue);
+      await choose('Expandir todas as partes');
+      expect(row('A poeira'), findsOneWidget);
+      expect(h.settings.binderClosed.contains('p'), isFalse);
+    });
+  });
+
   group('soltar no fichário (binderDrop)', () {
     Book sampleBook() => Book(
       title: 'x',
@@ -317,6 +439,22 @@ void main() {
       ],
     );
     // As linhas: A(0) P(1) B(2) C(3) D(4).
+
+    test('numa parte recolhida, o capítulo entra no fim dela', () {
+      final book = sampleBook();
+      bool closed(BookNode n) => n.id == 'p';
+      final rows = binderRows(book, closed: closed);
+      expect([for (final r in rows) r.node.id], ['a', 'p', 'd']);
+      expect(binderDrop(book, rows, 2, 2, closed: closed), (
+        partId: 'p',
+        index: 2,
+      ));
+      // Acima dela, o capítulo fica no primeiro nível.
+      expect(binderDrop(book, rows, 2, 1, closed: closed), (
+        partId: null,
+        index: 1,
+      ));
+    });
 
     test('um capítulo logo abaixo da parte entra nela', () {
       final book = sampleBook();
