@@ -58,6 +58,7 @@ class TextBlock {
     this.firstLineIndent = false,
     this.inset = false,
     this.marker = '',
+    this.style = '',
   });
 
   final BlockKind kind;
@@ -75,6 +76,10 @@ class TextBlock {
 
   /// O marcador de um item de lista: "•" ou "3.".
   final String marker;
+
+  /// O estilo com nome do parágrafo ("Text body", "Heading 1", "Cena"): o do
+  /// documento, e não o automático que a formatação direta cria.
+  final String style;
 
   String get text => runs.map((r) => r.note == null ? r.text : '').join();
 }
@@ -163,6 +168,10 @@ double? _cm(String? v) {
 class _Styles {
   _Styles(String stylesXml, String contentXml) {
     for (final xml in [stylesXml, contentXml]) {
+      final automatic = (
+        xml.indexOf('<office:automatic-styles'),
+        xml.indexOf('</office:automatic-styles>'),
+      );
       for (final m in _styleDecl.allMatches(xml)) {
         final a = odfAttrs(m[1]!);
         final family = a['style:family'], name = a['style:name'];
@@ -175,6 +184,7 @@ class _Styles {
         bool? line(String? v) => v == null ? null : v != 'none';
         _raw['$family $name'] = (
           parent: a['style:parent-style-name'],
+          automatic: m.start > automatic.$1 && m.start < automatic.$2,
           look: _Look(
             bold: switch (t['fo:font-weight']) {
               null => null,
@@ -212,7 +222,7 @@ class _Styles {
     }
   }
 
-  final _raw = <String, ({String? parent, _Look look})>{};
+  final _raw = <String, ({String? parent, bool automatic, _Look look})>{};
   final _done = <String, _Look>{};
   final _numbered = <String, Set<int>>{};
 
@@ -224,6 +234,13 @@ class _Styles {
     final s = _raw[key];
     if (s == null) return const _Look();
     return _done[key] = s.look.over(look(family, s.parent, depth + 1));
+  }
+
+  /// O nome do estilo com nome de um parágrafo.
+  String paragraphName(String? name) {
+    final s = _raw['paragraph $name'];
+    final named = s != null && s.automatic ? s.parent : name;
+    return named == null ? '' : odfUnescape(decodeStyleName(named));
   }
 
   bool isNumbered(String? list, int level) =>
@@ -342,6 +359,7 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         firstLineIndent: (look.indent ?? 0) > _minIndentCm,
         inset: (look.left ?? 0) > _minIndentCm,
         marker: marker,
+        style: styles.paragraphName(p.style),
       ),
     );
   }

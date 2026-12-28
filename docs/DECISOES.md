@@ -2075,6 +2075,19 @@ A Etapa 13 (`docs/AJUSTES-ETAPA13.md`, 07/12/2026). O Francisco planeja cada liv
 - **Saiu** o `pqk_lua_run`, os eventos dele, a thread e o `runLua` do `QuillKit`: o motor não sabe mais que plugins existem. Também saiu o "Plugin: …" da barra de status, que ninguém usava; o `psito.log` vai aparecer na tela Plugins (Etapa 3).
 - **Descartado:** manter a thread e pôr contadores nas funções de texto do Lua. Resolveria os casos achados, não o próximo, e um defeito no Lua ainda derrubaria o editor.
 
+## D-122 · O manifesto, as permissões e a API dos plugins (Fase 5, Etapa 3)
+
+- **O `plugin.json`** (`plugin_manifest.dart`) diz o id, o nome, a versão, o autor, `api: 1`, as permissões e os comandos. Sai conferido ou é recusado, e a tela diz o motivo: o id só tem letras minúsculas, números, pontos e hifens, porque é também o nome de uma pasta. Os textos ficam numa linha, curtos e sem as marcas que mudam a direção da escrita.
+- **As permissões:** ler o documento, propor mudanças, ler o livro, guardar no livro e exportar um arquivo. Não há rede, arquivos nem programas.
+- **O `PluginBroker`** (Proxy de proteção) responde a cada pedido: uma lista fechada de funções, com a permissão, o tamanho e o estado do documento conferidos no Dart. Não há caminho até um `.uno:`, uma macro, um HTML ou um caminho de arquivo escolhido pelo plugin. O `psito.doc.uno` do plano original não existe.
+- **A conversa:** o plugin pede e espera (`pedir`), e o Quill responde `valor` ou `erro`. Os 5 s contam só o trabalho do plugin, somado nos pedaços. Um comando faz até 5000 pedidos e abre até 20 janelas. Os parágrafos chegam em blocos, com o estilo e o índice.
+- **As funções desta etapa:** `comando`, `doc.selecao`, `doc.paragrafos`, `livro.capitulos`, `livro.paragrafos`, `ui.mensagem`, `ui.perguntar`, `guardar`, `ler`, `exportar` e `log`. As notas, as palavras, a distância e as sugestões são da Etapa 4. O `ui.painel` também espera quem o use.
+- **Exportar** só cria `.txt`, `.md` ou `.csv`, onde a pessoa escolher; o plugin não sabe o caminho.
+- **Instalar** lê a pasta (até 50 arquivos e 1 MB, sem links), mostra as permissões e copia o que foi lido. O plugin entra desligado. Atualizar é remover e instalar de novo.
+- **A marca dos arquivos** (FNV-1a, sem dependência nova) é guardada ao ligar e conferida ao abrir o Quill e a cada comando. Se mudou, o plugin não roda e fica desligado até a pessoa confirmar. Ela pega uma mudança, não um ataque: quem escreve naquela pasta também escreve no `plugins.json`.
+- **Os comandos** entram no `CommandRegistry` como `plugin:<plugin>/<comando>`, e saem ao desligar (`unregister`). O atalho escolhido fica nas preferências. O registro de diagnóstico (D-118) diz só `plugin`.
+- **As janelas de um plugin** têm "Plugin: nome" no título, e nenhum botão é o principal: o Enter de quem estava escrevendo não responde por elas.
+
 ## D-124 · Os sinônimos (Fase 5, Etapa 1)
 
 - **São do Quill, não de um plugin:** pedem abrir um arquivo do sistema, e um plugin não abre arquivos (`docs/FASE5-PLANO.md`).

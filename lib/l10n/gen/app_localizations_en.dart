@@ -4356,4 +4356,178 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importProjectFailed =>
       'The import stopped midway: the book stayed as it was, and the new files went to the trash.';
+
+  @override
+  String get commandPlugins => 'Manage plugins…';
+
+  @override
+  String get menuPlugins => 'Plugins';
+
+  @override
+  String get pluginsNote =>
+      'A plugin runs apart from Quill, with no internet and no access to your files, and only does what its permissions say. Install only from people you trust.';
+
+  @override
+  String get pluginsEmpty => 'No plugins installed.';
+
+  @override
+  String get pluginsInstall => 'Install from a folder…';
+
+  @override
+  String get pluginsPickFolder => 'Choose this folder';
+
+  @override
+  String pluginInstallTitle(String name) {
+    return 'Install “$name”?';
+  }
+
+  @override
+  String pluginChangedTitle(String name) {
+    return '“$name” has changed. Turn it on anyway?';
+  }
+
+  @override
+  String get pluginChangedBody =>
+      'Its files are no longer the ones you accepted. Turn it on only if you updated it yourself.';
+
+  @override
+  String pluginBy(String version, String author) {
+    return 'Version $version · $author';
+  }
+
+  @override
+  String get pluginAsks => 'It will be able to:';
+
+  @override
+  String get pluginAsksNothing => 'It asks for no permissions.';
+
+  @override
+  String get pluginInstall => 'Install';
+
+  @override
+  String get pluginTurnOn => 'Turn on';
+
+  @override
+  String pluginInstalledOff(String name) {
+    return '“$name” is installed. Turn it on to use it.';
+  }
+
+  @override
+  String get pluginRemove => 'Remove';
+
+  @override
+  String pluginRemoveNamed(String name) {
+    return 'Remove “$name”';
+  }
+
+  @override
+  String pluginRemoveTitle(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
+  String get pluginRemoveBody =>
+      'Quill deletes its copy. Whatever it saved inside your books stays.';
+
+  @override
+  String get pluginStateChanged =>
+      'Off: its files have changed. Turn it on again to review them.';
+
+  @override
+  String get pluginStateBroken => 'Quill can no longer read this plugin.';
+
+  @override
+  String get pluginMessages => 'Latest messages';
+
+  @override
+  String get pluginCanReadDocument =>
+      'Read the open document and the selection';
+
+  @override
+  String get pluginCanPropose =>
+      'Suggest changes to the document, which you accept or refuse';
+
+  @override
+  String get pluginCanReadBook =>
+      'Read every chapter, the notes and the goals of the book';
+
+  @override
+  String get pluginCanKeep => 'Save its own choices inside this book';
+
+  @override
+  String get pluginCanExport => 'Create a file, in the place you choose';
+
+  @override
+  String get pluginProblemNotAPlugin =>
+      'This folder has no plugin: plugin.json and plugin.lua are missing.';
+
+  @override
+  String get pluginProblemManifest =>
+      'The plugin.json is incomplete or unreadable.';
+
+  @override
+  String get pluginProblemId =>
+      'The plugin.json has an invalid id: only plain lowercase letters, numbers, dots and hyphens.';
+
+  @override
+  String get pluginProblemRepeated =>
+      'The id of this plugin, or of one of its commands, is already in use. To update a plugin, remove the old one first.';
+
+  @override
+  String get pluginProblemApi =>
+      'This plugin was made for another version of Quill.';
+
+  @override
+  String get pluginProblemPermission =>
+      'This plugin asks for a permission Quill does not know.';
+
+  @override
+  String get pluginProblemSpecial =>
+      'The folder has a link or a special file. A plugin can only have regular files.';
+
+  @override
+  String get pluginProblemBig =>
+      'The folder is too big: a plugin has at most 50 files and 1 MB, and plugin.lua at most 256 KB.';
+
+  @override
+  String get pluginProblemDisk =>
+      'Quill could not read or write the plugin files.';
+
+  @override
+  String pluginFailedScript(String name) {
+    return '“$name” stopped with an error. See Plugins.';
+  }
+
+  @override
+  String pluginFailedTime(String name) {
+    return '“$name” took too long, and Quill stopped it.';
+  }
+
+  @override
+  String pluginFailedDied(String name) {
+    return '“$name” stopped. Your text is safe.';
+  }
+
+  @override
+  String pluginFailedStart(String name) {
+    return 'Quill could not start “$name”.';
+  }
+
+  @override
+  String pluginFailedChanged(String name) {
+    return '“$name” changed and was turned off. See Plugins.';
+  }
+
+  @override
+  String pluginBusy(String name) {
+    return '“$name” is still working.';
+  }
+
+  @override
+  String pluginWindowTitle(String name) {
+    return 'Plugin: $name';
+  }
+
+  @override
+  String get pluginExportLabel => 'Text file';
 }

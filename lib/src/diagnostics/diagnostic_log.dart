@@ -223,7 +223,12 @@ class DiagnosticLog {
   // -------------------------------------------- o que pode entrar --
 
   static final _idShape = RegExp(r'^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)+$');
-  static String _commandId(String id) => _idShape.hasMatch(id) ? id : '?';
+  static String _commandId(String id) {
+    // O id de um plugin é um texto de outra pessoa (D-122): nem ele nem o do
+    // comando entram.
+    if (id.startsWith('plugin:')) return 'plugin';
+    return _idShape.hasMatch(id) ? id : '?';
+  }
 
   static final _typeShape = RegExp(
     r'^_?[A-Za-z][A-Za-z0-9_]*(<[A-Za-z?, ]*>)?$',

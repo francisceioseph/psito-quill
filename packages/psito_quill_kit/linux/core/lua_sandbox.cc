@@ -4,12 +4,17 @@
 
 #include <cstdlib>
 
+#include "lua_json.h"
+#include "plugin_api.h"
+
 namespace pqk {
 
 namespace {
 
 constexpr int kHookEvery = 1000;  // o hook roda a cada 1000 instruções
 const char* const kSelfKey = "pqk.sandbox";
+const char* const kCommandKey = "pqk.comando";
+constexpr size_t kMaxArgs = 1000 * 1000;  // cabe numa mensagem de 1 MB
 
 LuaSandbox* self(lua_State* L) {
   lua_getfield(L, LUA_REGISTRYINDEX, kSelfKey);
@@ -20,13 +25,14 @@ LuaSandbox* self(lua_State* L) {
 
 }  // namespace
 
-LuaSandbox::LuaSandbox(size_t memoryLimit, uint64_t instructionLimit, LogFn log)
-    : limit_(memoryLimit), instructionLimit_(instructionLimit), log_(std::move(log)) {
+LuaSandbox::LuaSandbox(size_t memoryLimit, uint64_t instructionLimit, LogFn log, AskFn ask)
+    : limit_(memoryLimit), instructionLimit_(instructionLimit), log_(std::move(log)), ask_(std::move(ask)) {
   L_ = lua_newstate(&LuaSandbox::alloc, this);
   if (!L_) return;
   lua_pushlightuserdata(L_, this);
   lua_setfield(L_, LUA_REGISTRYINDEX, kSelfKey);
   openSafeLibs();
+  openApi();
 }
 
 LuaSandbox::~LuaSandbox() {
@@ -139,24 +145,59 @@ void LuaSandbox::openSafeLibs() {
   lua_setfield(L_, -2, "dump");
   lua_pop(L_, 1);
 
-  // psito = { log = ... }
-  lua_newtable(L_);
+}
+
+void LuaSandbox::openApi() {
+  if (luaL_loadbufferx(L_, kPluginApi, sizeof kPluginApi - 1, "=psito", "t") != LUA_OK) abort();
+  lua_pushcfunction(L_, &LuaSandbox::luaAsk);
+  lua_call(L_, 1, 2);
+  lua_setfield(L_, LUA_REGISTRYINDEX, kCommandKey);
   lua_pushcfunction(L_, &LuaSandbox::luaLog);
   lua_setfield(L_, -2, "log");
   lua_setglobal(L_, "psito");
 }
 
+int LuaSandbox::luaAsk(lua_State* L) {
+  LuaSandbox* s = self(L);
+  if (!s->ask_) return luaL_error(L, "o Quill não está ouvindo");
+  s->name_ = luaL_checkstring(L, 1);
+  s->args_.clear();
+  appendJson(L, 2, s->args_, kMaxArgs);
+  s->reply_ = s->ask_(s->name_, s->args_);
+  if (!pushJson(L, s->reply_, s->scratch_) || !lua_istable(L, -1)) {
+    return luaL_error(L, "o Quill respondeu algo que não se lê");
+  }
+  // Uma resposta de 1 MB não fica guardada até o próximo pedido.
+  std::string().swap(s->reply_);
+  return 1;
+}
+
 LuaResult LuaSandbox::run(const std::string& source, const std::string& chunkName) {
+  if (!L_) return finish(LUA_ERRMEM);
+  int status = luaL_loadbufferx(L_, source.data(), source.size(), ("=" + chunkName).c_str(), "t");
+  if (status == LUA_OK) {
+    instructions_ = 0;
+    lua_sethook(L_, &LuaSandbox::countHook, LUA_MASKCOUNT, kHookEvery);
+    status = lua_pcall(L_, 0, 0, 0);
+  }
+  return finish(status);
+}
+
+LuaResult LuaSandbox::command(const std::string& id) {
+  if (!L_) return finish(LUA_ERRMEM);
+  instructions_ = 0;
+  lua_sethook(L_, &LuaSandbox::countHook, LUA_MASKCOUNT, kHookEvery);
+  lua_getfield(L_, LUA_REGISTRYINDEX, kCommandKey);
+  lua_pushlstring(L_, id.data(), id.size());
+  return finish(lua_pcall(L_, 1, 0, 0));
+}
+
+LuaResult LuaSandbox::finish(int status) {
   LuaResult r;
   if (!L_) {
     r.error = "sem memória para criar o estado Lua";
     return r;
   }
-  instructions_ = 0;
-  lua_sethook(L_, &LuaSandbox::countHook, LUA_MASKCOUNT, kHookEvery);
-  int status = luaL_loadbufferx(L_, source.data(), source.size(),
-                                ("=" + chunkName).c_str(), "t");
-  if (status == LUA_OK) status = lua_pcall(L_, 0, 0, 0);
   if (status == LUA_OK) {
     r.ok = true;
   } else {

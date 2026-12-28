@@ -7759,6 +7759,270 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A importação parou no meio: o livro ficou como estava, e os arquivos novos foram para a lixeira.'**
   String get importProjectFailed;
+
+  /// No description provided for @commandPlugins.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerenciar plugins…'**
+  String get commandPlugins;
+
+  /// No description provided for @menuPlugins.
+  ///
+  /// In pt, this message translates to:
+  /// **'Plugins'**
+  String get menuPlugins;
+
+  /// No description provided for @pluginsNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um plugin roda separado do Quill, sem internet e sem acesso aos seus arquivos, e só faz o que as permissões dele dizem. Instale só de quem você confia.'**
+  String get pluginsNote;
+
+  /// No description provided for @pluginsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum plugin instalado.'**
+  String get pluginsEmpty;
+
+  /// No description provided for @pluginsInstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalar de uma pasta…'**
+  String get pluginsInstall;
+
+  /// No description provided for @pluginsPickFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher esta pasta'**
+  String get pluginsPickFolder;
+
+  /// No description provided for @pluginInstallTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalar “{name}”?'**
+  String pluginInstallTitle(String name);
+
+  /// No description provided for @pluginChangedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” mudou. Ligar assim mesmo?'**
+  String pluginChangedTitle(String name);
+
+  /// No description provided for @pluginChangedBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os arquivos dele não são mais os que você aceitou. Ligue só se foi você quem o atualizou.'**
+  String get pluginChangedBody;
+
+  /// No description provided for @pluginBy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão {version} · {author}'**
+  String pluginBy(String version, String author);
+
+  /// No description provided for @pluginAsks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ele vai poder:'**
+  String get pluginAsks;
+
+  /// No description provided for @pluginAsksNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não pede nenhuma permissão.'**
+  String get pluginAsksNothing;
+
+  /// No description provided for @pluginInstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalar'**
+  String get pluginInstall;
+
+  /// No description provided for @pluginTurnOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligar'**
+  String get pluginTurnOn;
+
+  /// No description provided for @pluginInstalledOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” está instalado. Ligue-o para usar.'**
+  String pluginInstalledOff(String name);
+
+  /// No description provided for @pluginRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover'**
+  String get pluginRemove;
+
+  /// No description provided for @pluginRemoveNamed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover “{name}”'**
+  String pluginRemoveNamed(String name);
+
+  /// No description provided for @pluginRemoveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover “{name}”?'**
+  String pluginRemoveTitle(String name);
+
+  /// No description provided for @pluginRemoveBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'A cópia dele sai do Quill. O que ele guardou dentro dos seus livros fica.'**
+  String get pluginRemoveBody;
+
+  /// No description provided for @pluginStateChanged.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado: os arquivos dele mudaram. Ligue de novo para conferir.'**
+  String get pluginStateChanged;
+
+  /// No description provided for @pluginStateBroken.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill não consegue mais ler este plugin.'**
+  String get pluginStateBroken;
+
+  /// No description provided for @pluginMessages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Últimas mensagens'**
+  String get pluginMessages;
+
+  /// No description provided for @pluginCanReadDocument.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler o documento aberto e a seleção'**
+  String get pluginCanReadDocument;
+
+  /// No description provided for @pluginCanPropose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Propor mudanças no documento, que você aceita ou recusa'**
+  String get pluginCanPropose;
+
+  /// No description provided for @pluginCanReadBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler todos os capítulos, as notas e as metas do livro'**
+  String get pluginCanReadBook;
+
+  /// No description provided for @pluginCanKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar as próprias escolhas neste livro'**
+  String get pluginCanKeep;
+
+  /// No description provided for @pluginCanExport.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar um arquivo, no lugar que você escolher'**
+  String get pluginCanExport;
+
+  /// No description provided for @pluginProblemNotAPlugin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta pasta não tem um plugin: faltam o plugin.json e o plugin.lua.'**
+  String get pluginProblemNotAPlugin;
+
+  /// No description provided for @pluginProblemManifest.
+  ///
+  /// In pt, this message translates to:
+  /// **'O plugin.json está incompleto ou não se lê.'**
+  String get pluginProblemManifest;
+
+  /// No description provided for @pluginProblemId.
+  ///
+  /// In pt, this message translates to:
+  /// **'O plugin.json tem um id que não vale: só letras minúsculas sem acento, números, pontos e hifens.'**
+  String get pluginProblemId;
+
+  /// No description provided for @pluginProblemRepeated.
+  ///
+  /// In pt, this message translates to:
+  /// **'O id deste plugin, ou o de um comando dele, já está em uso. Para atualizar um plugin, remova o antigo antes.'**
+  String get pluginProblemRepeated;
+
+  /// No description provided for @pluginProblemApi.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este plugin foi feito para outra versão do Quill.'**
+  String get pluginProblemApi;
+
+  /// No description provided for @pluginProblemPermission.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este plugin pede uma permissão que o Quill não conhece.'**
+  String get pluginProblemPermission;
+
+  /// No description provided for @pluginProblemSpecial.
+  ///
+  /// In pt, this message translates to:
+  /// **'A pasta tem um link ou um arquivo especial. Um plugin só pode ter arquivos comuns.'**
+  String get pluginProblemSpecial;
+
+  /// No description provided for @pluginProblemBig.
+  ///
+  /// In pt, this message translates to:
+  /// **'A pasta é grande demais: um plugin tem até 50 arquivos e 1 MB, e o plugin.lua, até 256 KB.'**
+  String get pluginProblemBig;
+
+  /// No description provided for @pluginProblemDisk.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill não conseguiu ler ou gravar os arquivos do plugin.'**
+  String get pluginProblemDisk;
+
+  /// No description provided for @pluginFailedScript.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” parou com um erro. Veja em Plugins.'**
+  String pluginFailedScript(String name);
+
+  /// No description provided for @pluginFailedTime.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” demorou demais, e o Quill o parou.'**
+  String pluginFailedTime(String name);
+
+  /// No description provided for @pluginFailedDied.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” parou. O seu texto está intacto.'**
+  String pluginFailedDied(String name);
+
+  /// No description provided for @pluginFailedStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill não conseguiu abrir “{name}”.'**
+  String pluginFailedStart(String name);
+
+  /// No description provided for @pluginFailedChanged.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” mudou e foi desligado. Veja em Plugins.'**
+  String pluginFailedChanged(String name);
+
+  /// No description provided for @pluginBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{name}” ainda está trabalhando.'**
+  String pluginBusy(String name);
+
+  /// No description provided for @pluginWindowTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Plugin: {name}'**
+  String pluginWindowTitle(String name);
+
+  /// No description provided for @pluginExportLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo de texto'**
+  String get pluginExportLabel;
 }
 
 class _AppLocalizationsDelegate

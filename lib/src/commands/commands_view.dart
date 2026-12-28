@@ -59,6 +59,7 @@ abstract final class ViewCommandIds {
   static const inspectorPage = 'exibir.formatarPagina';
   static const inspectorImage = 'exibir.formatarImagem';
   static const inspectorTable = 'exibir.formatarTabela';
+  static const plugins = 'ferramentas.plugins';
 }
 
 /// Os três modos do documento (D-089): editar, revisar (as alterações
@@ -98,6 +99,9 @@ abstract interface class EditorViewActions {
   void toggleComments();
   bool get commentsOpen;
   void newComment();
+
+  /// A tela Plugins, nas Preferências (D-122).
+  void managePlugins();
 
   /// Os sinônimos da seleção ou da palavra do cursor (D-124).
   void openThesaurus();
@@ -552,6 +556,12 @@ void registerViewCommands(
         isActive: () => view.pageLayout == value,
         canRun: open,
       ),
+    Command(
+      id: ViewCommandIds.plugins,
+      label: l10n.commandPlugins,
+      icon: Symbols.extension_rounded,
+      run: view.managePlugins,
+    ),
     Command(
       id: ViewCommandIds.about,
       label: l10n.commandAbout,

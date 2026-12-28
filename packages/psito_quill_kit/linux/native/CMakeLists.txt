@@ -19,6 +19,8 @@ add_library(pqk_core STATIC
   ${KIT}/core/task_queue.cc
   ${KIT}/core/tile_cache.cc
   ${KIT}/core/lok_engine.cc
+  ${KIT}/core/json_scan.cc
+  ${KIT}/core/lua_json.cc
   ${KIT}/core/lua_sandbox.cc
   ${KIT}/core/plugin_confine.cc
   ${KIT}/core/plugin_wire.cc

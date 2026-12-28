@@ -39,6 +39,8 @@ packages/psito_quill_kit (C++)
     lua_sandbox        um lua_State com teto e limite de instruções (só no processo dos plugins)
     plugin_confine     as travas do processo de um plugin (D-121)
     plugin_wire        as mensagens dele com o Quill
+    plugin_api.h       a API psito.*, em Lua, por cima de um pedido só (D-122)
+    lua_json, json_scan  os valores entre o Lua e o Quill
   plugin/main.cc       o executável psito-quill-plugin
 ```
 
@@ -78,6 +80,7 @@ Enquanto o ladrilho novo não chega, o velho continua na tela, sem quadro em bra
 | Strategy | `ComponentStyle` (moderno ou bisel) nos átomos | O mesmo átomo vira moderno ou Clássico 97 |
 | Strategy por função | `RecentFiles.normalize(entryFor)`, com o `recentEntryFor` do livro (D-071, A3) | Os recentes não sabem de livros; a regra de trocar o capítulo pelo livro vem de fora |
 | Strategy por função | `pasteActionFor` (D-099): o conteúdo da área e o pedido (com ou sem formatação) dão a ação | A regra do colar é pura e testada célula por célula; o controlador só despacha |
+| Proxy de proteção | `PluginBroker` (D-122) | O plugin só chega ao Quill por ele: a permissão, o tamanho e o estado do documento, a cada pedido |
 | Decorator | `KitFileDialogs` por cima do `SystemFileDialogs` (D-096) | O "Salvar como" vai pela janela do plugin, que devolve o filtro; as outras janelas seguem no `file_selector` |
 | Memoização | A `EditorPage` guarda a faixa, os painéis e a barra de status pela `stateRevision` e pela `statusRevision` (D-037) | A cada tecla, só a vista e o rodapé se refazem |
 | Flyweight de arquivo | As cópias temporárias (D-044): a Estrutura, os estilos e a busca leem uma cópia FODT num isolate | O texto do livro não fica na memória do app |
@@ -131,7 +134,8 @@ lib/
   src/commands/              command_registry.dart, commands_document.dart (os do documento),
                              commands_view.dart (os que abrem tela), commands_references.dart,
                              commands_layout.dart, menus.dart, palette_search.dart
-  src/plugins/               plugin_host.dart, plugin_process.dart, plugin_wire.dart
+  src/plugins/               plugin_host.dart, plugin_process.dart, plugin_wire.dart (os processos, D-121);
+                             plugin_manifest.dart, plugin_store.dart, plugin_broker.dart, plugin_manager.dart (D-122)
   src/bench/                 bench_runner.dart (medições da Fase 0)
   src/ui/tokens/             tokens.dart, themes/ (claro, escuro, sépia, alto contraste, clássico 97)
   src/ui/style_labels.dart, theme_labels.dart   os nomes dos estilos e dos temas
@@ -148,7 +152,7 @@ packages/psito_quill_kit/
   linux/tools/lok_probe.cc   o motor medido sem UI
   linux/tools/lok_script.cc  o motor perguntado por roteiro (D-029)
   linux/native/              CMake dos testes, do probe e do script
-plugins/ola/                 o primeiro plugin Lua
+plugins/ola/                 um plugin de exemplo, para instalar pela tela Plugins
 integration_test/            com o LibreOffice real
 test/{unit,widget}/          com o kit falso
 test/support/harness.dart    o kit falso montado com o Workspace, janelas e área de transferência falsas

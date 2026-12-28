@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../organisms/file_panel.dart';
+import '../../organisms/preferences_view.dart';
 import '../../panel_widths.dart';
 
 /// Os painéis do trilho, à esquerda. Localizar abre a barra de localizar, não
@@ -33,6 +34,9 @@ class PanelsController extends ChangeNotifier {
 
   /// A seção dos bastidores ao abrir (null: a escolha do painel).
   FileSection? fileSection;
+
+  /// A seção das Preferências, para quem abre uma delas.
+  PreferencesSection preferences = PreferencesSection.general;
 
   /// O `onRan` das barras vem logo depois do comando, antes do quadro: quem
   /// abriu por um atalho não deixa a marca para o próximo clique.
@@ -100,8 +104,12 @@ class PanelsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void openFile(FileSection? section) {
+  void openFile(
+    FileSection? section, [
+    PreferencesSection preferences = PreferencesSection.general,
+  ]) {
     fileSection = section;
+    this.preferences = preferences;
     fileOpen = true;
     fileJustOpened = true;
     notifyListeners();
@@ -110,6 +118,7 @@ class PanelsController extends ChangeNotifier {
   /// O botão Arquivo da faixa: abre na escolha do painel, ou fecha.
   void toggleFile() {
     fileSection = null;
+    preferences = PreferencesSection.general;
     fileOpen = !fileOpen;
     notifyListeners();
   }

@@ -338,6 +338,7 @@ class EditorSlots {
         settings: env.settings,
         onClose: env.backToDocument,
         section: env.panels.fileSection,
+        preferences: env.panels.preferences,
       );
     }
     if (env.plan.roteiroOpen) {

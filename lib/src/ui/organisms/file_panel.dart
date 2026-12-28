@@ -39,6 +39,7 @@ class FilePanel extends StatefulWidget {
     required this.settings,
     required this.onClose,
     this.section,
+    this.preferences = PreferencesSection.general,
   });
 
   final CommandRegistry commands;
@@ -50,6 +51,9 @@ class FilePanel extends StatefulWidget {
   /// A seção aberta ao entrar; null: Informações com um arquivo salvo, e
   /// Recentes sem.
   final FileSection? section;
+
+  /// A seção das Preferências que abre primeiro.
+  final PreferencesSection preferences;
 
   @override
   State<FilePanel> createState() => _FilePanelState();
@@ -126,7 +130,15 @@ class _FilePanelState extends State<FilePanel> {
       ),
       FileSection.preferences => (
         l10n.preferencesTitle,
-        PreferencesView(settings: widget.settings, commands: widget.commands),
+        PreferencesView(
+          // Outra seção pedida com as Preferências já na tela.
+          key: ValueKey(widget.preferences),
+          settings: widget.settings,
+          commands: widget.commands,
+          plugins: widget.workspace.plugins,
+          dialogs: widget.workspace.dialogs,
+          initial: widget.preferences,
+        ),
       ),
     };
 

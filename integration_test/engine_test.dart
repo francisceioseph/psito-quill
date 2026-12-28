@@ -15,7 +15,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:psito_quill/src/plugins/plugin_broker.dart';
 import 'package:psito_quill/src/plugins/plugin_host.dart';
+import 'package:psito_quill/src/plugins/plugin_manager.dart';
+import 'package:psito_quill/src/plugins/plugin_store.dart';
 import 'package:psito_quill/src/book/book_search.dart';
 import 'package:psito_quill/src/book/compile.dart';
 import 'package:psito_quill/src/book/compile_models.dart';
@@ -439,6 +442,35 @@ void main() {
     expect((await plugins.runBundled('ola')).ok, isTrue);
     doc.undo();
     await settle();
+
+    // 13a2. O caminho inteiro da Etapa 3 (D-122): instalar de uma pasta, ligar,
+    //       usar com o texto do documento de verdade, e remover.
+    final manager = PluginManager(
+      PluginStore(
+        Directory('${tmp.path}/plugins'),
+        File('${tmp.path}/plugins.json'),
+      ),
+      workspace,
+    );
+    addTearDown(manager.dispose);
+    final windows = _Windows();
+    manager.windows = windows;
+    final folder = Directory('${tmp.path}/ola')..createSync();
+    for (final f in ['plugin.json', 'plugin.lua']) {
+      File('${folder.path}/$f')
+          .writeAsStringSync(await rootBundle.loadString('plugins/ola/$f'));
+    }
+    final files = manager.inspect(folder.path);
+    manager
+      ..install(files)
+      ..enable(files);
+    final used = await manager.run('ola', 'contar');
+    expect(used.detail, '');
+    expect(windows.shown.single, startsWith('Olá: '));
+    expect(windows.shown.single, isNot(contains(' 0 ')));
+    manager.remove('ola');
+    expect(manager.plugins, isEmpty);
+    expect(manager.processes, isEmpty);
 
     // 13b. As abas (D-054): os documentos de antes continuam abertos no
     //      motor, cada um com o seu desfazer, e o texto vai só para o da tela.
@@ -1913,3 +1945,15 @@ void main() {
 /// Uma imagem PNG de 8×8 px, cinza.
 const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAAAAADhZOFXAAAADklEQVR4nGNogAIGyhgAgIQgAQ2AJGEAAAAASUVORK5CYII=';
+
+class _Windows implements PluginWindows {
+  final shown = <String>[];
+  @override
+  Future<void> message(String plugin, String text) async =>
+      shown.add('$plugin: $text');
+  @override
+  Future<int?> question(String plugin, String text, List<String> b) async =>
+      null;
+  @override
+  Future<String?> exportPath(String name, String extension) async => null;
+}
