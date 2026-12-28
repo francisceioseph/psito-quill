@@ -1,0 +1,476 @@
+// O canal com o telefone (D-129), com o TLS de verdade no 127.0.0.1: quem é
+// recusado, e o livro que chega por diferença.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/sync/identity.dart';
+import 'package:psito_quill_book/book.dart';
+import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_sync/client.dart';
+import 'package:psito_quill_sync/link.dart';
+import 'package:psito_quill_sync/manifest.dart';
+import 'package:psito_quill_sync/server.dart';
+
+class FakeHost implements SyncHost {
+  final phones = <List<int>>[];
+  final asked = <String>[];
+  bool accept = true;
+  int syncs = 0;
+  @override
+  List<SharedBook> sharedBooks = [];
+  @override
+  String get computerName => 'mesa';
+  @override
+  bool knows(List<int> d) => phones.any((p) => sameBytes(p, d));
+  @override
+  Future<bool> confirmPhone(String name, List<int> d) async {
+    asked.add(name);
+    if (accept) phones.add(d);
+    return accept;
+  }
+
+  @override
+  void phoneSynced(List<int> d) => syncs++;
+  @override
+  Future<void> settled() async {}
+}
+
+void main() {
+  final me = Identity.create(), other = Identity.create();
+  final lo = InternetAddress.loopbackIPv4;
+  late FakeHost host;
+  late SyncServer server;
+  late Directory tmp;
+
+  Future<SyncServer> serve(Identity id, {List<int>? chain}) => SyncServer.start(
+    host: host,
+    certificate: chain ?? id.certificate,
+    privateKey: id.privateKey,
+    address: lo,
+    firstTimeout: const Duration(milliseconds: 400),
+  );
+
+  setUp(() async {
+    tmp = Directory.systemTemp.createTempSync('canal-');
+    host = FakeHost();
+    server = await serve(me);
+  });
+  tearDown(() async {
+    await server.close();
+    tmp.deleteSync(recursive: true);
+  });
+
+  Future<SyncClient> dial({SyncServer? to, Identity? expect}) async {
+    final c = await SyncClient.connect([
+      (host: '127.0.0.1', port: (to ?? server).port),
+    ], (expect ?? me).fingerprint);
+    addTearDown(c.close);
+    return c;
+  }
+
+  Matcher fails(SyncError e) =>
+      throwsA(isA<SyncException>().having((x) => x.error, 'erro', e));
+
+  Future<String> paired() async {
+    final key = newSecret();
+    final c = await dial();
+    await c.pair(server.offer(const Duration(minutes: 2)), key, 'Pixel');
+    c.close();
+    return key;
+  }
+
+  group('o pareamento', () {
+    test('Dado o QR na tela, quando o telefone manda o segredo e a pessoa '
+        'aceita, então ele entra, e volta só com a chave', () async {
+      final key = await paired();
+      expect(host.asked, ['Pixel']);
+      final c = await dial();
+      await c.hello(key);
+      expect(c.computerName, 'mesa');
+    });
+
+    test('Dado que a pessoa recusa, então o telefone não entra', () async {
+      host.accept = false;
+      final c = await dial();
+      final key = newSecret();
+      await expectLater(
+        c.pair(server.offer(const Duration(minutes: 1)), key, 'x'),
+        fails(SyncError.refused),
+      );
+      await expectLater((await dial()).hello(key), fails(SyncError.refused));
+    });
+
+    test('Dado nenhum QR, um QR usado, vencido ou recolhido, então o segredo '
+        'não vale e ninguém é perguntado', () async {
+      Future<void> refuse(String s) async => expectLater(
+        (await dial()).pair(s, newSecret(), 'x'),
+        fails(SyncError.refused),
+      );
+      await refuse(newSecret());
+      final used = server.offer(const Duration(minutes: 2));
+      await (await dial()).pair(used, newSecret(), 'a');
+      await refuse(used);
+      await refuse(server.offer(const Duration(milliseconds: -1)));
+      final gone = server.offer(const Duration(minutes: 2));
+      server.withdrawOffer();
+      await refuse(gone);
+      expect(host.asked, ['a']);
+    });
+
+    test('Dado um segredo errado, então ele queima também o certo', () async {
+      final right = server.offer(const Duration(minutes: 2));
+      await expectLater(
+        (await dial()).pair(newSecret(), newSecret(), 'x'),
+        fails(SyncError.refused),
+      );
+      await expectLater(
+        (await dial()).pair(right, newSecret(), 'x'),
+        fails(SyncError.refused),
+      );
+      expect(host.asked, isEmpty);
+    });
+
+    test('Dado um telefone desconhecido ou esquecido, então ele é recusado, e '
+        'a conversa aberta acaba', () async {
+      await expectLater(
+        (await dial()).hello(newSecret()),
+        fails(SyncError.refused),
+      );
+      final key = await paired();
+      final c = await dial();
+      await c.hello(key);
+      host.phones.clear();
+      server.drop(digestOf(key));
+      await expectLater(c.books(), fails(SyncError.broken));
+      await expectLater((await dial()).hello(key), fails(SyncError.refused));
+    });
+  });
+
+  group('quem finge', () {
+    test('Dado outro computador no endereço, então o telefone para antes de '
+        'mandar a chave', () async {
+      final fake = await serve(other);
+      addTearDown(fake.close);
+      await expectLater(dial(to: fake), fails(SyncError.impostor));
+    });
+
+    test('Dado um computador falso que manda junto o certificado do '
+        'verdadeiro, em qualquer ordem, então também não passa', () async {
+      final fake = await serve(
+        other,
+        chain: [...other.certificate, ...me.certificate],
+      );
+      addTearDown(fake.close);
+      await expectLater(dial(to: fake), fails(SyncError.impostor));
+      // O certificado do verdadeiro na frente, sem a chave dele.
+      expect(
+        () => serve(other, chain: [...me.certificate, ...other.certificate]),
+        throwsA(isA<TlsException>()),
+      );
+    });
+
+    test(
+      'Dado um telefone que só fala o TLS 1.2, então não há conversa',
+      () async {
+        // O teto do cliente não se escolhe no Dart: quem prova é o openssl.
+        final r = await Process.run('openssl', [
+          's_client',
+          '-connect',
+          '127.0.0.1:${server.port}',
+          '-tls1_2',
+        ]);
+        expect(r.exitCode, isNot(0));
+      },
+      skip: Process.runSync('which', ['openssl']).exitCode != 0,
+    );
+  });
+
+  group('quem abusa', () {
+    /// Quanto o serviço leva para fechar [s].
+    Future<int> untilClosed(Socket s) async {
+      final t = Stopwatch()..start();
+      await s
+          .drain<void>()
+          .timeout(const Duration(seconds: 4))
+          .catchError((Object e) => e is TimeoutException ? throw e : null);
+      s.destroy();
+      return t.elapsedMilliseconds;
+    }
+
+    Future<SecureSocket> raw() => SecureSocket.connect(
+      lo,
+      server.port,
+      context: SecurityContext(withTrustedRoots: false),
+      onBadCertificate: (_) => true,
+    );
+
+    test(
+      'Dado quem conecta e cala, com ou sem TLS, então o prazo o derruba',
+      () async {
+        expect(
+          await untilClosed(await Socket.connect(lo, server.port)),
+          lessThan(2000),
+        );
+        expect(await untilClosed(await raw()), lessThan(2000));
+        final half = await raw();
+        half.write('{"quill":1,');
+        expect(await untilClosed(half), lessThan(2000));
+      },
+    );
+
+    test('Dado lixo, uma mensagem enorme ou JSON de outra forma, então a '
+        'conexão cai, e o serviço continua', () async {
+      final s = await Socket.connect(lo, server.port);
+      s.write('GET / HTTP/1.0\r\n\r\n');
+      await untilClosed(s);
+      for (final m in [
+        'x' * 5000,
+        '[1]\n',
+        '{"quill":1,"ola":3}\n',
+        '\xff\n',
+      ]) {
+        final t = await raw();
+        t.write(m);
+        await untilClosed(t);
+      }
+      final key = await paired();
+      await (await dial()).hello(key);
+    });
+
+    test('Dado conexões demais, então as que passam do teto caem na hora, e '
+        'depois do prazo há lugar de novo', () async {
+      final many = [
+        for (var i = 0; i < SyncServer.maxConnections + 4; i++)
+          await Socket.connect(lo, server.port),
+      ];
+      await Future.wait(many.map(untilClosed));
+      final key = await paired();
+      await (await dial()).hello(key);
+    });
+
+    test('Dado um telefone pareado que pede um caminho fora do livro, então a '
+        'conexão cai sem entregar nada', () async {
+      final dir = _book(tmp.path);
+      File('$dir/segredo.txt').writeAsStringSync('nada disso');
+      host.sharedBooks = [(id: 'l1', dir: dir)];
+      final key = await paired();
+      for (final p in [
+        'segredo.txt',
+        '../../etc/passwd',
+        '/etc/passwd',
+        'versoes/x.odt',
+      ]) {
+        final s = await raw();
+        s.write('${jsonEncode({'quill': 1, 'ola': key})}\n');
+        s.write(
+          '${jsonEncode({
+            'pede': 'arquivos',
+            'livro': 'l1',
+            'caminhos': [p],
+          })}\n',
+        );
+        final got = await utf8.decodeStream(s.cast<List<int>>());
+        expect(got.trim().split('\n'), hasLength(1), reason: p);
+        expect(got, contains('"ok":true'));
+      }
+    });
+  });
+
+  group('o livro', () {
+    late String dir, key;
+    setUp(() async {
+      dir = _book(tmp.path);
+      host.sharedBooks = [(id: 'l1', dir: dir)];
+      key = await paired();
+    });
+
+    Future<int?> bring(String to, {String? current}) async {
+      final c = await dial();
+      await c.hello(key);
+      expect(await c.books(), [(id: 'l1', folder: 'Livro.psitobook')]);
+      final n = await c.bringBook('l1', '${tmp.path}/$to', current: current);
+      await c.done();
+      return n;
+    }
+
+    test('Dado um livro escolhido, então vêm o livro.json e os documentos '
+        'dele, e nada mais da pasta', () async {
+      File('$dir/capitulos/solto.odt').writeAsStringSync('fora do livro');
+      Directory('$dir/versoes').createSync();
+      File('$dir/versoes/v.odt').writeAsStringSync('velho');
+      expect(await bring('a'), 4);
+      final names = [
+        for (final f in Directory('${tmp.path}/a').listSync(recursive: true))
+          if (f is File) f.path.substring('${tmp.path}/a/'.length),
+      ]..sort();
+      expect(names, [
+        'capitulos/001-um.odt',
+        'capitulos/002-dois.odt',
+        'livro.json',
+        'notas/ana.odt',
+      ]);
+      expect(readBook('${tmp.path}/a').title, 'Livro');
+      expect(host.syncs, 1);
+    });
+
+    test('Dado nada mudado, então nada vem; dado um capítulo mudado, então só '
+        'ele vem, e o resto sai da cópia', () async {
+      await bring('a');
+      final a = '${tmp.path}/a';
+      expect(await bring('b', current: a), isNull);
+      expect(Directory('${tmp.path}/b').existsSync(), isFalse);
+      File('$dir/capitulos/002-dois.odt').writeAsStringSync('dois, de novo');
+      expect(await bring('b', current: a), 1);
+      expect(
+        File('${tmp.path}/b/capitulos/002-dois.odt').readAsStringSync(),
+        'dois, de novo',
+      );
+      expect(
+        File('${tmp.path}/b/capitulos/001-um.odt').readAsStringSync(),
+        'um',
+      );
+    });
+
+    test('Dado um arquivo grande, então ele chega inteiro', () async {
+      final big = Uint8List(6 << 20);
+      for (var i = 0; i < big.length; i++) {
+        big[i] = (i * 31 + i ~/ 977) & 255;
+      }
+      File('$dir/capitulos/001-um.odt').writeAsBytesSync(big);
+      await bring('a');
+      expect(File('${tmp.path}/a/capitulos/001-um.odt').readAsBytesSync(), big);
+    });
+
+    test('Dado um livro que deixou de ser escolhido, então o telefone não o '
+        'traz mais', () async {
+      final c = await dial();
+      await c.hello(key);
+      host.sharedBooks = [];
+      expect(await c.books(), isEmpty);
+      await expectLater(
+        c.bringBook('l1', '${tmp.path}/a'),
+        fails(SyncError.changed),
+      );
+    });
+  });
+
+  group('o que vem de fora', () {
+    test('o link vai e volta, e um que aponte para fora da rede local ou não '
+        'esteja inteiro não vale', () {
+      final link = PairingLink(
+        hosts: ['192.168.0.7', '10.1.2.3'],
+        port: 48231,
+        fingerprint: me.fingerprint,
+        secret: newSecret(),
+      );
+      final text = '$link';
+      expect(text.length, lessThan(220));
+      final back = PairingLink.parse(text)!;
+      expect(back.hosts, link.hosts);
+      expect(back.fingerprint, link.fingerprint);
+      expect(back.secret, link.secret);
+      for (final bad in [
+        text.replaceFirst('10.1.2.3', '8.8.8.8'),
+        text.replaceFirst('10.1.2.3', 'exemplo.com'),
+        text.replaceFirst('v=1', 'v=2'),
+        text.replaceFirst('48231', '99999'),
+        text.replaceFirst('psitoquill', 'https'),
+        text.substring(0, text.length - 5),
+        '',
+        'psitoquill://parear?%zz',
+      ]) {
+        expect(PairingLink.parse(bad), isNull, reason: bad);
+      }
+    });
+
+    test('os caminhos: só o livro.json e os ODTs das pastas do livro', () {
+      for (final ok in ['livro.json', 'capitulos/001-a.odt', 'notas/ana.odt']) {
+        expect(isBookFile(ok), isTrue, reason: ok);
+      }
+      for (final bad in [
+        '../livro.json',
+        'capitulos/../x.odt',
+        'capitulos/a/b.odt',
+        '/capitulos/a.odt',
+        'capitulos/.a.odt',
+        'versoes/a.odt',
+        'capitulos/a.txt',
+        'capitulos/a\n.odt',
+        '',
+      ]) {
+        expect(isBookFile(bad), isFalse, reason: bad);
+      }
+    });
+
+    test('só os endereços da rede local', () {
+      for (final ok in [
+        '10.0.0.1',
+        '172.16.0.1',
+        '172.31.9.9',
+        '192.168.1.1',
+        '169.254.1.1',
+      ]) {
+        expect(isLocalHost(ok), isTrue, reason: ok);
+      }
+      for (final bad in [
+        '8.8.8.8',
+        '172.32.0.1',
+        '100.64.0.1',
+        '192.169.0.1',
+        '::1',
+        'localhost',
+      ]) {
+        expect(isLocalHost(bad), isFalse, reason: bad);
+      }
+    });
+
+    test('o nome do aparelho sai curto e sem caracteres escondidos', () {
+      expect(cleanName(' Pixel\u202e\n 8 '), 'Pixel 8');
+      expect(cleanName('a' * 100), hasLength(40));
+      expect(checkNumber(digestOf('x')), matches(r'^\d{3} \d{3}$'));
+    });
+  });
+
+  test('a identidade fica guardada, só para esta conta', () {
+    final dir = Directory('${tmp.path}/telefone');
+    final a = Identity.load(dir);
+    expect(Identity.load(dir).fingerprint, a.fingerprint);
+    expect(dir.statSync().modeString(), 'rwx------');
+  });
+}
+
+String _book(String root) {
+  final dir = '$root/Livro.psitobook';
+  createBookDir(dir);
+  void put(String f, String text) => File('$dir/$f')
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync(text);
+  put('capitulos/001-um.odt', 'um');
+  put('capitulos/002-dois.odt', 'dois');
+  put('notas/ana.odt', 'ana');
+  writeBook(
+    dir,
+    Book(
+      title: 'Livro',
+      nodes: [
+        BookNode(
+          id: 'c1',
+          kind: BookNodeKind.chapter,
+          title: 'Um',
+          file: 'capitulos/001-um.odt',
+        ),
+        BookNode(
+          id: 'c2',
+          kind: BookNodeKind.chapter,
+          title: 'Dois',
+          file: 'capitulos/002-dois.odt',
+        ),
+      ],
+      notes: [BookNote(id: 'n1', name: 'Ana', file: 'notas/ana.odt')],
+    ),
+  );
+  return dir;
+}

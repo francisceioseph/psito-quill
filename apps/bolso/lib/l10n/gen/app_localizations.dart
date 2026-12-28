@@ -119,7 +119,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmptyBody.
   ///
   /// In pt, this message translates to:
-  /// **'Copie a pasta .psitobook do computador para o telefone e escolha-a aqui. O Quill guarda uma cópia e não mexe na pasta escolhida.'**
+  /// **'Pareie com o computador para os livros virem sozinhos. Ou copie a pasta .psitobook para o telefone e escolha-a aqui: o Quill guarda uma cópia e não mexe nela.'**
   String get libraryEmptyBody;
 
   /// No description provided for @bringBook.
@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeBookBody.
   ///
   /// In pt, this message translates to:
-  /// **'Só esta cópia é apagada. O livro continua no computador.'**
+  /// **'Só esta cópia é apagada. O livro continua no computador. Um livro que vem de lá sozinho só volta quando você tocar em “Trazer agora”.'**
   String get removeBookBody;
 
   /// No description provided for @cancel.
@@ -409,6 +409,174 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O destino desta ligação não está no livro.'**
   String get linkGone;
+
+  /// No description provided for @computer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Computador'**
+  String get computer;
+
+  /// No description provided for @computerPairTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear com o computador'**
+  String get computerPairTitle;
+
+  /// No description provided for @computerPairHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'No computador, abra o Psito Quill em Arquivo, Preferências, Telefone, e ligue “Levar os livros ao telefone”. Toque em “Parear um telefone” lá e aponte a câmera do telefone para o código. Os dois precisam estar na mesma rede.'**
+  String get computerPairHow;
+
+  /// No description provided for @computerPaste.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colar o código'**
+  String get computerPaste;
+
+  /// No description provided for @computerPasteHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Se a câmera só mostrar o texto do código, copie-o e cole aqui.'**
+  String get computerPasteHow;
+
+  /// No description provided for @computerBadCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Isso não é um código de parear do Quill.'**
+  String get computerBadCode;
+
+  /// No description provided for @computerAsk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear com este computador?'**
+  String get computerAsk;
+
+  /// No description provided for @computerAskBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só continue se você acabou de ler o código na tela do seu Quill.'**
+  String get computerAskBody;
+
+  /// No description provided for @computerAskReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este telefone deixa de se acertar com o computador de antes. Os livros que já estão aqui continuam.'**
+  String get computerAskReplace;
+
+  /// No description provided for @computerPair.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parear'**
+  String get computerPair;
+
+  /// No description provided for @computerConnecting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando o computador…'**
+  String get computerConnecting;
+
+  /// No description provided for @computerCheck.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira se o computador mostra este número e aceite lá:'**
+  String get computerCheck;
+
+  /// No description provided for @computerPaired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pareado com {name}'**
+  String computerPaired(String name);
+
+  /// No description provided for @computerSyncing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trazendo o que mudou…'**
+  String get computerSyncing;
+
+  /// No description provided for @computerSyncNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trazer agora'**
+  String get computerSyncNow;
+
+  /// No description provided for @computerLast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Último acerto: {when}'**
+  String computerLast(String when);
+
+  /// No description provided for @computerNever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não trouxe nada.'**
+  String get computerNever;
+
+  /// No description provided for @computerNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum livro foi escolhido no computador. Escolha em Arquivo, Preferências, Telefone.'**
+  String get computerNothing;
+
+  /// No description provided for @computerAuto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com o app aberto e os dois na mesma rede, os livros se atualizam sozinhos.'**
+  String get computerAuto;
+
+  /// No description provided for @computerForget.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esquecer o computador'**
+  String get computerForget;
+
+  /// No description provided for @computerForgetBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os livros continuam aqui, mas não se atualizam mais. Para voltar, pareie de novo.'**
+  String get computerForgetBody;
+
+  /// No description provided for @syncUnreachable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não achei o computador. Confira se o Quill está aberto nele e se os dois estão na mesma rede.'**
+  String get syncUnreachable;
+
+  /// No description provided for @syncImpostor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quem respondeu não é o computador pareado. Se você trocou de computador, pareie de novo.'**
+  String get syncImpostor;
+
+  /// No description provided for @syncRefused.
+  ///
+  /// In pt, this message translates to:
+  /// **'O computador não aceitou este telefone. Pareie de novo.'**
+  String get syncRefused;
+
+  /// No description provided for @syncVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Quill do computador e o do telefone são de versões diferentes. Atualize os dois.'**
+  String get syncVersion;
+
+  /// No description provided for @syncBroken.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conexão caiu no meio. Nada foi perdido; tente de novo.'**
+  String get syncBroken;
+
+  /// No description provided for @syncChanged.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro mudou enquanto vinha. Tente de novo em um instante.'**
+  String get syncChanged;
+
+  /// No description provided for @syncDisk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível gravar o livro. Confira o espaço livre.'**
+  String get syncDisk;
 }
 
 class _AppLocalizationsDelegate

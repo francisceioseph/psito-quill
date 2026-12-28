@@ -1,15 +1,23 @@
 // A primeira tela: os livros que estão no telefone.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
 import '../phone.dart';
+import '../sync.dart';
 import 'book_page.dart';
+import 'computer_page.dart';
 
 class LibraryPage extends StatelessWidget {
-  const LibraryPage({super.key, required this.library});
+  const LibraryPage({super.key, required this.library, required this.sync});
   final Library library;
+  final PhoneSync sync;
+
+  void _computer(BuildContext context) =>
+      unawaited(Navigator.of(context).push(computerRoute(sync)));
 
   Future<void> _bring(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -59,7 +67,16 @@ class LibraryPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: library,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text(l10n.libraryTitle)),
+        appBar: AppBar(
+          title: Text(l10n.libraryTitle),
+          actions: [
+            IconButton(
+              tooltip: l10n.computer,
+              onPressed: () => _computer(context),
+              icon: const Icon(Icons.computer),
+            ),
+          ],
+        ),
         floatingActionButton: library.books.isEmpty
             ? null
             : FloatingActionButton.extended(
@@ -68,7 +85,11 @@ class LibraryPage extends StatelessWidget {
                 label: Text(library.bringing ? l10n.bringing : l10n.bringBook),
               ),
         body: library.books.isEmpty
-            ? _Empty(bringing: library.bringing, onBring: () => _bring(context))
+            ? _Empty(
+                bringing: library.bringing,
+                onBring: () => _bring(context),
+                onPair: () => _computer(context),
+              )
             : ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 itemCount: library.books.length,
@@ -94,7 +115,12 @@ class LibraryPage extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.bringing, required this.onBring});
+  const _Empty({
+    required this.bringing,
+    required this.onBring,
+    required this.onPair,
+  });
+  final VoidCallback onPair;
   final bool bringing;
   final VoidCallback onBring;
 
@@ -120,6 +146,11 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             FilledButton(
+              onPressed: onPair,
+              child: Text(l10n.computerPairTitle),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
               onPressed: bringing ? null : onBring,
               child: Text(bringing ? l10n.bringing : l10n.bringBook),
             ),

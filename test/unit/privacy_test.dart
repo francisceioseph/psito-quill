@@ -1,5 +1,6 @@
 // A privacidade (D-041): o perfil do motor trava o que fala para fora, os
-// recentes podem ficar só na memória, e o código do app não abre a rede.
+// recentes podem ficar só na memória, e só o acerto com o telefone (D-129) abre
+// a rede, a local.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -70,29 +71,60 @@ void main() {
     });
   });
 
-  test('o código do app não abre a rede', () {
-    const banned = [
-      'HttpClient',
-      'Socket.connect',
-      'RawSocket',
-      'SecureSocket',
-      'WebSocket',
-      'package:http/',
-      'dart:html',
-      'HttpServer',
-    ];
-    final hits = <String>[];
-    for (final f
-        in Directory('lib')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart'))) {
+  /// O que abre a rede, ou fala com ela por outro nome.
+  const network = [
+    'HttpClient',
+    'HttpServer',
+    'WebSocket',
+    'Socket.connect',
+    'Socket.bind',
+    'ServerSocket',
+    'RawSocket',
+    'RawDatagramSocket',
+    'SecureSocket',
+    'InternetAddress.lookup',
+    'package:http/',
+    'dart:html',
+  ];
+
+  Map<String, Set<String>> networkIn(String dir) {
+    final hits = <String, Set<String>>{};
+    for (final f in Directory(dir).listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
       final text = f.readAsStringSync();
-      for (final b in banned) {
-        if (text.contains(b)) hits.add('${f.path}: $b');
+      for (final n in network) {
+        if (text.contains(n)) (hits[f.path] ??= {}).add(n);
       }
     }
-    expect(hits, isEmpty);
+    return hits;
+  }
+
+  test('o código do app não abre a rede', () {
+    expect(networkIn('lib'), isEmpty);
+    expect(networkIn('packages/psito_quill_book/lib'), isEmpty);
+    expect(networkIn('apps/bolso/lib'), isEmpty);
+  });
+
+  test('o canal do telefone (D-129) é o único com a rede: sem HTTP, sem nomes '
+      'da internet, e só quem é do acerto o usa', () {
+    const sync = 'packages/psito_quill_sync/lib';
+    final hits = networkIn(sync);
+    expect(hits.keys, everyElement(startsWith(sync)));
+    expect(hits.values.expand((v) => v).toSet(), {
+      'Socket.connect',
+      'Socket.bind',
+      'ServerSocket',
+      'RawSocket',
+      'SecureSocket',
+    });
+    final users = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            f.readAsStringSync().contains('package:psito_quill_sync/server'))
+          f.path,
+    ];
+    expect(users, ['lib/src/sync/phone_service.dart']);
   });
 
   test('o núcleo nativo não abre a rede nem grava arquivo', () {

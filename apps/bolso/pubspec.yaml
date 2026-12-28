@@ -2,7 +2,7 @@ name: bolso
 description: "O Quill de bolso: ler no telefone o livro que se escreve no Psito Quill."
 publish_to: 'none'
 # Versão própria: a do desktop é do semantic-release (docs/DECISOES.md, D-128).
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.3
@@ -16,8 +16,12 @@ dependencies:
   intl: any
   psito_quill_book:
     path: ../../packages/psito_quill_book
+  psito_quill_sync:
+    path: ../../packages/psito_quill_sync
 
 dev_dependencies:
+  # A identidade do computador, nos testes do acerto (lib/src/sync/).
+  ffi: ^2.2.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

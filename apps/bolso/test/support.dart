@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bolso/src/app.dart';
 import 'package:bolso/src/library.dart';
 import 'package:bolso/src/phone.dart';
+import 'package:bolso/src/sync.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill_book/book.dart';
@@ -23,6 +24,25 @@ class FakePhone implements Phone {
 
   @override
   Future<BroughtBook?> pickBook() => onPick();
+
+  @override
+  Future<String> deviceName() async => 'Pixel 8';
+
+  /// Um link que chega (a câmera).
+  void Function(String) sendLink = (_) {};
+
+  @override
+  void onLink(void Function(String) listener) => sendLink = listener;
+
+  /// Onde o computador se anuncia.
+  ({String host, int port})? announced;
+  final searched = <String>[];
+
+  @override
+  Future<({String host, int port})?> findComputer(String name) async {
+    searched.add(name);
+    return announced;
+  }
 }
 
 /// Um `content.xml` com [body] e os estilos de que os testes precisam.
@@ -117,7 +137,13 @@ String tempRoot() {
 /// O app com a biblioteca de [root], já lida.
 Future<Library> pumpBolso(WidgetTester tester, FakePhone phone) async {
   final library = Library(phone, phone.root)..load();
-  await tester.pumpWidget(BolsoApp(library: library));
+  await tester.pumpWidget(
+    BolsoApp(
+      phone: phone,
+      library: library,
+      sync: PhoneSync(phone, library, phone.root),
+    ),
+  );
   await tester.pumpAndSettle();
   return library;
 }

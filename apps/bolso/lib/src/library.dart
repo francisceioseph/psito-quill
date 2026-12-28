@@ -5,7 +5,9 @@
 //     estado.json                o tamanho do texto e o ponto de cada capítulo
 //
 // Padrão Repository. A cópia é só para ler (B2): o que muda aqui é trocá-la
-// inteira ou tirá-la.
+// inteira ou tirá-la. Quem a troca é a pessoa ou o acerto com o computador
+// (`sync.dart`).
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -126,7 +128,9 @@ class Library extends ChangeNotifier {
   }
 
   static String _folderFor(String name, Book book) =>
-      name.endsWith(bookExtension) && !name.contains('/')
+      name.endsWith(bookExtension) &&
+          name.length <= 120 &&
+          !name.contains(RegExp(r'[/\x00-\x1f]'))
       ? name
       : bookFolderName(book.title);
 
@@ -136,6 +140,71 @@ class Library extends ChangeNotifier {
     if (home.existsSync()) home.renameSync(old.path);
     Directory(from).renameSync(home.path);
     if (old.existsSync()) old.deleteSync(recursive: true);
+  }
+
+  /// Uma pasta de entrada nova, vazia (ainda não existe no disco).
+  String newIncoming() {
+    final d = Directory('$_root/${incomingPrefix}rede');
+    if (d.existsSync()) d.deleteSync(recursive: true);
+    return d.path;
+  }
+
+  /// A pasta do livro [folder] na estante, se está lá.
+  String? dirOf(String folder) {
+    final d = '$_shelf/$folder';
+    return Directory(d).existsSync() ? d : null;
+  }
+
+  /// A cópia que já está aqui do livro da pasta de entrada [from]: a de
+  /// [folder] que tem com ele algum documento em comum. Um livro diferente
+  /// com o mesmo nome não é trocado.
+  bool sameBook(String from, String folder) {
+    final a = _tryRead(from);
+    final home = dirOf(folder);
+    final b = home == null ? null : _tryRead(home);
+    if (a == null || b == null) return false;
+    final ids = _docIds(b);
+    return _docIds(a).any(ids.contains);
+  }
+
+  static Set<String> _docIds(Book b) => {
+    for (final c in b.chapters) c.id,
+    for (final d in [...b.drafts, ...b.references]) d.id,
+    for (final n in b.notes) n.id,
+  };
+
+  /// Põe na estante o livro que chegou em [from]: no lugar de [current] (o
+  /// nome da pasta), ou numa pasta nova com o nome [wanted]. Devolve o nome
+  /// da pasta. Lança [NotABookException].
+  String place(String from, {String? current, required String wanted}) {
+    final book = _tryRead(from);
+    if (book == null) throw const NotABookException();
+    var name = current;
+    if (name == null || dirOf(name) == null) {
+      name = _folderFor(wanted, book);
+      if (dirOf(name) != null && !sameBook(from, name)) {
+        final base = name.substring(0, name.length - bookExtension.length);
+        for (var i = 2; dirOf(name!) != null; i++) {
+          name = '$base $i$bookExtension';
+        }
+      }
+    }
+    _putOnShelf(from, name);
+    versions[name] = (versions[name] ?? 0) + 1;
+    _readShelf();
+    return name;
+  }
+
+  /// Quantas vezes o acerto trocou cada livro: quem o mostra lê de novo.
+  final versions = <String, int>{};
+
+  /// As leituras abertas: o texto não muda debaixo de quem lê.
+  int _readers = 0;
+  bool get isReading => _readers > 0;
+  void readerOpened() => _readers++;
+  void readerClosed() {
+    _readers--;
+    if (_readers == 0) scheduleMicrotask(notifyListeners);
   }
 
   /// Apaga a cópia de [dir] e o ponto da leitura dela.

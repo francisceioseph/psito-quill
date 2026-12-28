@@ -28,6 +28,7 @@ import '../files/lo_lock.dart';
 import '../files/open_folder.dart';
 import '../files/recent_files.dart';
 import '../files/save_target.dart';
+import '../sync/phone_service.dart';
 import '../kit/quill_kit.dart';
 import '../plugins/plugin_manager.dart';
 import 'document_controller.dart';
@@ -141,6 +142,9 @@ class Workspace extends ChangeNotifier {
 
   /// Os plugins instalados (D-122); null nas medições e em quase todo teste.
   PluginManager? plugins;
+
+  /// O acerto com o telefone (D-129); null nas medições e nos testes.
+  PhoneService? phone;
 
   final DocumentController doc;
   final RecentFiles recents;

@@ -138,6 +138,8 @@ class _FilePanelState extends State<FilePanel> {
           plugins: widget.workspace.plugins,
           dialogs: widget.workspace.dialogs,
           initial: widget.preferences,
+          phone: widget.workspace.phone,
+          openBookDir: widget.workspace.book.dir,
         ),
       ),
     };

@@ -79,11 +79,13 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void initState() {
     super.initState();
+    widget.library.readerOpened();
     _load();
   }
 
   @override
   void dispose() {
+    widget.library.readerClosed();
     _scroll.dispose();
     _progress.dispose();
     super.dispose();

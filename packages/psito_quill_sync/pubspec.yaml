@@ -1,0 +1,12 @@
+name: psito_quill_sync
+description: "O canal entre o Psito Quill e o Quill de bolso, em Dart puro: o pareamento, as mensagens e o envio do livro por diferença. Só na rede local."
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  crypto: ^3.0.0
+  psito_quill_book:
+    path: ../psito_quill_book

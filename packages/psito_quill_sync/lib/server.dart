@@ -1,0 +1,280 @@
+// O lado do computador (D-129): atende os telefones pareados, só na rede
+// local, e só entrega os livros que a pessoa escolheu. Nada aqui grava no
+// livro.
+//
+// Quem conecta não é ninguém até provar: o TLS 1.3, o prazo curto, a primeira
+// mensagem pequena e o número de conexões limitado vêm antes de qualquer
+// resposta.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:psito_quill_book/book_io.dart' show bookFileName;
+
+import 'link.dart';
+import 'manifest.dart';
+import 'wire.dart';
+
+const protocolVersion = 1;
+
+/// Um livro escolhido para ir ao telefone.
+typedef SharedBook = ({String id, String dir});
+
+/// Quem manda no serviço: guarda os telefones e pergunta à pessoa.
+abstract interface class SyncHost {
+  /// O nome que o telefone mostra para este computador.
+  String get computerName;
+  List<SharedBook> get sharedBooks;
+
+  /// O telefone com esta chave está pareado.
+  bool knows(List<int> keyDigest);
+
+  /// Um telefone leu o QR: a pessoa confere o número e aceita ou não. Aceito,
+  /// quem responde já o guardou.
+  Future<bool> confirmPhone(String name, List<int> keyDigest);
+
+  /// Um telefone pareado acabou de se acertar.
+  void phoneSynced(List<int> keyDigest);
+
+  /// Espera uma gravação em andamento terminar.
+  Future<void> settled();
+}
+
+class SyncServer {
+  SyncServer._(this._server, this._context, this._host, this._firstTimeout);
+
+  final RawServerSocket _server;
+  final SecurityContext _context;
+  final SyncHost _host;
+  final Duration _firstTimeout;
+
+  int get port => _server.port;
+
+  static const maxConnections = 8;
+  static const maxFirstMessage = 512;
+  static const maxRequest = 2 << 20;
+  static const idleTimeout = Duration(seconds: 60);
+  static const maxNameLength = 40;
+
+  /// As conexões abertas, com a chave de quem já provou quem é.
+  final _open = <RawSocket, List<int>?>{};
+  bool _closed = false;
+
+  String? _secret;
+  DateTime _secretUntil = DateTime(0);
+
+  /// Abre a [port] (ou outra livre, se ela estiver ocupada).
+  static Future<SyncServer> start({
+    required SyncHost host,
+    required List<int> certificate,
+    required List<int> privateKey,
+    int port = 0,
+    Duration firstTimeout = const Duration(seconds: 5),
+    InternetAddress? address,
+  }) async {
+    final context = SecurityContext(withTrustedRoots: false)
+      ..minimumTlsProtocolVersion = TlsProtocolVersion.tls1_3
+      ..useCertificateChainBytes(certificate)
+      ..usePrivateKeyBytes(privateKey);
+    final at = address ?? InternetAddress.anyIPv4;
+    RawServerSocket s;
+    try {
+      s = await RawServerSocket.bind(at, port);
+    } on SocketException {
+      if (port == 0) rethrow;
+      s = await RawServerSocket.bind(at, 0);
+    }
+    final me = SyncServer._(s, context, host, firstTimeout);
+    s.listen((c) => unawaited(me._serve(c)), onError: (_) {});
+    return me;
+  }
+
+  /// O segredo de um QR novo: vale por [life] e para uma tentativa só.
+  String offer(Duration life) {
+    _secretUntil = DateTime.now().add(life);
+    return _secret = newSecret();
+  }
+
+  void withdrawOffer() => _secret = null;
+
+  /// Corta as conexões do telefone esquecido.
+  void drop(List<int> keyDigest) {
+    for (final MapEntry(key: s, value: k) in _open.entries.toList()) {
+      if (k != null && sameBytes(k, keyDigest)) unawaited(_shut(s));
+    }
+  }
+
+  Future<void> close() async {
+    _closed = true;
+    _secret = null;
+    await _server.close();
+    for (final s in _open.keys.toList()) {
+      unawaited(_shut(s));
+    }
+  }
+
+  static Future<void> _shut(RawSocket s) async {
+    try {
+      await s.close();
+    } on Object {
+      // Já fechado.
+    }
+  }
+
+  Future<void> _serve(RawSocket raw) async {
+    bool local() {
+      try {
+        return isLocalAddress(raw.remoteAddress);
+      } on Object {
+        return false; // já foi embora
+      }
+    }
+
+    if (_closed || _open.length >= maxConnections || !local()) {
+      return _shut(raw);
+    }
+    _open[raw] = null;
+    try {
+      final hands = RawSecureSocket.secureServer(raw, _context);
+      // Depois do prazo, ninguém mais espera o aperto de mão.
+      unawaited(hands.then((_) {}, onError: (_) {}));
+      final wire = Wire(RawPipe(await hands.timeout(_firstTimeout)));
+      try {
+        if (!_closed) await _talk(wire, raw);
+      } finally {
+        wire.close();
+      }
+    } on Object {
+      // O que vem da rede não derruba o Quill: a conexão acaba, e só.
+    } finally {
+      // Um instante para a última resposta sair, e o soquete some mesmo que o
+      // outro lado não se despeça.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await _shut(raw);
+      _open.remove(raw);
+    }
+  }
+
+  Future<void> _talk(Wire wire, RawSocket raw) async {
+    final hello = await wire.read(max: maxFirstMessage, timeout: _firstTimeout);
+    if (hello == null) return;
+    if (hello['quill'] != protocolVersion) {
+      return wire.send({'erro': 'versao'});
+    }
+    final key = await _identify(hello);
+    if (key == null) return wire.send({'erro': 'recusado'});
+    _open[raw] = key;
+    await wire.send({'ok': true, 'nome': _host.computerName});
+    while (true) {
+      final m = await wire.read(max: maxRequest, timeout: idleTimeout);
+      // Esquecido no meio da conversa: nada mais sai.
+      if (m == null || !_host.knows(key)) return;
+      await _answer(wire, m, key);
+    }
+  }
+
+  /// O resumo da chave de quem provou quem é; null: recusado.
+  Future<List<int>?> _identify(Map<String, Object?> hello) async {
+    if (hello case {
+      'parear': final String secret,
+      'chave': final String key,
+      'nome': final String name,
+    }) {
+      final right = _secret;
+      _secret = null; // uma tentativa só, certa ou errada
+      if (right == null ||
+          DateTime.now().isAfter(_secretUntil) ||
+          !sameBytes(digestOf(right), digestOf(secret)) ||
+          decodeBytes(key)?.length != 32) {
+        return null;
+      }
+      final digest = digestOf(key);
+      return await _host.confirmPhone(cleanName(name), digest) ? digest : null;
+    }
+    if (hello case {'ola': final String key}) {
+      final digest = digestOf(key);
+      return _host.knows(digest) ? digest : null;
+    }
+    return null;
+  }
+
+  Future<void> _answer(Wire wire, Map<String, Object?> m, List<int> key) async {
+    SharedBook? asked() {
+      for (final b in _host.sharedBooks) {
+        if (b.id == m['livro']) return b;
+      }
+      return null;
+    }
+
+    switch (m['pede']) {
+      case 'livros':
+        await wire.send({
+          'livros': [
+            for (final b in _host.sharedBooks)
+              // Uma pasta que saiu do lugar não atrapalha os outros livros.
+              if (File('${b.dir}/$bookFileName').existsSync())
+                {
+                  'id': b.id,
+                  'pasta': b.dir.substring(b.dir.lastIndexOf('/') + 1),
+                },
+          ],
+        });
+      case 'lista':
+        final book = asked();
+        if (book == null) return wire.send({'erro': 'livro'});
+        await _host.settled();
+        List<BookFile> files;
+        try {
+          files = await listBook(book.dir);
+        } on Object {
+          // A pasta sumiu, ou o livro.json não se lê.
+          return wire.send({'erro': 'livro'});
+        }
+        await wire.send({
+          'arquivos': [
+            for (final f in files) {'c': f.path, 't': f.size, 'h': f.hash},
+          ],
+        });
+      case 'arquivos':
+        final book = asked();
+        final wanted = m['caminhos'];
+        if (book == null || wanted is! List<Object?>) {
+          throw const WireException();
+        }
+        await _host.settled();
+        final allowed = bookPaths(book.dir);
+        for (final p in wanted) {
+          // Só o que o livro cita: o telefone não escolhe um caminho do disco.
+          if (p is! String || !allowed.contains(p)) throw const WireException();
+          final f = File('${book.dir}/$p');
+          if (!f.existsSync()) {
+            await wire.send({'c': p, 'falta': true});
+            continue;
+          }
+          final bytes = await f.readAsBytes();
+          await wire.send({'c': p, 't': bytes.length}, bytes);
+        }
+      case 'fim':
+        _host.phoneSynced(key);
+        await wire.send({'ok': true});
+      default:
+        throw const WireException();
+    }
+  }
+}
+
+/// O nome que um aparelho diz ter, para mostrar: curto, numa linha, sem os
+/// caracteres que mudam a direção ou se escondem.
+String cleanName(String name) {
+  final s = name
+      .replaceAll(
+        RegExp(
+          r'[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]',
+        ),
+        '',
+      )
+      .trim();
+  final r = s.runes;
+  return r.length <= SyncServer.maxNameLength
+      ? s
+      : String.fromCharCodes(r.take(SyncServer.maxNameLength));
+}

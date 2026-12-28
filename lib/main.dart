@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher, Size;
 
@@ -22,6 +23,7 @@ import 'src/plugins/plugin_manager.dart';
 import 'src/plugins/plugin_store.dart';
 import 'src/settings/config_dir.dart';
 import 'src/settings/settings.dart';
+import 'src/sync/phone_service.dart';
 import 'src/ui/tokens/themes/themes.dart';
 
 /// `psito-quill [arquivo]`
@@ -115,6 +117,12 @@ void main(List<String> args) {
         ),
         workspace,
       );
+    // O telefone (D-129): sem a pessoa ligar, nenhuma porta é aberta.
+    final phone = workspace.phone = PhoneService(
+      Directory('${config.path}/telefone'),
+      isBusy: () => doc.busy != null,
+    );
+    unawaited(phone.resume());
   }
   final scroll = ScrollController();
   final app = GlobalKey<QuillAppState>();
