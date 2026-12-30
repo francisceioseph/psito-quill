@@ -2455,3 +2455,25 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O `procurar`** diz o parágrafo de cada ocorrência e os capítulos que não se leram, e aceita uma parte ou uma lista de capítulos. **O `livro`** aceita uma parte e, com `aberturas`, dá as linhas curtas do começo: o narrador e a data não têm campo no `livro.json`. **O `selecao`** diz o capítulo da tela, mesmo sem seleção.
 - **Um defeito da macro achado junto:** um parágrafo novo depois do primeiro e outro no começo, na mesma chamada, saíam trocados. A conferência recusava, e nada se estragava. Dividir um parágrafo deixa o objeto dele na metade de baixo.
 - **A memória,** contra a 0.39.0 no mesmo dia (`tool/ab.py`, mediana de 3, com o painel fechado e a integração desligada): −1,3 MB depois de rolar e +2,0 MB depois de digitar, dentro do ruído. Com o painel aberto ou uma IA conectada, não foi medida.
+
+## D-159 · A IA lê os comentários, corrige o que pôs, e diz o que falhou
+
+- **O pedido** (30/12/2026): quatro erros e oito melhorias, do uso real com o *Dustland*. O que não muda: a IA só sugere, a licença é por livro, e o motivo vai ao lado de cada mudança.
+- **"O motor não conseguiu marcar" em casos simples** tinha três causas, todas nossas:
+  - o motivo de uma alteração é um `<text:p>` dentro do `<office:change-info>`, e contava como um parágrafo apagado: tudo depois dele andava uma linha;
+  - a conferência comparava nomes que o motor renumera a cada gravação (`text:change-id`, `loext:marker-style-name`);
+  - um capítulo aberto numa aba abre só para leitura em outra vista, e os comandos da Revisão não fazem nada, calados. O `AiWriter` trabalha agora sempre numa cópia ao lado (`_Bench`), nunca no arquivo.
+- **A formatação não era a causa.** O pedido descrevia o erro como "`depois` traz um itálico que `antes` não tem". Na 0.40.0, 15 casos de itálico e negrito passam num capítulo limpo; com uma sugestão à espera **acima** do parágrafo, falha tudo, até uma troca só de texto (`integration_test/ai_format_test.dart`, rodado nos dois códigos). Uma mudança só de formatação é um cartão "Formatação", e o motivo diz qual ("→ itálico"). O `decisoes` compara com as marcas, senão a aceita e a recusada eram iguais.
+- **Só o que encosta espera:** outra sugestão no mesmo parágrafo vale, se os trechos não se tocam; o vizinho de um parágrafo novo não vem mais "por aceitar". O `PendingDoc` conta o texto apagado e os comentários no meio.
+- **Só o comentário aberto segura um parágrafo,** e só para apagar, mover ou mudar o estilo. O resolvido sai junto, e volta se a pessoa rejeitar. Trocar palavras em volta de um comentário nunca o tira.
+- **Apagar entre dois de outro estilo:** saem as duas quebras e entra uma. O ODT só guarda a cara do parágrafo que fica no meio do trecho apagado. Com uma quebra só, vale apenas se o estilo cru dos dois é o mesmo. Continuam recusados, com o motivo, o primeiro e o último do capítulo sem um vizinho igual, e o que levaria um marcador.
+- **`comentarios`** lê os da margem, da pessoa e da IA, com as respostas. Isso muda a D-155, que os deixava de fora: o Francisco pediu, e o aviso das Preferências passou a dizer que eles vão. Basta a licença de ler.
+- **`retirar`** tira sugestões e comentários de IA que ainda esperam; corrigir é retirar e fazer outra. Nunca o que é da pessoa, nem um comentário que ela já respondeu. A conferência exige que o resto fique igual. O que a IA retira não conta como recusa.
+- **O id** de uma sugestão é um hash curto do texto dela: não muda quando as outras mudam, e vale depois de reabrir o Quill.
+- **Quando um lote falha,** a resposta lista cada pedido que não vale, com o número, o parágrafo e o motivo. Se quem recusa é a conferência, o Quill testa metades até achar a culpada. Continuam indo todas ou nenhuma.
+- **`decisoes`** lê do capítulo o que espera, conta como os cartões do painel, mostra só o trecho trocado e filtra por capítulo e por estado.
+- **`procurar`** aceita até 20 termos, e só as falas ou só a narração. Fala é o parágrafo que começa com travessão, e cada travessão seguinte alterna com o inciso do narrador; as aspas não contam. A resposta avisa que pode errar num parágrafo mal pontuado.
+- **Mudar só o estilo** é apagar e pôr o mesmo texto, porque o motor não registra essa mudança de um jeito que se rejeite. No painel é um cartão só, "Formatação", e o motivo diz o estilo ("→ Carta").
+- **O lote** é um nome curto no começo do motivo, `[artigos]`, só lido quando quem assina é uma IA: viaja no arquivo, sem outro lugar para guardar. O painel põe os lotes em cima dos cartões, com aceitar e rejeitar o grupo.
+- **Um defeito da D-158 achado junto:** aceitar a primeira marca de uma troca pode resolver a segunda, e o motor, com um número que não existe mais, decide **outra** alteração, a do cursor. O `DocumentController` manda agora uma por vez, e a seguinte só vai se a lista nova ainda a tem.
+- **A memória,** contra a 0.40.0 no mesmo dia (`tool/ab.py`, mediana de 7, com o painel fechado e a integração desligada): −1,1 MB depois de rolar e +0,5 MB depois de digitar, dentro do ruído. Com o painel aberto ou uma IA conectada, não foi medida.

@@ -343,14 +343,15 @@ const _wrappers = {
 /// Lê os elementos do corpo de [xml] (um `content.xml`). [spans] recebe onde
 /// cada um começa e acaba.
 ///
-/// Com o [anchors], um marcador ou um comentário não trava o parágrafo (D-158):
-/// vai para lá a posição de cada um que ocupa um caractere no motor, pelo
+/// Com o [marks], um marcador, um comentário ou uma alteração não trava o
+/// parágrafo (D-158, D-159):
+/// vai para lá o lugar de cada comentário e de cada marca da Revisão, pelo
 /// índice do parágrafo. Só para quem troca pedaços: quem regrava o parágrafo
 /// inteiro os perderia.
 ParaDoc parseParagraphs(
   String xml, {
   List<(int, int)>? spans,
-  Map<int, List<int>>? anchors,
+  Map<int, List<ParaMark>>? marks,
 }) {
   final body = xml.indexOf('<office:text');
   final open = body < 0 ? -1 : xml.indexOf('>', body);
@@ -392,9 +393,7 @@ ParaDoc parseParagraphs(
             odfAttrs(m[3]!)['text:style-name'],
             inner,
             styles,
-            anchors == null
-                ? null
-                : (at) => (anchors[paras.length] ??= []).add(at),
+            marks == null ? null : (m) => (marks[paras.length] ??= []).add(m),
           );
     // O itálico do parágrafo inteiro mora no parágrafo ou num trecho, conforme
     // o motor o gravou: num editável, quem o diz são os trechos.
@@ -449,6 +448,12 @@ Para _lockedOf(String name, String inner) {
   return Para.locked('$tags|${odfParagraphText(inner)}', text);
 }
 
+/// O que está no meio do texto e não é texto: um comentário ([commentMark]) ou
+/// uma marca da Revisão (a etiqueta dela, com o [id]). O [at] conta caracteres
+/// do parágrafo, sem as marcas.
+typedef ParaMark = ({int at, String tag, String id});
+const commentMark = 'office:annotation';
+
 /// O negrito, o itálico, o sublinhado e o riscado; null é o de fora.
 typedef _Marks = (bool?, bool?, bool?, bool?);
 
@@ -461,10 +466,10 @@ Para? _editable(
   String? style,
   String source,
   Map<String, _Auto> styles,
-  void Function(int at)? anchor,
+  void Function(ParaMark mark)? mark,
 ) {
   // Do comentário fica só a marca: o texto dele não é do parágrafo.
-  final inner = anchor == null
+  final inner = mark == null
       ? source
       : source.replaceAllMapped(
           _annotation,
@@ -474,7 +479,12 @@ Para? _editable(
   // O negrito do parágrafo inteiro, posto à mão, é do texto; o do estilo com
   // nome é do estilo.
   final runs = <ParaRun>[];
-  final marks = <int>[];
+  final marks = <ParaMark>[];
+  void put(String tag, [String id = '']) => marks.add((
+    at: runs.fold(0, (n, r) => n + r.text.runes.length),
+    tag: tag,
+    id: id,
+  ));
   final spans = <_Marks>[(own?.bold, own?.italic, own?.underline, own?.strike)];
   void write(String s) {
     var bold = false, italic = false, underline = false, strike = false;
@@ -532,24 +542,27 @@ Para? _editable(
       case 'text:soft-page-break':
         break;
       case 'text:bookmark' || 'text:bookmark-start' || 'text:bookmark-end'
-          when anchor != null:
+          when mark != null:
         break;
+      case 'text:change' || 'text:change-start' || 'text:change-end'
+          when mark != null:
+        put(m[2]!, odfAttrs(m[3]!)['text:change-id'] ?? '');
       // O de um trecho mora no fim dele; o de um ponto, onde está.
-      case 'office:annotation' when anchor != null:
+      case 'office:annotation' when mark != null:
         final name = odfAttrs(m[3]!)['office:name'];
         if (name == null ||
             !RegExp(
               '<office:annotation-end [^>]*office:name="${RegExp.escape(name)}"',
             ).hasMatch(inner)) {
-          marks.add(runs.fold(0, (n, r) => n + r.text.runes.length));
+          put(commentMark);
         }
-      case 'office:annotation-end' when anchor != null:
-        marks.add(runs.fold(0, (n, r) => n + r.text.runes.length));
+      case 'office:annotation-end' when mark != null:
+        put(commentMark);
       default:
         return null;
     }
   }
-  marks.forEach(anchor ?? (_) {});
+  marks.forEach(mark ?? (_) {});
   if (at < inner.length) write(odfUnescape(inner.substring(at)));
   final named = own != null ? own.parent : style;
   return Para(
@@ -578,7 +591,10 @@ String _attrs(
       if (!key.contains('rsid') &&
           !key.endsWith(':id') &&
           key != 'office:name' &&
-          key != 'loext:resolved')
+          key != 'loext:resolved' &&
+          key != 'text:change-id' &&
+          // Só a marca de fim do parágrafo, com um nome que o motor troca.
+          key != 'loext:marker-style-name')
         key.endsWith('style-name')
             // Os da tabela e da imagem também têm nome automático.
             ? '$key=${auto(value) ?? (tag.startsWith('text:') ? '$value|[]|' : '')}'

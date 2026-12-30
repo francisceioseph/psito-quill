@@ -863,9 +863,11 @@ End Sub
 REM As sugestões da IA (D-157), num documento oculto: tudo entra pela Revisão,
 REM e o resto do parágrafo não é tocado. Os índices são os do motor, de antes
 REM de qualquer troca, e as linhas vêm de trás para a frente:
-REM   E;índice;início;tamanho;trechos   troca um pedaço do parágrafo
+REM   E;índice;início;tamanhos;trechos  troca um pedaço do parágrafo; entre
+REM                                    dois tamanhos há um comentário, que fica
 REM   F;índice;início;tamanho;marcas    firma as marcas do que vai sair
-REM   D;índice;até;lado                 tira
+REM   D;índice;até;lado                 tira: a quebra de cima ("c"), a de
+REM                                    baixo ("b") ou as duas, com uma posta ("d")
 REM   I;índice;estilo;trechos           põe um depois (-1: no começo)
 REM   M;motivo                         o das linhas seguintes (D-158)
 REM   S;arquivo                        traz os estilos que faltam aqui
@@ -946,18 +948,27 @@ End Sub
 
 REM O novo entra depois do que sai, como no Word, e com a cara dele.
 Sub SugerirTroca(txt As Object, p As Object, v As Variant, motivo As String)
-  Dim c As Object, d As Object, k As Integer, quanto As Long
+  Dim c As Object, d As Object, k As Integer, quanto As Long, t As Variant, em1 As Long
+  t = Split(v(3), ":")
+  quanto = UBound(t)
+  For k = 0 To UBound(t)
+    quanto = quanto + CLng(t(k))
+  Next k
   c = txt.createTextCursorByRange(p.getStart())
-  Andar(c, CLng(v(2)) + CLng(v(3)), False)
+  Andar(c, CLng(v(2)) + quanto, False)
   SugerirTrechos(txt, c, v, 4)
-  If CLng(v(3)) > 0 Then
-    d = txt.createTextCursorByRange(p.getStart())
-    Andar(d, CLng(v(2)), False)
-    Andar(d, CLng(v(3)), True)
-    d.setString("")
-  End If
+  em1 = CLng(v(2)) + quanto
+  For k = UBound(t) To 0 Step -1
+    em1 = em1 - CLng(t(k))
+    If CLng(t(k)) > 0 Then
+      d = txt.createTextCursorByRange(p.getStart())
+      Andar(d, em1, False)
+      Andar(d, CLng(t(k)), True)
+      d.setString("")
+    End If
+    em1 = em1 - 1
+  Next k
   If motivo = "" Then Exit Sub
-  quanto = CLng(v(3))
   For k = 4 To UBound(v)
     quanto = quanto + (Len(v(k)) - 3) / 4
   Next k
@@ -993,6 +1004,45 @@ Sub TrazerEstilos(arquivo As String)
     o(i).Value = (i = 1)
   Next i
   ThisComponent.getStyleFamilies().loadStylesFromURL(arquivo, o())
+End Sub
+
+REM Rejeita a alteração de um número, na ordem do texto. O comando só vale com
+REM ela selecionada, e num documento que não abriu só para leitura.
+Sub Desfazer(numero As Long)
+  Dim p() As New com.sun.star.beans.PropertyValue
+  Dim e As Object, x As Object, c As Object, n As Long
+  e = ThisComponent.getRedlines().createEnumeration()
+  For n = 0 To numero
+    If Not e.hasMoreElements() Then Exit Sub
+    x = e.nextElement()
+  Next n
+  c = x.RedlineStart.getText().createTextCursorByRange(x.RedlineStart)
+  c.gotoRange(x.RedlineEnd, True)
+  ThisComponent.getCurrentController().select(c)
+  CreateUnoService("com.sun.star.frame.DispatchHelper").executeDispatch( _
+    ThisComponent.getCurrentController().getFrame(), ".uno:RejectTrackedChange", "", 0, p())
+End Sub
+
+REM Retira sugestões e comentários que ainda esperam (D-159). As sugestões, pelo
+REM número na lista do motor, do maior para o menor; os comentários, pelo
+REM autor;hora;texto de cada um.
+Sub Retirar(numeros As String, comentarios1 As String)
+  Dim v As Variant, w As Variant, k As Long, a As Object
+  On Error GoTo Fim
+  If comentarios1 <> "" Then
+    v = Split(comentarios1, "|")
+    For k = 0 To UBound(v)
+      w = Split(v(k), ";")
+      a = AcharComentario(De(w(0)), CStr(w(1)), De(w(2)))
+      If Not IsNull(a) Then a.getAnchor().getText().removeTextContent(a)
+    Next k
+  End If
+  If numeros = "" Then Exit Sub
+  v = Split(numeros, ":")
+  For k = 0 To UBound(v)
+    Desfazer(CLng(v(k)))
+  Next k
+Fim:
 End Sub
 
 REM Os comentários da IA (D-158), de trás para a frente. Sem tamanho, o do
@@ -1073,6 +1123,21 @@ REM do lado que tem a mesma cara deles, porque o ODT só guarda uma das duas.
 Sub SugerirTirar(txt As Object, ps As Variant, v As Variant, motivo As String)
   Dim c As Object, d As Object, r As Object
   c = txt.createTextCursorByRange(ps(CLng(v(1))).getStart())
+  If v(3) = "d" Then
+    c = txt.createTextCursorByRange(ps(CLng(v(1)) - 1).getStart())
+    c.gotoEndOfParagraph(False)
+    txt.insertControlCharacter(c, 0, False)
+    r = txt.createTextCursorByRange(c.getStart())
+    r.goLeft(1, False)
+    ps(CLng(v(1)) - 1) = r.createEnumeration().nextElement()
+    c = txt.createTextCursorByRange(c.getStart())
+    d = txt.createTextCursorByRange(ps(CLng(v(2)) + 1).getStart())
+    r.gotoRange(d, True)
+    c.gotoRange(d, True)
+    c.setString("")
+    Porque(r, motivo)
+    Exit Sub
+  End If
   If v(3) = "c" Then
     c.goLeft(1, False)
     d = txt.createTextCursorByRange(ps(CLng(v(2))).getStart())

@@ -1,7 +1,8 @@
 // O painel Alterações (D-089, D-158), no trilho, em três faixas: o que a
 // Revisão faz (marcar, mostrar na página), a lista com as decisões de uma vez,
-// e os cartões na ordem do texto. O clique num cartão o escolhe, destaca o
-// trecho na página e leva a ele; o clique no trecho escolhe o cartão.
+// e os cartões na ordem do texto, depois dos lotes da IA (D-159). O clique num
+// cartão o escolhe, destaca o trecho na página e leva a ele; o clique no trecho
+// escolhe o cartão.
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -74,13 +75,14 @@ class _ChangesPanelState extends State<ChangesPanel> {
     final t = QuillTokens.of(context);
     final doc = widget.doc;
     final list = doc.review;
+    final lots = reviewLots(list).entries.toList();
     final picked = doc.pickedReview;
     final at = picked == null ? -1 : list.indexWhere((r) => r.id == picked.id);
     if (picked?.id != _shown) {
       _shown = picked?.id;
       if (at >= 0) {
         WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _reveal(at, list.length),
+          (_) => _reveal(at + lots.length, list.length + lots.length),
         );
       }
     }
@@ -161,11 +163,47 @@ class _ChangesPanelState extends State<ChangesPanel> {
                 label: l10n.changesTitle,
                 child: ListView.separated(
                   controller: _scroll,
-                  itemCount: list.length,
+                  itemCount: lots.length + list.length,
                   separatorBuilder: (_, _) => SizedBox(height: t.space.sm),
-                  itemBuilder: (context, i) => _card(t, list[i], i == at),
+                  itemBuilder: (context, i) => i < lots.length
+                      ? _lot(t, l10n, lots[i].key, lots[i].value.length)
+                      : _card(t, list[i - lots.length], i - lots.length == at),
                 ),
               ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Um lote da IA (D-159): o nome, quantas tem e a decisão de uma vez.
+  Widget _lot(QuillTokens t, AppLocalizations l10n, String name, int count) {
+    final doc = widget.doc;
+    return Semantics(
+      key: ValueKey('lot:$name'),
+      container: true,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WLabel(l10n.changesLot(name)),
+                WLabel(l10n.changesCount(count), role: WLabelRole.meta),
+              ],
+            ),
+          ),
+          if (doc.canEdit) ...[
+            WButton(
+              icon: Symbols.done_all_rounded,
+              label: l10n.changesAcceptLot(name),
+              onPressed: () => doc.decideLot(name, accept: true),
+            ),
+            WButton(
+              icon: Symbols.remove_done_rounded,
+              label: l10n.changesRejectLot(name),
+              onPressed: () => doc.decideLot(name, accept: false),
             ),
           ],
         ],

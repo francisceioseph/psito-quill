@@ -2129,7 +2129,7 @@
   "aiSwitchNote": "Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. O texto só muda se você aceitar uma sugestão dele.",
   "aiFailed": "Não deu para ligar a integração. Pode haver outro Quill aberto.",
   "aiBooks": "Livros que a IA pode ler",
-  "aiBooksNote": "Só os capítulos do manuscrito, também com o que ainda não foi salvo. As notas, as batidas, os rascunhos, a referência e os comentários não vão. A IA só alcança o livro que estiver aberto.",
+  "aiBooksNote": "Só os capítulos do manuscrito, com os comentários da margem e também com o que ainda não foi salvo. As notas, as batidas, os rascunhos e a referência não vão. A IA só alcança o livro que estiver aberto.",
   "aiNoBooks": "Abra um livro para poder liberá-lo.",
   "aiConnect": "Conectar uma IA",
   "aiConnectNote": "No Claude Code, rode o comando no terminal. Nos outros programas que aceitam servidores MCP locais, cole a configuração no arquivo deles.",
@@ -2188,7 +2188,7 @@
       }
     }
   },
-  "aiSuggestNote": "As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar. Vale até fechar o Quill.",
+  "aiSuggestNote": "As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Vale até fechar o Quill.",
   "aiSuggestTitle": "Deixar a IA sugerir mudanças em “{book}”?",
   "@aiSuggestTitle": {
     "placeholders": {
@@ -2201,6 +2201,10 @@
   "aiSuggestBefore": "Antes de mexer num capítulo, o Quill salva o que está aberto nele e guarda uma versão. O Ctrl+Z desse capítulo recomeça do zero.",
   "aiSuggestPhone": "Enquanto houver sugestões por aceitar, o telefone só lê esse capítulo.",
   "aiSuggestAllow": "Deixar sugerir",
+  "aiLookItalic": "itálico",
+  "aiLookBold": "negrito",
+  "aiLookNoItalic": "sem itálico",
+  "aiLookNoBold": "sem negrito",
   "aiSnapshotBefore": "Antes da IA",
   "aiAuthor": "IA ({program})",
   "@aiAuthor": {
@@ -2240,6 +2244,16 @@
   "@aiDidDecisions": {"placeholders": {"program": {"type": "String"}}},
   "aiDidComment": "{program}: pôs {count, plural, =1{1 comentário} other{{count} comentários}} em “{title}”",
   "@aiDidComment": {"placeholders": {"program": {"type": "String"}, "count": {"type": "int"}, "title": {"type": "String"}}},
+  "aiDidComments": "{program}: leu os comentários de “{title}”",
+  "@aiDidComments": {"placeholders": {"program": {"type": "String"}, "title": {"type": "String"}}},
+  "aiDidWithdraw": "{program}: retirou {count, plural, =1{1 sugestão ou comentário dela} other{{count} sugestões ou comentários dela}} de “{title}”",
+  "@aiDidWithdraw": {"placeholders": {"program": {"type": "String"}, "count": {"type": "int"}, "title": {"type": "String"}}},
+  "changesLot": "Lote “{name}”",
+  "@changesLot": {"placeholders": {"name": {"type": "String"}}},
+  "changesAcceptLot": "Aceitar o lote “{name}”",
+  "@changesAcceptLot": {"placeholders": {"name": {"type": "String"}}},
+  "changesRejectLot": "Rejeitar o lote “{name}”",
+  "@changesRejectLot": {"placeholders": {"name": {"type": "String"}}},
   "aiCommented": "{count, plural, =1{A IA pôs 1 comentário} other{A IA pôs {count} comentários}} em “{title}”.",
   "@aiCommented": {"placeholders": {"count": {"type": "int"}, "title": {"type": "String"}}},
   "aiStatusSuggest": "IA conectada: lê e sugere",

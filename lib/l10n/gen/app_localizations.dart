@@ -8261,7 +8261,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiBooksNote.
   ///
   /// In pt, this message translates to:
-  /// **'Só os capítulos do manuscrito, também com o que ainda não foi salvo. As notas, as batidas, os rascunhos, a referência e os comentários não vão. A IA só alcança o livro que estiver aberto.'**
+  /// **'Só os capítulos do manuscrito, com os comentários da margem e também com o que ainda não foi salvo. As notas, as batidas, os rascunhos e a referência não vão. A IA só alcança o livro que estiver aberto.'**
   String get aiBooksNote;
 
   /// No description provided for @aiNoBooks.
@@ -8369,7 +8369,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiSuggestNote.
   ///
   /// In pt, this message translates to:
-  /// **'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar. Vale até fechar o Quill.'**
+  /// **'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Vale até fechar o Quill.'**
   String get aiSuggestNote;
 
   /// No description provided for @aiSuggestTitle.
@@ -8401,6 +8401,30 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Deixar sugerir'**
   String get aiSuggestAllow;
+
+  /// No description provided for @aiLookItalic.
+  ///
+  /// In pt, this message translates to:
+  /// **'itálico'**
+  String get aiLookItalic;
+
+  /// No description provided for @aiLookBold.
+  ///
+  /// In pt, this message translates to:
+  /// **'negrito'**
+  String get aiLookBold;
+
+  /// No description provided for @aiLookNoItalic.
+  ///
+  /// In pt, this message translates to:
+  /// **'sem itálico'**
+  String get aiLookNoItalic;
+
+  /// No description provided for @aiLookNoBold.
+  ///
+  /// In pt, this message translates to:
+  /// **'sem negrito'**
+  String get aiLookNoBold;
 
   /// No description provided for @aiSnapshotBefore.
   ///
@@ -8443,6 +8467,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{program}: pôs {count, plural, =1{1 comentário} other{{count} comentários}} em “{title}”'**
   String aiDidComment(String program, int count, String title);
+
+  /// No description provided for @aiDidComments.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: leu os comentários de “{title}”'**
+  String aiDidComments(String program, String title);
+
+  /// No description provided for @aiDidWithdraw.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: retirou {count, plural, =1{1 sugestão ou comentário dela} other{{count} sugestões ou comentários dela}} de “{title}”'**
+  String aiDidWithdraw(String program, int count, String title);
+
+  /// No description provided for @changesLot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lote “{name}”'**
+  String changesLot(String name);
+
+  /// No description provided for @changesAcceptLot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitar o lote “{name}”'**
+  String changesAcceptLot(String name);
+
+  /// No description provided for @changesRejectLot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rejeitar o lote “{name}”'**
+  String changesRejectLot(String name);
 
   /// No description provided for @aiCommented.
   ///

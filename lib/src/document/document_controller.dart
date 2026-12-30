@@ -1253,6 +1253,7 @@ class DocumentController extends ChangeNotifier {
     if (!fresh) {
       _pickedChange = null;
       _askedTexts = false;
+      _dropDecisions();
     }
     changesRevision++;
   }
@@ -1280,14 +1281,58 @@ class DocumentController extends ChangeNotifier {
     }
   }
 
-  void acceptReview(ReviewItem item) => _decide(item, acceptChange);
-  void rejectReview(ReviewItem item) => _decide(item, rejectChange);
+  void acceptReview(ReviewItem item) => _decide([item], accept: true);
+  void rejectReview(ReviewItem item) => _decide([item], accept: false);
 
-  /// Um pedaço que o motor já resolveu com o par dele não faz nada (sondado).
-  void _decide(ReviewItem item, void Function(int) each) {
-    for (final c in item.changes) {
-      each(c.index);
+  /// Todas as do lote [lot] (D-159), de uma vez.
+  void decideLot(String lot, {required bool accept}) =>
+      _decide(reviewLots(review)[lot] ?? const [], accept: accept);
+
+  /// As marcas por decidir, e a que o motor está decidindo.
+  final _toDecide = <({int index, bool accept})>[];
+  int? _deciding;
+  int _decidingTries = 0;
+
+  /// Uma marca por vez: decidir a primeira pode resolver o par dela, e o motor,
+  /// com um número que não existe mais, decide outra alteração, a do cursor
+  /// (D-159). A seguinte só vai se a lista nova ainda a tem.
+  void _decide(List<ReviewItem> items, {required bool accept}) {
+    for (final item in items) {
+      for (final c in item.changes) {
+        _toDecide.add((index: c.index, accept: accept));
+      }
     }
+    if (_deciding == null) _decideNext();
+  }
+
+  void _decideNext() {
+    _deciding = null;
+    while (_toDecide.isNotEmpty) {
+      final next = _toDecide.removeAt(0);
+      if (!changes.any((c) => c.index == next.index)) continue;
+      _deciding = next.index;
+      _decidingTries = 0;
+      (next.accept ? acceptChange : rejectChange)(next.index);
+      _requestChanges();
+      return;
+    }
+  }
+
+  /// Chegou uma lista: a marca saiu, e vai a seguinte; ou a lista é de antes.
+  void _decidedOne() {
+    if (_deciding == null) return;
+    if (!changes.any((c) => c.index == _deciding)) return _decideNext();
+    if (++_decidingTries > 20) return _dropDecisions();
+    _changesTimer?.cancel();
+    _changesTimer = Timer(
+      Duration(milliseconds: 10 * _decidingTries),
+      _requestChanges,
+    );
+  }
+
+  void _dropDecisions() {
+    _toDecide.clear();
+    _deciding = null;
   }
 
   /// Leva o cursor ao começo de [item] e o deixa escolhido.
@@ -3009,8 +3054,9 @@ class DocumentController extends ChangeNotifier {
         _onUndoList(json);
         return;
       case CommandValues(command: '.uno:AcceptTrackedChanges', :final json):
-        if (!_liveChanges && !_peeking) return;
+        if (!_liveChanges && !_peeking && _deciding == null) return;
         _setChanges(parseTrackedChanges(json), fresh: true);
+        _decidedOne();
         _wantTexts();
       case TrackedChangesChanged():
         _staleChanges();

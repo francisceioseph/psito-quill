@@ -304,7 +304,11 @@ void main() {
       contains('[1 · por aceitar] Agora Ela viu o'),
       failed: false,
     );
-    check(await call('sugerir', change), contains('esperando'), failed: true);
+    check(
+      await call('sugerir', change),
+      contains('não está nele'),
+      failed: true,
+    );
 
     // Outra, com as primeiras ainda por aceitar, num capítulo só do disco e no
     // da tela.
@@ -394,7 +398,7 @@ void main() {
     expect(yes.first, 'Heading 1|O sino de Boral');
     expect([yes[2], yes[3], yes[4]], [was[4], was[2], was[3]]);
     expect(await read('tres', reject), was);
-    expect((await call('decisoes')).$1, contains('Esperando: 7'));
+    expect((await call('decisoes')).$1, contains('Esperando: 5'));
 
     // O estilo que o capítulo não tem vem do livro, com a cara dele.
     check(
@@ -505,6 +509,192 @@ void main() {
       contains('também é longo o bastante'),
     );
     expect(await read('tres', reject), plain);
+
+    // ---------------------------------------------------- D-159 --
+    // O capítulo aberto na aba, com uma sugestão e dois comentários.
+    Future<void> back() =>
+        until(() => doc.isOpen && doc.busy == null, 'a volta');
+    Future<void> suggest(List<Object?> changes, {String? lot}) async {
+      check(
+        await call('sugerir', {
+          'capitulo': 'tres',
+          'mudancas': changes,
+          'lote': ?lot,
+        }),
+        contains('marcado'),
+        failed: false,
+      );
+      await back();
+      // Rejeitar tudo devolve sempre o mesmo.
+      expect(await read('tres', reject), plain);
+    }
+
+    // Ler os comentários, com a resposta da pessoa.
+    await back();
+    await until(() => doc.comments.length == 2, 'os comentários');
+    final first = doc.comments.firstWhere((c) => c.text.contains('estreou'));
+    doc.replyComment(first.id, 'Vou trocar a data.');
+    await until(() => doc.comments.length == 3, 'a resposta');
+    final (talk, _) = await call('comentarios', {'capitulo': 'tres'});
+    expect(talk, contains('Comentários abertos: 2.'));
+    expect(talk, contains('sobre «terceiro»: Só estreou no dia 22.'));
+    expect(talk, contains(': Vou trocar a data.'));
+    List<String> idsIn(String text) => [
+      for (final m in RegExp(r'\bid ([0-9a-f-]+)').allMatches(text)) m[1]!,
+    ];
+    final [answered, alone] = idsIn(talk);
+
+    // Retirar: o que a pessoa respondeu fica; o resto sai, e só ele.
+    check(
+      await call('retirar', {
+        'capitulo': 'tres',
+        'comentarios': [answered],
+      }),
+      contains('já tem resposta'),
+      failed: true,
+    );
+    final (waits, _) = await call('decisoes', {
+      'capitulo': 'tres',
+      'estado': 'esperando',
+    });
+    final asked = idsIn(waits).single;
+    check(
+      await call('retirar', {
+        'capitulo': 'tres',
+        'sugestoes': [asked],
+        'comentarios': [alone],
+      }),
+      contains('Pronto: 2 retirados'),
+      failed: false,
+    );
+    await back();
+    expect(await read('tres', accept), plain);
+    await until(() => doc.comments.length == 2, 'o comentário retirado');
+    check(
+      await call('retirar', {
+        'capitulo': 'tres',
+        'sugestoes': [asked],
+      }),
+      contains('nenhuma sugestão'),
+      failed: true,
+    );
+
+    // O comentário aberto segura o parágrafo; resolvido, não.
+    const drop = {'paragrafo': 3, 'antes': 'O terceiro', 'apagar': true};
+    check(
+      await call('sugerir', {
+        'capitulo': 'tres',
+        'mudancas': [drop],
+      }),
+      contains('comentário aberto'),
+      failed: true,
+    );
+    // Os ids do motor mudam quando o capítulo volta à tela.
+    doc.toggleResolved(
+      doc.comments.firstWhere((c) => c.text.contains('estreou')).id,
+    );
+    await until(() => doc.comments.any((c) => c.resolved), 'resolver');
+    await suggest([drop]);
+    expect(await read('tres', accept), hasLength(plain.length - 1));
+
+    // Duas no mesmo parágrafo, em chamadas separadas, e um lote por assunto.
+    await suggest([
+      {'paragrafo': 4, 'antes': 'segundo', 'depois': 'novo', 'motivo': 'eco'},
+    ], lot: 'repetições');
+    await suggest([
+      {'paragrafo': 4, 'antes': 'reconhecer', 'depois': 'achar'},
+      {'paragrafo': 1, 'antes': 'sino', 'depois': 'sinal'},
+    ], lot: 'repetições');
+    // O estilo muda, e o texto não.
+    await suggest([
+      {
+        'paragrafo': 5,
+        'antes': 'O quarto',
+        'estilo': 'Carta',
+        'motivo': 'é carta',
+      },
+    ]);
+    doc.liveChanges = true;
+    await until(() => reviewLots(doc.review).isNotEmpty, 'o lote');
+    await until(
+      () => doc.review.any((r) => r.kind == ReviewKind.format),
+      'o estilo: ${[for (final r in doc.review) (r.kind, r.removed, r.added)]}',
+    );
+    expect(
+      [for (final r in doc.review) (r.kind, r.lot)],
+      unorderedEquals([
+        (ReviewKind.delete, ''),
+        (ReviewKind.swap, 'repetições'),
+        (ReviewKind.swap, 'repetições'),
+        (ReviewKind.swap, 'repetições'),
+        (ReviewKind.format, ''),
+      ]),
+    );
+    final format = doc.review.firstWhere((r) => r.kind == ReviewKind.format);
+    expect(format.comment, '→ Carta · é carta');
+
+    // Duas de uma vez, e nenhuma outra sai junto.
+    await suggest([
+      {'paragrafo': 3, 'antes': 'aqui', 'depois': 'ali'},
+      {'paragrafo': 6, 'antes': 'Querida', 'depois': 'Cara'},
+    ], lot: 'fora');
+    final (listed, _) = await call('decisoes', {
+      'capitulo': 'tres',
+      'estado': 'esperando',
+    });
+    check(
+      await call('retirar', {
+        'capitulo': 'tres',
+        'sugestoes': [
+          for (final l in listed.split('\n'))
+            if (l.contains('(lote: fora)')) ...idsIn(l),
+        ],
+      }),
+      contains('Pronto: 2 retirados'),
+      failed: false,
+    );
+    await back();
+    await until(() => doc.review.length == 5, 'as retiradas');
+
+    // A pessoa aceita o lote inteiro, e o estilo; a exclusão continua lá.
+    doc.decideLot('repetições', accept: true);
+    await until(() => doc.review.length == 2, 'o lote aceito');
+    doc.acceptReview(doc.review.firstWhere((r) => r.kind == ReviewKind.format));
+    for (var i = 0; i < 100 && doc.review.length != 1; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(
+      [
+        for (final r in doc.review)
+          (r.kind, r.changes.length, r.removed, r.added),
+      ],
+      hasLength(1),
+      reason: '${[for (final c in doc.changes) (c.index, c.kind, c.comment)]}',
+    );
+    final (now, _) = await call('decisoes', {'capitulo': 'tres'});
+    expect(now, contains('Esperando: 1.'));
+    expect(now, contains('- aceita: pôr no estilo Carta «O quarto'));
+    final (mine, _) = await call('ler_capitulo', {'capitulo': 'tres'});
+    expect(mine, contains('· Carta] O quarto'));
+    expect(mine, contains('O sinal'));
+
+    // Num lote com erros, cada um com o seu motivo.
+    final (why, _) = await call('sugerir', {
+      'capitulo': 'dois',
+      'mudancas': [
+        {'paragrafo': 2, 'antes': 'poço', 'depois': 'lago'},
+        {'paragrafo': 2, 'antes': 'nada disto', 'depois': 'x'},
+        {'paragrafo': 40, 'antes': 'y', 'depois': 'x'},
+      ],
+    });
+    expect(why, contains('- a 2ª, no parágrafo 2: o `antes` não está'));
+    expect(why, contains('- a 3ª, no parágrafo 40: ele não existe'));
+
+    final (many, _) = await call('procurar', {
+      'textos': ['poço', 'parágrafo'],
+      'onde': 'narracao',
+    });
+    expect(many, contains('Por termo: «poço»'));
 
     // Desligar no meio: a próxima chamada já não passa.
     await wait(ai.setEnabled(false), 'desligar');

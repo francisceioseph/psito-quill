@@ -211,6 +211,52 @@ void main() {
     );
   });
 
+  test('D-159 o apagar em pedaços, a quebra que fica e a troca de estilo são '
+      'um cartão cada', () {
+    String region(String id, String kind) =>
+        '<text:changed-region text:id="$id"><text:$kind><office:change-info/>'
+        '</text:$kind></text:changed-region>';
+    String mark(String id, String text) =>
+        '<text:change-start text:change-id="$id"/>$text'
+        '<text:change-end text:change-id="$id"/>';
+    List<ReviewItem> items(List<(String, String)> parts) => reviewItems(
+      [
+        for (final (i, (kind, text)) in parts.indexed)
+          change(i, kind == 'deletion' ? delete : insert, '“$text”'),
+      ],
+      parseReviewTexts(
+        '<office:text><text:tracked-changes>'
+        '${[for (final (i, (kind, _)) in parts.indexed) region('r$i', kind)].join()}'
+        '</text:tracked-changes><text:p>'
+        '${[for (final (i, (_, text)) in parts.indexed) mark('r$i', text)].join()}'
+        '</text:p></office:text>',
+      ),
+    );
+    const out = 'deletion', put = 'insertion';
+    final style = items([(out, 'Querida Ana,'), (put, 'Querida Ana,')]).single;
+    expect((style.kind, style.changes.length), (ReviewKind.format, 2));
+    final swap = items([(out, 'um '), (out, 'poço'), (put, 'o lago')]).single;
+    expect((swap.kind, swap.removed), (ReviewKind.swap, 'um poço'));
+    // Uma troca comum continua a de sempre.
+    expect(items([(out, 'a'), (put, 'b')]).single.kind, ReviewKind.swap);
+  });
+
+  test('D-159 o lote é só das IAs', () {
+    ReviewItem of(String author) => ReviewItem(
+      kind: ReviewKind.insert,
+      changes: [
+        TrackedChange(
+          index: 0,
+          kind: insert,
+          author: author,
+          comment: '[a b] c',
+        ),
+      ],
+    );
+    expect((of('IA (Claude)').lot, of('IA (Claude)').comment), ('a b', 'c'));
+    expect((of('Ana').lot, of('Ana').comment), ('', '[a b] c'));
+  });
+
   test('o motivo vem sem a quebra que o motor acrescenta', () {
     const c = TrackedChange(
       index: 1,

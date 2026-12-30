@@ -58,6 +58,10 @@ TEST_F(Mcp, FalaAFormaAntiga) {
   EXPECT_TRUE(has(comment, R"("readOnlyHint":false,"destructiveHint":false)"));
   const auto decisions = list.substr(list.find(R"("name":"decisoes")"));
   EXPECT_TRUE(has(decisions, R"("readOnlyHint":true)"));
+  const auto notes = list.substr(list.find(R"("name":"comentarios")"));
+  EXPECT_TRUE(has(notes, R"("readOnlyHint":true)"));
+  const auto back = list.substr(list.find(R"("name":"retirar")"));
+  EXPECT_TRUE(has(back, R"("readOnlyHint":false,"destructiveHint":false)"));
   EXPECT_FALSE(has(list, "resultType"));
   say(R"({"id":3,"method":"tools/call","params":{"name":"livro"}})");
   ASSERT_EQ(asked.size(), 1u);

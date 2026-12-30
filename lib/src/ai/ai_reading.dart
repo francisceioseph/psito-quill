@@ -11,14 +11,34 @@ import '../book/book_search.dart' show ChapterSource;
 import '../document/fodt.dart' show searchPattern;
 import '../document/search.dart';
 import '../document/suggestions.dart';
+import 'ai_pending.dart';
 
 // As chamadas ficam aqui, e não em quem responde: a função que vai ao isolate
 // leva junto o que estiver em volta dela.
 Future<({List<FoundIn> found, List<String> unread})> findApart(
   List<ChapterSource> sources,
-  SearchQuery q, {
+  List<SearchQuery> queries, {
   required int limit,
-}) => Isolate.run(() => findInChapters(sources, q, limit: limit));
+  bool? speech,
+}) => Isolate.run(
+  () => findInChapters(sources, queries, limit: limit, speech: speech),
+);
+
+/// As sugestões que esperam em cada capítulo que tem alguma.
+Future<Map<String, List<Waiting>>> waitingApart(List<ChapterSource> sources) =>
+    Isolate.run(
+      () => {
+        for (final s in sources)
+          if (waitingOn(contentOf(s) ?? '') case final w when w.isNotEmpty)
+            s.id: w,
+      },
+    );
+
+/// null: o capítulo não se leu.
+Future<List<Talk>?> talksApart(ChapterSource source) => Isolate.run(() {
+  final xml = contentOf(source);
+  return xml == null ? null : talksOn(xml);
+});
 
 Future<Map<String, List<String>?>> openingsApart(List<ChapterSource> sources) =>
     Isolate.run(() => openingsOf(sources));
@@ -109,18 +129,20 @@ List<String> writingStyles(Iterable<String> all) => [
 // ----------------------------------------------------------------- a busca --
 
 typedef FoundAt = ({int paragraph, String before, String match, String after});
-typedef FoundIn = ({String id, int total, List<FoundAt> hits});
+typedef FoundIn = ({String id, int total, List<FoundAt> hits, List<int> each});
 
-/// As ocorrências de [q], com o parágrafo de cada uma, como o `ler_capitulo` o
-/// conta. Até [limit] trazem o trecho. [unread]: os que não se leram.
+/// As ocorrências de cada busca, com o parágrafo de cada uma, como o `ler_capitulo` o
+/// conta. Até [limit] trazem o trecho. [unread]: os que não se leram. O [speech]
+/// deixa só as da fala (true) ou só as da narração (false).
 ({List<FoundIn> found, List<String> unread}) findInChapters(
   List<ChapterSource> sources,
-  SearchQuery q, {
+  List<SearchQuery> queries, {
   required int limit,
+  bool? speech,
   int context = 60,
 }) {
   final found = <FoundIn>[], unread = <String>[];
-  final pattern = searchPattern(q)!;
+  final patterns = [for (final q in queries) searchPattern(q)!];
   var left = limit;
   for (final s in sources) {
     final doc = pendingOf(s);
@@ -129,12 +151,21 @@ typedef FoundIn = ({String id, int total, List<FoundAt> hits});
       continue;
     }
     final hits = <FoundAt>[];
-    var total = 0;
+    final each = List.filled(patterns.length, 0);
     for (final (i, p) in doc.doc.paras.indexed) {
       final text = p.text;
-      for (final m in pattern.allMatches(text)) {
-        if (m.end == m.start) continue;
-        total++;
+      final said = speech == null ? null : speechIn(text);
+      final here = [
+        for (final (k, pattern) in patterns.indexed)
+          for (final m in pattern.allMatches(text))
+            if (m.end > m.start &&
+                (said == null ||
+                    said.any((s) => m.start >= s.$1 && m.start < s.$2) ==
+                        speech))
+              (k, m),
+      ]..sort((a, b) => a.$2.start - b.$2.start);
+      for (final (k, m) in here) {
+        each[k]++;
         if (left == 0) continue;
         left--;
         final from = m.start > context ? m.start - context : 0;
@@ -149,7 +180,10 @@ typedef FoundIn = ({String id, int total, List<FoundAt> hits});
         ));
       }
     }
-    if (total > 0) found.add((id: s.id, total: total, hits: hits));
+    final total = each.fold(0, (a, b) => a + b);
+    if (total > 0) {
+      found.add((id: s.id, total: total, hits: hits, each: each));
+    }
   }
   return (found: found, unread: unread);
 }
@@ -222,19 +256,30 @@ List<Decision> decisionsOn(String xml, List<Asked> asked) {
   final gone = deletedLines(xml);
   final waiting = <String>{},
       settled = <String>{},
-      pairs = <(String, String)>{};
+      pairs = <(String, String)>{},
+      styled = <(String, String)>{};
+  final marked = {true: <String>{}, false: <String>{}};
   var above = '';
   for (final (i, p) in doc.doc.paras.indexed) {
+    marked[doc.pending[i]]!.add(aiMarkup(p.runs));
     (doc.pending[i] ? waiting : settled).add(p.text);
     pairs.add((above, p.text));
+    if (!doc.pending[i]) styled.add((p.style, p.text));
     above = p.text;
   }
   Decision of(Asked a) {
     switch (a.kind) {
-      case AskedKind.edit:
-        if (waiting.contains(a.now)) return Decision.waiting;
-        if (settled.contains(a.now)) return Decision.accepted;
+      case AskedKind.restyle:
+        if (gone.contains(a.was)) return Decision.waiting;
+        if (styled.contains((a.now, a.was))) return Decision.accepted;
         return settled.contains(a.was) ? Decision.rejected : Decision.other;
+      case AskedKind.edit:
+        // Com as marcas: a mudança pode ser só a formatação.
+        if (marked[true]!.contains(a.now)) return Decision.waiting;
+        if (marked[false]!.contains(a.now)) return Decision.accepted;
+        return marked[false]!.contains(a.was)
+            ? Decision.rejected
+            : Decision.other;
       case AskedKind.insert:
         if (waiting.contains(a.now)) return Decision.waiting;
         return settled.contains(a.now) ? Decision.accepted : Decision.rejected;

@@ -4688,7 +4688,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aiBooksNote =>
-      'Só os capítulos do manuscrito, também com o que ainda não foi salvo. As notas, as batidas, os rascunhos, a referência e os comentários não vão. A IA só alcança o livro que estiver aberto.';
+      'Só os capítulos do manuscrito, com os comentários da margem e também com o que ainda não foi salvo. As notas, as batidas, os rascunhos e a referência não vão. A IA só alcança o livro que estiver aberto.';
 
   @override
   String get aiNoBooks => 'Abra um livro para poder liberá-lo.';
@@ -4757,7 +4757,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aiSuggestNote =>
-      'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar. Vale até fechar o Quill.';
+      'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Vale até fechar o Quill.';
 
   @override
   String aiSuggestTitle(String book) {
@@ -4778,6 +4778,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aiSuggestAllow => 'Deixar sugerir';
+
+  @override
+  String get aiLookItalic => 'itálico';
+
+  @override
+  String get aiLookBold => 'negrito';
+
+  @override
+  String get aiLookNoItalic => 'sem itálico';
+
+  @override
+  String get aiLookNoBold => 'sem negrito';
 
   @override
   String get aiSnapshotBefore => 'Antes da IA';
@@ -4826,6 +4838,37 @@ class AppLocalizationsPt extends AppLocalizations {
       one: '1 comentário',
     );
     return '$program: pôs $_temp0 em “$title”';
+  }
+
+  @override
+  String aiDidComments(String program, String title) {
+    return '$program: leu os comentários de “$title”';
+  }
+
+  @override
+  String aiDidWithdraw(String program, int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sugestões ou comentários dela',
+      one: '1 sugestão ou comentário dela',
+    );
+    return '$program: retirou $_temp0 de “$title”';
+  }
+
+  @override
+  String changesLot(String name) {
+    return 'Lote “$name”';
+  }
+
+  @override
+  String changesAcceptLot(String name) {
+    return 'Aceitar o lote “$name”';
+  }
+
+  @override
+  String changesRejectLot(String name) {
+    return 'Rejeitar o lote “$name”';
   }
 
   @override

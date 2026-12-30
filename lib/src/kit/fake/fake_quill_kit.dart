@@ -890,13 +890,21 @@ class FakeQuillKit implements QuillKit {
         _state(command, '$showChanges');
       case '.uno:AcceptTrackedChange' || '.uno:RejectTrackedChange':
         final i = index();
-        changes.removeWhere((c) => c.index == i);
+        if (changes.any((c) => c.index == i)) {
+          changes.removeWhere((c) => c.index == i || c.index == changePairs[i]);
+        } else if (changes.isNotEmpty) {
+          // Como a 24.2 (D-159): sem o número, decide a do cursor.
+          changes.removeLast();
+        }
         _changesChanged();
       case '.uno:AcceptAllTrackedChanges' || '.uno:RejectAllTrackedChanges':
         changes.clear();
         _changesChanged();
     }
   }
+
+  /// As que o motor resolve junto com outra.
+  final changePairs = <int, int>{};
 
   static const changeCommands = {
     '.uno:TrackChanges',

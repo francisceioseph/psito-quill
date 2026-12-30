@@ -146,6 +146,23 @@ void main() {
     expect(inPanel(find.text('3 alterações')), findsOneWidget);
   });
 
+  testWidgets('D-159 um lote se rejeita de uma vez, e nenhuma outra alteração '
+      'sai junto', (tester) async {
+    await pumpApp(tester);
+    expect(inPanel(find.text('Lote “repetições”')), findsOneWidget);
+    // O nome do lote não se mistura com o motivo.
+    expect(
+      inPanel(find.text('Repete o “Depois” da linha de cima')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      inPanel(find.bySemanticsLabel('Rejeitar o lote “repetições”')),
+    );
+    await settle(tester);
+    expect(h.kit.changes.map((c) => c.index), [1, 4, 5, 6]);
+    expect(inPanel(find.textContaining('Lote')), findsNothing);
+  });
+
   testWidgets('com o painel fechado, a lista só é pedida quando o mouse para '
       'no texto; o cartão aceita sem o clique ir ao motor, e o Esc o tira', (
     tester,

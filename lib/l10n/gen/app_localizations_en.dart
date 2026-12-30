@@ -4689,7 +4689,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiBooksNote =>
-      'Only the manuscript chapters, including what is not saved yet. Notes, beats, drafts, references and comments are left out. The AI only reaches the book that is open.';
+      'Only the manuscript chapters, with the margin comments and what has not been saved yet. Notes, beats, drafts and references are not sent. The AI only reaches the book that is open.';
 
   @override
   String get aiNoBooks => 'Open a book to allow it.';
@@ -4758,7 +4758,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiSuggestNote =>
-      'Suggestions come in as tracked changes, for you to accept or reject one by one. It can also comment. It lasts until Quill closes.';
+      'Suggestions are marked as tracked changes, for you to accept or reject one by one. It can also comment, and withdraw what it added. Lasts until you close Quill.';
 
   @override
   String aiSuggestTitle(String book) {
@@ -4779,6 +4779,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiSuggestAllow => 'Let it suggest';
+
+  @override
+  String get aiLookItalic => 'italic';
+
+  @override
+  String get aiLookBold => 'bold';
+
+  @override
+  String get aiLookNoItalic => 'no italic';
+
+  @override
+  String get aiLookNoBold => 'no bold';
 
   @override
   String get aiSnapshotBefore => 'Before the AI';
@@ -4827,6 +4839,37 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 comment',
     );
     return '$program: added $_temp0 to “$title”';
+  }
+
+  @override
+  String aiDidComments(String program, String title) {
+    return '$program: read the comments in “$title”';
+  }
+
+  @override
+  String aiDidWithdraw(String program, int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suggestions or comments of its own',
+      one: '1 suggestion or comment of its own',
+    );
+    return '$program: withdrew $_temp0 from “$title”';
+  }
+
+  @override
+  String changesLot(String name) {
+    return 'Batch “$name”';
+  }
+
+  @override
+  String changesAcceptLot(String name) {
+    return 'Accept the batch “$name”';
+  }
+
+  @override
+  String changesRejectLot(String name) {
+    return 'Reject the batch “$name”';
   }
 
   @override

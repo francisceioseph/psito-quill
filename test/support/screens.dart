@@ -189,7 +189,7 @@ void addReviewSample(Harness h) {
     author: 'IA (Claude)',
     description: description,
     comment: index == 2 || index == 3
-        ? 'Repete o “Depois” da linha de cima\n'
+        ? '[repetições] Repete o “Depois” da linha de cima\n'
         : '',
     date: date,
     range: range,
@@ -198,6 +198,7 @@ void addReviewSample(Harness h) {
       'Ele se levantou, puxou a calça pelo cós e ajeitou o cinto de couro. A '
       'fivela de aço brilhou sob a luz da sala. Depois saiu, com passos '
       'pesados, em direção à escada, sem fazer barulho.';
+  h.kit.changePairs.addAll({2: 3, 4: 6});
   h.kit.changes.addAll([
     change(1, TrackedChangeKind.insert, 'Inserir “um”', const [
       Rect.fromLTWH(1440, 1440, 900, 280),

@@ -82,7 +82,9 @@ Um plugin roda trancado: não abre arquivos nem fala com outros programas (D-121
 | `procurar` | Ler | onde uma palavra aparece no livro, com o parágrafo e o trecho em volta; aceita uma parte ou uma lista de capítulos (D-158) |
 | `selecao` | Ler | o capítulo da tela e o texto selecionado, se é de um livro liberado |
 | `comentar` | Sugerir | põe notas de margem, sem mudar o texto (D-158) |
-| `decisoes` | Ler | o que a pessoa aceitou ou recusou nesta sessão (D-158) |
+| `comentarios` | Ler | os comentários da margem de um capítulo, com as respostas (D-159) |
+| `retirar` | Sugerir | tira o que a própria IA pôs e a pessoa ainda não respondeu (D-159) |
+| `decisoes` | Ler | o que espera, com os ids, e o que a pessoa aceitou ou recusou nesta sessão (D-158, D-159) |
 | `mudar_paragrafos` | Ler e escrever | troca, acrescenta e apaga parágrafos de um capítulo |
 
 **Fica de fora por enquanto:** criar, mover, renomear e apagar capítulos, e as notas, as batidas, os rascunhos e os comentários. Cada um pode vir depois, com a própria decisão. **Apagar um capítulo não deve vir.**

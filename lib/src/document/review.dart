@@ -40,7 +40,7 @@ class ReviewText {
 
 /// O que a pessoa decide de uma vez: um ou mais pedaços do motor.
 class ReviewItem {
-  const ReviewItem({
+  ReviewItem({
     required this.kind,
     required this.changes,
     this.removed = '',
@@ -67,12 +67,27 @@ class ReviewItem {
   String get author => lead.author;
   DateTime? get date => lead.date;
 
-  /// "Atributos modificados": só na formatação e no que não tem tipo.
-  String get note => kind == ReviewKind.format || kind == ReviewKind.other
+  /// "Atributos modificados": só na formatação e no que não tem tipo. Uma troca
+  /// de estilo (D-159) são uma exclusão e uma inserção, e o motivo a diz.
+  String get note =>
+      (kind == ReviewKind.format || kind == ReviewKind.other) &&
+          changes.length == 1
       ? lead.description
       : '';
-  // O motor acrescenta uma quebra ao gravar.
-  String get comment => lead.comment.trim();
+
+  /// O nome do lote e o motivo: a IA pode juntar várias sugestões num nome
+  /// (D-159), que vai no começo do motivo, "[artigos] falta o artigo".
+  late final (String, String) _said = () {
+    // O motor acrescenta uma quebra ao gravar.
+    final all = lead.comment.trim();
+    final m = isAiAuthor(author) ? _lot.firstMatch(all) : null;
+    return m == null ? ('', all) : (m[1]!, all.substring(m.end).trim());
+  }();
+  static final _lot = RegExp(r'^\[([^\]\n]{1,40})\]');
+
+  /// Vazio: não é de um lote.
+  String get lot => _said.$1;
+  String get comment => _said.$2;
 
   bool contains(Offset twips) =>
       changes.any((c) => c.range.any((r) => r.contains(twips)));
@@ -379,6 +394,67 @@ int? _movedPair(List<TrackedChange> changes, List<ReviewText?> found, int i) {
   return null;
 }
 
+/// As marcas coladas que são uma decisão só (D-159), a partir da [i]: um texto
+/// com um comentário no meio, que o motor apaga em pedaços; um parágrafo que sai
+/// com as duas quebras e deixa uma; e o mesmo texto que sai e entra, com outro
+/// estilo ou outra letra. null: é outro caso.
+(ReviewItem, int)? _glued(
+  List<TrackedChange> changes,
+  List<ReviewText?> found,
+  int i,
+) {
+  final a = changes[i];
+  bool more(int k) =>
+      k < changes.length &&
+      (found[k]?.touches ?? false) &&
+      changes[k].author == a.author &&
+      changes[k].comment == a.comment;
+  if (found[i] == null || !more(i + 1)) return null;
+  final sides = {
+    TrackedChangeKind.insert: <int>[],
+    TrackedChangeKind.delete: <int>[],
+  };
+  var k = i;
+  while (k == i || more(k)) {
+    final side = sides[changes[k].kind];
+    if (side == null) break;
+    // A mesma ponta de novo, depois da outra: já é a alteração seguinte.
+    if (side.isNotEmpty && side.last != k - 1) break;
+    side.add(k);
+    k++;
+  }
+  final gone = sides[TrackedChangeKind.delete]!;
+  final put = sides[TrackedChangeKind.insert]!;
+  if (gone.isEmpty || put.isEmpty) return null;
+  String join(List<int> at) => [for (final n in at) found[n]!.text].join();
+  int words(List<int> at) => at.fold(0, (sum, n) => sum + found[n]!.words);
+  final out = join(gone), into = join(put);
+  final plain = into.trim().isEmpty, same = out.trim() == into.trim();
+  if (out.trim().isEmpty) return null;
+  // Uma troca comum, de um pedaço por um, e um texto movido seguem o caminho de
+  // sempre.
+  if (!same &&
+      (gone.length == 1 && !plain ||
+          [...gone, ...put].any((n) => found[n]!.moveId != null))) {
+    return null;
+  }
+  final all = [...gone, ...put]..sort();
+  return (
+    ReviewItem(
+      kind: plain
+          ? ReviewKind.delete
+          : same
+          ? ReviewKind.format
+          : ReviewKind.swap,
+      changes: [for (final n in all) changes[n]],
+      removed: same ? '' : out,
+      added: plain ? '' : into,
+      words: plain ? words(gone) : words(put),
+    ),
+    k - i,
+  );
+}
+
 List<ReviewItem> reviewItems(
   List<TrackedChange> changes,
   List<ReviewText> texts,
@@ -394,6 +470,12 @@ List<ReviewItem> reviewItems(
   for (var i = 0; i < changes.length; i++) {
     if (used.contains(i)) continue;
     final c = changes[i];
+    if (_glued(changes, found, i) case (final item, final count)?
+        when !Iterable.generate(count, (n) => i + n).any(used.contains)) {
+      used.addAll(Iterable.generate(count, (n) => i + n));
+      out.add(item);
+      continue;
+    }
     // O motor não reconhece o movimento de um parágrafo curto: o mesmo texto
     // sai de um lugar e entra em outro, da mesma pessoa.
     final pair = found[i]?.moveId == null
@@ -441,11 +523,14 @@ List<ReviewItem> reviewItems(
       final out_ = c.kind == TrackedChangeKind.delete ? i : k;
       final in_ = out_ == i ? k : i;
       used.add(k);
+      // O mesmo texto sai e entra: só a formatação muda. Um trecho curto não
+      // espera a cópia.
+      final same = textOf(out_) == textOf(in_) && !textOf(in_).contains('…');
       out.add(
         ReviewItem(
-          kind: ReviewKind.swap,
+          kind: same ? ReviewKind.format : ReviewKind.swap,
           changes: [c, changes[k]],
-          removed: textOf(out_),
+          removed: same ? '' : textOf(out_),
           added: textOf(in_),
           words: wordsOf(in_) > wordsOf(out_) ? wordsOf(in_) : wordsOf(out_),
         ),
@@ -482,8 +567,22 @@ String aiProgramName(String program) {
   return program;
 }
 
+final _aiAuthor = RegExp(r'^(?:IA|AI)(?: \(.*\))?$');
+
+/// Quem assina é uma IA pelo Quill.
+bool isAiAuthor(String author) => _aiAuthor.hasMatch(author);
+
 /// O autor de uma sugestão assinada antes do [aiProgramName].
 String reviewAuthor(String author) => author.replaceFirstMapped(
   RegExp(r'^(IA|AI) \((.+)\)$'),
   (m) => '${m[1]} (${aiProgramName(m[2]!)})',
 );
+
+/// Os lotes da lista, na ordem do texto, com as alterações de cada um.
+Map<String, List<ReviewItem>> reviewLots(List<ReviewItem> items) {
+  final out = <String, List<ReviewItem>>{};
+  for (final r in items) {
+    if (r.lot.isNotEmpty) (out[r.lot] ??= []).add(r);
+  }
+  return out;
+}

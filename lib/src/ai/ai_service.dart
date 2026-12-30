@@ -211,7 +211,8 @@ class AiService extends ChangeNotifier {
             last.deed == deed &&
             last.where == where &&
             deed != AiDeed.suggest &&
-            deed != AiDeed.comment) {
+            deed != AiDeed.comment &&
+            deed != AiDeed.withdraw) {
       _events.removeLast();
     }
     final event = (

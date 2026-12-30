@@ -2,14 +2,31 @@
 // parágrafo tem, o que ela quer, e as marcas que a macro `Sugerir` põe na
 // Revisão. Só as palavras que mudaram entram, para a pessoa aceitar uma a uma.
 import 'package:psito_quill_book/merge.dart';
-import 'package:psito_quill_book/odf_text.dart' show odfParagraphText;
+import 'package:psito_quill_book/odf_text.dart' show odfAttrs, odfParagraphText;
 import 'package:psito_quill_book/paragraphs.dart';
 
 import '../kit/lok/quill_macros.dart' show basicHex;
 
 /// O texto do parágrafo não é o que a IA disse que era, ou não se muda.
 class SuggestionRefused implements Exception {
-  const SuggestionRefused(this.at, this.why, [this.styles = const []]);
+  const SuggestionRefused(
+    this.at,
+    this.why, {
+    this.which = 0,
+    this.styles = const [],
+    this.others = const [],
+  });
+  SuggestionRefused of(
+    int which, [
+    List<SuggestionRefused> others = const [],
+  ]) =>
+      SuggestionRefused(at, why, which: which, styles: styles, others: others);
+
+  /// O pedido, a partir de 1; 0: não se sabe.
+  final int which;
+
+  /// As outras recusas da mesma chamada.
+  final List<SuggestionRefused> others;
 
   /// Os que ela pode usar, se recusou por causa do estilo.
   final List<String> styles;
@@ -26,7 +43,7 @@ enum RefusedWhy {
   /// Tem uma nota, uma imagem, uma tabela ou uma lista.
   locked,
 
-  /// Já tem uma sugestão que a pessoa ainda não respondeu.
+  /// O trecho encosta numa sugestão que a pessoa ainda não respondeu.
   pending,
 
   /// O texto de antes não está nele.
@@ -47,13 +64,14 @@ enum RefusedWhy {
   /// Trocado e apagado, ou apagado duas vezes.
   twice,
 
-  /// Apagado entre dois de outra cara: o ODT não guarda as marcas.
+  /// O primeiro ou o último do capítulo, ao lado de um de outra cara: o ODT não
+  /// guarda a volta.
   neighbours,
 
   /// O lugar para onde ele vai é dentro dele mesmo, ou onde já está.
   place,
 
-  /// Tem um comentário, que sairia com ele, ou no meio do trecho.
+  /// Tem um comentário aberto, que sairia com ele.
   comment,
 
   /// Um marcador (o alvo do sumário) não vai com o texto para outro lugar.
@@ -61,6 +79,9 @@ enum RefusedWhy {
 
   /// No lugar para onde ele vai, os parágrafos têm outra formatação.
   look,
+
+  /// Já tem o estilo pedido.
+  same,
 
   /// Não sobraria nenhum parágrafo.
   everything,
@@ -104,6 +125,12 @@ class SuggestMove extends Suggestion {
   final String was;
 }
 
+/// Só o estilo do parágrafo; [was] é o começo dele, para conferir (D-159).
+class SuggestRestyle extends Suggestion {
+  const SuggestRestyle(super.at, this.was, this.style, {super.why});
+  final String was, style;
+}
+
 /// O que se sugeriu num parágrafo, para saber depois o que a pessoa decidiu.
 typedef Asked = ({
   AskedKind kind,
@@ -113,11 +140,11 @@ typedef Asked = ({
   String why,
 });
 
-enum AskedKind { edit, delete, insert, move }
+enum AskedKind { edit, delete, insert, move, restyle }
 
 /// Tira do corpo o texto que a Revisão marcou para sair: a cópia do motor (o
 /// ODT plano) o deixa no lugar, e o arquivo ODT, só na lista das alterações.
-String hideDeleted(String xml, {void Function(String cut)? onCut}) {
+String hideDeleted(String xml, {void Function(String id, String cut)? onCut}) {
   final list = xml.indexOf('<text:tracked-changes');
   final body = list < 0 ? -1 : xml.indexOf('</text:tracked-changes>', list);
   if (body < 0) return xml;
@@ -138,7 +165,7 @@ String hideDeleted(String xml, {void Function(String cut)? onCut}) {
     ).allMatches(xml, m.end).firstOrNull;
     if (close == null) continue;
     final cut = xml.substring(m.start, close.start);
-    onCut?.call(cut);
+    onCut?.call(m[2]!, cut);
     out
       ..write(xml.substring(at, m.start))
       ..write('<text:change text:change-id="${m[2]}"/>');
@@ -188,17 +215,34 @@ Set<String> deletedLines(String xml) {
     }
   }
 
-  hideDeleted(xml, onCut: read);
+  hideDeleted(xml, onCut: (_, cut) => read(cut));
   for (final m in PendingDoc._region.allMatches(xml)) {
     if (!m[2]!.contains('<text:deletion')) continue;
-    read(
-      m[2]!.replaceAll(
-        RegExp(r'<office:change-info>[\s\S]*?</office:change-info>'),
-        '',
-      ),
-    );
+    read(m[2]!.replaceAll(PendingDoc._info, ''));
   }
   return out;
+}
+
+/// Um trecho do parágrafo no motor: o [para] é o de quem apaga nada (os
+/// apagados também contam), e o [start] conta os comentários e o apagado.
+/// [parts] são os tamanhos do texto, com um comentário entre cada dois.
+typedef EnginePlace = ({int para, int start, List<int> parts});
+
+extension on EnginePlace {
+  int get length => parts.fold(parts.length - 1, (n, p) => n + p);
+}
+
+/// O que há num parágrafo além do texto.
+class _Inside {
+  /// Onde o texto visível está no motor: do caractere `at` em diante.
+  final pieces = <({int at, int para, int offset, bool sure})>[];
+
+  /// Os trechos por aceitar; os iguais (a, a) são um texto apagado.
+  final waiting = <(int, int)>[];
+
+  /// Uma alteração do vizinho, que só encosta neste parágrafo.
+  bool above = false, below = false;
+  final comments = <int>[];
 }
 
 /// Um capítulo que pode ter alterações por aceitar. Os índices de [doc] são os
@@ -207,36 +251,113 @@ class PendingDoc {
   PendingDoc._(
     this.doc,
     this.pending,
-    this._engine,
-    this._anchors,
+    this._first,
+    this._last,
+    this._inside,
+    this._notes,
     this._marks,
+    this._raw,
+    this.where,
   );
   final ParaDoc doc;
 
   /// Os que têm uma alteração por aceitar.
   final List<bool> pending;
-  final List<int> _engine;
 
-  /// Os comentários de cada parágrafo: um caractere do motor cada um.
-  final Map<int, List<int>> _anchors;
+  /// O índice, no motor, do começo e do fim de cada parágrafo.
+  final List<int> _first, _last;
+  final List<_Inside> _inside;
+
+  /// Os comentários de cada parágrafo, com as respostas, e se algum está
+  /// aberto.
+  final Map<int, ({int count, bool open})> _notes;
 
   /// Os parágrafos com um marcador.
   final Set<int> _marks;
 
-  bool hasComment(int i) => _anchors.containsKey(i);
+  /// O estilo de cada um como está no arquivo; vazio se a marca de fim tem
+  /// formatação própria.
+  final List<String> _raw;
+
+  /// O parágrafo de cada alteração, pelo id dela no arquivo.
+  final Map<String, int> where;
+
+  /// A quebra de [a] e a de [b] são trocáveis. Com outro estilo automático,
+  /// mesmo que só no idioma, o motor não devolve a cara do que saiu.
+  bool alike(int a, int b) => _raw[a].isNotEmpty && _raw[a] == _raw[b];
+
+  bool hasOpenComment(int i) => _notes[i]?.open ?? false;
+  int commentsIn(int i) => _notes[i]?.count ?? 0;
   bool hasMark(int i) => _marks.contains(i);
 
-  /// Onde o motor conta o trecho do parágrafo [i]; null se há um comentário no
-  /// meio dele.
-  (int, int)? inEngine(int i, int start, int length) {
-    final at = _anchors[i];
-    if (at == null) return (start, length);
-    if (at.any((p) => p > start && p < start + length)) return null;
-    return (start + at.where((p) => p <= start).length, length);
+  /// Uma alteração do vizinho começa no fim deste ou acaba no começo.
+  bool touched(int i) => _inside[i].above || _inside[i].below;
+
+  /// Nada espera na ponta de [i]: o que há por aceitar no meio dele não encosta
+  /// na quebra.
+  bool freeStart(int i) =>
+      !_inside[i].above && _inside[i].waiting.every((w) => w.$1 > 0);
+  bool freeEnd(int i) {
+    final length = doc.paras[i].text.runes.length;
+    return !_inside[i].below && _inside[i].waiting.every((w) => w.$2 < length);
+  }
+
+  /// Onde o motor conta o trecho do parágrafo [i]; null se ele encosta numa
+  /// alteração por aceitar.
+  EnginePlace? inEngine(int i, int start, int length) {
+    final own = _inside[i], end = start + length;
+    if (own.pieces.isEmpty ||
+        own.waiting.any((w) => end >= w.$1 && start <= w.$2)) {
+      return null;
+    }
+    // Texto só posto na beira se juntaria à alteração do vizinho.
+    if (length == 0 &&
+        ((own.above && start == 0) ||
+            (own.below && start == doc.paras[i].text.runes.length))) {
+      return null;
+    }
+    return _at(own, start, length);
+  }
+
+  EnginePlace? _at(_Inside own, int start, int length) {
+    final from = own.pieces.lastWhere((p) => p.at <= start);
+    if (!from.sure) return null;
+    final cuts = [
+      for (final c in own.comments)
+        if (c > start && c < start + length) c,
+    ];
+    final parts = <int>[];
+    var at = start;
+    for (final c in cuts) {
+      parts.add(c - at);
+      at = c;
+    }
+    return (
+      para: from.para,
+      start: from.offset + start - from.at,
+      parts: parts..add(start + length - at),
+    );
+  }
+
+  /// O trecho do motor que vai de um lugar a outro, com o que há no meio. Para
+  /// quem só marca, como um comentário; null: não cabe num parágrafo do motor.
+  ({int para, int start, int length})? across(int i, int start, int length) {
+    final own = _inside[i];
+    if (own.pieces.isEmpty) return null;
+    final from = own.pieces.lastWhere((p) => p.at <= start);
+    final to = own.pieces.lastWhere((p) => p.at < start + length);
+    if (!from.sure || !to.sure || from.para != to.para) return null;
+    final a = from.offset + start - from.at;
+    return (
+      para: from.para,
+      start: a,
+      length: to.offset + start + length - to.at - a,
+    );
   }
 
   /// O índice, no motor, do fim do parágrafo [i].
-  int engineAt(int i) => i < 0 ? -1 : _engine[i];
+  int engineAt(int i) => i < 0 ? -1 : _last[i];
+  int engineFrom(int i) => _first[i];
 
   /// O estilo e a formatação do parágrafo [i], sem o texto.
   String look(int i) {
@@ -250,66 +371,226 @@ class PendingDoc {
   static final _region = RegExp(
     r'<text:changed-region\s([^>]*)>([\s\S]*?)</text:changed-region>',
   );
-  static final _block = RegExp(r'<text:[ph][\s>/]');
+  static final _info = RegExp(
+    r'<office:change-info(?:/>|>[\s\S]*?</office:change-info>)',
+  );
+  static final _emptyBlock = RegExp(r'<text:([ph])(\s[^>]*)?/>');
+  static final _endBlock = RegExp(r'</text:[ph]>');
+  static final _note = RegExp(
+    r'<office:annotation\s[^>]*[^/>]>[\s\S]*?</office:annotation>',
+  );
+
+  /// O que ocupa no motor o mesmo que no texto lido.
+  static final _odd = RegExp(
+    r'<(?!/?(?:text:(?:p|h|span|a|s|tab|line-break|soft-page-break'
+    r'|bookmark|bookmark-start|bookmark-end)|office:annotation-end)\b)',
+  );
+
+  /// Os tamanhos, no motor, de cada parágrafo de um texto apagado; −1: há nele
+  /// algo que não se conta. [flat]: veio do meio do texto, e o último pedaço
+  /// não fecha.
+  static List<int> _blocks(String cut, {required bool flat}) {
+    final parts = cut
+        .replaceAll(_info, '')
+        .replaceAll(_note, '\uFFFC')
+        .replaceAllMapped(_emptyBlock, (m) => '<text:${m[1]}></text:${m[1]}>')
+        .split(_endBlock);
+    if (!flat && parts.length > 1) parts.removeLast();
+    return [
+      for (final p in parts)
+        p.contains(_odd) ? -1 : odfParagraphText(p).runes.length,
+    ];
+  }
 
   factory PendingDoc.parse(String source) {
-    final xml = hideDeleted(source);
+    final cuts = <String, List<int>>{};
+    final xml = hideDeleted(
+      source,
+      // Sem a marca que o abre.
+      onCut: (id, cut) =>
+          cuts[id] = _blocks(cut.substring(cut.indexOf('>') + 1), flat: true),
+    );
     final spans = <(int, int)>[];
-    final anchors = <int, List<int>>{};
-    final doc = parseParagraphs(xml, spans: spans, anchors: anchors);
+    final marks = <int, List<ParaMark>>{};
+    final doc = parseParagraphs(xml, spans: spans, marks: marks);
     final body = xml.indexOf('<office:text');
-    final extra = <String, int>{};
     for (final m in _region.allMatches(xml)) {
-      if (!m[2]!.contains('<text:deletion')) continue;
+      final open = m[2]!.indexOf('<text:deletion');
       final id = RegExp(r'text:id="([^"]*)"').firstMatch(m[1]!)?[1];
-      final blocks = _block.allMatches(m[2]!).length;
-      if (id != null && blocks > 1) extra[id] = blocks - 1;
+      if (open < 0 || id == null || cuts.containsKey(id)) continue;
+      final from = m[2]!.indexOf('>', open) + 1;
+      final to = m[2]!.lastIndexOf('</text:deletion>');
+      cuts[id] = to < from
+          ? const [0]
+          : _blocks(m[2]!.substring(from, to), flat: false);
     }
-    final marks = body < 0
-        ? const Iterable<RegExpMatch>.empty()
-        : _mark.allMatches(xml, body);
-    final it = marks.iterator;
-    var has = it.moveNext(), open = 0, hidden = 0;
-    // Uma marca antes de [end]: true se havia alguma.
+    final it =
+        (body < 0
+                ? const Iterable<RegExpMatch>.empty()
+                : _mark.allMatches(xml, body))
+            .iterator;
+    var has = it.moveNext(), hidden = 0;
+    final open = <String>{};
+    // As marcas antes de [end]: true se havia alguma.
     bool take(int end) {
       var any = false;
       while (has && it.current.start < end) {
         any = true;
+        final id = it.current[2]!;
         switch (it.current[1]) {
           case 'change-start':
-            open++;
+            open.add(id);
           case 'change-end':
-            open--;
+            open.remove(id);
           default:
-            hidden += extra[it.current[2]] ?? 0;
+            hidden += (cuts[id]?.length ?? 1) - 1;
         }
         has = it.moveNext();
       }
       return any;
     }
 
-    final pending = <bool>[], engine = <int>[], paras = <Para>[];
+    final pending = <bool>[], first = <int>[], last = <int>[];
+    final insides = <_Inside>[];
+    final where = <String, int>{};
+    final notes = <int, ({int count, bool open})>{};
     for (final (i, (start, stop)) in spans.indexed) {
       take(start);
-      final inside = open > 0, any = take(stop);
-      pending.add(inside || any);
-      engine.add(i + hidden);
-      final p = doc.paras[i];
-      // O do meio de uma inclusão não tem marca nenhuma nele.
-      paras.add(
-        inside && !p.locked ? Para.locked('alteração|${p.text}', p.text) : p,
+      final p = doc.paras[i], before = {...open}, own = _Inside();
+      var para = i + hidden;
+      final any = take(stop);
+      insides.add(own);
+      last.add(i + hidden);
+      if (_notesIn(xml.substring(start, stop)) case final n?) notes[i] = n;
+      if (p.locked) {
+        first.add(para);
+        pending.add(before.isNotEmpty || any);
+        continue;
+      }
+      final length = p.text.runes.length;
+      var offset = 0, seen = 0, sure = true;
+      final since = {for (final id in before) id: 0};
+      void piece(int at) =>
+          own.pieces.add((at: at, para: para, offset: offset, sure: sure));
+      void span(
+        String id,
+        int a,
+        int b, {
+        required bool ends,
+        required bool starts,
+      }) {
+        // Só a quebra: é do parágrafo do vizinho.
+        if (a == b &&
+            length > 0 &&
+            (a == 0 && !starts || b == length && !ends)) {
+          a == 0 ? own.above = true : own.below = true;
+        } else {
+          own.waiting.add((a, b));
+          where.putIfAbsent(id, () => i);
+        }
+      }
+
+      piece(0);
+      for (final (:at, :tag, :id) in marks[i] ?? const <ParaMark>[]) {
+        offset += at - seen;
+        seen = at;
+        switch (tag) {
+          case commentMark:
+            own.comments.add(at);
+            offset++;
+          case 'text:change-start':
+            since[id] = at;
+            continue;
+          case 'text:change-end':
+            span(
+              id,
+              since.remove(id) ?? 0,
+              at,
+              starts: !before.contains(id),
+              ends: true,
+            );
+            continue;
+          default:
+            where[id] = i;
+            final gone = cuts[id] ?? const [-1];
+            final edge = gone.length > 1 && length > 0;
+            if (edge && at == length && gone.first == 0) {
+              own.below = true;
+              // O que se apagou vem depois deste.
+              continue;
+            }
+            if (edge && at == 0 && gone.last == 0) {
+              own.above = true;
+            } else {
+              own.waiting.add((at, at));
+            }
+            if (gone.length > 1) {
+              para += gone.length - 1;
+              offset = 0;
+              sure = true;
+            }
+            if (gone.last < 0) sure = false;
+            offset += gone.last < 0 ? 0 : gone.last;
+        }
+        piece(at);
+      }
+      since.forEach(
+        (id, a) =>
+            span(id, a, length, starts: !before.contains(id), ends: false),
       );
+      first.add(own.pieces.lastWhere((x) => x.at == 0).para);
+      pending.add(own.waiting.isNotEmpty);
     }
+    Set<int> having(String what) => {
+      for (final (i, (start, stop)) in spans.indexed)
+        if (xml.substring(start, stop).contains(what)) i,
+    };
     return PendingDoc._(
-      ParaDoc(paras, doc.signatures, tracked: doc.tracked),
+      doc,
       pending,
-      engine,
-      anchors,
-      {
-        for (final (i, (start, stop)) in spans.indexed)
-          if (xml.substring(start, stop).contains('<text:bookmark')) i,
-      },
+      first,
+      last,
+      insides,
+      notes,
+      having('<text:bookmark'),
+      [
+        for (final (start, _) in spans)
+          switch (odfAttrs(xml.substring(start, xml.indexOf('>', start)))) {
+            {'loext:marker-style-name': _} => '',
+            final a => a['text:style-name'] ?? 'Standard',
+          },
+      ],
+      where,
     );
+  }
+
+  /// Os comentários de um parágrafo. Uma resposta segue o de cima.
+  static ({int count, bool open})? _notesIn(String para) {
+    final all = [
+      for (final m in RegExp(r'<office:annotation\s([^>]*)>').allMatches(para))
+        odfAttrs(m[1]!),
+    ];
+    if (all.isEmpty) return null;
+    final done = {
+      for (final a in all)
+        if (a['loext:resolved'] == 'true') ?a['office:name'],
+    };
+    bool closed(Map<String, String> a) {
+      for (var hops = 0; hops <= all.length; hops++) {
+        if (a['loext:resolved'] == 'true' ||
+            done.contains(a['loext:parent-name'])) {
+          return true;
+        }
+        final up = all
+            .where((b) => b['office:name'] == a['loext:parent-name'])
+            .firstOrNull;
+        if (up == null || a['loext:parent-name'] == null) return false;
+        a = up;
+      }
+      return false;
+    }
+
+    return (count: all.length, open: !all.every(closed));
   }
 
   /// O estilo que mais parágrafos têm; null num capítulo sem texto.
@@ -570,17 +851,95 @@ typedef SuggestionPlan = ({
   TextMerge merge,
   int count,
   List<Asked> asked,
+
+  /// Os comentários resolvidos que vão com os parágrafos apagados.
+  int lost,
 });
+
+/// A quebra que sai com os parágrafos apagados.
+enum _Side {
+  above('c'),
+  below('b'),
+  both('d');
+
+  const _Side(this.key);
+  final String key;
+}
+
+/// O que a [run] recusa; com vários pedidos, cada um dos que não valem sozinhos.
+T refusingAll<S, T>(List<S> wanted, T Function(List<S>) run) {
+  try {
+    return run(wanted);
+  } on SuggestionRefused catch (first) {
+    if (wanted.length == 1) rethrow;
+    final all = <SuggestionRefused>[];
+    for (final (i, w) in wanted.indexed) {
+      try {
+        run([w]);
+      } on SuggestionRefused catch (e) {
+        all.add(e.of(i + 1));
+      }
+    }
+    // Um pedido só não vale ao lado de outro.
+    if (all.every((e) => e.which != first.which)) all.insert(0, first);
+    throw all.first.of(all.first.which, all.sublist(1));
+  }
+}
 
 /// Lança [SuggestionRefused] se um pedido não vale: ou vão todos, ou nenhum.
 ///
 /// [styles] são os outros estilos que o livro tem, além dos que o capítulo usa;
 /// [stylesFrom], os endereços dos arquivos que têm o que falta neste.
+/// Os nomes da formatação, na língua da pessoa.
+typedef LookNames = ({
+  String italic,
+  String bold,
+  String noItalic,
+  String noBold,
+});
+
+/// O que muda num pedaço em que só a formatação muda ("→ itálico"); vazio: o
+/// texto muda também.
+String _looks(List<ParaRun> old, Hunk h, LookNames? names) {
+  if (names == null) return '';
+  final chars = [
+    for (final r in old)
+      for (final c in r.text.runes) (c, r.flags),
+  ].sublist(h.start, h.start + h.length);
+  final now = [
+    for (final r in h.runs)
+      for (final c in r.text.runes) (c, r.flags),
+  ];
+  if (chars.length != now.length) return '';
+  var on = 0, off = 0;
+  for (final (i, (c, was)) in chars.indexed) {
+    if (c != now[i].$1) return '';
+    on |= now[i].$2 & ~was;
+    off |= was & ~now[i].$2;
+  }
+  final said = [
+    if (on & ParaRun.italicFlag != 0) names.italic,
+    if (on & ParaRun.boldFlag != 0) names.bold,
+    if (off & ParaRun.italicFlag != 0) names.noItalic,
+    if (off & ParaRun.boldFlag != 0) names.noBold,
+  ];
+  return said.isEmpty ? '' : '→ ${said.join(', ')}';
+}
+
+/// O motivo com a formatação na frente, depois do nome do lote.
+String _withLook(String why, String look) {
+  if (look.isEmpty) return why;
+  final lot = RegExp(r'^\[[^\]]*\] ?').firstMatch(why)?[0] ?? '';
+  final rest = why.substring(lot.length);
+  return '$lot$look${rest.isEmpty ? '' : ' · $rest'}';
+}
+
 SuggestionPlan planSuggestions(
   PendingDoc doc,
   List<Suggestion> wanted, {
   Set<String> styles = const {},
   Iterable<String> stylesFrom = const [],
+  LookNames? names,
 }) {
   final paras = doc.doc.paras;
   final text = <int, String>{}; // o parágrafo trocado, como a IA o lê
@@ -589,7 +948,10 @@ SuggestionPlan planSuggestions(
   // O motivo de cada parágrafo mudado e de cada novo.
   final whys = <int, String>{};
   final newWhys = Map<Para, String>.identity();
-  final moved = <int>{};
+  // Os que mudam só de estilo: a cópia entra, e o de antes sai.
+  final restyled = <int, Para>{};
+  final byOne = <int, int>{}; // o pedido que tira cada parágrafo
+  var moved = 0, lost = 0;
   final asked = <Asked>[];
   String textAt(int i) => i < 0 ? '' : paras[i].text;
   final known = {
@@ -597,8 +959,19 @@ SuggestionPlan planSuggestions(
     for (final p in paras)
       if (!p.locked) p.style,
   };
-  for (final s in wanted) {
-    Never refuse(RefusedWhy why) => throw SuggestionRefused(s.at, why);
+  for (final (n, s) in wanted.indexed) {
+    Never refuse(RefusedWhy why, [int? at]) =>
+        throw SuggestionRefused(at ?? s.at, why, which: n + 1);
+    // Um parágrafo sai inteiro: nada pode esperar nele nem encostar.
+    void leave(int k) {
+      if (paras[k].locked && !doc.pending[k]) refuse(RefusedWhy.locked, k + 1);
+      if (doc.pending[k] || doc.touched(k)) refuse(RefusedWhy.pending, k + 1);
+      if (text.containsKey(k) || !gone.add(k)) refuse(RefusedWhy.twice, k + 1);
+      if (doc.hasOpenComment(k)) refuse(RefusedWhy.comment, k + 1);
+      byOne[k] = n + 1;
+      lost += doc.commentsIn(k);
+    }
+
     final i = s.at - 1;
     if (i >= paras.length || (i < 0 && s is! SuggestInsert) || i < -1) {
       refuse(RefusedWhy.missing);
@@ -629,9 +1002,8 @@ SuggestionPlan planSuggestions(
         text[i] = was.isEmpty ? now : from.replaceFirst(was, now);
         whys[i] = [?whys[i], if (s.why.isNotEmpty) s.why].join('; ');
       case SuggestDelete(:final was):
-        if (text.containsKey(i) || !gone.add(i)) refuse(RefusedWhy.twice);
         there(aiMarkup(paras[i].runs), was);
-        if (doc.hasComment(i)) refuse(RefusedWhy.comment);
+        leave(i);
         whys[i] = s.why;
         asked.add((
           kind: AskedKind.delete,
@@ -652,27 +1024,16 @@ SuggestionPlan planSuggestions(
           refuse(RefusedWhy.notFound);
         }
         for (var k = i; k <= last; k++) {
-          if (paras[k].locked) {
-            throw SuggestionRefused(
-              k + 1,
-              doc.pending[k] ? RefusedWhy.pending : RefusedWhy.locked,
-            );
-          }
-          if (text.containsKey(k) || !gone.add(k)) {
-            throw SuggestionRefused(k + 1, RefusedWhy.twice);
-          }
-          if (doc.hasComment(k)) {
-            throw SuggestionRefused(k + 1, RefusedWhy.comment);
-          }
-          if (doc.hasMark(k)) throw SuggestionRefused(k + 1, RefusedWhy.marked);
+          leave(k);
+          if (doc.hasMark(k)) refuse(RefusedWhy.marked, k + 1);
           // O novo nasce com a formatação do vizinho, ou só com o estilo.
           final there = under < 0 ? 0 : under;
           if (doc.look(k) != doc.look(there) &&
               (paras[k].style == paras[there].style ||
                   !doc.look(k).contains('|[]|'))) {
-            throw SuggestionRefused(k + 1, RefusedWhy.look);
+            refuse(RefusedWhy.look, k + 1);
           }
-          moved.add(k);
+          moved++;
           whys[k] = s.why;
           final copy = paras[k].withRuns(paras[k].runs);
           newWhys[copy] = s.why;
@@ -685,6 +1046,25 @@ SuggestionPlan planSuggestions(
           ));
           (added[under] ??= []).add(copy);
         }
+      case SuggestRestyle(:final was, :final style):
+        if (!known.contains(style)) refuse(RefusedWhy.style);
+        if (was.isEmpty || !aiMarkup(paras[i].runs).startsWith(was)) {
+          refuse(RefusedWhy.notFound);
+        }
+        if (paras[i].style == style) refuse(RefusedWhy.same);
+        leave(i);
+        if (doc.hasMark(i)) refuse(RefusedWhy.marked);
+        moved++;
+        whys[i] = s.why;
+        final copy = restyled[i] = Para(style, paras[i].runs);
+        newWhys[copy] = s.why;
+        asked.add((
+          kind: AskedKind.restyle,
+          was: paras[i].text,
+          now: style,
+          above: '',
+          why: s.why,
+        ));
       case SuggestInsert(text: final lines, :final style):
         if (style != null && !known.contains(style)) refuse(RefusedWhy.style);
         for (final l in lines.split(RegExp(r'\r\n?|\n'))) {
@@ -705,10 +1085,15 @@ SuggestionPlan planSuggestions(
   if (gone.length == paras.length) {
     throw SuggestionRefused(gone.first + 1, RefusedWhy.everything);
   }
-  // Os apagados seguidos saem juntos, com a quebra do lado de mesma cara. Um
-  // novo ao lado deles entra do outro lado: o texto aceito é o mesmo, e as
-  // marcas não se misturam.
-  final runs = <int, ({int from, bool above})>{}; // pelo último de cada um
+  // Os apagados seguidos saem juntos, com a quebra do lado de mesma cara. Entre
+  // dois de outra, saem as duas quebras e entra uma: o ODT só guarda a cara do
+  // que fica no meio (D-159). Um novo ao lado deles entra do outro lado: o
+  // texto aceito é o mesmo, e as marcas não se misturam.
+  bool still(int k) =>
+      k >= 0 &&
+      k < paras.length &&
+      !(paras[k].lockedKey?.startsWith('table') ?? false);
+  final runs = <int, ({int from, _Side side})>{}; // pelo último de cada um
   final movedTo = <int, int>{};
   for (var i = 0; i < paras.length; i++) {
     if (!gone.contains(i)) continue;
@@ -716,20 +1101,36 @@ SuggestionPlan planSuggestions(
     while (gone.contains(i + 1)) {
       i++;
     }
-    final above = from > 0 && doc.look(i) == doc.look(from - 1);
-    if (!above &&
-        (i + 1 >= paras.length || doc.look(from) != doc.look(i + 1))) {
-      throw SuggestionRefused(from + 1, RefusedWhy.neighbours);
+    final up = still(from - 1) && doc.freeEnd(from - 1);
+    final down = still(i + 1) && doc.freeStart(i + 1);
+    final _Side side;
+    if (up && doc.alike(i, from - 1)) {
+      side = _Side.above;
+    } else if (down && doc.alike(from, i + 1)) {
+      side = _Side.below;
+    } else if (up && down) {
+      side = _Side.both;
+    } else if (up && doc.look(i) == doc.look(from - 1)) {
+      side = _Side.above;
+    } else if (down && doc.look(from) == doc.look(i + 1)) {
+      side = _Side.below;
+    } else {
+      throw SuggestionRefused(
+        from + 1,
+        RefusedWhy.neighbours,
+        which: byOne[from] ?? 0,
+      );
     }
-    runs[i] = (from: from, above: above);
+    runs[i] = (from: from, side: side);
     for (var k = from; k <= i; k++) {
-      movedTo[k] = above ? i : from - 1;
+      movedTo[k] = side == _Side.above ? i : from - 1;
     }
-    if (above) movedTo[from - 1] = i;
+    if (side == _Side.above) movedTo[from - 1] = i;
   }
   final inserts = <int, List<Para>>{};
-  for (final i in added.keys.toList()..sort()) {
-    (inserts[movedTo[i] ?? i] ??= []).addAll(added[i]!);
+  for (var i = -1; i < paras.length; i++) {
+    final here = [...?added[i], ?restyled[i + 1]];
+    if (here.isNotEmpty) (inserts[movedTo[i] ?? i] ??= []).addAll(here);
   }
   final lines = <String>[];
   var said = '';
@@ -746,12 +1147,12 @@ SuggestionPlan planSuggestions(
   final ops = <ParaOp>[];
   for (var i = paras.length - 1; i >= -1; i--) {
     final engine = doc.engineAt(i);
-    if (runs[i] case (:final from, :final above)) {
+    if (runs[i] case (:final from, :final side)) {
       because(
         [for (var k = from; k <= i; k++) ?whys[k]]
             .firstWhere((w) => w.isNotEmpty, orElse: () => ''),
       );
-      lines.add('D;${doc.engineAt(from)};$engine;${above ? 'c' : 'b'}');
+      lines.add('D;${doc.engineFrom(from)};$engine;${side.key}');
     }
     if (gone.contains(i)) {
       ops.add((kind: ParaOpKind.delete, at: i, para: null));
@@ -759,16 +1160,26 @@ SuggestionPlan planSuggestions(
       final old = paras[i].runs, hunks = wordHunks(old, aiRuns(now));
       final next = withHunks(old, hunks);
       because(whys[i] ?? '');
-      lines.addAll([
-        for (final (at, length, marks) in _kept(old, hunks, next))
-          if (doc.inEngine(i, at, length) case (final a, final n)?)
-            'F;$engine;$a;$n;$marks',
-        for (final h in hunks.reversed)
-          if (doc.inEngine(i, h.start, h.length) case (final a, final n)?)
-            'E;$engine;$a;$n${_runs(h.runs, from: h.ref)}'
-          else
-            throw SuggestionRefused(i + 1, RefusedWhy.comment),
-      ]);
+      EnginePlace place(int at, int length) =>
+          doc.inEngine(i, at, length) ??
+          (throw SuggestionRefused(
+            i + 1,
+            RefusedWhy.pending,
+            which:
+                1 + wanted.indexWhere((w) => w is SuggestEdit && w.at == i + 1),
+          ));
+      for (final (at, length, marks) in _kept(old, hunks, next)) {
+        final e = place(at, length);
+        lines.add('F;${e.para};${e.start};${e.length};$marks');
+      }
+      for (final h in hunks.reversed) {
+        because(_withLook(whys[i] ?? '', _looks(old, h, names)));
+        final e = place(h.start, h.length);
+        lines.add(
+          'E;${e.para};${e.start};${e.parts.join(':')}'
+          '${_runs(h.runs, from: h.ref)}',
+        );
+      }
       if (hunks.isNotEmpty) {
         ops.add((
           kind: ParaOpKind.replace,
@@ -777,8 +1188,9 @@ SuggestionPlan planSuggestions(
         ));
         asked.add((
           kind: AskedKind.edit,
-          was: paras[i].text,
-          now: paras[i].withRuns(next).text,
+          // Com as marcas: a mudança pode ser só a formatação.
+          was: aiMarkup(old),
+          now: aiMarkup(next),
           above: textAt(i - 1),
           why: whys[i] ?? '',
         ));
@@ -793,9 +1205,10 @@ SuggestionPlan planSuggestions(
   return (
     ops: lines.join('|'),
     merge: TextMerge(ops, conflict: false),
-    // Um movido são duas marcas e uma mudança só.
-    count: ops.length - moved.length,
+    // Um movido e uma troca de estilo são duas marcas e uma mudança só.
+    count: ops.length - moved,
     asked: asked,
+    lost: lost,
   );
 }
 
@@ -843,14 +1256,13 @@ typedef Remark = ({int at, String? quote, String text});
 String planRemarks(PendingDoc doc, List<Remark> wanted) {
   final paras = doc.doc.paras;
   final out = <(int, int, String)>[];
-  for (final r in wanted) {
-    Never refuse(RefusedWhy why) => throw SuggestionRefused(r.at, why);
+  for (final (n, r) in wanted.indexed) {
+    Never refuse(RefusedWhy why) =>
+        throw SuggestionRefused(r.at, why, which: n + 1);
     final i = r.at - 1, quote = r.quote;
     if (i < 0 || i >= paras.length) refuse(RefusedWhy.missing);
-    // O texto apagado também conta no motor.
-    if (doc.pending[i]) refuse(RefusedWhy.pending);
     if (paras[i].text.trim().isEmpty) refuse(RefusedWhy.empty);
-    var start = 0, length = 0;
+    var para = doc.engineFrom(i), start = 0, length = 0;
     if (paras[i].locked) {
       if (quote != null || paras[i].lockedKey!.startsWith('table:')) {
         refuse(RefusedWhy.locked);
@@ -861,19 +1273,15 @@ String planRemarks(PendingDoc doc, List<Remark> wanted) {
       final at = said.isEmpty ? -1 : text.indexOf(said);
       if (at < 0) refuse(RefusedWhy.notFound);
       if (text.indexOf(said, at + 1) >= 0) refuse(RefusedWhy.ambiguous);
-      final place = doc.inEngine(
+      final place = doc.across(
         i,
         text.substring(0, at).runes.length,
         said.runes.length,
       );
-      if (place == null) refuse(RefusedWhy.comment);
-      (start, length) = place;
+      if (place == null) refuse(RefusedWhy.pending);
+      (:para, :start, :length) = place;
     }
-    out.add((
-      doc.engineAt(i),
-      start,
-      '${doc.engineAt(i)};$start;$length;${basicHex(r.text)}',
-    ));
+    out.add((para, start, '$para;$start;$length;${basicHex(r.text)}'));
   }
   // De trás para a frente: um não muda o lugar do outro.
   out.sort((a, b) => a.$1 != b.$1 ? b.$1 - a.$1 : b.$2 - a.$2);

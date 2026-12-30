@@ -92,12 +92,23 @@ void main() {
   final more = <AiService>[];
 
   AiService service() {
-    final s = AiService(
-      File('${h.dir.path}/ia.json'),
-      h.workspace,
-      session: session,
-      quiet: Duration.zero,
-    )..names = () => (before: 'Antes da IA', author: (p) => 'IA ($p)');
+    final s =
+        AiService(
+            File('${h.dir.path}/ia.json'),
+            h.workspace,
+            session: session,
+            quiet: Duration.zero,
+          )
+          ..names = () => (
+            before: 'Antes da IA',
+            author: (p) => 'IA ($p)',
+            look: (
+              italic: 'itálico',
+              bold: 'negrito',
+              noItalic: 'sem itálico',
+              noBold: 'sem negrito',
+            ),
+          );
     more.add(s);
     return s;
   }
@@ -390,6 +401,112 @@ void main() {
     expect(h.kit.convertCommands.first.$2, contains('Comentar'));
     expect(file.readAsBytesSync(), was);
   });
+
+  test('D-159 Dado um livro não liberado, então nem os comentários saem, nem '
+      'se retira; só com a leitura, só se lê', () async {
+    final c = await on();
+    ai.setCanRead(dir, false);
+    const back = {
+      'capitulo': 'c1',
+      'comentarios': ['abc123'],
+    };
+    for (final (tool, args) in [
+      ('comentarios', {'capitulo': 'c1'}),
+      ('retirar', back),
+      ('decisoes', {'capitulo': 'c1'}),
+    ]) {
+      final r = (await c.call(tool, args))!;
+      expect(r['erro'], 'sim', reason: tool);
+      expect(r['texto'], contains('não liberou'), reason: tool);
+    }
+    ai.setCanRead(dir, true);
+    final r = (await c.call('comentarios', {'capitulo': 'c1'}))!;
+    expect(r['erro'], isNot('sim'));
+    expect(r['texto'], contains('Comentários abertos: 0'));
+    expect(
+      (await c.call('retirar', back))!['texto'],
+      contains('deixou só ler'),
+    );
+    ai.setCanSuggest(dir, true);
+    expect((await c.call('retirar', back))!['texto'], contains('abc123'));
+    expect(
+      (await c.call('retirar', {'capitulo': 'c1'}))!['texto'],
+      contains('Diga os ids'),
+    );
+    expect(h.kit.convertCommands, isEmpty);
+  });
+
+  test(
+    'D-159 a busca leva vários termos, e só nas falas ou na narração',
+    () async {
+      final c = await on();
+      writeOdtStub('$dir/capitulos/c1.odt', [
+        '— O poço secou — disse ela, junto ao poço.',
+        'Um lago.',
+      ]);
+      Future<String> find(Map<String, Object?> args) async =>
+          (await c.call('procurar', {
+                ...args,
+                'capitulos': ['c1'],
+              }))!['texto']!
+              as String;
+      expect(
+        await find({
+          'textos': ['poço', 'lago', 'mar'],
+        }),
+        contains('Por termo: «poço» 2; «lago» 1; «mar» 0.'),
+      );
+      expect(
+        await find({'texto': 'poço', 'onde': 'falas'}),
+        contains('Ocorrências: 1'),
+      );
+      expect(
+        await find({'texto': 'poço', 'onde': 'narracao'}),
+        contains('Ocorrências: 1'),
+      );
+      expect(
+        await find({'texto': 'lago', 'onde': 'falas'}),
+        contains('Ocorrências: 0'),
+      );
+      expect(
+        await find({'texto': 'x', 'onde': 'tudo'}),
+        contains('de 2 a 200'),
+      );
+      expect(
+        await find({'texto': 'poço', 'onde': 'mar'}),
+        contains('`onde` pede'),
+      );
+    },
+  );
+
+  test(
+    'D-159 Dado um lote que o motor não marca, então diz qual mudança',
+    () async {
+      final c = await on();
+      ai.setCanSuggest(dir, true);
+      final file = File('$dir/capitulos/c1.odt'), was = file.readAsBytesSync();
+      final r = (await c.call('sugerir', {
+        'capitulo': 'c1',
+        'lote': 'artigos',
+        'mudancas': [
+          {'paragrafo': 1, 'antes': 'poço', 'depois': 'mar'},
+          {'paragrafo': 2, 'antes': 'Dois', 'depois': 'Três'},
+        ],
+      }))!;
+      expect(r['texto'], contains('A que falhou é a 1ª da lista'));
+      expect(file.readAsBytesSync(), was);
+      expect(
+        (await c.call('sugerir', {
+          'capitulo': 'c1',
+          'lote': 'x' * 41,
+          'mudancas': [
+            {'paragrafo': 1, 'antes': 'poço', 'depois': 'mar'},
+          ],
+        }))!['texto'],
+        contains('`lote`'),
+      );
+    },
+  );
 
   Map<String, Object?> edit(String was, String now) => {
     'capitulo': 'c1',

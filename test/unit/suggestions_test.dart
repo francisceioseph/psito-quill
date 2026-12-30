@@ -1,6 +1,7 @@
 // As contas das sugestões da IA (D-157): o que muda, em que lugar, e o que se
 // recusa. O que o motor faz com elas está no `integration_test/ai_test.dart`.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ai/ai_pending.dart';
 import 'package:psito_quill/src/ai/ai_reading.dart';
 import 'package:psito_quill/src/document/suggestions.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart' show basicHex;
@@ -149,15 +150,16 @@ void main() {
     );
     expect(why(const [SuggestInsert(1, 'x', 'Outro')]), RefusedWhy.style);
     expect(why(const [SuggestEdit(3, '', 'x')]), RefusedWhy.empty);
-    expect(why(const [SuggestDelete(4, 'Só.')]), RefusedWhy.neighbours);
+    expect(why(const [SuggestRestyle(4, 'Só', 'Outro')]), RefusedWhy.style);
+    expect(why(const [SuggestRestyle(4, 'Fim', 'Cena')]), RefusedWhy.style);
     expect(
       why(const [SuggestEdit(1, 'Um', 'O'), SuggestDelete(1, 'Um')]),
       RefusedWhy.twice,
     );
   });
 
-  test('Dado o que espera resposta, então ele trava, e o índice do motor conta '
-      'o parágrafo apagado', () {
+  test('Dado o que espera resposta, então só ele espera, e não o vizinho; e o '
+      'índice do motor conta o parágrafo apagado', () {
     String region(String id, String what) =>
         '<text:changed-region xml:id="$id" text:id="$id">$what</text:changed-region>';
     final d = PendingDoc.parse(
@@ -175,8 +177,11 @@ void main() {
             region('b', '<text:insertion></text:insertion>'),
       ),
     );
-    expect(d.pending, [true, true, true, true, false]);
-    expect([for (final p in d.doc.paras) p.locked], d.pending);
+    expect(d.pending, [false, false, true, true, false]);
+    expect(
+      [for (var i = 0; i < 5; i++) d.touched(i)],
+      [true, true, false, false, false],
+    );
     expect([for (var i = 0; i < 5; i++) d.engineAt(i)], [1, 2, 3, 4, 5]);
     expect(
       planSuggestions(d, const [SuggestEdit(5, 'Livre', 'Solto')]).ops,
@@ -246,7 +251,7 @@ void main() {
         [for (final p in d.doc.paras) p.text],
         ['Sem entender, vi Papai deu um passo.', 'Outro.', 'Fim.'],
       );
-      expect(d.pending, [true, true, false]);
+      expect(d.pending, [true, false, false]);
     });
 
     test('um título com os alvos do sumário não vem travado, e o do comentário '
@@ -257,7 +262,7 @@ void main() {
       ]);
       expect([for (final p in d.doc.paras) p.locked], [false, false]);
       expect(d.doc.paras[1].text, 'O sol caiu tarde.');
-      expect((d.hasMark(0), d.hasComment(1)), (true, true));
+      expect((d.hasMark(0), d.hasOpenComment(1)), (true, true));
       // O telefone regrava o parágrafo inteiro: para ele, travado.
       expect(
         parseParagraphs(
@@ -271,9 +276,10 @@ void main() {
       expect(ops, 'M;${basicHex('hora')}|E;1;12;5;00:${basicHex('cedo')}');
       Matcher refused(RefusedWhy why) =>
           throwsA(isA<SuggestionRefused>().having((e) => e.why, 'why', why));
+      // O comentário fica: o texto sai em volta dele (D-159).
       expect(
-        () => planSuggestions(d, const [SuggestEdit(2, 'sol caiu', 'mar')]),
-        refused(RefusedWhy.comment),
+        planSuggestions(d, const [SuggestEdit(2, 'sol caiu', 'mar')]).ops,
+        contains('E;1;2;3:5;'),
       );
       expect(
         () => planSuggestions(d, const [SuggestDelete(2, 'O sol')]),
@@ -345,6 +351,241 @@ void main() {
       expect(whereIs(d, 'poço seco.\nDois.'), (1, 2));
       expect(whereIs(d, 'Dois.'), isNull);
       expect(whereIs(d, 'nada'), isNull);
+    });
+  });
+
+  group('D-159', () {
+    String region(String id, String what) =>
+        '<text:changed-region xml:id="$id" text:id="$id">$what</text:changed-region>';
+    // O motivo é um parágrafo no arquivo, e não no texto.
+    const info =
+        '<office:change-info><dc:creator>IA (Claude)</dc:creator><dc:date>2026-12-30T10:00:00</dc:date><text:p>[artigos] falta</text:p><text:p/></office:change-info>';
+    PendingDoc edited() => PendingDoc.parse(
+      _xml(
+        '<text:p>Vi <text:change text:change-id="a"/><text:change-start text:change-id="b"/>o sol<text:change-end text:change-id="b"/> cair bem tarde.</text:p>'
+        '<text:p>Livre.</text:p>',
+        changes:
+            region(
+              'a',
+              '<text:deletion>$info<text:p>sol</text:p></text:deletion>',
+            ) +
+            region('b', '<text:insertion>$info</text:insertion>'),
+      ),
+    );
+    Matcher refused(RefusedWhy why, {int? at, int? which}) => throwsA(
+      isA<SuggestionRefused>()
+          .having((e) => e.why, 'why', why)
+          .having((e) => e.at, 'at', at ?? anything)
+          .having((e) => e.which, 'which', which ?? anything),
+    );
+
+    test(
+      'Dada uma exclusão com motivo, então ele não conta como parágrafo',
+      () {
+        final d = edited();
+        expect(d.pending, [true, false]);
+        expect([d.engineAt(0), d.engineAt(1)], [0, 1]);
+      },
+    );
+
+    test('outra no mesmo parágrafo vale longe da primeira, e conta o texto '
+        'apagado', () {
+      final d = edited();
+      // "Vi " + "sol" apagado + "o sol" + " cair bem ".
+      expect(
+        planSuggestions(d, const [SuggestEdit(1, 'tarde', 'cedo')]).ops,
+        'E;0;21;5;00:${basicHex('cedo')}',
+      );
+      expect(
+        () => planSuggestions(d, const [SuggestEdit(1, 'o sol', 'a lua')]),
+        refused(RefusedWhy.pending, at: 1, which: 1),
+      );
+      expect(
+        planSuggestions(d, const [
+          SuggestEdit(1, 'sol cair', 'sol sair'),
+        ]).count,
+        1,
+      );
+      expect(
+        () => planSuggestions(d, const [SuggestDelete(1, 'Vi')]),
+        refused(RefusedWhy.pending),
+      );
+      expect(
+        planRemarks(d, const [(at: 1, quote: 'Vi o sol', text: 'x')]),
+        '0;0;11;${basicHex('x')}',
+      );
+    });
+
+    test('só o comentário aberto segura o parágrafo; o resolvido vai junto', () {
+      PendingDoc d(String resolved) => _doc([
+        'Um.',
+        'O <office:annotation office:name="x" loext:resolved="$resolved"><dc:creator>Eu</dc:creator><text:p>n</text:p></office:annotation>sol<office:annotation-end office:name="x"/>'
+            '<office:annotation office:name="y" loext:parent-name="x"><dc:creator>Eu</dc:creator><text:p>r</text:p></office:annotation> caiu.',
+      ]);
+      expect(
+        () => planSuggestions(d('false'), const [SuggestDelete(2, 'O sol')]),
+        refused(RefusedWhy.comment),
+      );
+      final plan = planSuggestions(d('true'), const [
+        SuggestDelete(2, 'O sol'),
+      ]);
+      expect(plan.lost, 2);
+    });
+
+    test('entre dois de outra cara, saem as duas quebras; o estilo muda sem o '
+        'texto', () {
+      final d = PendingDoc.parse(
+        _xml(
+          '<text:p>Um.</text:p><text:p text:style-name="PB">*</text:p><text:p>Dois.</text:p>',
+        ),
+      );
+      expect(
+        planSuggestions(d, const [SuggestDelete(2, r'\*')]).ops,
+        'D;1;1;d',
+      );
+      final plan = planSuggestions(
+        d,
+        const [SuggestRestyle(2, r'\*', 'Cena', why: '→ Cena')],
+        styles: {'Cena'},
+      );
+      expect(plan.count, 1);
+      expect(plan.ops, contains('D;1;1;d|I;0;${basicHex('Cena')};'));
+      expect(
+        [
+          for (final e in plan.merge.expected(d.doc.paras))
+            (e.para.style, e.para.text),
+        ],
+        [('Standard', 'Um.'), ('Cena', '*'), ('Standard', 'Dois.')],
+      );
+    });
+
+    test('o vizinho com algo por aceitar no meio não impede; na ponta, sim', () {
+      PendingDoc d(String after) => PendingDoc.parse(
+        _xml(
+          '<text:p>Vi <text:change-start text:change-id="b"/>o sol<text:change-end text:change-id="b"/>$after</text:p>'
+          '<text:p>Dois.</text:p><text:p text:style-name="PB">Três.</text:p>',
+          changes: region('b', '<text:insertion>$info</text:insertion>'),
+        ),
+      );
+      const drop = [SuggestDelete(2, 'Dois.')];
+      expect(planSuggestions(d(' cair.'), drop).ops, 'D;1;1;c');
+      expect(
+        () => planSuggestions(d(''), drop),
+        refused(RefusedWhy.neighbours),
+      );
+    });
+
+    test('o motivo diz a formatação que muda, depois do lote', () {
+      const names = (
+        italic: 'itálico',
+        bold: 'negrito',
+        noItalic: 'sem itálico',
+        noBold: 'sem negrito',
+      );
+      String why(String para, String was, String now, String why) {
+        final plan = planSuggestions(_doc([para]), [
+          SuggestEdit(1, was, now, why: why),
+        ], names: names);
+        final hex = RegExp('M;([0-9a-f]*)').allMatches(plan.ops).last[1]!;
+        return String.fromCharCodes([
+          for (var i = 0; i < hex.length; i += 4)
+            int.parse(hex.substring(i, i + 4), radix: 16),
+        ]);
+      }
+
+      expect(why('A Ensign.', 'Ensign', '*Ensign*', ''), '→ itálico');
+      expect(
+        why('A Ensign.', 'Ensign', '**Ensign**', '[capas] é título'),
+        '[capas] → negrito · é título',
+      );
+      expect(
+        why(
+          'A <text:span text:style-name="I">Ensign</text:span>.',
+          '*Ensign*',
+          'Ensign',
+          'x',
+        ),
+        '→ sem itálico · x',
+      );
+      // O texto muda junto: é uma troca.
+      expect(why('A Ensign.', 'Ensign', '*Life*', 'x'), 'x');
+    });
+
+    test('a decisão de uma mudança só de formatação sai das marcas', () {
+      final asked = planSuggestions(_doc(['A Ensign.']), const [
+        SuggestEdit(1, 'Ensign', '*Ensign*'),
+      ]).asked;
+      String para(String s) => _xml('<text:p>$s</text:p>');
+      expect(
+        decisionsOn(
+          para('A <text:span text:style-name="I">Ensign</text:span>.'),
+          asked,
+        ),
+        [Decision.accepted],
+      );
+      expect(decisionsOn(para('A Ensign.'), asked), [Decision.rejected]);
+    });
+
+    test('Dadas várias que não valem, então diz cada uma', () {
+      final d = _doc(['Um.', 'Dois.', 'Três.']);
+      try {
+        refusingAll(const <Suggestion>[
+          SuggestEdit(1, 'Um', 'Hum'),
+          SuggestEdit(2, 'nada', 'x'),
+          SuggestDelete(9, 'x'),
+        ], (some) => planSuggestions(d, some));
+        fail('passou');
+      } on SuggestionRefused catch (e) {
+        expect(
+          [
+            for (final r in [e, ...e.others]) (r.which, r.at, r.why),
+          ],
+          [(2, 2, RefusedWhy.notFound), (3, 9, RefusedWhy.missing)],
+        );
+      }
+    });
+
+    test('o que espera sai do arquivo, com o lote, o motivo e um id que não '
+        'muda', () {
+      String doc(String more) => _xml(
+        '<text:p>$more</text:p><text:p>Vi <text:change text:change-id="a"/><text:change-start text:change-id="b"/>o sol<text:change-end text:change-id="b"/>.</text:p>',
+        changes:
+            region(
+              'a',
+              '<text:deletion>$info<text:p>sol</text:p></text:deletion>',
+            ) +
+            region('b', '<text:insertion>$info</text:insertion>'),
+      );
+      final w = waitingOn(doc('Um.')).single;
+      expect(
+        (w.paragraph, w.item.lot, w.item.comment),
+        (2, 'artigos', 'falta'),
+      );
+      expect((w.item.removed, w.item.added), ('sol', 'o sol'));
+      expect(waitingOn(doc('Outro.')).single.id, w.id);
+      expect(changesBeside(doc('Um.'), {0, 1}), isEmpty);
+    });
+
+    test('mostra só o que mudou, em palavras inteiras', () {
+      final long = 'palavra ' * 20;
+      final (was, now) = changedPart(
+        '${long}a casa azul $long',
+        '${long}a casa verde $long',
+      );
+      expect(was, startsWith('…palavra'));
+      expect(was, contains('casa azul'));
+      expect(now, contains('casa verde'));
+      expect(now.length, lessThan(90));
+      expect(changedPart('sol', 'mar'), ('sol', 'mar'));
+    });
+
+    test('separa a fala da narração', () {
+      List<String> said(String t) => [
+        for (final (a, b) in speechIn(t)) t.substring(a, b).trim(),
+      ];
+      expect(said('— Vamos — disse ela. — Agora.'), ['— Vamos', '— Agora.']);
+      expect(said('Ela disse “vamos” e saiu — depressa — dali.'), isEmpty);
+      expect(said('O guarda-chuva caiu.'), isEmpty);
     });
   });
 }

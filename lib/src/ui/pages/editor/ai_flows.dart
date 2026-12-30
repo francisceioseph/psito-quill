@@ -33,6 +33,12 @@ class AiFlows extends ValueNotifier<(bool, bool)> {
         author: (p) => p.isEmpty
             ? _l10n.aiAuthorUnknown
             : _l10n.aiAuthor(aiProgramName(p)),
+        look: (
+          italic: _l10n.aiLookItalic,
+          bold: _l10n.aiLookBold,
+          noItalic: _l10n.aiLookNoItalic,
+          noBold: _l10n.aiLookNoBold,
+        ),
       ))
       ..onSuggested = _onSuggested
       ..addListener(_onAi);

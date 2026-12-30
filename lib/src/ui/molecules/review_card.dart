@@ -80,6 +80,7 @@ String reviewByline(BuildContext context, ReviewItem item) => [
       ? AppLocalizations.of(context).commentsNoAuthor
       : reviewAuthor(item.author),
   if (item.date case final d?) reviewWhen(context, d),
+  if (item.lot.isNotEmpty) item.lot,
 ].join(' · ');
 
 /// O tipo, o tamanho e o que mudou.
