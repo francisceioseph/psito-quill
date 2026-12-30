@@ -12,6 +12,7 @@ import 'dart:isolate';
 import '../book/book.dart';
 import '../book/book_search.dart' show ChapterSource;
 
+import 'package:psito_quill_book/review.dart' show ReviewItemOf, ReviewMark;
 import 'package:psito_quill_book/comments.dart' show BookThread;
 
 import '../diagnostics/diagnostic_log.dart';
@@ -20,7 +21,7 @@ import '../document/fodt.dart' show searchPattern;
 import '../document/search.dart';
 import '../document/suggestions.dart';
 import '../document/workspace.dart';
-import '../document/review.dart' show ReviewItem, ReviewKind, reviewAuthor;
+import '../document/review.dart' show ReviewKind, reviewAuthor;
 import 'ai_channel.dart';
 import 'ai_pending.dart';
 import 'ai_reading.dart';
@@ -577,7 +578,7 @@ class AiBroker {
     };
   }
 
-  static String _whatWaits(ReviewItem r) => switch (r.kind) {
+  static String _whatWaits(ReviewItemOf<ReviewMark> r) => switch (r.kind) {
     ReviewKind.swap => 'trocar «${_cut(r.removed)}» por «${_cut(r.added)}»',
     ReviewKind.delete => 'apagar «${_cut(r.removed)}»',
     ReviewKind.insert => 'pôr «${_cut(r.added)}»',

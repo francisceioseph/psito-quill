@@ -9,6 +9,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'merge.dart' show sameList;
 import 'odf_text.dart';
 import 'odt_zip.dart';
 import 'text_look.dart';
@@ -28,10 +29,17 @@ class TextRun {
     this.font,
     this.size,
     this.color,
+    this.changes = const [],
+    this.gone = false,
   });
 
   final String text;
   final bool bold, italic, underline, strike;
+
+  /// As marcas da Revisão em que ele está, pelos ids do arquivo; [gone] é um
+  /// texto que uma delas quer tirar. Só para quem as pediu (D-161).
+  final List<String> changes;
+  final bool gone;
 
   /// O que o trecho tem de diferente do parágrafo dele (ver [TextLook]).
   final String? font;
@@ -46,8 +54,10 @@ class TextRun {
   final int? note;
 
   /// Um pedaço dele, com a mesma cara.
-  TextRun cut(int from, int to) => TextRun(
-    text.substring(from, to),
+  TextRun cut(int from, int to) => withText(text.substring(from, to));
+
+  TextRun withText(String text, {List<String>? changes, bool? gone}) => TextRun(
+    text,
     bold: bold,
     italic: italic,
     underline: underline,
@@ -57,6 +67,8 @@ class TextRun {
     font: font,
     size: size,
     color: color,
+    changes: changes ?? this.changes,
+    gone: gone ?? this.gone,
   );
 
   bool _sameLook(TextRun o) => note == null && o.note == null && _look(o);
@@ -69,7 +81,9 @@ class TextRun {
       font == o.font &&
       size == o.size &&
       color == o.color &&
-      href == o.href;
+      href == o.href &&
+      gone == o.gone &&
+      sameList(changes, o.changes);
 
   bool sameAs(TextRun o) => text == o.text && note == o.note && _look(o);
 }
@@ -150,8 +164,16 @@ class TextBlock {
 }
 
 class ChapterText {
-  const ChapterText(this.blocks, this.notes, {this.styles = const []});
+  const ChapterText(
+    this.blocks,
+    this.notes, {
+    this.styles = const [],
+    this.changesAt = const {},
+  });
   final List<TextBlock> blocks;
+
+  /// O parágrafo ([TextBlock.source]) em que cada marca da Revisão começa.
+  final Map<String, int> changesAt;
 
   /// Os estilos de parágrafo com nome do documento.
   final List<NamedStyle> styles;
@@ -189,7 +211,10 @@ class ChapterText {
 
 /// Lê o capítulo em [path]; null se o arquivo não existe ou não se lê. É
 /// trabalho para um isolate.
-ChapterText? readChapterText(String path) {
+///
+/// Com [review], o texto que a Revisão quer tirar também vem, e cada trecho diz
+/// as marcas dele. Sem, o capítulo se lê com tudo aceito.
+ChapterText? readChapterText(String path, {bool review = false}) {
   try {
     final zip = File(path).readAsBytesSync();
     final content = readZipEntry(zip, 'content.xml');
@@ -200,6 +225,7 @@ ChapterText? readChapterText(String path) {
       stylesXml: styles == null
           ? ''
           : utf8.decode(styles, allowMalformed: true),
+      review: review,
     );
   } on FileSystemException {
     return null;
@@ -221,19 +247,7 @@ class _Open {
     if (r.text.isEmpty) return;
     if (runs.isNotEmpty && runs.last._sameLook(r)) {
       final last = runs.removeLast();
-      runs.add(
-        TextRun(
-          last.text + r.text,
-          bold: r.bold,
-          italic: r.italic,
-          underline: r.underline,
-          strike: r.strike,
-          href: r.href,
-          font: r.font,
-          size: r.size,
-          color: r.color,
-        ),
-      );
+      runs.add(r.withText(last.text + r.text));
     } else {
       runs.add(r);
     }
@@ -268,7 +282,11 @@ const _skipped = {
 const minIndentCm = 0.2;
 
 /// Lê o corpo de [contentXml] com os estilos dele e os de [stylesXml].
-ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
+ChapterText parseChapterText(
+  String contentXml, {
+  String stylesXml = '',
+  bool review = false,
+}) {
   final xml = contentXml;
   final bodyTag = xml.indexOf('<office:text');
   if (bodyTag < 0) return ChapterText.empty;
@@ -278,6 +296,11 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
   final notes = <List<TextRun>>[];
   final open = <_Open>[];
   final lists = <_OpenList>[];
+  // A Revisão: o texto de cada exclusão, as marcas abertas, e as exclusões
+  // entre dois parágrafos, que vão com o de baixo.
+  final gone = review ? _goneTexts(xml) : const <String, String>{};
+  final inside = <String>[], between = <String>[];
+  final changesAt = <String, int>{};
   // As notas abertas: o índice e quantos parágrafos havia abertos por fora.
   final noteStack = <({int index, int depth})>[];
   // A contagem do `readParagraphs`: um por parágrafo do corpo, vazio ou não,
@@ -331,6 +354,12 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
     );
   }
 
+  void cutHere(String id) {
+    final text = gone[id];
+    if (text == null || text.isEmpty) return;
+    open.last.add(TextRun(text, changes: [id], gone: true));
+  }
+
   void write(String raw) {
     if (raw.isEmpty) return;
     if (citation != null) {
@@ -354,6 +383,7 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         font: look.font == p.look.font ? null : look.font,
         size: look.size == p.look.size ? null : look.size,
         color: look.color == p.look.color ? null : look.color,
+        changes: inside.isEmpty ? const [] : List.of(inside),
       ),
     );
   }
@@ -369,7 +399,12 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
     if (xml.codeUnitAt(lt + 1) == 0x2F) {
       switch (xml.substring(lt + 2, gt).trim()) {
         case 'office:text':
-          return ChapterText(blocks, notes, styles: styles.paragraphStyles);
+          return ChapterText(
+            blocks,
+            notes,
+            styles: styles.paragraphStyles,
+            changesAt: changesAt,
+          );
         case 'text:p' || 'text:h':
           if (open.isNotEmpty) close();
         case 'text:span':
@@ -398,9 +433,9 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
       continue;
     }
     final empty = xml.codeUnitAt(gt - 1) == 0x2F;
-    final inside = xml.substring(lt + 1, empty ? gt - 1 : gt);
-    final cut = inside.indexOf(_space);
-    final name = cut < 0 ? inside : inside.substring(0, cut);
+    final tag = xml.substring(lt + 1, empty ? gt - 1 : gt);
+    final cut = tag.indexOf(_space);
+    final name = cut < 0 ? tag : tag.substring(0, cut);
     if (_skipped.contains(name)) {
       if (empty) continue;
       final end = xml.indexOf('</$name>', at);
@@ -409,7 +444,7 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
       continue;
     }
     Map<String, String> attrs() =>
-        cut < 0 ? const {} : odfAttrs(inside.substring(cut));
+        cut < 0 ? const {} : odfAttrs(tag.substring(cut));
     switch (name) {
       case 'table:table':
         if (tables == 0 && frames == 0 && open.isEmpty) source++;
@@ -432,6 +467,11 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
                 : 0,
           ),
         );
+        if (open.length == 1) {
+          between
+            ..forEach(cutHere)
+            ..clear();
+        }
       case 'text:span':
         if (!empty && open.isNotEmpty) {
           open.last.spans.add(styles.look('text', attrs()['text:style-name']));
@@ -440,6 +480,20 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         if (!empty && open.isNotEmpty) {
           final href = attrs()['xlink:href'];
           open.last.links.add(href == null ? null : odfUnescape(href));
+        }
+      case 'text:change' || 'text:change-start' || 'text:change-end'
+          when review:
+        final id = attrs()['text:change-id'] ?? '';
+        if (name == 'text:change-end') {
+          inside.remove(id);
+          continue;
+        }
+        // Entre dois parágrafos, o lugar é o de baixo.
+        changesAt.putIfAbsent(id, () => open.isEmpty ? source + 1 : source);
+        if (name == 'text:change-start') {
+          inside.add(id);
+        } else {
+          open.isEmpty ? between.add(id) : cutHere(id);
         }
       case 'text:s':
         write(' ' * (int.tryParse(attrs()['text:c'] ?? '') ?? 1));
@@ -464,7 +518,35 @@ ChapterText parseChapterText(String contentXml, {String stylesXml = ''}) {
         }
     }
   }
-  return ChapterText(blocks, notes, styles: styles.paragraphStyles);
+  return ChapterText(
+    blocks,
+    notes,
+    styles: styles.paragraphStyles,
+    changesAt: changesAt,
+  );
 }
 
 final _space = RegExp(r'\s');
+
+/// O texto de cada exclusão da Revisão, pelo id. Um fim de parágrafo é um `\n`.
+Map<String, String> _goneTexts(String xml) {
+  final out = <String, String>{};
+  for (final m in _region.allMatches(xml)) {
+    final at = m[2]!.indexOf('<text:deletion');
+    final id = odfAttrs(m[1]!)['text:id'];
+    if (at < 0 || id == null) continue;
+    final info = m[2]!.indexOf('</office:change-info>', at);
+    final body = m[2]!.substring(info < 0 ? at : info).replaceAll(_note, '');
+    final parts = [
+      for (final p in _para.allMatches(body)) odfParagraphText(p[1] ?? ''),
+    ];
+    out[id] = parts.join('\n');
+  }
+  return out;
+}
+
+final _region = RegExp(
+  r'<text:changed-region\s([^>]*)>([\s\S]*?)</text:changed-region>',
+);
+final _note = RegExp(r'<office:annotation[\s>][\s\S]*?</office:annotation>');
+final _para = RegExp(r'<text:[ph](?:\s[^>]*?)?(?:/>|>([\s\S]*?)</text:[ph]>)');

@@ -5,6 +5,7 @@ import 'package:psito_quill_book/book.dart' show NoteKind;
 import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/review.dart';
 
 import 'server.dart' show cleanName;
 
@@ -51,6 +52,7 @@ class ChangePacket {
     this.plans = const [],
     this.notes = const [],
     this.comments = const [],
+    this.reviews = const [],
     this.chapters = const [],
     this.titles = const [],
   });
@@ -62,6 +64,10 @@ class ChangePacket {
   final List<PlanChange> plans;
   final List<NewNote> notes;
   final List<CommentChange> comments;
+
+  /// As sugestões decididas (D-161). Elas e os [CommentAction.isNew] só vão a
+  /// um computador que sabe da `revisao`.
+  final List<ReviewChange> reviews;
   final List<NewChapter> chapters;
   final List<TitleChange> titles;
 
@@ -86,6 +92,7 @@ class ChangePacket {
       plans.isEmpty &&
       notes.isEmpty &&
       comments.isEmpty &&
+      reviews.isEmpty &&
       chapters.isEmpty &&
       titles.isEmpty;
 
@@ -96,6 +103,7 @@ class ChangePacket {
     List<PlanChange>? plans,
     List<NewNote>? notes,
     List<CommentChange>? comments,
+    List<ReviewChange>? reviews,
     List<NewChapter>? chapters,
     List<TitleChange>? titles,
   }) => ChangePacket(
@@ -105,6 +113,7 @@ class ChangePacket {
     plans: plans ?? this.plans,
     notes: notes ?? this.notes,
     comments: comments ?? this.comments,
+    reviews: reviews ?? this.reviews,
     chapters: chapters ?? this.chapters,
     titles: titles ?? this.titles,
   );
@@ -163,6 +172,30 @@ class ChangePacket {
             'acao': c.action.key,
             'resposta': c.text,
             'em': c.when,
+            if (c.anchor case final a?)
+              'lugar': {
+                'para': a.para,
+                'texto': a.text,
+                'trecho': a.quote,
+                'em': a.offset,
+              },
+          },
+      ],
+    if (reviews.isNotEmpty)
+      'revisoes': [
+        for (final r in reviews)
+          {
+            'id': r.id,
+            'doc': r.doc,
+            'tipo': r.at.kind,
+            'autor': r.at.author,
+            'data': r.at.date,
+            'sai': r.at.was,
+            'entra': r.at.now,
+            'vez': r.at.nth,
+            'iguais': r.at.of,
+            'decisao': r.verdict.key,
+            'texto': r.text,
           },
       ],
   };
@@ -191,6 +224,10 @@ class ChangePacket {
       if (notes is! List<Object?> || notes.length > maxPacketItems) throw bad;
       final comments = j['comentarios'] ?? const <Object?>[];
       if (comments is! List<Object?> || comments.length > maxPacketItems) {
+        throw bad;
+      }
+      final reviews = j['revisoes'] ?? const <Object?>[];
+      if (reviews is! List<Object?> || reviews.length > maxPacketItems) {
         throw bad;
       }
       final chapters = j['capitulos'] ?? const <Object?>[];
@@ -299,6 +336,7 @@ class ChangePacket {
               throw bad,
         ],
         comments: [for (final c in comments) _comment(c) ?? (throw bad)],
+        reviews: [for (final r in reviews) _review(r) ?? (throw bad)],
       );
     }
     throw bad;
@@ -324,8 +362,28 @@ CommentChange? _comment(Object? j) {
         !isDocId(id) ||
         !isDocId(doc) ||
         !_when.hasMatch(time) ||
-        (kind == CommentAction.reply && words.isEmpty)) {
+        (words.isEmpty &&
+            const {
+              CommentAction.reply,
+              CommentAction.create,
+              CommentAction.edit,
+            }.contains(kind))) {
       return null;
+    }
+    CommentAnchor? anchor;
+    if (kind == CommentAction.create) {
+      if ((j as Map)['lugar']
+          case {
+            'para': final int para,
+            'texto': final String text,
+            'trecho': final String quote,
+            'em': final int offset,
+          }
+          when para >= 0 && offset >= 0) {
+        anchor = (para: para, text: text, quote: quote, offset: offset);
+      } else {
+        return null;
+      }
     }
     return (
       id: id,
@@ -334,6 +392,50 @@ CommentChange? _comment(Object? j) {
       action: kind,
       text: words,
       when: time,
+      anchor: anchor,
+    );
+  }
+  return null;
+}
+
+ReviewChange? _review(Object? j) {
+  if (j
+      case {
+        'id': final String id,
+        'doc': final String doc,
+        'tipo': final String kind,
+        'autor': final String author,
+        'data': final String date,
+        'sai': final String was,
+        'entra': final String now,
+        'vez': final int nth,
+        'iguais': final int of,
+        'decisao': final String how,
+        'texto': final String raw,
+      }
+      when isDocId(id) && isDocId(doc) && nth >= 1 && nth <= of) {
+    final verdict = Verdict.values.where((v) => v.key == how).firstOrNull;
+    final text = cleanText(raw);
+    // O texto de uma sugestão não abre um parágrafo.
+    if (verdict == null ||
+        (verdict == Verdict.edit) != text.trim().isNotEmpty ||
+        text.contains('\n')) {
+      return null;
+    }
+    return (
+      id: id,
+      doc: doc,
+      at: (
+        kind: kind,
+        author: author,
+        date: date,
+        was: was,
+        now: now,
+        nth: nth,
+        of: of,
+      ),
+      verdict: verdict,
+      text: text,
     );
   }
   return null;

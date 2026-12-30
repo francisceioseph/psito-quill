@@ -2486,4 +2486,27 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O mesmo componente** (Strategy, como nos átomos): o `NavRail` se desenha pelo `ComponentStyle` do tema, e quem abre e fecha é o mesmo código do moderno.
 - **O seletor "Texto | Parágrafo | Página" saiu do painel Formatar.** Ele só existia porque o Clássico não tinha trilhos (D-062). Os menus continuam.
 - **A página perde 70 px de largura** com as duas docas na tela.
-- **A memória,** com o Clássico ligado nas duas builds, contra a 0.41.0 no mesmo dia (mediana de 3): +1,9 MB com o capítulo aberto, −4,7 MB depois de rolar e +4,9 MB depois de digitar. Os sinais trocados apontam ruído, mas três rodadas não bastam para fechar a conta.
+- **A memória,** com o Clássico ligado nas duas builds, contra a 0.41.0 no mesmo dia, em duas séries: depois de rolar, −4,7 MB (mediana de 3) e +3,8 MB (mediana de 4); depois de digitar, +4,9 e +1,2 MB. As rodadas de uma mesma build variam até uns 10 MB, e o sinal troca de uma série para a outra: dentro do ruído.
+
+## D-161 · A Revisão no Quill de bolso
+
+- **O pedido** (30/12/2026): ver, aceitar, rejeitar e editar as sugestões no telefone, e fazer com os comentários o que se faz no computador. O Francisco aprovou o desenho (a página "Revisão" do estudo do bolso) antes do código.
+- **Uma fila só,** na ordem do texto, com as sugestões e os comentários abertos: um cartão embaixo, o trecho à vista em cima. Decidir passa à próxima, com "Desfazer" até o computador receber. A lista filtra e decide um lote de uma vez, e no fim o cartão leva ao próximo capítulo com algo por rever.
+- **O telefone não muda a cópia do livro.** A decisão fica no diário (`Pending`) e o texto se mostra como se ela já valesse (`reviewedBlocks`). Quem decide no arquivo é o motor, no computador.
+- **Quem é uma sugestão** (`ReviewKey`): os números e os ids mudam a cada gravação, então vale o tipo, o autor, a hora, o que sai, o que entra, e a vez dela entre as iguais. Se uma das iguais já foi decidida no computador, não se sabe qual sobrou: a decisão volta como aviso, e nada muda.
+- **A conferência decide** (`phone_review.dart`): o que ficou são as mesmas alterações menos as decididas, e aceitar tudo ou rejeitar tudo nas duas cópias dá o mesmo texto. Uma editada só pode diferir no trecho dela. Se um lote não passa, o Quill testa metades, e só a culpada fica de fora.
+- **Editar é aceitar com outro texto,** num pedaço só, sem abrir parágrafo. Uma exclusão, um movimento e uma formatação só se aceitam ou se rejeitam.
+- **Um comentário novo** leva o parágrafo, o trecho e o lugar dele. O computador procura o parágrafo igual mais perto, o que ainda tem o trecho, ou o mais parecido; sem nenhum, ele volta como aviso, com o texto. Um trecho que passa de um parágrafo fica no primeiro. Apagar leva as respostas junto, como no computador.
+- **O que ainda não foi** se muda e se apaga no próprio diário, sem virar outro pedido.
+- **O protocolo não mudou de versão:** a habilidade `revisao` diz se o computador sabe disso. Um antigo não recebe nada que não entenda: as decisões esperam no telefone, e ele diz por quê.
+- **Um capítulo com alterações continua só de leitura no telefone** até o computador aplicar as decisões (D-142): o telefone não assina alterações.
+- **As contas saíram do desktop** para o pacote comum (`review.dart`), e a cópia de trabalho do `AiWriter` virou o `EngineBench`, que a IA e o telefone usam.
+
+## D-162 · O APK do Quill de bolso sai do GitHub
+
+- **O pedido** (30/12/2026): o APK saía deste computador e ia ao telefone por um link na rede local.
+- **Quando:** a versão do app é a do `apps/bolso/pubspec.yaml` (D-128). Quando ela muda na main e os testes passam, o `android.yml` gera o APK e publica a release `bolso-vX.Y.Z`. Sem versão nova, não faz nada, e a "latest" do repositório continua a ser a do desktop.
+- **A chave é a que já assina o app instalado,** a de testes deste computador, guardada no segredo `BOLSO_KEYSTORE` (`tool/send-android-key.sh`, uma vez só). Uma chave nova obrigaria a desinstalar, e isso apaga o pareamento e o que ainda não foi ao computador. Ela não serve para a Play Store; se um dia for o caso, o Android deixa trocar de chave.
+- **O `tool/build-apk.sh`** serve aqui e no CI, e recusa um APK assinado por outra chave.
+- **O `packages.yml`** guarda as três últimas versões do desktop, sem contar as do telefone.
+- **O app não procura versão nova:** ele não fala com a internet (D-129). Quem atualiza baixa o APK.

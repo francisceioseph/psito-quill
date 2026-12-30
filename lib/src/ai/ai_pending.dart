@@ -4,51 +4,13 @@
 import 'dart:convert';
 
 import 'package:psito_quill_book/comments.dart';
-import 'package:psito_quill_book/odf_text.dart' show odfParagraphText;
+import 'package:psito_quill_book/review.dart';
 
-import '../document/review.dart';
 import '../document/suggestions.dart';
-import '../kit/quill_kit.dart' show TrackedChange, TrackedChangeKind;
 
 /// Uma sugestão que espera, como a Revisão a mostra. O [id] sai do texto dela:
 /// não muda quando as outras mudam.
-typedef Waiting = ({String id, int? paragraph, ReviewItem item});
-
-final _region = RegExp(
-  r'<text:changed-region\s([^>]*)>([\s\S]*?)</text:changed-region>',
-);
-final _info = RegExp(r'<office:change-info>([\s\S]*?)</office:change-info>');
-
-/// As alterações do arquivo, na ordem do texto (a do motor), com o número de
-/// cada uma.
-List<(String, TrackedChange)> changesOn(String xml) => [
-  for (final (i, m) in _region.allMatches(xml).indexed)
-    () {
-      final info = _info.firstMatch(m[2]!)?[1] ?? '';
-      String? of(String tag) =>
-          RegExp('<$tag>([\\s\\S]*?)</$tag>').firstMatch(info)?[1];
-      final date = of('dc:date');
-      return (
-        RegExp(r'text:id="([^"]*)"').firstMatch(m[1]!)?[1] ?? '',
-        TrackedChange(
-          index: i,
-          kind: m[2]!.contains('<text:insertion')
-              ? TrackedChangeKind.insert
-              : m[2]!.contains('<text:deletion')
-              ? TrackedChangeKind.delete
-              : TrackedChangeKind.format,
-          author: odfParagraphText(of('dc:creator') ?? ''),
-          date: date == null ? null : DateTime.tryParse(date),
-          comment: [
-            for (final p in RegExp(
-              r'<text:p(?:\s[^>]*)?>([\s\S]*?)</text:p>',
-            ).allMatches(info))
-              odfParagraphText(p[1]!),
-          ].join('\n').trim(),
-        ),
-      );
-    }(),
-];
+typedef Waiting = ({String id, int? paragraph, ReviewItemOf<ReviewMark> item});
 
 /// Um nome curto para [text] (FNV-1a), em hexadecimal.
 String _short(String text) {

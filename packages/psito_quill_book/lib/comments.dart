@@ -18,14 +18,25 @@ typedef CommentKey = ({String author, String date, String text});
 enum CommentAction {
   reply('responder'),
   resolve('resolver'),
-  reopen('reabrir');
+  reopen('reabrir'),
+
+  // Os do D-161: um computador de antes não os conhece.
+  create('comentar'),
+  edit('editar'),
+  remove('apagar');
 
   const CommentAction(this.key);
   final String key;
+  bool get isNew => index >= create.index;
 }
 
-/// O que se fez num comentário no telefone. Na resposta, [text] é ela e [when]
-/// é a hora dela: por ela se sabe que já entrou.
+/// Onde um comentário novo vai: o parágrafo como o telefone o mostrava, e o
+/// trecho dele, a [offset] letras do começo. Sem trecho, é do parágrafo todo.
+typedef CommentAnchor = ({int para, String text, String quote, int offset});
+
+/// O que se fez num comentário no telefone. Na resposta e num comentário novo,
+/// [text] é ele e [when] é a hora dele: por ela se sabe que já entrou. Num
+/// editado, [text] é o que ele passa a dizer.
 typedef CommentChange = ({
   String id,
   String doc,
@@ -33,6 +44,7 @@ typedef CommentChange = ({
   CommentAction action,
   String text,
   String when,
+  CommentAnchor? anchor,
 });
 
 class BookComment {
@@ -50,8 +62,13 @@ class BookThread {
     required this.resolved,
     required this.para,
     this.offset = 0,
+    this.was,
   });
   final BookComment root;
+
+  /// Quem ele é na cópia, se o texto mudou no telefone.
+  final CommentKey? was;
+  CommentKey get origin => was ?? root.key;
   final List<BookComment> replies;
   final bool resolved;
 
@@ -62,15 +79,17 @@ class BookThread {
   final int offset;
 
   BookThread copyWith({
+    BookComment? root,
     List<BookComment>? replies,
     bool? resolved,
     int? para,
   }) => BookThread(
-    root,
+    root ?? this.root,
     replies ?? this.replies,
     resolved: resolved ?? this.resolved,
     para: para ?? this.para,
     offset: offset,
+    was: root == null ? was : origin,
   );
 }
 
@@ -111,7 +130,7 @@ List<BookThread> parseThreads(String xml) {
       ).allMatches(xml, from)) {
         if (odfAttrs(e[1]!)['office:name'] != name) continue;
         quote = odfParagraphText(
-          _without(xml.substring(from, e.start))
+          odfWithoutNotes(_without(xml.substring(from, e.start)))
               .replaceAll(RegExp('</text:(p|h)>'), ' '),
         ).trim();
         break;
@@ -199,28 +218,66 @@ bool commentDone(BookThread t, CommentChange c) => switch (c.action) {
   ),
   CommentAction.resolve => t.resolved,
   CommentAction.reopen => !t.resolved,
+  CommentAction.create =>
+    t.root.key.date == c.when && t.root.key.text == c.text,
+  CommentAction.edit => t.root.key.text == c.text,
+  CommentAction.remove => false,
 };
 
 /// As conversas com o que se fez no telefone por cima; [me] assina as
-/// respostas.
+/// respostas e os comentários novos.
 List<BookThread> withChanges(
   List<BookThread> threads,
   Iterable<CommentChange> changes,
   String me,
-) => [
-  for (var t in threads)
-    () {
-      for (final c in changes) {
-        if (c.at != t.root.key || commentDone(t, c)) continue;
-        t = c.action == CommentAction.reply
-            ? t.copyWith(
-                replies: [
-                  ...t.replies,
-                  BookComment((author: me, date: c.when, text: c.text)),
-                ],
-              )
-            : t.copyWith(resolved: c.action == CommentAction.resolve);
+) {
+  final out = <BookThread>[];
+  for (var t in threads) {
+    var gone = false;
+    for (final c in changes) {
+      if (c.at != t.origin || commentDone(t, c)) continue;
+      switch (c.action) {
+        case CommentAction.reply:
+          t = t.copyWith(
+            replies: [
+              ...t.replies,
+              BookComment((author: me, date: c.when, text: c.text)),
+            ],
+          );
+        case CommentAction.resolve || CommentAction.reopen:
+          t = t.copyWith(resolved: c.action == CommentAction.resolve);
+        case CommentAction.edit:
+          final k = t.root.key;
+          t = t.copyWith(
+            root: BookComment((
+              author: k.author,
+              date: k.date,
+              text: c.text,
+            ), quote: t.root.quote),
+          );
+        case CommentAction.remove:
+          gone = true;
+        case CommentAction.create:
       }
-      return t;
-    }(),
-];
+    }
+    if (!gone) out.add(t);
+  }
+  for (final c in changes) {
+    final a = c.anchor;
+    if (c.action != CommentAction.create ||
+        a == null ||
+        out.any((t) => commentDone(t, c))) {
+      continue;
+    }
+    out.add(
+      BookThread(
+        BookComment((author: me, date: c.when, text: c.text), quote: a.quote),
+        const [],
+        resolved: false,
+        para: a.para,
+        offset: a.offset,
+      ),
+    );
+  }
+  return out;
+}

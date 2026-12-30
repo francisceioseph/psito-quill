@@ -8813,8 +8813,14 @@ abstract class AppLocalizations {
   /// No description provided for @phoneConflictComment.
   ///
   /// In pt, this message translates to:
-  /// **'uma resposta a um comentário que não está mais no texto'**
+  /// **'um comentário que não achou mais o lugar dele no texto'**
   String get phoneConflictComment;
+
+  /// No description provided for @phoneConflictReview.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma sugestão decidida no telefone que não se pôde aplicar aqui'**
+  String get phoneConflictReview;
 
   /// No description provided for @phoneConflictTitle.
   ///

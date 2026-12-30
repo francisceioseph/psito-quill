@@ -74,6 +74,7 @@ Cada uma sai sozinha num APK.
 | **U3. Anotar e buscar** (feita, D-140) | O botão de anotar, sem título obrigatório; a busca no manuscrito, nas notas e nas batidas; o widget do Android | 4 toques e um título; sem busca | 2 toques; busca em menos de 1 s num livro de 42 capítulos |
 | **U4. Quanto escrevi** (feita, D-141) | As palavras de agora e as de hoje; o foco no parágrafo | Não mostra | A conta bate com a do computador |
 | **U5. Revisar** (feita, D-142) | Comentários (ler, responder, resolver) e versões | Não mostra | Nenhum comentário se perde com a conexão cortada em cada ponto |
+| **Revisão** (feita, D-161) | Aceitar, rejeitar e editar sugestões; criar, editar e apagar comentários | Não mostra | A conferência do computador: nada muda além do que se decidiu |
 
 A U1 a U3 mudam quase só o telefone; criar uma nota pede uma mudança nova no protocolo. A U4 e a U5 mudam também o computador.
 

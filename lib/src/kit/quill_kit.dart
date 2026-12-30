@@ -5,6 +5,9 @@
 import 'dart:ui' show Rect, Size;
 
 import 'package:flutter/foundation.dart' show immutable, listEquals;
+import 'package:psito_quill_book/review.dart' show ReviewMark;
+
+export 'package:psito_quill_book/review.dart' show TrackedChangeKind;
 
 /// Twips: 1/1440 polegada. A 96 dpi e zoom 1, 1 px lógico = 15 twips.
 const double twipsPerPixel = 15;
@@ -421,30 +424,19 @@ class CommentChanged extends KitEvent {
   final DocComment comment;
 }
 
-enum TrackedChangeKind { insert, delete, format, other }
-
 /// Uma alteração do controle de alterações (D-089), como a lista do
 /// `getCommandValues(".uno:AcceptTrackedChanges")` traz. [index] é o número
 /// que aceitar e rejeitar uma pedem.
-class TrackedChange {
+class TrackedChange extends ReviewMark {
   const TrackedChange({
-    required this.index,
-    this.kind = TrackedChangeKind.other,
-    this.author = '',
-    this.description = '',
-    this.comment = '',
-    this.date,
+    required super.index,
+    super.kind,
+    super.author,
+    super.description,
+    super.comment,
+    super.date,
     this.range = const [],
   });
-
-  final int index;
-  final TrackedChangeKind kind;
-  final String author;
-
-  /// "Inserir “Ele miava.”", no idioma do motor.
-  final String description;
-  final String comment;
-  final DateTime? date;
   final List<Rect> range;
 }
 

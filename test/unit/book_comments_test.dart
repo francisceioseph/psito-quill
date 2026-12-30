@@ -39,6 +39,7 @@ CommentChange change(
   action: action,
   text: text,
   when: when,
+  anchor: null,
 );
 
 void main() {
@@ -96,7 +97,7 @@ void main() {
     final j = ChangePacket('p1', comments: [c]).toJson();
     expect(ChangePacket.fromJson(j).comments.single, c);
     for (final (key, bad) in [
-      ('acao', 'apagar'),
+      ('acao', 'sumir'),
       ('em', 'ontem'),
       ('doc', '../x'),
       ('resposta', '  '),

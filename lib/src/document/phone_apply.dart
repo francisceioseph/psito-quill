@@ -14,6 +14,7 @@ import 'dart:isolate';
 import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/review.dart' show ReviewChange, Verdict;
 import 'package:psito_quill_sync/packet.dart';
 
 import '../book/book.dart';
@@ -26,7 +27,9 @@ import '../book/word_count.dart';
 import '../diagnostics/diagnostic_log.dart';
 import '../kit/lok/quill_macros.dart';
 import 'chapter_swap.dart';
+import 'engine_bench.dart';
 import 'paragraph_ops.dart';
+import 'phone_review.dart';
 import 'workspace.dart';
 
 /// Os textos que ficam no livro, na língua da pessoa.
@@ -68,12 +71,14 @@ class PhoneApply {
       final texts =
           packet.texts.isNotEmpty ||
           packet.comments.isNotEmpty ||
+          packet.reviews.isNotEmpty ||
           packet.chapters.isNotEmpty;
       // A base do dia é a de antes do que chega (D-141).
       if (texts) await day(dir);
       if (packet.drafts.isNotEmpty ||
           packet.notes.isNotEmpty ||
           packet.comments.isNotEmpty ||
+          packet.reviews.isNotEmpty ||
           packet.chapters.isNotEmpty ||
           packet.texts.isNotEmpty) {
         await _desk.rest();
@@ -95,6 +100,13 @@ class PhoneApply {
           out,
           split: packet.chapters.any((c) => c.source == t.id),
         );
+      }
+      // Antes dos comentários: os novos vão no texto que ficou.
+      for (final id in {for (final r in packet.reviews) r.doc}) {
+        await _reviews(dir, id, [
+          for (final r in packet.reviews)
+            if (r.doc == id) r,
+        ], out);
       }
       for (final id in {for (final c in packet.comments) c.doc}) {
         await _comments(dir, id, [
@@ -429,6 +441,68 @@ class PhoneApply {
     }
   }
 
+  // ------------------------------------------------ as sugestões (D-161) --
+
+  /// Aceita e rejeita as sugestões do documento [id], como no `AiWriter`: o
+  /// motor num arquivo ao lado, a conferência, e só então a troca.
+  Future<void> _reviews(
+    String dir,
+    String id,
+    List<ReviewChange> changes,
+    List<Conflict> out,
+  ) async {
+    final at = _docOf(_book(dir), id);
+    void lose(ReviewChange r) => out.add(
+      Conflict(
+        ConflictKind.review,
+        at?.title ?? '',
+        r.verdict == Verdict.edit
+            ? r.text
+            : [
+                r.at.was,
+                r.at.now,
+              ].where((s) => s.trim().isNotEmpty).join(' → '),
+      ),
+    );
+    if (at == null || !File('$dir/${at.file}').existsSync()) {
+      return changes.where((r) => r.verdict == Verdict.edit).forEach(lose);
+    }
+    final path = '$dir/${at.file}';
+    await _desk.ready(path);
+    late List<ReviewChange> left;
+    await _onBench(dir, id, path, (bench) async {
+      final (:changed, :lost) = await decideReviews(bench, changes);
+      left = lost;
+      return changed ? bench.last : null;
+    });
+    left.forEach(lose);
+  }
+
+  /// O [run] trabalha numa cópia de [path], e o arquivo que ele devolve toma o
+  /// lugar do capítulo.
+  Future<void> _onBench(
+    String dir,
+    String id,
+    String path,
+    Future<String?> Function(EngineBench bench) run,
+  ) async {
+    final was = File(path).statSync();
+    final bench = EngineBench(_desk.beside(path), _convert);
+    try {
+      File(path).copySync(bench.copy);
+      final to = await run(bench);
+      if (to == null) return;
+      // Alguém gravou o capítulo enquanto o motor trabalhava.
+      final now = File(path).statSync();
+      if (now.modified != was.modified || now.size != was.size) {
+        throw const NotNow();
+      }
+      await _desk.swap(dir, id, path, to);
+    } finally {
+      bench.files.forEach(ChapterSwap.delete);
+    }
+  }
+
   // ------------------------------------------------ os comentários (D-142) --
 
   /// Responde, resolve e reabre os comentários do documento [id]: o motor num
@@ -442,8 +516,8 @@ class PhoneApply {
   ) async {
     final at = _docOf(_book(dir), id);
     void lose(CommentChange c) {
-      // Resolver o que sumiu já está resolvido.
-      if (c.action != CommentAction.reply) return;
+      // Resolver o que sumiu já está resolvido, e apagar, apagado.
+      if (c.text.isEmpty) return;
       out.add(Conflict(ConflictKind.comment, at?.title ?? '', c.text));
     }
 
@@ -452,17 +526,57 @@ class PhoneApply {
     }
     final path = '$dir/${at.file}';
     await _desk.ready(path);
-    final before = await Isolate.run(() => readThreads(path));
+    final before = await _threads(path);
     if (before == null) throw const NotNow();
     final todo = <CommentChange>[];
+    final fresh = <CommentChange>[];
     for (final c in changes) {
+      if (c.action == CommentAction.create) {
+        // Já entrou: o pacote veio outra vez.
+        if (!before.any((t) => commentDone(t, c))) fresh.add(c);
+        continue;
+      }
       final t = before.where((t) => t.root.key == c.at).firstOrNull;
       if (t == null) {
-        lose(c);
+        final done =
+            c.action == CommentAction.edit &&
+            before.any(
+              (t) =>
+                  t.root.key ==
+                  (author: c.at.author, date: c.at.date, text: c.text),
+            );
+        if (!done) lose(c);
       } else if (c.action != CommentAction.reply || !commentDone(t, c)) {
         todo.add(c);
       }
     }
+    if (todo.isNotEmpty) await _answers(dir, id, path, before, todo, lose);
+    if (fresh.isEmpty) return;
+    late List<CommentChange> left;
+    await _onBench(dir, id, path, (bench) async {
+      final base = await bench.saved();
+      if (base == null) throw const NotNow();
+      final done = await putComments(
+        bench,
+        fresh,
+        on: base,
+        author: workspace.doc.author,
+      );
+      left = done.lost;
+      return done.path;
+    });
+    left.forEach(lose);
+  }
+
+  /// O que se fez nas conversas que já estavam lá.
+  Future<void> _answers(
+    String dir,
+    String id,
+    String path,
+    List<BookThread> before,
+    List<CommentChange> todo,
+    void Function(CommentChange) lose,
+  ) async {
     // Resolver o que já se resolveu lá: nada a fazer.
     final want = withChanges(before, todo, '');
     if (todo.every(
@@ -483,7 +597,7 @@ class PhoneApply {
         args: '',
       );
       if (!ran) throw const NotNow();
-      final got = await Isolate.run(() => readThreads(tmp));
+      final got = await _threads(tmp);
       if (got == null ||
           !_sameThreads(want, got) ||
           !await _sameText(path, tmp)) {
@@ -515,14 +629,21 @@ class PhoneApply {
     return true;
   }
 
+  // Fora dos métodos: a função que vai ao isolate leva junto o que estiver em
+  // volta dela, e o motor e as telas não vão.
+  static Future<List<BookThread>?> _threads(String path) =>
+      Isolate.run(() => readThreads(path));
+  static Future<bool> _alike(String a, String b) =>
+      Isolate.run(() => sameBesideComments(a, b));
+
   /// Fora os comentários, [after] é [before]. Um arquivo que não nasceu deste
   /// motor muda só de ser regravado: compara-se com ele regravado.
   Future<bool> _sameText(String before, String after) async {
-    if (await Isolate.run(() => sameBesideComments(before, after))) return true;
+    if (await _alike(before, after)) return true;
     final plain = '$after.igual.odt';
     try {
       return await _convert.convert(before, plain, 'odt') &&
-          await Isolate.run(() => sameBesideComments(plain, after));
+          await _alike(plain, after);
     } finally {
       ChapterSwap.delete(plain);
     }

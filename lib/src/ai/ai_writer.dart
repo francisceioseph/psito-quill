@@ -15,6 +15,7 @@ import 'package:psito_quill_book/paragraphs.dart';
 
 import '../book/docx_import.dart' show KitConverter;
 import '../document/chapter_swap.dart';
+import '../document/engine_bench.dart';
 import '../document/review.dart' show isAiAuthor;
 import '../document/suggestions.dart';
 import '../document/workspace.dart';
@@ -254,10 +255,10 @@ class AiWriter {
     String id,
     String path,
     void Function() still,
-    Future<AiWritten> Function(_Bench bench) run,
+    Future<AiWritten> Function(EngineBench bench) run,
   ) async {
     final size = File(path).statSync();
-    final bench = _Bench(_desk.beside(path), _convert);
+    final bench = EngineBench(_desk.beside(path), _convert);
     try {
       File(path).copySync(bench.copy);
       final said = await run(bench);
@@ -275,11 +276,10 @@ class AiWriter {
     }
   }
 
-  static const _accept = '.uno:AcceptAllTrackedChanges',
-      _reject = '.uno:RejectAllTrackedChanges';
+  static const _accept = EngineBench.acceptAll, _reject = EngineBench.rejectAll;
 
   Future<Slip?> _marked(
-    _Bench bench,
+    EngineBench bench,
     String tmp,
     _Whole whole,
     SuggestionPlan plan,
@@ -476,66 +476,6 @@ typedef _Withdraw = ({
   int notes,
   WithdrawRefused? no,
 });
-
-/// Os arquivos de um trabalho. O motor nunca abre o capítulo mesmo: aberto numa
-/// aba, ele viria só para leitura, e os comandos da Revisão não fariam nada,
-/// calados (D-159).
-class _Bench {
-  _Bench(this.copy, this._convert) : files = [copy];
-  final String copy;
-  final KitConverter _convert;
-  final List<String> files;
-
-  /// O que a última macro deixou.
-  String? last;
-  String? _saved;
-  final _whole = <String, String>{};
-
-  String _next() {
-    final to = '$copy.${files.length}.odt';
-    files.add(to);
-    return to;
-  }
-
-  /// A [macro] numa cópia; null se ela não rodou.
-  Future<String?> run(String macro, {required String author}) async {
-    final to = _next();
-    final ok = await _convert.convertWith(
-      copy,
-      to,
-      'odt',
-      command: macro,
-      args: '',
-      author: author,
-    );
-    return last = ok ? to : null;
-  }
-
-  /// [of] com tudo aceito ou rejeitado. O do capítulo de antes serve a todas as
-  /// tentativas.
-  Future<String?> all(String of, String command) async {
-    if (of == copy) {
-      if (_whole[command] case final done?) return done;
-    }
-    final to = _next();
-    final ok = await _convert.convertWith(
-      of,
-      to,
-      'odt',
-      command: command,
-      args: '',
-    );
-    if (ok && of == copy) _whole[command] = to;
-    return ok ? to : null;
-  }
-
-  /// O capítulo de antes, regravado por este motor.
-  Future<String?> saved() async {
-    if (_saved case final s?) return s;
-    final to = _next();
-    return await _convert.convert(copy, to, 'odt') ? _saved = to : null;
-  }
-}
 
 typedef _Whole = ({ParaDoc doc, ({Set<String> marks, int comments}) kept});
 typedef _Read = ({_Whole whole, SuggestionPlan? plan, SuggestionRefused? no});

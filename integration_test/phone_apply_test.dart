@@ -435,6 +435,7 @@ void main() {
               action: CommentAction.reply,
               text: 'Resposta $n — “sim”\ne mais 😀',
               when: '2026-12-26T09:0$i:0$n',
+              anchor: null,
             ),
           if (i.isEven)
             (
@@ -444,6 +445,7 @@ void main() {
               action: CommentAction.resolve,
               text: '',
               when: '2026-12-26T09:00:00',
+              anchor: null,
             ),
         ],
       ];

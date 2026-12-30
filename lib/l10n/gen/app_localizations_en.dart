@@ -5079,7 +5079,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneConflictComment =>
-      'a reply to a comment that is no longer in the text';
+      'a comment that no longer has a place in the text';
+
+  @override
+  String get phoneConflictReview =>
+      'a suggestion decided on the phone that could not be applied here';
 
   @override
   String get phoneConflictTitle => 'the title, which also changed here';

@@ -212,6 +212,7 @@ void main() {
       action: CommentAction.reply,
       text: 'O de casa.',
       when: '2026-12-26T09:00:00',
+      anchor: null,
     );
     String note(String text, String date, String attrs) =>
         '<office:annotation $attrs><dc:creator>Bia</dc:creator><dc:date>$date'
@@ -283,6 +284,7 @@ void main() {
               action: CommentAction.resolve,
               text: '',
               when: reply.when,
+              anchor: null,
             ),
             (
               id: 'k3',
@@ -291,6 +293,7 @@ void main() {
               action: CommentAction.reply,
               text: 'E esta?',
               when: reply.when,
+              anchor: null,
             ),
           ],
         ),

@@ -759,6 +759,10 @@ Sub Comentarios(autor As String, trocas As String)
     If Not IsNull(a) Then
       If v(0) = "R" Then
         Responder(a, De(autor), De(v(4)), CStr(v(5)))
+      ElseIf v(0) = "E" Then
+        a.Content = De(v(4))
+      ElseIf v(0) = "X" Then
+        ApagarConversa(a)
       Else
         a.Resolved = (v(0) = "S")
       End If
@@ -766,6 +770,25 @@ Sub Comentarios(autor As String, trocas As String)
   Next k
 Fim:
   ThisComponent.RecordChanges = grava
+End Sub
+
+REM O comentário e as respostas dele, de baixo para cima.
+Sub ApagarConversa(a As Object)
+  Dim e As Object, f As Object, achou As Boolean, nome As String
+  nome = a.Name
+  Do While nome <> ""
+    achou = False
+    e = ThisComponent.getTextFields().createEnumeration()
+    Do While e.hasMoreElements() And Not achou
+      f = e.nextElement()
+      If f.supportsService("com.sun.star.text.textfield.Annotation") Then
+        If f.ParentName = nome Then achou = True
+      End If
+    Loop
+    If Not achou Then Exit Do
+    ApagarConversa(f)
+  Loop
+  a.getAnchor().getText().removeTextContent(a)
 End Sub
 
 Function Selo(d As Object) As String
@@ -794,9 +817,19 @@ Function AcharComentario(autor As String, data As String, texto As String) As Ob
   If n = 1 Then AcharComentario = quase
 End Function
 
+Function DaHora(hora As String) As Object
+  Dim d As New com.sun.star.util.DateTime
+  d.Year = CInt(Mid(hora, 1, 4))
+  d.Month = CInt(Mid(hora, 5, 2))
+  d.Day = CInt(Mid(hora, 7, 2))
+  d.Hours = CInt(Mid(hora, 9, 2))
+  d.Minutes = CInt(Mid(hora, 11, 2))
+  d.Seconds = CInt(Mid(hora, 13, 2))
+  DaHora = d
+End Function
+
 Sub Responder(a As Object, autor As String, texto As String, hora As String)
   Dim e As Object, f As Object, r As Object, onde As Object, t As Object
-  Dim d As New com.sun.star.util.DateTime
   REM Um comentário sem trecho pode não ter nome, e a resposta aponta para ele.
   If a.Name = "" Then a.Name = "__Quill__" & hora
   t = a.getAnchor().getText()
@@ -810,16 +843,10 @@ Sub Responder(a As Object, autor As String, texto As String, hora As String)
       End If
     End If
   Loop
-  d.Year = CInt(Mid(hora, 1, 4))
-  d.Month = CInt(Mid(hora, 5, 2))
-  d.Day = CInt(Mid(hora, 7, 2))
-  d.Hours = CInt(Mid(hora, 9, 2))
-  d.Minutes = CInt(Mid(hora, 11, 2))
-  d.Seconds = CInt(Mid(hora, 13, 2))
   r = ThisComponent.createInstance("com.sun.star.text.textfield.Annotation")
   r.Author = autor
   r.Content = texto
-  r.DateTimeValue = d
+  r.DateTimeValue = DaHora(hora)
   r.ParentName = a.Name
   t.insertTextContent(onde, r, False)
 End Sub
@@ -1009,18 +1036,75 @@ End Sub
 REM Rejeita a alteração de um número, na ordem do texto. O comando só vale com
 REM ela selecionada, e num documento que não abriu só para leitura.
 Sub Desfazer(numero As Long)
+  Decidir(numero, ".uno:RejectTrackedChange")
+End Sub
+
+REM Devolve o trecho dela, que fica no texto depois de aceita.
+Function Decidir(numero As Long, comando As String) As Object
   Dim p() As New com.sun.star.beans.PropertyValue
   Dim e As Object, x As Object, c As Object, n As Long
   e = ThisComponent.getRedlines().createEnumeration()
   For n = 0 To numero
-    If Not e.hasMoreElements() Then Exit Sub
+    If Not e.hasMoreElements() Then Exit Function
     x = e.nextElement()
   Next n
   c = x.RedlineStart.getText().createTextCursorByRange(x.RedlineStart)
   c.gotoRange(x.RedlineEnd, True)
   ThisComponent.getCurrentController().select(c)
   CreateUnoService("com.sun.star.frame.DispatchHelper").executeDispatch( _
-    ThisComponent.getCurrentController().getFrame(), ".uno:RejectTrackedChange", "", 0, p())
+    ThisComponent.getCurrentController().getFrame(), comando, "", 0, p())
+  Decidir = c
+End Function
+
+REM O que se decidiu no telefone (D-161), do maior número para o menor:
+REM   A;número          aceita
+REM   R;número          rejeita
+REM   E;número;texto    aceita, e o que entrou passa a ser este texto
+Sub Revisar(decisoes As String)
+  Dim linhas As Variant, v As Variant, k As Long, c As Object, grava As Boolean
+  On Error GoTo Fim
+  grava = ThisComponent.RecordChanges
+  linhas = Split(decisoes, "|")
+  For k = 0 To UBound(linhas)
+    v = Split(linhas(k), ";")
+    If v(0) = "R" Then
+      Desfazer(CLng(v(1)))
+    Else
+      c = Decidir(CLng(v(1)), ".uno:AcceptTrackedChange")
+      If v(0) = "E" Then
+        ThisComponent.RecordChanges = False
+        PorNoLugar(c, De(v(2)))
+        ThisComponent.RecordChanges = grava
+      End If
+    End If
+  Next k
+Fim:
+  ThisComponent.RecordChanges = grava
+End Sub
+
+REM Só o meio que muda, para o resto ficar com a formatação dele. As quebras de
+REM parágrafo das pontas não são do texto.
+Sub PorNoLugar(c As Object, novo As String)
+  Dim era As String, a As Long, i As Long, z As Long, d As Object
+  era = c.getString()
+  Do While Left(era, 1) = Chr(10) Or Left(era, 1) = Chr(13)
+    If Left(era, 2) = Chr(13) & Chr(10) Then era = Mid(era, 2)
+    era = Mid(era, 2)
+    a = a + 1
+  Loop
+  Do While Right(era, 1) = Chr(10) Or Right(era, 1) = Chr(13)
+    era = Left(era, Len(era) - 1)
+  Loop
+  Do While i < Len(era) And i < Len(novo) And StrComp(Mid(era, i + 1, 1), Mid(novo, i + 1, 1), 1) = 0
+    i = i + 1
+  Loop
+  Do While z < Len(era) - i And z < Len(novo) - i And StrComp(Mid(era, Len(era) - z, 1), Mid(novo, Len(novo) - z, 1), 1) = 0
+    z = z + 1
+  Loop
+  d = c.getText().createTextCursorByRange(c.getStart())
+  Andar(d, a + i, False)
+  Andar(d, Len(era) - i - z, True)
+  d.setString(Mid(novo, i + 1, Len(novo) - i - z))
 End Sub
 
 REM Retira sugestões e comentários que ainda esperam (D-159). As sugestões, pelo
@@ -1048,6 +1132,7 @@ End Sub
 REM Os comentários da IA (D-158), de trás para a frente. Sem tamanho, o do
 REM parágrafo inteiro:
 REM   índice;início;tamanho;texto
+REM Um do telefone (D-161) traz também a hora em que se escreveu.
 Sub Comentar(autor As String, linhas1 As String)
   Dim txt As Object, e As Object, ps() As Object, n As Long, k As Long
   Dim linhas As Variant, v As Variant, c As Object, f As Object, grava As Boolean
@@ -1082,6 +1167,7 @@ Sub Comentar(autor As String, linhas1 As String)
     f.Author = De(autor)
     f.Content = De(v(3))
     f.DateTimeValue = q
+    If UBound(v) >= 4 Then f.DateTimeValue = DaHora(CStr(v(4)))
     txt.insertTextContent(c, f, True)
   Next k
 Fim:

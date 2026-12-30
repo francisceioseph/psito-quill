@@ -98,6 +98,7 @@ class PhoneSection extends StatelessWidget {
                         ConflictKind.deleted => l10n.phoneConflictDeleted,
                         ConflictKind.comment => l10n.phoneConflictComment,
                         ConflictKind.title => l10n.phoneConflictTitle,
+                        ConflictKind.review => l10n.phoneConflictReview,
                       },
                     ].join(': '),
                     role: WLabelRole.meta,

@@ -33,6 +33,9 @@ const abilities = [
   'versoes',
   // Os capítulos, os títulos e a formatação do telefone (D-147).
   'edicao',
+  // As sugestões da Revisão, e os comentários novos, editados e apagados
+  // (D-161).
+  'revisao',
 ];
 
 /// Um livro escolhido para ir ao telefone.

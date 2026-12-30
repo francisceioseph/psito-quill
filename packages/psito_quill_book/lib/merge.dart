@@ -99,7 +99,7 @@ bool sameList<T>(List<T> a, List<T> b) {
   return true;
 }
 
-enum ConflictKind { synopsis, beat, text, deleted, comment, title }
+enum ConflictKind { synopsis, beat, text, deleted, comment, title, review }
 
 /// O que o telefone escreveu e não entrou, para a pessoa copiar.
 class Conflict {

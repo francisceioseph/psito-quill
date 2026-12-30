@@ -60,12 +60,21 @@ String paragraphOps(List<ParaOp> ops, List<Para> computer) {
 /// As linhas da macro `Comentarios` (D-142): os textos vão em hexadecimal, e a
 /// data só com os números.
 String commentOps(List<CommentChange> changes) => [
-  for (final c in changes)
+  // Mudar ou apagar um vem depois do resto: os outros o acham pelo texto.
+  for (final c in [
+    ...changes.where((c) => !c.action.isNew),
+    ...changes.where((c) => c.action == CommentAction.edit),
+    ...changes.where((c) => c.action == CommentAction.remove),
+  ])
     [
       switch (c.action) {
         CommentAction.reply => 'R',
         CommentAction.resolve => 'S',
         CommentAction.reopen => 'A',
+        CommentAction.edit => 'E',
+        CommentAction.remove => 'X',
+        // Esse é a macro `Comentar`.
+        CommentAction.create => '',
       },
       basicHex(c.at.author),
       c.at.date.replaceAll(RegExp(r'\D'), ''),
