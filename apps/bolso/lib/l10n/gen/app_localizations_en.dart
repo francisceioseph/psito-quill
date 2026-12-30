@@ -437,7 +437,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lostBody =>
-      'This changed here and on the computer. What was there stayed, and what you wrote is here to copy.';
+      'These changes did not fit in the book on the computer. It kept what it had, and what you wrote is here to copy.';
 
   @override
   String get lostSynopsis => 'the synopsis';

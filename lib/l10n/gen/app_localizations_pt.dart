@@ -5061,7 +5061,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get phoneConflictsNote =>
-      'Mudou aqui e no telefone. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.';
+      'Estas mudanças do telefone não couberam aqui. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.';
 
   @override
   String get phoneConflictSynopsis => 'a sinopse';

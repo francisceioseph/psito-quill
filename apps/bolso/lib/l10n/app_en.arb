@@ -118,7 +118,7 @@
   "draftFresh": "Written here, not on the computer yet",
   "lostBanner": "{count, plural, =1{One change was left out of the book} other{{count} changes were left out of the book}}",
   "lostTitle": "Left out of the book",
-  "lostBody": "This changed here and on the computer. What was there stayed, and what you wrote is here to copy.",
+  "lostBody": "These changes did not fit in the book on the computer. It kept what it had, and what you wrote is here to copy.",
   "lostSynopsis": "the synopsis",
   "lostBeat": "a beat",
   "lostText": "the text; your whole version is in the chapter's snapshots, on the computer",

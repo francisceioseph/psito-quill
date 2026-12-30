@@ -627,5 +627,14 @@ String _signature(String inner, Map<String, _Auto> styles) {
     out.write('<${m[2]} $attrs${m[4]}>');
   }
   out.write(inner.substring(at));
-  return out.toString();
+  // Os marcadores no mesmo ponto não têm ordem: o motor os troca de lugar a
+  // cada gravação (os títulos com o alvo do sumário têm dois).
+  return out.toString().replaceAllMapped(
+    _bookmarks,
+    (m) =>
+        (_bookmark.allMatches(m[0]!).map((t) => t[0]!).toList()..sort()).join(),
+  );
 }
+
+final _bookmark = RegExp(r'<text:bookmark(?:-start|-end)? [^>]*/>');
+final _bookmarks = RegExp('(?:${_bookmark.pattern}){2,}');

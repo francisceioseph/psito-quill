@@ -438,7 +438,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get lostBody =>
-      'Isto mudou aqui e no computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.';
+      'Estas mudanças não couberam no livro do computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.';
 
   @override
   String get lostSynopsis => 'a sinopse';

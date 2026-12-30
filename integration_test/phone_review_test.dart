@@ -40,7 +40,10 @@ const _paras = [
   'Lá embaixo, uma luz se mexeu.',
   'Era tarde, era tarde.',
   'Um parágrafo a mais que sai inteiro.',
-  'A nota<text:note text:note-class="footnote"><text:note-citation>1</text:note-citation><text:note-body><text:p>O corpo.</text:p></text:note-body></text:note> fica no meio.',
+  // Dois marcadores no mesmo ponto, como nos títulos de um livro importado: o
+  // motor os troca de ordem a cada gravação.
+  '<text:bookmark-start text:name="_Toc3"/><text:bookmark-start text:name="__RefHeading___Toc11997_41"/>'
+      'A nota<text:bookmark-end text:name="_Toc3"/><text:bookmark-end text:name="__RefHeading___Toc11997_41"/><text:note text:note-class="footnote"><text:note-citation>1</text:note-citation><text:note-body><text:p>O corpo.</text:p></text:note-body></text:note> fica no meio.',
   'O último.',
 ];
 

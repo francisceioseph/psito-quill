@@ -809,7 +809,7 @@ abstract class AppLocalizations {
   /// No description provided for @lostBody.
   ///
   /// In pt, this message translates to:
-  /// **'Isto mudou aqui e no computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.'**
+  /// **'Estas mudanças não couberam no livro do computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.'**
   String get lostBody;
 
   /// No description provided for @lostSynopsis.

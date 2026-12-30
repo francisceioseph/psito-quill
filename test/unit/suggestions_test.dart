@@ -588,4 +588,27 @@ void main() {
       expect(said('O guarda-chuva caiu.'), isEmpty);
     });
   });
+
+  test('Dado um título com dois marcadores no mesmo ponto, quando o motor os '
+      'troca de ordem, então a conferência aceita; um fora do lugar, não', () {
+    ParaDoc title(String inner) => parseParagraphs(
+      '<office:document-content><office:automatic-styles/><office:body>'
+      '<office:text><text:h text:outline-level="1">$inner</text:h>'
+      '</office:text></office:body></office:document-content>',
+    );
+    String on(String name) => '<text:bookmark-start text:name="$name"/>';
+    String off(String name) => '<text:bookmark-end text:name="$name"/>';
+    final was = title(
+      '${on('_Toc3')}${on('ref')}Dois${off('_Toc3')}${off('ref')}',
+    );
+    final swapped = title(
+      '${on('ref')}${on('_Toc3')}Dois${off('ref')}${off('_Toc3')}',
+    );
+    expect(rejectsTo(was, swapped), isTrue);
+    final moved = title(
+      '${on('_Toc3')}D${on('ref')}ois${off('_Toc3')}${off('ref')}',
+    );
+    expect(rejectsTo(was, moved), isFalse);
+    expect(rejectsTo(was, title('${on('ref')}Dois${off('ref')}')), isFalse);
+  });
 }

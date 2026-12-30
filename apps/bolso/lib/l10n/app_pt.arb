@@ -172,7 +172,7 @@
   "lostBanner": "{count, plural, =1{Uma mudança não entrou no livro} other{{count} mudanças não entraram no livro}}",
   "@lostBanner": {"placeholders": {"count": {"type": "int"}}},
   "lostTitle": "Não entrou no livro",
-  "lostBody": "Isto mudou aqui e no computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.",
+  "lostBody": "Estas mudanças não couberam no livro do computador. Ficou o que estava lá, e o que você escreveu está aqui para copiar.",
   "lostSynopsis": "a sinopse",
   "lostBeat": "uma batida",
   "lostText": "o texto; a sua versão inteira está nos instantâneos do capítulo, no computador",

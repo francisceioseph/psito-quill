@@ -8783,7 +8783,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneConflictsNote.
   ///
   /// In pt, this message translates to:
-  /// **'Mudou aqui e no telefone. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.'**
+  /// **'Estas mudanças do telefone não couberam aqui. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.'**
   String get phoneConflictsNote;
 
   /// No description provided for @phoneConflictSynopsis.

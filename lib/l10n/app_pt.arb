@@ -2314,7 +2314,7 @@
   "phoneArrivedConflicts": "Veio do telefone: {book} foi atualizado, e {count, plural, =1{uma mudança não entrou} other{{count} mudanças não entraram}}. Veja em Preferências, Telefone.",
   "@phoneArrivedConflicts": {"placeholders": {"book": {"type": "String"}, "count": {"type": "int"}}},
   "phoneConflicts": "Não entrou no livro",
-  "phoneConflictsNote": "Mudou aqui e no telefone. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.",
+  "phoneConflictsNote": "Estas mudanças do telefone não couberam aqui. Ficou o que estava neste computador, e nada do que foi escrito no telefone se perdeu.",
   "phoneConflictSynopsis": "a sinopse",
   "phoneConflictBeat": "uma batida",
   "phoneConflictText": "o texto; a versão do telefone está nos instantâneos, como “Do telefone”",

@@ -1473,7 +1473,7 @@
   "phoneArrived": "From the phone: {book} was updated.",
   "phoneArrivedConflicts": "From the phone: {book} was updated, and {count, plural, =1{one change was left out} other{{count} changes were left out}}. See Preferences, Phone.",
   "phoneConflicts": "Left out of the book",
-  "phoneConflictsNote": "It changed here and on the phone. What was on this computer stayed, and nothing written on the phone was lost.",
+  "phoneConflictsNote": "These changes from the phone did not fit here. This computer kept what it had, and nothing written on the phone was lost.",
   "phoneConflictSynopsis": "the synopsis",
   "phoneConflictBeat": "a beat",
   "phoneConflictText": "the text; the phone's version is in the snapshots, as “From the phone”",
