@@ -38,6 +38,10 @@ sudo apt install ./psito-quill_*_amd64.deb      # Ubuntu 24.04 ou mais novo, Deb
 sudo dnf install ./psito-quill-*.x86_64.rpm     # Fedora
 ```
 
+### O Quill de bolso (Android)
+
+O app que lê e escreve no telefone o livro que está no computador. O `.apk` está nas [releases](https://github.com/francisceioseph/psito-quill/releases) com o nome "Quill de bolso": baixe no telefone e abra. A versão nova se instala por cima da antiga.
+
 ## Para compilar (Ubuntu 24.04)
 
 ```bash

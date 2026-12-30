@@ -133,3 +133,12 @@ jobs:
     with:
       tag: ${{ needs.release.outputs.tag }}
     secrets: inherit
+
+  # O APK do Quill de bolso, quando a versão dele muda (D-162).
+  android:
+    needs: check
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/android.yml
+    secrets: inherit

@@ -1,0 +1,79 @@
+name: Android
+
+# O APK do Quill de bolso (D-162). O app tem versão própria (D-128), no
+# apps/bolso/pubspec.yaml: quando ela muda na main, sai a release bolso-vX.Y.Z com
+# o APK. Sem versão nova, este trabalho não faz nada.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency: android-release
+
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Is there a new version?
+        id: version
+        env:
+          KEYSTORE: ${{ secrets.BOLSO_KEYSTORE }}
+        run: |
+          version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' apps/bolso/pubspec.yaml)"
+          tag="bolso-v$version"
+          new=true
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag já saiu."
+            new=false
+          elif [ -z "$KEYSTORE" ]; then
+            echo "::warning::$tag não saiu: falta o segredo BOLSO_KEYSTORE (tool/send-android-key.sh)."
+            new=false
+          fi
+          { echo "version=$version"; echo "tag=$tag"; echo "new=$new"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: apps/bolso/android/**/*.gradle.kts
+      - uses: subosito/flutter-action@v2
+        if: steps.version.outputs.new == 'true'
+        with:
+          flutter-version: 3.47.4
+          channel: stable
+          cache: true
+      - name: Build and check the APK
+        if: steps.version.outputs.new == 'true'
+        env:
+          KEYSTORE: ${{ secrets.BOLSO_KEYSTORE }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          export BOLSO_KEYSTORE_FILE="$RUNNER_TEMP/bolso.keystore"
+          trap 'rm -f "$BOLSO_KEYSTORE_FILE"' EXIT
+          (umask 077 && base64 -d <<< "$KEYSTORE" > "$BOLSO_KEYSTORE_FILE")
+          tool/build-apk.sh "build/apk/quill-de-bolso-$VERSION.apk"
+      - name: Publish the release
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          last="$(git describe --tags --abbrev=0 --match 'bolso-v*' 2>/dev/null || true)"
+          {
+            echo "O app Android do Psito Quill. Baixe o \`.apk\` no telefone e abra: ele atualiza por cima do que já está instalado."
+            if [ -n "$last" ]; then
+              echo
+              git log --format='- %s' "$last..HEAD" | sed -nE 's/^- (feat|fix|perf)\(bolso\): /- /p'
+            fi
+          } > notes.md
+          # A "latest" do repositório continua a ser a do desktop.
+          gh release create "$TAG" build/apk/*.apk --target "$GITHUB_SHA" \
+            --title "Quill de bolso $VERSION" --notes-file notes.md --latest=false

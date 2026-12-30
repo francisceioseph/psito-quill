@@ -63,7 +63,9 @@ jobs:
         run: gh release upload "$TAG" build/deb/*.deb build/rpm/*.rpm build/tar/*.tar.gz --clobber
       - name: Fetch the last three versions
         run: |
-          gh release list --limit 3 --json tagName --jq '.[].tagName' |
+          # As do telefone (bolso-v...) não contam (D-162).
+          gh release list --limit 100 --json tagName \
+            --jq '[.[].tagName | select(startswith("v"))][:3][]' |
             while read -r tag; do
               [ "$tag" = "$TAG" ] && continue
               gh release download "$tag" --pattern '*.deb' --pattern '*.rpm' --dir build/pkgs || true

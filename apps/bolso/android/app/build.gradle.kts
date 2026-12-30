@@ -29,10 +29,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // A chave de sempre (D-162): no CI, a do segredo; aqui, a do computador, que é
+    // a mesma. Com outra, o telefone recusa a atualização.
+    System.getenv("BOLSO_KEYSTORE_FILE")?.let { path ->
+        signingConfigs.getByName("debug") { storeFile = file(path) }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
