@@ -1,0 +1,67 @@
+name: Pages
+
+# O GitHub Pages do Quill: a página (site/, D-163) e os repositórios APT e DNF com as
+# três últimas versões (D-077). O Pages não guarda nada entre uma publicação e outra:
+# cada uma leva tudo, e os pacotes vêm das releases.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency: pages
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm apt-utils createrepo-c
+      - name: Fetch the last three versions
+        id: versions
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          # Só as que já têm os dois pacotes. As do telefone (bolso-v...) não contam (D-162).
+          jq -r '[.[] | select(.tag_name | startswith("v"))
+                      | select(any(.assets[]; .name | endswith(".deb")))
+                      | select(any(.assets[]; .name | endswith(".rpm")))
+                      | .tag_name][:3][]' releases.json > tags
+          [ -s tags ]
+          while read -r tag; do
+            gh release download "$tag" --pattern '*.deb' --pattern '*.rpm' --dir build/pkgs
+          done < tags
+          jq -r '[.[] | select(.tag_name | startswith("bolso-v")) | . as $r | .assets[]
+                      | select(.name | endswith(".apk")) | "\($r.tag_name) \(.size)"][0]' releases.json > apk
+          read -r bolso size < apk
+          {
+            echo "quill=$(head -1 tags | sed 's/^v//')"
+            echo "bolso=${bolso#bolso-v}"
+            echo "size=$size"
+          } >> "$GITHUB_OUTPUT"
+      - name: Build the repositories
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          gpg --batch --import <<< "$APT_SIGNING_KEY"
+          tool/build-apt-repo.sh build/pages build/pkgs/*.deb
+          tool/build-dnf-repo.sh build/pages https://francisceioseph.github.io/psito-quill build/pkgs/*.rpm
+      - name: Build the page
+        env:
+          QUILL: ${{ steps.versions.outputs.quill }}
+          BOLSO: ${{ steps.versions.outputs.bolso }}
+          SIZE: ${{ steps.versions.outputs.size }}
+        run: tool/build-site.sh build/pages "$QUILL" "$BOLSO" "$SIZE"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/pages
+      - id: deploy
+        uses: actions/deploy-pages@v4

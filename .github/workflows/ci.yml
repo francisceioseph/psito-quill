@@ -99,6 +99,7 @@ jobs:
       contents: write
     outputs:
       tag: ${{ steps.new_tag.outputs.tag }}
+      site: ${{ steps.site.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,6 +122,15 @@ jobs:
           git fetch --tags --force
           tag="$(git tag --points-at HEAD 'v*' | head -1)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Did the page change?
+        id: site
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed=true
+          git diff --quiet "$BEFORE" "$GITHUB_SHA" -- \
+            site tool/build-site.sh .github/workflows/pages.yml && changed=false
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
   packages:
     needs: release
@@ -141,4 +151,20 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/android.yml
+    secrets: inherit
+
+  # A página e os repositórios APT e DNF (D-163), numa publicação só: quando sai uma
+  # versão do Quill ou do bolso, ou quando a página muda.
+  pages:
+    needs: [release, packages, android]
+    if: >-
+      !cancelled() && github.event_name == 'push' && needs.release.result == 'success' &&
+      needs.packages.result != 'failure' &&
+      (needs.release.outputs.tag != '' || needs.release.outputs.site == 'true' ||
+      needs.android.outputs.new == 'true')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
     secrets: inherit

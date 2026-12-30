@@ -1,10 +1,10 @@
 name: Packages
 
-# Gera o .deb, o .rpm e o tar.gz de uma versão, anexa à release e publica no GitHub
-# Pages os repositórios APT e DNF com as três últimas versões. O Pages não guarda nada
-# entre uma publicação e outra: os pacotes antigos vêm das releases. O Quill é só
-# Linux: o plugin do motor (packages/psito_quill_kit) usa o LibreOfficeKit do
-# sistema, o GTK e a impressão do GTK, e não há build de Windows.
+# Gera o .deb, o .rpm e o tar.gz de uma versão e anexa à release, com o .rpm já
+# assinado. Quem publica os repositórios APT e DNF no GitHub Pages é o pages.yml: o
+# ci.yml o chama depois deste, e à mão ele roda no fim. O Quill é só Linux: o plugin
+# do motor (packages/psito_quill_kit) usa o LibreOfficeKit do sistema, o GTK e a
+# impressão do GTK, e não há build de Windows.
 on:
   workflow_call:
     inputs:
@@ -23,11 +23,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ inputs.tag }}
@@ -44,7 +39,7 @@ jobs:
         run: >-
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
           libgtk-3-dev ninja-build cmake clang pkg-config
-          libreofficekit-dev liblua5.4-dev rpm apt-utils createrepo-c
+          libreofficekit-dev liblua5.4-dev rpm createrepo-c
       - name: Build the packages
         run: |
           flutter pub get
@@ -59,29 +54,21 @@ jobs:
           dpkg-deb -c build/deb/*.deb | grep -q '^-rwxr-xr-x.*/lib/psito-quill-plugin$'
           # And the one an AI opens (D-155).
           dpkg-deb -c build/deb/*.deb | grep -q '^-rwxr-xr-x.*/lib/psito-quill-mcp$'
-      - name: Attach them to the release
-        run: gh release upload "$TAG" build/deb/*.deb build/rpm/*.rpm build/tar/*.tar.gz --clobber
-      - name: Fetch the last three versions
-        run: |
-          # As do telefone (bolso-v...) não contam (D-162).
-          gh release list --limit 100 --json tagName \
-            --jq '[.[].tagName | select(startswith("v"))][:3][]' |
-            while read -r tag; do
-              [ "$tag" = "$TAG" ] && continue
-              gh release download "$tag" --pattern '*.deb' --pattern '*.rpm' --dir build/pkgs || true
-            done
-          cp build/deb/*.deb build/rpm/*.rpm build/pkgs/
-      - name: Build the repositories
+      - name: Sign the .rpm
         env:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
         run: |
           gpg --batch --import <<< "$APT_SIGNING_KEY"
-          tool/build-apt-repo.sh build/apt build/pkgs/*.deb
-          tool/build-dnf-repo.sh build/apt https://francisceioseph.github.io/psito-quill build/pkgs/*.rpm
-      - name: Attach the signed .rpm to the release
-        run: gh release upload "$TAG" "build/apt/rpm/$(basename build/rpm/*.rpm)" --clobber
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: build/apt
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          tool/build-dnf-repo.sh build/signed https://francisceioseph.github.io/psito-quill build/rpm/*.rpm
+      - name: Attach them to the release
+        run: gh release upload "$TAG" build/deb/*.deb build/signed/rpm/*.rpm build/tar/*.tar.gz --clobber
+
+  pages:
+    needs: linux
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    secrets: inherit

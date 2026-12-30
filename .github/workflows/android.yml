@@ -5,6 +5,10 @@ name: Android
 # o APK. Sem versão nova, este trabalho não faz nada.
 on:
   workflow_call:
+    outputs:
+      new:
+        description: Whether a new version came out
+        value: ${{ jobs.apk.outputs.new }}
   workflow_dispatch:
 
 concurrency: android-release
@@ -15,6 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    outputs:
+      new: ${{ steps.version.outputs.new }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:

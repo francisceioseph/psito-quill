@@ -2510,3 +2510,13 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O `tool/build-apk.sh`** serve aqui e no CI, e recusa um APK assinado por outra chave.
 - **O `packages.yml`** guarda as três últimas versões do desktop, sem contar as do telefone.
 - **O app não procura versão nova:** ele não fala com a internet (D-129). Quem atualiza baixa o APK.
+
+## D-163 · A página do Quill
+
+- **O pedido** (30/12/2026): o endereço do GitHub Pages só servia o APT e o DNF, e a raiz dava 404. O Francisco aprovou o desenho antes do código.
+- **Uma página estática** (`site/`): HTML, um CSS e um JS pequeno, sem gerador nem dependência. Sem o JS, ela mostra tudo.
+- **Nada se carrega de fora:** as fontes (Gelasio e Roboto, só o alfabeto latino, com as licenças ao lado) vão junto, porque a página promete não ter rastreadores. O `site_page_test` confere.
+- **Uma publicação só** (`pages.yml`): o Pages troca tudo a cada vez, então a página e os repositórios saem juntos, com os pacotes vindos das releases. Roda quando sai uma versão do Quill ou do bolso, ou quando a página muda, sem compilar nada. O `packages.yml` ficou com os pacotes. Um pacote que não baixa para a publicação, em vez de sumir do repositório.
+- **As versões** entram pelo `tool/build-site.sh`, das últimas releases que têm os arquivos.
+- **O QR code** aponta para `/android/`, que leva ao APK mais novo: o desenho dele não muda nunca.
+- **As telas** são do próprio Quill, com o LibreOffice de verdade, desenhadas de dentro do Flutter (nunca uma captura da tela). O livro é inventado, "Maré de Inverno": nenhum texto de um livro real vai para a página.
