@@ -6,18 +6,32 @@
 // linhas, sem cortar "Comentários"). O aberto fica com o bloco inteiro tonal
 // e o ícone preenchido; o realce do mouse e do foco também vão no bloco
 // todo. Clicar no aberto fecha o painel.
+//
+// No Clássico 97 ele é a doca (D-160): uma tira estreita só de ícones, como
+// uma barra de ferramentas do 97 em pé. O nome fica na dica.
 import 'package:flutter/material.dart';
 
+import '../atoms/w_button.dart';
 import '../tokens/tokens.dart';
 
 class NavRailItem<T> {
-  const NavRailItem(this.value, this.icon, this.label, {this.tooltip});
+  const NavRailItem(
+    this.value,
+    this.icon,
+    this.label, {
+    this.tooltip,
+    this.startsGroup = false,
+  });
   final T value;
   final IconData icon;
   final String label;
 
   /// A dica com o atalho ("Estrutura (Ctrl+F2)"); null: o nome.
   final String? tooltip;
+
+  /// Começa um grupo: a doca do Clássico põe um risco antes. O trilho do
+  /// moderno, com o respiro dos blocos, não separa.
+  final bool startsGroup;
 }
 
 class NavRail<T> extends StatelessWidget {
@@ -27,6 +41,7 @@ class NavRail<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.label,
+    this.onRight = false,
   });
 
   final List<NavRailItem<T>> items;
@@ -45,9 +60,19 @@ class NavRail<T> extends StatelessWidget {
   /// 11 px.
   static const width = 84.0;
 
+  /// A largura da doca do Clássico: o botão de 28 px, a folga e o risco.
+  static const dockWidth = 35.0;
+
+  static double widthOf(ComponentStyle style) =>
+      style == ComponentStyle.bevel ? dockWidth : width;
+
+  /// À direita da página: a doca põe o risco do lado de dentro.
+  final bool onRight;
+
   @override
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
+    if (t.component == ComponentStyle.bevel) return _dock(t);
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -67,6 +92,46 @@ class NavRail<T> extends StatelessWidget {
                       onSelected(item.value == selected ? null : item.value),
                 ),
                 SizedBox(height: t.space.xs),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dock(QuillTokens t) {
+    final line = BorderSide(color: t.colors.bevelDark);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: label,
+      child: Container(
+        width: dockWidth,
+        decoration: BoxDecoration(
+          border: onRight ? Border(left: line) : Border(right: line),
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(vertical: t.space.sm),
+          child: Column(
+            spacing: t.space.xs,
+            children: [
+              for (final (i, item) in items.indexed) ...[
+                if (item.startsGroup && i > 0)
+                  Container(
+                    width: t.density.icon,
+                    height: 1,
+                    margin: EdgeInsets.symmetric(vertical: t.space.xs),
+                    color: t.colors.bevelDark,
+                  ),
+                WToggle(
+                  icon: item.icon,
+                  label: item.label,
+                  tooltip: item.tooltip,
+                  value: item.value == selected,
+                  onPressed: () =>
+                      onSelected(item.value == selected ? null : item.value),
+                ),
               ],
             ],
           ),
@@ -103,7 +168,6 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
   Widget build(BuildContext context) {
     final t = QuillTokens.of(context);
     final c = t.colors;
-    final isModernStyle = t.component == ComponentStyle.modern;
     final isSelected = widget.selected;
     final foregroundColor = isSelected
         ? c.onSecondaryContainer
@@ -112,7 +176,7 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
       widget.item.icon,
       size: t.density.icon,
       color: foregroundColor,
-      fill: isSelected && isModernStyle ? 1 : 0,
+      fill: isSelected ? 1 : 0,
       weight: isSelected ? 500 : 400,
     );
 
@@ -153,9 +217,7 @@ class _RailButtonState<T> extends State<_RailButton<T>> {
                       : _hover
                       ? c.surfaceHigh
                       : null,
-                  borderRadius: BorderRadius.circular(
-                    isModernStyle ? t.radius.control : 0,
-                  ),
+                  borderRadius: BorderRadius.circular(t.radius.control),
                   border: _focused
                       ? Border.all(color: c.focusRing, width: 2)
                       : null,

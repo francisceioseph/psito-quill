@@ -1085,6 +1085,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inspectorSections => 'Panel section';
 
   @override
+  String get dockRight => 'Panels on the right';
+
+  @override
   String get sectionText => 'Text';
 
   @override

@@ -1086,6 +1086,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get inspectorSections => 'Seção do painel';
 
   @override
+  String get dockRight => 'Painéis da direita';
+
+  @override
   String get sectionText => 'Texto';
 
   @override

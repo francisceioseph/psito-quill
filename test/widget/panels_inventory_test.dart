@@ -356,7 +356,6 @@ void main() {
                       commands: (panel as Inspector).commands,
                       reveal: false,
                       part: InspectorPart.paragraph,
-                      sectionsInRail: true,
                     ),
                   ),
                 ),

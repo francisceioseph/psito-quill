@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../book/book.dart';
 import '../../../book/book_controller.dart';
+import '../../../commands/commands_plan.dart';
 import '../../../commands/commands_view.dart';
 import '../../../document/document_controller.dart';
 import '../../atoms/w_label.dart';
@@ -152,6 +153,7 @@ class EditorSlots {
               LeftPanel.outline,
               Symbols.toc_rounded,
               l10n.outlineTitle,
+              startsGroup: true,
             ),
             NavRailItem(
               LeftPanel.find,
@@ -169,6 +171,7 @@ class EditorSlots {
               Symbols.comment_rounded,
               l10n.railComments,
               tooltip: commands.tooltipOf(ViewCommandIds.comments),
+              startsGroup: true,
             ),
             NavRailItem(
               LeftPanel.changes,
@@ -205,10 +208,8 @@ class EditorSlots {
         commands: env.commands(),
         reveal: env.panels.reveal,
         part: env.part(),
-        onPart: env.setPart,
         onClose: env.actions.toggleInspector,
         onRan: env.afterCommand,
-        sectionsInRail: !frame.classic,
       ),
     );
   }
@@ -254,45 +255,90 @@ class EditorSlots {
   }
 
   /// As seções do Formatar num trilho, como as do OnlyOffice (D-062):
-  /// escolher abre o painel nela; a aberta fecha.
+  /// escolher abre o painel nela; a aberta fecha. A doca do Clássico leva
+  /// também as Batidas ou a Ficha (D-160).
   Widget? rightRail(AppLocalizations l10n, PanelFrame frame, Object key) {
     if (!frame.hasRightRail) return null;
     final commands = env.commands();
+    final open = frame.rightId;
+    List<NavRailItem<InspectorPart>> parts() => [
+      for (final p in InspectorPart.values)
+        if ((p != InspectorPart.image || doc.graphic != null) &&
+            (p != InspectorPart.table || doc.inTable))
+          NavRailItem(
+            p,
+            inspectorPartIcon(p),
+            inspectorPartLabel(l10n, p),
+            tooltip: p == InspectorPart.text
+                ? commands.tooltipOf(ViewCommandIds.inspector)
+                : null,
+          ),
+    ];
+    // Com as Batidas ou a Ficha no lugar dele, nenhuma seção está aberta.
+    final part = open == PanelId.formatar
+        ? shownInspectorPart(env.part(), doc)
+        : null;
+    if (!frame.classic) {
+      return env.memoized(
+        'rightRail',
+        (key, open),
+        () => NavRail<InspectorPart>(
+          label: l10n.inspectorSections,
+          items: parts(),
+          selected: part,
+          onSelected: (p) => _pickRight(open, p),
+        ),
+      );
+    }
+    final chapter = env.plan.currentPlanNode?.id;
+    final note = books.docAt(doc.path)?.kind == BookDocKind.note;
     return env.memoized(
       'rightRail',
-      (key, frame.rightId),
-      () => NavRail<InspectorPart>(
-        label: l10n.inspectorSections,
+      (key, open, chapter, note),
+      () => NavRail<Object>(
+        label: l10n.dockRight,
+        onRight: true,
         items: [
-          for (final p in InspectorPart.values)
-            if ((p != InspectorPart.image || doc.graphic != null) &&
-                (p != InspectorPart.table || doc.inTable))
-              NavRailItem(
-                p,
-                inspectorPartIcon(p),
-                inspectorPartLabel(l10n, p),
-                tooltip: p == InspectorPart.text
-                    ? commands.tooltipOf(ViewCommandIds.inspector)
-                    : null,
-              ),
+          ...parts(),
+          if (chapter != null || open == PanelId.batidas)
+            NavRailItem(
+              PanelId.batidas,
+              Symbols.checklist_rounded,
+              l10n.beatsTitle,
+              tooltip: commands.tooltipOf(PlanCommandIds.beats),
+              startsGroup: true,
+            ),
+          if (note)
+            NavRailItem(
+              PanelId.ficha,
+              Symbols.badge_rounded,
+              l10n.noteSheetTitle,
+              startsGroup: true,
+            ),
         ],
-        // Com as Batidas ou a Ficha no lugar dele, nenhuma seção está aberta.
-        selected: frame.rightId == PanelId.formatar
-            ? shownInspectorPart(env.part(), doc)
-            : null,
-        onSelected: (p) {
-          if (p == null) {
-            env.actions.toggleInspector();
-            return;
-          }
-          // As Batidas e a Ficha dão o lugar ao Formatar.
-          if (frame.rightId == PanelId.batidas) env.plan.toggleBeats();
-          if (frame.rightId == PanelId.ficha) env.panels.toggleSheet();
-          env.setPart(p);
-          if (!env.settings.inspector) env.settings.inspector = true;
-        },
+        selected: part ?? open,
+        onSelected: (p) => _pickRight(open, p),
       ),
     );
+  }
+
+  /// Um item do trilho da direita: uma seção do Formatar, as Batidas ou a
+  /// Ficha; null fecha o [open]. As Batidas e a Ficha dão o lugar ao Formatar.
+  void _pickRight(PanelId? open, Object? picked) {
+    if (picked == null && open == PanelId.formatar) {
+      env.actions.toggleInspector();
+      return;
+    }
+    if (open == PanelId.batidas || picked == PanelId.batidas) {
+      env.plan.toggleBeats();
+    }
+    if (open == PanelId.ficha || picked == PanelId.ficha) {
+      env.panels.toggleSheet();
+    }
+    if (picked is InspectorPart) {
+      env.setPart(picked);
+      if (!env.settings.inspector) env.settings.inspector = true;
+    }
   }
 
   /// O aviso de só leitura ou de instantâneo, em cima do corpo.

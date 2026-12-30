@@ -2477,3 +2477,13 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O lote** é um nome curto no começo do motivo, `[artigos]`, só lido quando quem assina é uma IA: viaja no arquivo, sem outro lugar para guardar. O painel põe os lotes em cima dos cartões, com aceitar e rejeitar o grupo.
 - **Um defeito da D-158 achado junto:** aceitar a primeira marca de uma troca pode resolver a segunda, e o motor, com um número que não existe mais, decide **outra** alteração, a do cursor. O `DocumentController` manda agora uma por vez, e a seguinte só vai se a lista nova ainda a tem.
 - **A memória,** contra a 0.40.0 no mesmo dia (`tool/ab.py`, mediana de 7, com o painel fechado e a integração desligada): −1,1 MB depois de rolar e +0,5 MB depois de digitar, dentro do ruído. Com o painel aberto ou uma IA conectada, não foi medida.
+
+## D-160 · As docas do Clássico 97
+
+- **O pedido** (30/12/2026): no Clássico, trocar de painel era abrir o menu Exibir, um submenu e um item. O Francisco pediu uma doca de cada lado, menor que os trilhos do moderno, e escolheu a de ícones entre as duas desenhadas (a outra tinha abas em pé com o nome).
+- **A forma:** uma tira de 35 px, contra os 84 px do trilho do moderno, com botões de 28 px só de ícone. São os das barras de ferramentas (`WToggle`): planos em repouso, em relevo com o mouse e afundados com o painel aberto. O nome fica na dica e no leitor de tela, e um risco separa os grupos. Numa janela baixa, a doca rola.
+- **À esquerda:** Fichário, Notas, Estrutura, Localizar, Estilos, Comentários e Alterações. **À direita:** Texto, Parágrafo, Página, Imagem e Tabela (com a seleção), e as Batidas num capítulo ou a Ficha numa nota. O trilho do moderno continua sem as duas últimas.
+- **O mesmo componente** (Strategy, como nos átomos): o `NavRail` se desenha pelo `ComponentStyle` do tema, e quem abre e fecha é o mesmo código do moderno.
+- **O seletor "Texto | Parágrafo | Página" saiu do painel Formatar.** Ele só existia porque o Clássico não tinha trilhos (D-062). Os menus continuam.
+- **A página perde 70 px de largura** com as duas docas na tela.
+- **A memória,** com o Clássico ligado nas duas builds, contra a 0.41.0 no mesmo dia (mediana de 3): +1,9 MB com o capítulo aberto, −4,7 MB depois de rolar e +4,9 MB depois de digitar. Os sinais trocados apontam ruído, mas três rodadas não bastam para fechar a conta.

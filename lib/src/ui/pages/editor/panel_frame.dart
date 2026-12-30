@@ -26,15 +26,16 @@ class PanelFrame {
   });
 
   factory PanelFrame.of(BuildContext context, SlotsEnv env) {
-    final classic = QuillTokens.of(context).component == ComponentStyle.bevel;
+    final style = QuillTokens.of(context).component;
     final doc = env.doc;
     final fileOpen = env.panels.fileOpen;
-    final hasRail = !(classic || fileOpen || !(doc.isOpen || env.books.isOpen));
+    final hasRail = !(fileOpen || !(doc.isOpen || env.books.isOpen));
     // Na cortiça e no Roteiro não há texto para formatar (D-119).
     final overview = env.actions.corkboardOpen || env.plan.roteiroOpen;
-    final hasRightRail = !(classic || fileOpen || overview || !doc.isOpen);
-    final rails =
-        (hasRail ? NavRail.width : 0.0) + (hasRightRail ? NavRail.width : 0.0);
+    final hasRightRail = !(fileOpen || overview || !doc.isOpen);
+    // No Clássico, os trilhos são as docas de ícones (D-160).
+    final rail = NavRail.widthOf(style);
+    final rails = (hasRail ? rail : 0.0) + (hasRightRail ? rail : 0.0);
     final window = MediaQuery.sizeOf(context).width;
     final leftId = fileOpen
         ? null
@@ -68,7 +69,7 @@ class PanelFrame {
             others: rails + leftWidth,
           );
     return PanelFrame._(
-      classic: classic,
+      classic: style == ComponentStyle.bevel,
       hasRail: hasRail,
       hasRightRail: hasRightRail,
       leftId: leftId,

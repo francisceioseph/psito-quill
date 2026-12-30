@@ -533,6 +533,7 @@
   "searchCommands": "Pesquisar no texto e nos comandos",
   "inspectorClose": "Fechar o painel Formatar",
   "inspectorSections": "Seção do painel",
+  "dockRight": "Painéis da direita",
   "sectionText": "Texto",
   "fontGrow": "Aumentar a fonte",
   "fontShrink": "Diminuir a fonte",

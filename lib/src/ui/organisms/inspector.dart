@@ -22,7 +22,6 @@ import '../color_labels.dart';
 import '../atoms/w_chip.dart';
 import '../atoms/w_dropdown.dart';
 import '../atoms/w_label.dart';
-import '../atoms/w_segmented.dart';
 import '../molecules/command_button.dart';
 import '../molecules/font_fields.dart';
 import '../molecules/inspector_section.dart';
@@ -87,17 +86,12 @@ class Inspector extends StatelessWidget {
     required this.commands,
     required this.reveal,
     this.part = InspectorPart.text,
-    this.onPart,
     this.onClose,
     this.onRan,
-    this.sectionsInRail = false,
   });
 
   final DocumentController doc;
 
-  /// As seções ficam no trilho da direita (D-062): sem o seletor no painel.
-  /// No Clássico 97, sem trilhos, o seletor continua.
-  final bool sectionsInRail;
   final CommandRegistry commands;
 
   /// Mostra a seção "Revelar formatação".
@@ -106,7 +100,6 @@ class Inspector extends StatelessWidget {
   /// A seção escolhida. Só ela é construída (D-038: o painel inteiro custava
   /// uns 3,5 MB).
   final InspectorPart part;
-  final ValueChanged<InspectorPart>? onPart;
   final VoidCallback? onClose;
   final VoidCallback? onRan;
 
@@ -129,14 +122,6 @@ class Inspector extends StatelessWidget {
     final editable = doc.canEdit;
     final unit = l10n.unitCm;
     final shown = shownPart;
-
-    final segments = [
-      WSegment(InspectorPart.text, l10n.sectionText),
-      WSegment(InspectorPart.paragraph, l10n.sectionParagraph),
-      WSegment(InspectorPart.page, l10n.sectionPage),
-      if (doc.graphic != null) WSegment(InspectorPart.image, l10n.sectionImage),
-      if (doc.inTable) WSegment(InspectorPart.table, l10n.sectionTable),
-    ];
 
     final Widget section = switch (shown) {
       InspectorPart.text => _textSection(context, l10n, t, row, editable),
@@ -311,16 +296,6 @@ class Inspector extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!sectionsInRail) ...[
-            WSegmented<InspectorPart>(
-              label: l10n.inspectorSections,
-              segments: segments,
-              selected: shown,
-              onChanged: onPart,
-              expanded: true,
-            ),
-            SizedBox(height: t.space.sm),
-          ],
           Expanded(
             child: ListView(
               padding: EdgeInsets.only(bottom: t.space.md),

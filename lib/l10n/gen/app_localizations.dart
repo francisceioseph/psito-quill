@@ -2042,6 +2042,12 @@ abstract class AppLocalizations {
   /// **'Seção do painel'**
   String get inspectorSections;
 
+  /// No description provided for @dockRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Painéis da direita'**
+  String get dockRight;
+
   /// No description provided for @sectionText.
   ///
   /// In pt, this message translates to:

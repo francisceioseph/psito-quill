@@ -324,6 +324,7 @@
   "searchCommands": "Search the text and commands",
   "inspectorClose": "Close the Format panel",
   "inspectorSections": "Panel section",
+  "dockRight": "Panels on the right",
   "sectionText": "Text",
   "fontGrow": "Grow font",
   "fontShrink": "Shrink font",
