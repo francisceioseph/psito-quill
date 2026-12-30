@@ -19,6 +19,7 @@ import 'package:psito_quill_book/book_io.dart';
 import 'package:psito_quill_sync/packet.dart' show DocVersion;
 
 import '../../../test/support/odt_stub.dart';
+import '../../../test/support/tracked.dart';
 import 'support.dart';
 
 const _folder = 'Terra.psitobook';
@@ -55,6 +56,44 @@ final _talked = _text
       '${_note('2026-12-26T09:12:00', 'Bia', 'Que cor?', 2)}uma luz'
           '<office:annotation-end office:name="n2"/>',
     );
+
+/// O capítulo com a Revisão: o do desenho (D-161).
+String get _reviewed {
+  final t = Tracked();
+  final body = [
+    '<text:h text:style-name="T" text:outline-level="1">Noite de vento</text:h>',
+    _p(
+      'C',
+      'Ana desceu a ladeira devagar, com a corda no ombro. O poço ficava '
+          '${t.del('lá ', why: '[repetições] Dois “lá” na mesma linha.')}depois '
+          'da última casa, onde ninguém mais passava desde a seca.',
+    ),
+    _p('C', '— Você não precisa ir sozinha — disse Teo.'),
+    _p(
+      'C',
+      'Ela não respondeu. Olhou para o céu, contou as aves'
+          '${t.ins(' e seguiu', why: 'Fecha o gesto.')}.',
+    ),
+    _p(
+      'C',
+      '${_note('2026-12-26T09:10:00', 'Bia', 'Quanto? Dizer o tamanho aqui '
+              'prepara a queda.', 1)}A corda era curta'
+          '<office:annotation-end office:name="n1"/>. Teo sabia disso desde a '
+          'véspera e não disse '
+          '${t.del('absolutamente ', why: '[repetições] Sobra.')}nada.',
+    ),
+    _p(
+      'C',
+      'Lá embaixo, ${t.del('uma luz', why: 'Mais claro, e mais dela.')}'
+          '${t.ins('um clarão', why: 'Mais claro, e mais dela.')} se mexeu.',
+    ),
+    for (final p in _paras) _p('C', p),
+  ].join();
+  return _text.replaceFirst(
+    RegExp('<office:text>.*</office:text>'),
+    '<office:text>${t.around(body)}</office:text>',
+  );
+}
 
 class _Desk implements Desk {
   _Desk(this.old);
@@ -111,7 +150,11 @@ void _writeBook(String dir) {
     List<Beat> beats = const [],
     String root = 'capitulos',
   }) {
-    writeOdtWithContent('$dir/$root/$id.odt', id == 'c3' ? _talked : _text);
+    writeOdtWithContent('$dir/$root/$id.odt', switch (id) {
+      'c3' => _talked,
+      'c4' => _reviewed,
+      _ => _text,
+    });
     return BookNode(
       id: id,
       kind: BookNodeKind.chapter,
@@ -279,7 +322,7 @@ void main() {
       await shot('plano');
       await tester.tapAt(const Offset(195, 60));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Comentários'));
+      await tester.tap(find.byTooltip(RegExp('^Revisão')));
       await tester.pumpAndSettle();
       await shot('comentarios');
       await tester.tap(find.byType(BackButton));
@@ -320,6 +363,53 @@ void main() {
       await shot('buscar');
       await tester.tap(find.text('Fechar'));
       await keyboard(false);
+      // A Revisão (D-161).
+      Future<void> tap(Finder f) async {
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      await tapAndRead(tester, find.text('Noite de vento').last);
+      await shot('rev-marcas');
+      await tap(find.byTooltip(RegExp('^Revisão')));
+      await shot('rev-exclusao');
+      await tap(find.byTooltip('Anterior'));
+      await shot('rev-troca');
+      await tap(find.byTooltip('Editar antes de aceitar'));
+      await keyboard(true);
+      await shot('rev-editar');
+      await keyboard(false);
+      await tap(find.text('Aceitar assim'));
+      await shot('rev-aceita');
+      await tap(find.textContaining(RegExp('^. de 4')));
+      await shot('rev-lista');
+      await tap(find.text('Quanto? Dizer o tamanho aqui prepara a queda.'));
+      await shot('rev-comentario');
+      await tap(find.text('Resolver'));
+      await tap(find.byTooltip('Ver como fica'));
+      await shot('rev-como-fica');
+      await tap(find.byTooltip('Mostrar as marcas'));
+      while (find.text('Aceitar').evaluate().isNotEmpty) {
+        await tap(find.text('Aceitar'));
+      }
+      for (var i = 0; i < 15; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await shot('rev-fim');
+      await tap(find.text('Ler'));
+      await tester.longPress(find.textContaining('Teo sabia').first);
+      await tester.pumpAndSettle();
+      await shot('rev-selecao');
+      await tapInMenu(tester, 'Comentar');
+      await tester.pumpAndSettle();
+      await keyboard(true);
+      await shot('rev-novo');
+      await keyboard(false);
+      await tap(find.text('Cancelar'));
+      await tap(find.byType(BackButton));
       await tester.tap(find.byTooltip('Anotar uma ideia'));
       await tester.pumpAndSettle();
       await tester.enterText(

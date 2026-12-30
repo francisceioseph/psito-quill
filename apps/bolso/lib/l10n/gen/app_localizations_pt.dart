@@ -353,7 +353,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get writeTracked =>
-      'Este texto tem alterações por aceitar na Revisão. Aceite-as ou rejeite-as no computador para escrever aqui.';
+      'Este texto tem sugestões por rever. Decida-as na Revisão, aqui ou no computador, e sincronize para escrever.';
 
   @override
   String get writeBold => 'Negrito';
@@ -690,7 +690,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get lostComment =>
-      'a resposta a um comentário que não está mais no texto';
+      'um comentário que não achou mais o lugar dele no texto';
 
   @override
   String commentCount(int count) {
@@ -718,9 +718,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get commentReply => 'Responder';
-
-  @override
-  String get commentKeepReply => 'Guardar a resposta';
 
   @override
   String get commentDelete => 'Apagar a resposta';
@@ -930,14 +927,249 @@ class AppLocalizationsPt extends AppLocalizations {
   String get comments => 'Comentários';
 
   @override
-  String get commentsNone => 'Este texto não tem comentários.';
-
-  @override
-  String get commentBefore => 'Comentário anterior';
-
-  @override
-  String get commentNext => 'Próximo comentário';
-
-  @override
   String get synopsisHint => 'O que acontece neste capítulo?';
+
+  @override
+  String get review => 'Revisão';
+
+  @override
+  String reviewLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count para rever',
+      one: '1 para rever',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewButton(int count) {
+    return 'Revisão: $count para rever';
+  }
+
+  @override
+  String get reviewNone => 'Este texto não tem nada por rever.';
+
+  @override
+  String reviewOf(int at, int count) {
+    return '$at de $count';
+  }
+
+  @override
+  String get reviewSeeList => 'Ver a lista';
+
+  @override
+  String get reviewBefore => 'Anterior';
+
+  @override
+  String get reviewNext => 'Próxima';
+
+  @override
+  String get reviewClean => 'Ver como fica';
+
+  @override
+  String get reviewCleanTitle => 'Como fica';
+
+  @override
+  String get reviewMarks => 'Mostrar as marcas';
+
+  @override
+  String get reviewInsert => 'Inserção';
+
+  @override
+  String get reviewDelete => 'Exclusão';
+
+  @override
+  String get reviewSwap => 'Troca';
+
+  @override
+  String get reviewMove => 'Texto movido';
+
+  @override
+  String get reviewFormat => 'Formatação';
+
+  @override
+  String get reviewOther => 'Alteração';
+
+  @override
+  String get reviewComment => 'Comentário';
+
+  @override
+  String get reviewLineBreak => 'Uma quebra de parágrafo';
+
+  @override
+  String reviewLot(String name) {
+    return 'Lote “$name”';
+  }
+
+  @override
+  String reviewLotCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sugestões',
+      one: '1 sugestão',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewAccept => 'Aceitar';
+
+  @override
+  String get reviewReject => 'Rejeitar';
+
+  @override
+  String get reviewEdit => 'Editar antes de aceitar';
+
+  @override
+  String get reviewAcceptThis => 'Aceitar assim';
+
+  @override
+  String get reviewAccepted => 'Aceita';
+
+  @override
+  String get reviewAcceptedEdited => 'Aceita com a sua mudança';
+
+  @override
+  String get reviewRejected => 'Rejeitada';
+
+  @override
+  String get reviewLotAccepted => 'Lote aceito';
+
+  @override
+  String get reviewLotRejected => 'Lote rejeitado';
+
+  @override
+  String get reviewOldComputer =>
+      'Para decidir daqui, abra a versão nova do Quill no computador.';
+
+  @override
+  String get reviewUndoLate => 'Essa decisão já foi para o computador.';
+
+  @override
+  String get reviewListTitle => 'O que falta rever';
+
+  @override
+  String reviewAll(int count) {
+    return 'Tudo $count';
+  }
+
+  @override
+  String reviewSuggestions(int count) {
+    return 'Sugestões $count';
+  }
+
+  @override
+  String reviewComments(int count) {
+    return 'Comentários $count';
+  }
+
+  @override
+  String get reviewResolvedOnes => 'Resolvidos';
+
+  @override
+  String reviewGoes(String text) {
+    return 'Sai: $text';
+  }
+
+  @override
+  String get reviewDone => 'Capítulo revisto';
+
+  @override
+  String get reviewDoneNote => 'Texto revisto';
+
+  @override
+  String reviewSumYes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count aceitas',
+      one: '1 aceita',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewSumNo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rejeitadas',
+      one: '1 rejeitada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewSumResolved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comentários resolvidos',
+      one: '1 comentário resolvido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewSumRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comentários apagados',
+      one: '1 comentário apagado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewGoesNext(String sum) {
+    return '$sum. Vão para o computador na próxima sincronização.';
+  }
+
+  @override
+  String get reviewNothingLeft => 'Nada mais por rever aqui.';
+
+  @override
+  String reviewNextChapter(String title, int count) {
+    return '$title · $count';
+  }
+
+  @override
+  String get reviewRead => 'Ler';
+
+  @override
+  String get commentDo => 'Comentar';
+
+  @override
+  String get commentNew => 'Novo comentário';
+
+  @override
+  String get commentHint => 'O que você quer lembrar?';
+
+  @override
+  String get commentReplyHint => 'Sua resposta';
+
+  @override
+  String get commentEdit => 'Editar o comentário';
+
+  @override
+  String get commentRemove => 'Apagar o comentário';
+
+  @override
+  String get commentSave => 'Guardar';
+
+  @override
+  String get commentResolvedDone => 'Resolvido';
+
+  @override
+  String get commentRemoved => 'Apagado';
+
+  @override
+  String get commentReopened => 'Reaberto';
+
+  @override
+  String get lostReview => 'uma sugestão que não se pôde aplicar no computador';
 }

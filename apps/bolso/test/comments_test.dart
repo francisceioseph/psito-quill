@@ -109,7 +109,7 @@ class _Host with SyncHost {
 
 /// O computador das telas, sem rede.
 class _Desk implements Desk {
-  Set<String> abilities = {'comentarios', 'versoes'};
+  Set<String> abilities = {'comentarios', 'versoes', 'revisao'};
   List<DocVersion> all = const [];
   Uint8List bytes = Uint8List(0);
   SyncError? error;
@@ -380,7 +380,7 @@ void main() {
     }
 
     Future<void> comments(WidgetTester tester) async {
-      await tester.tap(find.byTooltip('Comentários'));
+      await tester.tap(find.byTooltip(RegExp('^Revisão')));
       await tester.pumpAndSettle();
     }
 
@@ -412,12 +412,13 @@ void main() {
       await tester.tap(find.text('Responder'));
       await tester.pumpAndSettle();
       expect(find.text('O de casa'), findsOneWidget);
-      await tester.tap(find.byTooltip('Guardar a resposta'));
+      await tester.tap(find.text('Responder').last);
       await tester.pumpAndSettle();
       expect(find.text('Você · vai na próxima sincronização'), findsOneWidget);
       await tester.tap(find.text('Resolver'));
       await tester.pumpAndSettle();
-      expect(find.text('Reabrir'), findsOneWidget);
+      expect(find.text('Capítulo revisto'), findsOneWidget);
+      expect(find.textContaining('1 comentário resolvido'), findsOneWidget);
       final sent = l.pending.toSend(folder)!;
       expect(sent.comments.map((c) => c.action), [
         CommentAction.reply,
@@ -428,6 +429,10 @@ void main() {
       expect(find.byTooltip('1 comentário'), findsNothing);
       // O resolvido continua atrás do botão da barra.
       await comments(tester);
+      await tester.tap(find.text('Ver a lista'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Qual?'));
+      await tester.pumpAndSettle();
       expect(find.text('Reabrir'), findsOneWidget);
       // O texto fica à vista, e o voltar fecha só o cartão.
       expect(
@@ -452,20 +457,20 @@ void main() {
       );
       await open(tester);
       await comments(tester);
-      expect(find.text('2 comentários'), findsOneWidget);
+      expect(find.text('2 para rever'), findsOneWidget);
       expect(find.text('Qual?'), findsOneWidget);
-      await tester.tap(find.byTooltip('Próximo comentário'));
+      await tester.tap(find.byTooltip('Próxima'));
       await tester.pumpAndSettle();
       expect(find.text('Outra?'), findsOneWidget);
       expect(find.text('Qual?'), findsNothing);
-      await tester.tap(find.byTooltip('Comentário anterior'));
+      await tester.tap(find.byTooltip('Anterior'));
       await tester.pumpAndSettle();
       expect(find.text('Qual?'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tapAndRead(tester, find.text('Próximo capítulo'));
       await comments(tester);
-      expect(find.text('Este texto não tem comentários.'), findsOneWidget);
+      expect(find.text('Este texto não tem nada por rever.'), findsOneWidget);
     });
 
     testWidgets('Dado um computador antigo, então se lê, e não se promete '

@@ -506,6 +506,7 @@ class PhoneSync extends ChangeNotifier implements Desk {
       fresh: !_library.isHeld && _refused == null,
       notes: c.can('notas'),
       comments: c.can('comentarios'),
+      review: c.can('revisao'),
     );
     // Congelou agora: o que se escrever daqui em diante parte dele.
     if (before && !_library.pending.hasFreshText(folder)) live?.rebase();

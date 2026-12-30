@@ -6,7 +6,8 @@ import 'package:psito_quill_book/paragraphs.dart';
 
 class PageItem {
   PageItem(this.origin, this.para, {this.frame, this.blocks = const []})
-    : _read = para,
+    : raw = blocks,
+      _read = para,
       _born = false,
       touched = false;
 
@@ -17,6 +18,7 @@ class PageItem {
       _born = true,
       touched = true,
       blocks = const [],
+      raw = const [],
       frame = above != null && above.para.style == para.style
           ? above._frameNow
           : null;
@@ -30,6 +32,7 @@ class PageItem {
     origin = now.origin;
     _read = para;
     blocks = now.blocks;
+    raw = now.raw;
     frame = now.frame;
     _born = now._born;
   }
@@ -44,6 +47,28 @@ class PageItem {
   Para _read;
   List<TextBlock> blocks;
   TextBlock? frame;
+
+  /// Os blocos como vieram do arquivo, com tudo o que a Revisão marca; os
+  /// [blocks] são eles com o que já se decidiu (D-161).
+  List<TextBlock> raw;
+
+  /// Entre [from] e [to] do [plain], sem o que a Revisão quer tirar.
+  String keptIn(int from, int to) {
+    if (!para.locked || blocks.isEmpty) return plain.substring(from, to);
+    final out = StringBuffer();
+    var at = 0;
+    for (final b in blocks) {
+      for (final r in b.runs) {
+        final a = (from - at).clamp(0, r.text.length);
+        final z = (to - at).clamp(0, r.text.length);
+        if (!r.gone && r.note == null) out.write(r.text.substring(a, z));
+        at += r.text.length;
+      }
+    }
+    return out.toString();
+  }
+
+  String get kept => keptIn(0, plain.length);
 
   /// Mexido ou nascido aqui: vazio, ainda ocupa a linha dele. Um vazio do
   /// arquivo é só um espaço do papel, e não aparece.

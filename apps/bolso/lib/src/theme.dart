@@ -77,6 +77,45 @@ Color? labelColor(ColorScheme scheme, int? label) {
   return label == null || label < 0 || label >= all.length ? null : all[label];
 }
 
+/// As cores da Revisão (D-161): as do desktop, com o fundo do que está aberto.
+class ReviewColors {
+  const ReviewColors._(
+    this.insert,
+    this.delete,
+    this.swap,
+    this.format,
+    this.comment,
+    this.insertWash,
+    this.deleteWash,
+    this.commentWash,
+  );
+  final Color insert, delete, swap, format, comment;
+  final Color insertWash, deleteWash, commentWash;
+  static ReviewColors of(ColorScheme s) =>
+      s.brightness == Brightness.dark ? _dark : _light;
+
+  static const _light = ReviewColors._(
+    Color(0xFF1F5FBF),
+    Color(0xFFB3202A),
+    Color(0xFF7A3E9D),
+    Color(0xFF1A6B1A),
+    Color(0xFF8A5A00),
+    Color(0xFFDCE8FF),
+    Color(0xFFFFE3E3),
+    Color(0xFFFFEBC2),
+  );
+  static const _dark = ReviewColors._(
+    Color(0xFF9CC2FF),
+    Color(0xFFFFA4A4),
+    Color(0xFFD3A6F0),
+    Color(0xFF6FD06F),
+    Color(0xFFF0B95A),
+    Color(0xFF1D3354),
+    Color(0xFF4A2226),
+    Color(0xFF4A4020),
+  );
+}
+
 /// Os tamanhos do texto da leitura, por passo (`Library.textStep`). O tamanho
 /// de letra do sistema multiplica por cima.
 const readingSizes = [14.0, 16.0, 18.0, 20.0, 23.0, 26.0, 30.0];

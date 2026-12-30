@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @writeTracked.
   ///
   /// In pt, this message translates to:
-  /// **'Este texto tem alterações por aceitar na Revisão. Aceite-as ou rejeite-as no computador para escrever aqui.'**
+  /// **'Este texto tem sugestões por rever. Decida-as na Revisão, aqui ou no computador, e sincronize para escrever.'**
   String get writeTracked;
 
   /// No description provided for @writeBold.
@@ -1181,7 +1181,7 @@ abstract class AppLocalizations {
   /// No description provided for @lostComment.
   ///
   /// In pt, this message translates to:
-  /// **'a resposta a um comentário que não está mais no texto'**
+  /// **'um comentário que não achou mais o lugar dele no texto'**
   String get lostComment;
 
   /// No description provided for @commentCount.
@@ -1219,12 +1219,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Responder'**
   String get commentReply;
-
-  /// No description provided for @commentKeepReply.
-  ///
-  /// In pt, this message translates to:
-  /// **'Guardar a resposta'**
-  String get commentKeepReply;
 
   /// No description provided for @commentDelete.
   ///
@@ -1592,29 +1586,365 @@ abstract class AppLocalizations {
   /// **'Comentários'**
   String get comments;
 
-  /// No description provided for @commentsNone.
-  ///
-  /// In pt, this message translates to:
-  /// **'Este texto não tem comentários.'**
-  String get commentsNone;
-
-  /// No description provided for @commentBefore.
-  ///
-  /// In pt, this message translates to:
-  /// **'Comentário anterior'**
-  String get commentBefore;
-
-  /// No description provided for @commentNext.
-  ///
-  /// In pt, this message translates to:
-  /// **'Próximo comentário'**
-  String get commentNext;
-
   /// No description provided for @synopsisHint.
   ///
   /// In pt, this message translates to:
   /// **'O que acontece neste capítulo?'**
   String get synopsisHint;
+
+  /// No description provided for @review.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisão'**
+  String get review;
+
+  /// No description provided for @reviewLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 para rever} other{{count} para rever}}'**
+  String reviewLeft(int count);
+
+  /// No description provided for @reviewButton.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisão: {count} para rever'**
+  String reviewButton(int count);
+
+  /// No description provided for @reviewNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este texto não tem nada por rever.'**
+  String get reviewNone;
+
+  /// No description provided for @reviewOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{at} de {count}'**
+  String reviewOf(int at, int count);
+
+  /// No description provided for @reviewSeeList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver a lista'**
+  String get reviewSeeList;
+
+  /// No description provided for @reviewBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anterior'**
+  String get reviewBefore;
+
+  /// No description provided for @reviewNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próxima'**
+  String get reviewNext;
+
+  /// No description provided for @reviewClean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver como fica'**
+  String get reviewClean;
+
+  /// No description provided for @reviewCleanTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como fica'**
+  String get reviewCleanTitle;
+
+  /// No description provided for @reviewMarks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar as marcas'**
+  String get reviewMarks;
+
+  /// No description provided for @reviewInsert.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inserção'**
+  String get reviewInsert;
+
+  /// No description provided for @reviewDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exclusão'**
+  String get reviewDelete;
+
+  /// No description provided for @reviewSwap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troca'**
+  String get reviewSwap;
+
+  /// No description provided for @reviewMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto movido'**
+  String get reviewMove;
+
+  /// No description provided for @reviewFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formatação'**
+  String get reviewFormat;
+
+  /// No description provided for @reviewOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alteração'**
+  String get reviewOther;
+
+  /// No description provided for @reviewComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentário'**
+  String get reviewComment;
+
+  /// No description provided for @reviewLineBreak.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma quebra de parágrafo'**
+  String get reviewLineBreak;
+
+  /// No description provided for @reviewLot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lote “{name}”'**
+  String reviewLot(String name);
+
+  /// No description provided for @reviewLotCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 sugestão} other{{count} sugestões}}'**
+  String reviewLotCount(int count);
+
+  /// No description provided for @reviewAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitar'**
+  String get reviewAccept;
+
+  /// No description provided for @reviewReject.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rejeitar'**
+  String get reviewReject;
+
+  /// No description provided for @reviewEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar antes de aceitar'**
+  String get reviewEdit;
+
+  /// No description provided for @reviewAcceptThis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitar assim'**
+  String get reviewAcceptThis;
+
+  /// No description provided for @reviewAccepted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceita'**
+  String get reviewAccepted;
+
+  /// No description provided for @reviewAcceptedEdited.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceita com a sua mudança'**
+  String get reviewAcceptedEdited;
+
+  /// No description provided for @reviewRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rejeitada'**
+  String get reviewRejected;
+
+  /// No description provided for @reviewLotAccepted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lote aceito'**
+  String get reviewLotAccepted;
+
+  /// No description provided for @reviewLotRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lote rejeitado'**
+  String get reviewLotRejected;
+
+  /// No description provided for @reviewOldComputer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para decidir daqui, abra a versão nova do Quill no computador.'**
+  String get reviewOldComputer;
+
+  /// No description provided for @reviewUndoLate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Essa decisão já foi para o computador.'**
+  String get reviewUndoLate;
+
+  /// No description provided for @reviewListTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que falta rever'**
+  String get reviewListTitle;
+
+  /// No description provided for @reviewAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo {count}'**
+  String reviewAll(int count);
+
+  /// No description provided for @reviewSuggestions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sugestões {count}'**
+  String reviewSuggestions(int count);
+
+  /// No description provided for @reviewComments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentários {count}'**
+  String reviewComments(int count);
+
+  /// No description provided for @reviewResolvedOnes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolvidos'**
+  String get reviewResolvedOnes;
+
+  /// No description provided for @reviewGoes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sai: {text}'**
+  String reviewGoes(String text);
+
+  /// No description provided for @reviewDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capítulo revisto'**
+  String get reviewDone;
+
+  /// No description provided for @reviewDoneNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto revisto'**
+  String get reviewDoneNote;
+
+  /// No description provided for @reviewSumYes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 aceita} other{{count} aceitas}}'**
+  String reviewSumYes(int count);
+
+  /// No description provided for @reviewSumNo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 rejeitada} other{{count} rejeitadas}}'**
+  String reviewSumNo(int count);
+
+  /// No description provided for @reviewSumResolved.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 comentário resolvido} other{{count} comentários resolvidos}}'**
+  String reviewSumResolved(int count);
+
+  /// No description provided for @reviewSumRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 comentário apagado} other{{count} comentários apagados}}'**
+  String reviewSumRemoved(int count);
+
+  /// No description provided for @reviewGoesNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'{sum}. Vão para o computador na próxima sincronização.'**
+  String reviewGoesNext(String sum);
+
+  /// No description provided for @reviewNothingLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mais por rever aqui.'**
+  String get reviewNothingLeft;
+
+  /// No description provided for @reviewNextChapter.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} · {count}'**
+  String reviewNextChapter(String title, int count);
+
+  /// No description provided for @reviewRead.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler'**
+  String get reviewRead;
+
+  /// No description provided for @commentDo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentar'**
+  String get commentDo;
+
+  /// No description provided for @commentNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo comentário'**
+  String get commentNew;
+
+  /// No description provided for @commentHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que você quer lembrar?'**
+  String get commentHint;
+
+  /// No description provided for @commentReplyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua resposta'**
+  String get commentReplyHint;
+
+  /// No description provided for @commentEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar o comentário'**
+  String get commentEdit;
+
+  /// No description provided for @commentRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar o comentário'**
+  String get commentRemove;
+
+  /// No description provided for @commentSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar'**
+  String get commentSave;
+
+  /// No description provided for @commentResolvedDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolvido'**
+  String get commentResolvedDone;
+
+  /// No description provided for @commentRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagado'**
+  String get commentRemoved;
+
+  /// No description provided for @commentReopened.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reaberto'**
+  String get commentReopened;
+
+  /// No description provided for @lostReview.
+  ///
+  /// In pt, this message translates to:
+  /// **'uma sugestão que não se pôde aplicar no computador'**
+  String get lostReview;
 }
 
 class _AppLocalizationsDelegate

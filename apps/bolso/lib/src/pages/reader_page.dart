@@ -20,6 +20,7 @@ import 'package:psito_quill_book/chapter_text.dart';
 import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/overlay.dart' show headingLevel;
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/review.dart' show ReviewKind;
 
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
@@ -27,7 +28,6 @@ import '../pending.dart' show wordsIn;
 import '../theme.dart';
 import '../typeset.dart';
 import 'block_view.dart';
-import 'comment_card.dart';
 import 'page_bars.dart';
 import 'format_panel.dart';
 import 'page_editor.dart';
@@ -36,6 +36,9 @@ import 'page_marks.dart';
 import 'page_text.dart';
 import 'page_touch.dart';
 import 'plan_sheet.dart';
+import 'review_card.dart';
+import 'review_list.dart';
+import 'review_session.dart';
 import 'search_view.dart';
 import 'size_sheet.dart';
 import 'title_dialog.dart';
@@ -51,6 +54,7 @@ class ReaderPage extends StatefulWidget {
     required this.dir,
     required this.doc,
     this.write = false,
+    this.review = false,
     this.at,
   });
   final Library library;
@@ -60,6 +64,9 @@ class ReaderPage extends StatefulWidget {
 
   /// Já abre escrevendo (um rascunho novo).
   final bool write;
+
+  /// Já abre na primeira coisa por rever.
+  final bool review;
 
   /// Abre neste parágrafo, com um realce que some (um achado da busca).
   final int? at;
@@ -103,12 +110,15 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
       ..addListener(_onEditor);
     _life = AppLifecycleListener(onHide: _editor.flush);
     WidgetsBinding.instance.addObserver(this);
+    _review.addListener(_onReview);
+    widget.library.pending.addListener(_onPending);
     widget.library.readerOpened();
     widget.library.addListener(_onLibrary);
     widget.library.fonts.addListener(_onFonts);
     unawaited(
       _load().then((_) {
         if (widget.write && mounted && _canWrite) _editor.openEmpty();
+        if (widget.review && mounted) _openReview();
       }),
     );
   }
@@ -121,6 +131,10 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
       ..dispose();
     _life.dispose();
     WidgetsBinding.instance.removeObserver(this);
+    _review
+      ..removeListener(_onReview)
+      ..dispose();
+    widget.library.pending.removeListener(_onPending);
     widget.library.removeListener(_onLibrary);
     widget.library.fonts.removeListener(_onFonts);
     widget.library.readerClosed();
@@ -131,83 +145,239 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   String get _folder => nameOf(widget.dir);
 
-  // --------------------------------------------------------- os comentários --
+  // ---------------------------------------------------- a Revisão (D-161) --
 
-  /// As conversas da cópia, pelo parágrafo: ele muda de lugar ao se escrever.
-  final _threadsAt = <Key, List<BookThread>>{};
+  late final ReviewSession _review = ReviewSession(
+    widget.library.pending,
+    _folder,
+    widget.doc.id,
+  );
 
-  /// As abertas do parágrafo [x], com o que se fez aqui.
-  List<BookThread> _openIn(PageItem x) {
-    final all = _threadsAt[x.key];
-    if (all == null) return const [];
-    return [
-      for (final t in widget.library.pending.commentsOver(
-        _folder,
-        widget.doc.id,
-        all,
-      ))
-        if (!t.resolved) t,
-    ];
+  bool _can(String what) =>
+      widget.library.isLinked(_folder) &&
+      (widget.library.desk?.can(what) ?? false);
+
+  /// O texto como as decisões o deixaram.
+  void _onReview() {
+    for (final x in _editor.items) {
+      final now = _review.blocksOf(x);
+      if (identical(now, x.blocks)) continue;
+      x.blocks = now;
+    }
+    if (_review.current case final e?) {
+      _show(e);
+    } else if (_review.finished) {
+      _bars.value = true;
+      unawaited(_findNext());
+    }
+    setState(() {});
   }
 
-  /// A conversa aberta no cartão; o texto continua à vista (D-149).
-  CommentKey? _talk;
+  void _openReview() {
+    _bars.value = true;
+    if (_review.left.firstOrNull case final e?) return _review.open(e);
+    final n = _review.sum;
+    if (n.yes + n.no + n.resolved + n.removed > 0) return _review.finish();
+    if (_review.resolved.isNotEmpty) return _showList();
+    _say(AppLocalizations.of(context).reviewNone);
+  }
 
-  /// Todas as do texto, com o que se fez aqui, e a vez da aberta (-1: nenhuma).
-  (List<BookThread>, int) get _talks {
-    final talk = _talk, read = _read;
-    if (talk == null || read == null) return (const [], -1);
-    final all = widget.library.pending.commentsOver(
+  void _showList() => unawaited(
+    showReviewList(
+      context,
+      session: _review,
+      canDecide: _can('revisao'),
+      onPick: _review.open,
+    ),
+  );
+
+  /// Deixa o trecho de [e] entre o aviso do alto e o cartão.
+  void _show(ReviewEntry e, {bool again = false}) {
+    final item = e.item;
+    final at = item == null ? -1 : _editor.items.indexOf(item);
+    _bars.value = true;
+    if (at < 0) return;
+    const room = 96.0;
+    var down = 0.0;
+    if (_boxOf(at) case (final RenderBox box, final RenderBox port)) {
+      final top = box.localToGlobal(Offset.zero, ancestor: port).dy;
+      // Num parágrafo comprido, mais ou menos a linha dele.
+      final part = e.offset / max(1, item!.plain.length);
+      down = box.size.height * part.clamp(0.0, 1.0);
+      final y = top + down;
+      if (y >= topBarHeight + (_review.undo == null ? 0 : room) &&
+          y <= port.size.height * 0.45) {
+        return;
+      }
+    } else if (!again) {
+      // Longe, ainda não tem altura: vai até ele, e aí se acerta.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _review.current?.id == e.id) {
+          setState(() => _show(e, again: true));
+        }
+      });
+    }
+    _editor.start = at;
+    _restart(at == 0 && down < room ? null : down - topBarHeight - room);
+    _settleAfterFrame();
+  }
+
+  void _undoReview() {
+    if (!_review.undoLast()) {
+      _say(AppLocalizations.of(context).reviewUndoLate);
+    }
+  }
+
+  /// O próximo capítulo com algo por rever, e quanto; se não há depois deste,
+  /// desde o começo.
+  (BookNode, int)? _next;
+  Future<void> _findNext() async {
+    _next = null;
+    if (!widget.doc.inManuscript) return;
+    final all = _copy.chapters.toList();
+    final here = all.indexWhere((c) => c.id == widget.doc.id);
+    final rest = [
+      for (final c in [...all.skip(here + 1), ...all.take(max(0, here))])
+        if (c.file case final f? when !f.startsWith('/') && !f.contains('..'))
+          c,
+    ];
+    final pending = widget.library.pending;
+    final found = await nextToReview(
+      [for (final c in rest) '${widget.dir}/${c.file}'],
+      [for (final c in rest) pending.verdictsOf(_folder, c.id).keys.toSet()],
+      [
+        for (final c in rest)
+          {
+            for (final x in pending.commentsIn(_folder, c.id))
+              if (x.action == CommentAction.resolve ||
+                  x.action == CommentAction.remove)
+                x.at,
+          },
+      ],
+    );
+    if (!mounted || found == null) return;
+    setState(() => _next = (rest[found.$1], found.$2));
+  }
+
+  /// O comentário que se escreve agora.
+  CommentAnchor? _commenting;
+
+  /// Comentar o trecho selecionado: o do primeiro parágrafo dele.
+  void _comment() {
+    final a = _editor.from, b = _editor.to;
+    final x = _editor.items[a.para];
+    final end = b.para == a.para ? b.offset : x.plain.length;
+    final raw = x.keptIn(a.offset, end), quote = raw.trim();
+    if (quote.isEmpty) return;
+    final anchor = (
+      para: a.para,
+      text: x.para.text,
+      quote: quote,
+      offset: x.keptIn(0, a.offset).length + raw.length - raw.trimLeft().length,
+    );
+    _touch.currentState?.clear();
+    _review.close();
+    setState(() {
+      _commenting = anchor;
+      _bars.value = true;
+    });
+    _show(TalkEntry(x, 0, _asThread(anchor)));
+  }
+
+  static BookThread _asThread(CommentAnchor a) => BookThread(
+    BookComment(const (author: '', date: '', text: ''), quote: a.quote),
+    const [],
+    resolved: false,
+    para: a.para,
+    offset: a.offset,
+  );
+
+  void _saveComment(String text) {
+    widget.library.pending.addComment(
       _folder,
       widget.doc.id,
-      read.threads,
+      _commenting!,
+      text,
     );
-    return (all, all.indexWhere((t) => t.root.key == talk));
+    _review.refresh();
+    setState(() => _commenting = null);
   }
 
-  void _showComments() {
-    final all = _read?.threads ?? const [];
-    if (all.isEmpty) {
-      return _say(AppLocalizations.of(context).commentsNone);
+  /// A cor de um trecho que a Revisão marca; o da sugestão aberta tem fundo.
+  TextStyle? _tint(TextRun r) {
+    final c = ReviewColors.of(Theme.of(context).colorScheme);
+    final kind = r.changes.map(_review.kindOf).nonNulls.firstOrNull;
+    if (kind == null) return null;
+    final open = _review.isCurrent(r);
+    if (r.gone) {
+      return TextStyle(
+        color: c.delete,
+        backgroundColor: open ? c.deleteWash : null,
+        decoration: TextDecoration.lineThrough,
+      );
     }
-    _openTalk(all.first);
+    final (color, style) = switch (kind) {
+      ReviewKind.move || ReviewKind.other => (c.format, null),
+      ReviewKind.format => (null, TextDecorationStyle.dotted),
+      _ => (c.insert, null),
+    };
+    return TextStyle(
+      color: color,
+      backgroundColor: open ? c.insertWash : null,
+      decoration: TextDecoration.underline,
+      decorationStyle: style,
+    );
   }
 
-  void _closeTalk() => setState(() => _talk = null);
-
-  /// Abre a conversa [t], com o trecho dela acima do cartão.
-  void _openTalk(BookThread t) {
-    final at = _editor.items.indexWhere(
-      (x) => _threadsAt[x.key]?.any((o) => o.root.key == t.root.key) ?? false,
-    );
-    var inSight = at < 0;
-    if (at >= 0) {
-      if (_boxOf(at) case (final RenderBox box, final RenderBox port)) {
-        final top = box.localToGlobal(Offset.zero, ancestor: port).dy;
-        inSight =
-            top >= topBarHeight &&
-            top + box.size.height <= port.size.height * 0.5;
+  /// O que está marcado debaixo do dedo.
+  ReviewEntry? _markAt(Pos p) {
+    if (_editor.writing || p.para >= _editor.items.length) return null;
+    final x = _editor.items[p.para];
+    var at = 0;
+    for (final b in x.shown(_read!.styles)) {
+      final length = b.runs.fold(0, (n, r) => n + r.text.length);
+      if (p.offset > at + length) {
+        at += length;
+        continue;
       }
+      var run = at;
+      for (final r in b.runs) {
+        final end = run + r.text.length;
+        if (p.offset >= run && p.offset < end) {
+          if (_review.entryOf(r) case final e?) return e;
+        }
+        run = end;
+      }
+      for (final e in _review.talks) {
+        if (!identical(e.item, x)) continue;
+        for (final (from, to) in _marksIn(b, [e.thread])) {
+          if (p.offset - at >= from && p.offset - at < to) return e;
+        }
+      }
+      return null;
     }
-    setState(() {
-      _talk = t.root.key;
-      _bars.value = true;
-      if (inSight) return;
-      _editor.start = at;
-      _restart();
-    });
-    if (!inSight) _settleAfterFrame();
+    return null;
   }
 
   /// Onde o trecho de cada conversa está no bloco [b]: a vez dele mais perto
   /// de onde o comentário está.
   static List<(int, int)> _marksIn(TextBlock b, List<BookThread> threads) {
-    final text = b.runs.map((r) => r.text).join();
+    // O trecho não conta o que a Revisão quer tirar do meio dele.
+    final text = StringBuffer(), where = <int>[];
+    var at = 0;
+    for (final r in b.runs) {
+      if (!r.gone) {
+        text.write(r.text);
+        where.addAll([for (var i = 0; i < r.text.length; i++) at + i]);
+      }
+      at += r.text.length;
+    }
+    final said = text.toString();
     return [
       for (final t in threads)
         if (t.root.quote.isNotEmpty)
-          if (_nearest(text, t.root.quote, t.offset) case final at?)
-            (at, at + t.root.quote.length),
+          if (_nearest(said, t.root.quote, t.offset) case final at?)
+            (where[at], where[at + t.root.quote.length - 1] + 1),
     ];
   }
 
@@ -389,6 +559,9 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     unawaited(_load(keep: true));
   }
 
+  /// O que se escreve num parágrafo muda o lugar dos comentários daqui.
+  void _onPending() => _review.refresh();
+
   void _onEditor() {
     if (_editor.writing) {
       _bars.value = true;
@@ -510,17 +683,9 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     _read = read;
     _failed = false;
     _editor.put(items, base, at: at);
-    _threadsAt
-      ..clear()
-      ..addAll({
-        for (final t in read.threads)
-          if (t.para >= 0 && t.para < _editor.items.length)
-            _editor.items[t.para].key: const [],
-      });
-    for (final t in read.threads) {
-      if (t.para < 0 || t.para >= _editor.items.length) continue;
-      final k = _editor.items[t.para].key;
-      _threadsAt[k] = [..._threadsAt[k]!, t];
+    _review.put(read, _editor.items);
+    for (final x in _editor.items) {
+      x.blocks = _review.blocksOf(x);
     }
     // O mesmo texto, com outra cara ou nem isso: a lista continua.
     if (!identical(_editor.items, items)) {
@@ -669,7 +834,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
       if (!_byHand) _run = 0;
     } else if (n is ScrollUpdateNotification &&
         _byHand &&
-        _talk == null &&
+        !_review.isOpen &&
         !_editor.writing &&
         !MediaQuery.accessibleNavigationOf(context)) {
       final delta = n.scrollDelta ?? 0;
@@ -726,12 +891,16 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     TextAffinity affinity = TextAffinity.downstream,
     bool seen = true,
   }) {
-    if (_talk != null && seen) return _closeTalk();
+    if (seen && _commenting == null) {
+      if (_markAt(at) case final e?) return _review.open(e);
+    }
+    if (_review.isOpen && seen) return _review.close();
     if (seen && !_bars.value) {
       _bars.value = true;
       return;
     }
     final l10n = AppLocalizations.of(context);
+    if (_commenting != null) return;
     if (_canWrite) {
       if (_editor.items[at.para].para.locked) {
         return _say(l10n.writeLocked);
@@ -752,7 +921,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
 
   /// Lendo, há um trecho selecionado: as barras saem de cima das alças.
   void _onSelection(bool some) {
-    if (some && _talk != null) _closeTalk();
+    if (some) _review.close();
     if (!MediaQuery.accessibleNavigationOf(context)) _bars.value = !some;
     setState(() {});
   }
@@ -792,6 +961,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     bool replace = false,
     int? at,
     bool write = false,
+    bool review = false,
   }) {
     _editor.close();
     final route = MaterialPageRoute<void>(
@@ -802,6 +972,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
         doc: doc,
         at: at,
         write: write,
+        review: review,
       ),
     );
     if (replace) {
@@ -960,10 +1131,15 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final writing = _editor.writing;
     return PopScope(
-      canPop: !writing && _talk == null && _editor.collapsed,
+      canPop:
+          !writing &&
+          !_review.isOpen &&
+          _commenting == null &&
+          _editor.collapsed,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
-        if (_talk != null) return _closeTalk();
+        if (_commenting != null) return setState(() => _commenting = null);
+        if (_review.isOpen) return _review.close();
         if (!writing) return _touch.currentState?.clear();
         // O voltar tira o painel antes de encerrar a escrita.
         _editor.panel != null ? _editor.showKeyboard() : _editor.close();
@@ -1002,7 +1178,8 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     final l10n = AppLocalizations.of(context);
     final node = widget.doc.node, pending = widget.library.pending;
     final (before, after) = _around;
-    final (talks, talk) = _talks;
+    final open = _review.current, waiting = _review.left.length;
+    final marked = _review.suggestions.isNotEmpty;
     Neighbor? neighbor(BookNode? n) => n == null
         ? null
         : (
@@ -1020,40 +1197,101 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
             shown: _bars,
             out: const Offset(0, -1),
             child: TopBar(
-              title: talk < 0 ? _title : l10n.commentCount(talks.length),
+              title: _review.clean
+                  ? l10n.reviewCleanTitle
+                  : open != null && waiting > 0
+                  ? l10n.reviewLeft(waiting)
+                  : _title,
               count: _editor.writing ? _count(context, l10n) : null,
               problem: pending.failed ? l10n.writeDisk : null,
               onBack: () {
-                if (_talk != null) return _closeTalk();
+                if (_commenting != null) {
+                  return setState(() => _commenting = null);
+                }
+                if (_review.isOpen) return _review.close();
                 _editor.close();
                 Navigator.of(context).pop();
               },
               menu: _editor.writing
                   ? WriteActions(editor: _editor)
-                  : talk < 0
-                  ? _menu(l10n)
-                  : null,
+                  : marked || _review.clean
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: _review.clean
+                              ? l10n.reviewMarks
+                              : l10n.reviewClean,
+                          isSelected: _review.clean,
+                          onPressed: () => _review.clean = !_review.clean,
+                          icon: const Icon(Icons.visibility_outlined),
+                          selectedIcon: const Icon(
+                            Icons.visibility_off_outlined,
+                          ),
+                        ),
+                        if (!_review.isOpen) ?_menu(l10n),
+                      ],
+                    )
+                  : _review.isOpen
+                  ? null
+                  : _menu(l10n),
             ),
           ),
         ),
-        if (talk >= 0)
+        if (_review.undo case final u? when _review.isOpen)
+          Positioned(
+            left: 16,
+            right: 16,
+            top: topBarHeight + 4,
+            child: UndoPill(say: u.say, onUndo: _undoReview),
+          ),
+        if (_commenting case final a?)
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: CommentCard(
-              key: ValueKey(talks[talk].root.key),
+            child: NewCommentCard(
+              quote: a.quote,
+              onSave: _saveComment,
+              onCancel: () => setState(() => _commenting = null),
+            ),
+          )
+        else if (open != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ReviewCard(
+              key: ValueKey(open.id),
               library: widget.library,
-              folder: _folder,
-              doc: widget.doc.id,
-              thread: talks[talk],
-              copy: _read!.threads.firstWhere(
-                (t) => t.root.key == talks[talk].root.key,
+              session: _review,
+              entry: open,
+              onGo: _review.open,
+              onList: _showList,
+            ),
+          )
+        else if (_review.finished)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ReviewDoneCard(
+              session: _review,
+              chapter: widget.doc.inManuscript,
+              next: switch (_next) {
+                (final BookNode n, final int count) => l10n.reviewNextChapter(
+                  n.title,
+                  count,
+                ),
+                null => null,
+              },
+              onNext: () => _go(
+                ReadingDoc.chapter(_next!.$1),
+                replace: true,
+                review: true,
               ),
-              onBefore: talk > 0 ? () => _openTalk(talks[talk - 1]) : null,
-              onNext: talk + 1 < talks.length
-                  ? () => _openTalk(talks[talk + 1])
-                  : null,
+              onRead: _review.close,
+              onList: _showList,
             ),
           )
         else if (!_editor.writing)
@@ -1068,7 +1306,8 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
                 before: neighbor(before),
                 after: neighbor(after),
                 onSize: _showSize,
-                onComments: _showComments,
+                toReview: waiting,
+                onReview: _openReview,
                 onSearch: _search,
                 onPlan: node == null
                     ? null
@@ -1153,6 +1392,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
           onSelection: _onSelection,
           onRemove: _remove,
           onFormat: _formatSelected,
+          onComment: _can('revisao') ? _comment : null,
           onScrolled: _settleAfterFrame,
           child: CustomScrollView(
             key: const Key('leitura'),
@@ -1216,14 +1456,15 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
     const side = EdgeInsets.only(right: _side);
     var blocks = x.shown(read.styles);
     final locked = x.para.locked, empty = blocks.isEmpty;
-    final open = _openIn(x);
+    final open = _review.talksIn(x);
     // Com uma conversa aberta, só o trecho dela.
-    final marked = _talk == null
-        ? open
-        : [
-            for (final t in _threadsAt[x.key] ?? const <BookThread>[])
-              if (t.root.key == _talk) t,
-          ];
+    final marked = switch ((_commenting, _review.current)) {
+      (final CommentAnchor a, _) => [if (a.para == i) _asThread(a)],
+      (_, TalkEntry(:final thread, :final item)) => [
+        if (identical(item, x)) thread,
+      ],
+      _ => _review.clean ? const <BookThread>[] : open,
+    };
     if (empty) {
       if (!x.touched) return const SizedBox.shrink();
       // Um vazio que se acabou de fazer ocupa a linha dele.
@@ -1251,6 +1492,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
               marks: blocks.length == 1 && marked.isNotEmpty
                   ? _marksIn(b, marked)
                   : const [],
+              tint: _tint,
             ),
         ],
       ),
@@ -1302,8 +1544,10 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
             child: IconButton(
               tooltip: l10n.commentCount(open.length),
               padding: const EdgeInsets.only(left: 26),
-              color: Theme.of(context).colorScheme.primary,
-              onPressed: () => _openTalk(open.first),
+              color: ReviewColors.of(Theme.of(context).colorScheme).comment,
+              onPressed: () => _review.open(
+                _review.talks.firstWhere((e) => identical(e.item, x)),
+              ),
               icon: const Icon(Icons.chat_bubble_outline, size: 18),
             ),
           ),

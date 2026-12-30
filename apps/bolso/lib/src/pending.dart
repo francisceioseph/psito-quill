@@ -16,6 +16,7 @@ import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/odf_text.dart' show textWordCount;
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/review.dart';
 import 'package:psito_quill_sync/packet.dart';
 
 class _BookPending {
@@ -379,13 +380,18 @@ class Pending extends ChangeNotifier {
     String doc,
     List<BookThread> threads,
   ) {
+    final mine = commentsIn(folder, doc);
+    return mine.isEmpty ? threads : withChanges(threads, mine, '');
+  }
+
+  /// O que se fez nos comentários de [doc] e o computador ainda não tem.
+  List<CommentChange> commentsIn(String folder, String doc) {
     final b = _of(folder);
-    final mine = [
+    return [
       for (final p in [?b.sent, b.now])
         for (final c in p.comments)
           if (c.doc == doc) c,
     ];
-    return mine.isEmpty ? threads : withChanges(threads, mine, '');
   }
 
   /// Faz [action] na conversa [t] (a da cópia) do documento [doc].
@@ -402,30 +408,37 @@ class Pending extends ChangeNotifier {
     CommentChange change(int late) => (
       id: _newId('k'),
       doc: doc,
-      at: t.root.key,
+      at: t.origin,
       action: action,
       text: text.trim(),
       // Duas iguais no mesmo segundo seriam a mesma.
       when: commentDate(when.add(Duration(seconds: late)).toIso8601String()),
+      anchor: null,
     );
     var c = change(0);
-    // Resolver e reabrir antes de ir se anulam.
+    // Resolver e reabrir antes de ir se anulam, e do que se editou vale a última.
+    // Apagar leva o que se fez nele aqui.
+    bool replaced(CommentAction was) => switch (action) {
+      CommentAction.resolve || CommentAction.reopen =>
+        was == CommentAction.resolve || was == CommentAction.reopen,
+      CommentAction.edit => was == CommentAction.edit,
+      CommentAction.remove => true,
+      _ => false,
+    };
     final rest = [
       for (final x in b.now.comments)
-        if (reply ||
-            x.action == CommentAction.reply ||
-            x.doc != doc ||
-            x.at != t.root.key)
-          x,
+        if (x.doc != doc || x.at != t.origin || !replaced(x.action)) x,
     ];
-    BookThread over(Iterable<CommentChange> now) => withChanges(
-      [t],
-      [
-        for (final x in [...?b.sent?.comments, ...now])
-          if (x.doc == doc) x,
-      ],
-      '',
-    ).single;
+    BookThread over(Iterable<CommentChange> now) =>
+        withChanges(
+          [t],
+          [
+            for (final x in [...?b.sent?.comments, ...now])
+              if (x.doc == doc) x,
+          ],
+          '',
+        ).firstOrNull ??
+        t;
     final there = over(rest);
     for (var i = 1; reply && commentDone(there, c); i++) {
       c = change(i);
@@ -436,7 +449,64 @@ class Pending extends ChangeNotifier {
     );
   }
 
-  /// O id da resposta daqui, se ela ainda não foi; vazio se está a caminho.
+  /// Um comentário novo em [anchor], no documento [doc].
+  void addComment(
+    String folder,
+    String doc,
+    CommentAnchor anchor,
+    String text, {
+    DateTime? at,
+  }) {
+    final now = _of(folder).now.comments;
+    var when = at ?? DateTime.now();
+    String said() => commentDate(when.toIso8601String());
+    while (now.any((c) => c.when == said())) {
+      when = when.add(const Duration(seconds: 1));
+    }
+    _replace(
+      folder,
+      comments: [
+        ...now,
+        (
+          id: _newId('k'),
+          doc: doc,
+          at: (author: '', date: said(), text: text.trim()),
+          action: CommentAction.create,
+          text: text.trim(),
+          when: said(),
+          anchor: anchor,
+        ),
+      ],
+    );
+  }
+
+  /// Muda o texto de um comentário daqui que ainda não foi.
+  void rewriteComment(String folder, String id, String text) => _replace(
+    folder,
+    comments: [
+      for (final c in _of(folder).now.comments)
+        c.id == id
+            ? (
+                id: id,
+                doc: c.doc,
+                at: (
+                  author: c.at.author,
+                  date: c.at.date,
+                  text: c.action == CommentAction.create
+                      ? text.trim()
+                      : c.at.text,
+                ),
+                action: c.action,
+                text: text.trim(),
+                when: c.when,
+                anchor: c.anchor,
+              )
+            : c,
+    ],
+  );
+
+  /// O id da resposta ou do comentário daqui, se ainda não foi; vazio se está a
+  /// caminho.
   String replyId(String folder, String doc, String when, String text) =>
       _of(folder).now.comments
           .where((c) => c.doc == doc && c.when == when && c.text == text)
@@ -452,6 +522,61 @@ class Pending extends ChangeNotifier {
     ],
   );
 
+  // ----------------------------------------------- as sugestões (D-161) --
+
+  /// O que se decidiu das sugestões de [doc], pela chave de cada uma.
+  Map<ReviewKey, ReviewChange> verdictsOf(String folder, String doc) {
+    final b = _of(folder);
+    return {
+      for (final p in [?b.sent, b.now])
+        for (final r in p.reviews)
+          if (r.doc == doc) r.at: r,
+    };
+  }
+
+  /// Decide as sugestões [keys]; com [text], ele entra no lugar.
+  void putVerdict(
+    String folder,
+    String doc,
+    Iterable<ReviewKey> keys,
+    Verdict verdict, {
+    String text = '',
+  }) {
+    final all = keys.toSet();
+    _replace(
+      folder,
+      reviews: [
+        for (final r in _of(folder).now.reviews)
+          if (r.doc != doc || !all.contains(r.at)) r,
+        for (final k in all)
+          (id: _newId('r'), doc: doc, at: k, verdict: verdict, text: text),
+      ],
+    );
+  }
+
+  /// O que se decidiu até agora e ainda não foi, para o desfazer voltar a ele.
+  ({List<ReviewChange> reviews, List<CommentChange> comments}) decidedNow(
+    String folder,
+  ) {
+    final now = _of(folder).now;
+    return (reviews: now.reviews, comments: now.comments);
+  }
+
+  /// Volta ao que estava em [was]. false: já foi para o computador.
+  bool undoTo(
+    String folder,
+    ({List<ReviewChange> reviews, List<CommentChange> comments}) was,
+    ({List<ReviewChange> reviews, List<CommentChange> comments}) then,
+  ) {
+    final now = _of(folder).now;
+    if (!identical(now.reviews, then.reviews) ||
+        !identical(now.comments, then.comments)) {
+      return false;
+    }
+    _replace(folder, reviews: was.reviews, comments: was.comments);
+    return true;
+  }
+
   // ------------------------------------------------------------- a troca --
 
   bool hasUnsent(String folder) {
@@ -462,9 +587,9 @@ class Pending extends ChangeNotifier {
   /// Há algo novo, ainda fora de um pacote.
   bool hasFresh(String folder) => !_of(folder).now.isEmpty;
 
-  /// O mesmo, sem contar os comentários: eles não têm base.
+  /// O mesmo, sem contar os comentários e as sugestões: eles não têm base.
   bool hasFreshText(String folder) =>
-      !_of(folder).now.copyWith(comments: const []).isEmpty;
+      !_of(folder).now.copyWith(comments: const [], reviews: const []).isEmpty;
 
   DocState stateOf(String folder, String id) {
     bool has(ChangePacket? p) =>
@@ -475,6 +600,7 @@ class Pending extends ChangeNotifier {
             p.titles.any((x) => x.id == id) ||
             p.notes.any((x) => x.id == id) ||
             p.comments.any((x) => x.doc == id) ||
+            p.reviews.any((x) => x.doc == id) ||
             p.plans.any((x) => x.id == id));
     final b = _of(folder);
     return has(b.now)
@@ -487,12 +613,14 @@ class Pending extends ChangeNotifier {
   /// O pacote a mandar: o que ficou de antes ou, com [fresh], o de agora, que
   /// se congela. null: nada. Um computador que não sabe de [notes] as recebe
   /// como rascunhos: cair caladas, nunca. Um que não sabe de [comments] não os
-  /// recebe, e eles esperam aqui.
+  /// recebe, e eles esperam aqui; o mesmo com a [review] (D-161): as sugestões e
+  /// os comentários novos, editados e apagados.
   ChangePacket? toSend(
     String folder, {
     bool fresh = true,
     bool notes = true,
     bool comments = true,
+    bool review = true,
   }) {
     final b = _of(folder);
     final sent = b.sent, now = b.now;
@@ -505,6 +633,26 @@ class Pending extends ChangeNotifier {
       rest = rest.copyWith(comments: [...next.comments, ...rest.comments]);
       next = next.copyWith(comments: const []);
       if (next.isEmpty) next = null;
+    }
+    if (next != null && !review) {
+      final held = [
+        for (final c in next.comments)
+          if (c.action.isNew) c,
+      ];
+      if (held.isNotEmpty || next.reviews.isNotEmpty) {
+        rest = rest.copyWith(
+          comments: [...held, ...rest.comments],
+          reviews: [...next.reviews, ...rest.reviews],
+        );
+        next = next.copyWith(
+          comments: [
+            for (final c in next.comments)
+              if (!c.action.isNew) c,
+          ],
+          reviews: const [],
+        );
+        if (next.isEmpty) next = null;
+      }
     }
     if (next != null && !notes && next.notes.isNotEmpty) {
       next = next.copyWith(
@@ -558,6 +706,7 @@ class Pending extends ChangeNotifier {
     List<PlanChange>? plans,
     List<NewNote>? notes,
     List<CommentChange>? comments,
+    List<ReviewChange>? reviews,
     List<NewChapter>? chapters,
     List<TitleChange>? titles,
   }) {
@@ -568,6 +717,7 @@ class Pending extends ChangeNotifier {
       plans: plans,
       notes: notes,
       comments: comments,
+      reviews: reviews,
       chapters: chapters,
       titles: titles,
     );

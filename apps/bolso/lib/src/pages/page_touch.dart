@@ -29,6 +29,7 @@ class PageTouch extends StatefulWidget {
     required this.onRemove,
     required this.onFormat,
     required this.onScrolled,
+    this.onComment,
     required this.child,
   });
   final PageEditor editor;
@@ -48,6 +49,9 @@ class PageTouch extends StatefulWidget {
   /// Lendo: tirar o trecho, com o aviso; false se não se pode.
   final bool Function() onRemove;
   final VoidCallback onFormat;
+
+  /// Comentar o trecho; null se não se pode.
+  final VoidCallback? onComment;
 
   /// A página andou com o dedo na borda, e parou.
   final VoidCallback onScrolled;
@@ -569,6 +573,11 @@ class PageTouchState extends State<PageTouch>
               label: l10n.selectionCopy,
             ),
           ],
+          if (some && !writing && widget.onComment != null)
+            item(() {
+              _hideMenu();
+              widget.onComment!();
+            }, label: l10n.commentDo),
           if (writing) item(paste, type: ContextMenuButtonType.paste),
           if (some && widget.canWrite && !writing) ...[
             item(() {

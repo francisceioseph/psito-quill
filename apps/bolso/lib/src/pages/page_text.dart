@@ -6,8 +6,10 @@ import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/chapter_text.dart';
 import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart' show alignParas;
+import 'package:psito_quill_book/odt_zip.dart';
 import 'package:psito_quill_book/overlay.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/review.dart';
 import 'package:psito_quill_book/text_look.dart' show isWritingStyle;
 
 /// O que se lê: o id e o arquivo (relativo à pasta do livro), e a ficha do
@@ -55,6 +57,8 @@ class PageText {
     List<Para> now, {
     required this.offered,
     this.threads = const [],
+    this.suggestions = const [],
+    this.changesAt = const {},
     double? bodySize,
   }) : notes = text.notes,
        styles = _withHeadings({for (final s in text.styles) s.name: s.look}),
@@ -85,11 +89,16 @@ class PageText {
             bodySize: like?.bodySize,
           );
         }
-        final text = readChapterText(path), doc = readParagraphs(path);
+        final text = readChapterText(path, review: true);
+        final doc = readParagraphs(path);
         if (text == null || doc == null) return null;
         // Onde cada parágrafo do arquivo está no texto de agora.
         final threads = readThreads(path) ?? const [];
-        final spot = now == null || threads.isEmpty
+        final xml = doc.tracked ? readOdtContent(path) : null;
+        final suggestions = xml == null
+            ? const <BookSuggestion>[]
+            : suggestionsOn(xml);
+        final spot = now == null || threads.isEmpty && suggestions.isEmpty
             ? null
             : alignParas(doc.paras, now);
         return PageText._(
@@ -101,6 +110,13 @@ class PageText {
             for (final t in threads)
               t.para < 0 || spot == null ? t : t.copyWith(para: spot[t.para]),
           ],
+          suggestions: suggestions,
+          changesAt: {
+            for (final MapEntry(:key, :value) in text.changesAt.entries)
+              key: spot == null || value < 0 || value >= spot.length
+                  ? value
+                  : spot[value],
+          },
           offered: [
             for (final s in text.styles)
               if (isWritingStyle(s.name)) s.name,
@@ -134,6 +150,10 @@ class PageText {
 
   /// As conversas da cópia, com o parágrafo de agora.
   final List<BookThread> threads;
+
+  /// As sugestões por decidir, e o parágrafo de cada marca (D-161).
+  final List<BookSuggestion> suggestions;
+  final Map<String, int> changesAt;
 
   /// O que cada parágrafo mostra, e a cara dele.
   late final List<List<TextBlock>> blocks;

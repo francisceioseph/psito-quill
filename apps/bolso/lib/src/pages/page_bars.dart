@@ -1,6 +1,6 @@
 // As duas barras da página (D-139, D-149): em cima, voltar e o título, ou
 // quanto se escreveu; embaixo, ao alcance do polegar, os capítulos vizinhos, o
-// plano, a letra, os comentários e a busca. As duas ficam
+// plano, a letra, a Revisão e a busca. As duas ficam
 // por cima do texto, somem ao rolar para a frente e voltam ao rolar para trás:
 // o texto não anda com elas.
 import 'package:flutter/material.dart';
@@ -139,12 +139,16 @@ class BottomPill extends StatelessWidget {
     this.after,
     this.onPlan,
     required this.onSize,
-    required this.onComments,
+    required this.toReview,
+    required this.onReview,
     required this.onSearch,
   });
   final Neighbor? before, after;
   final VoidCallback? onPlan;
-  final VoidCallback onSize, onComments, onSearch;
+  final VoidCallback onSize, onReview, onSearch;
+
+  /// Quantas sugestões e comentários esperam.
+  final int toReview;
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +180,21 @@ class BottomPill extends StatelessWidget {
                   ),
                 if (onPlan != null) button(Icons.checklist, l10n.plan, onPlan),
                 button(Icons.format_size, l10n.textSize, onSize),
-                button(Icons.chat_bubble_outline, l10n.comments, onComments),
+                IconButton(
+                  tooltip: toReview == 0
+                      ? l10n.review
+                      : l10n.reviewButton(toReview),
+                  onPressed: onReview,
+                  icon: Badge(
+                    isLabelVisible: toReview > 0,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    textColor: Theme.of(context).colorScheme.onPrimary,
+                    label: ExcludeSemantics(
+                      child: Text(toReview > 99 ? '99+' : '$toReview'),
+                    ),
+                    child: const Icon(Icons.chat_bubble_outline),
+                  ),
+                ),
                 button(Icons.search, l10n.findInBook, onSearch),
                 if (chapters)
                   go(

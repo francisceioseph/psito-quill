@@ -885,7 +885,7 @@ class PageEditor extends ChangeNotifier implements LiveText {
       if (t.isEmpty) continue;
       paras.add(
         x.para.locked
-            ? Para(body, [ParaRun(t.substring(f, z))])
+            ? Para(body, [ParaRun(x.keptIn(f, z))])
             : x.para.withRuns(cutRuns(x.para.runs, f, z)),
       );
     }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:psito_quill_book/chapter_text.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../theme.dart';
 import '../typeset.dart';
 import 'page_marks.dart';
 
@@ -16,7 +17,11 @@ class BlockView extends StatefulWidget {
     this.onLink,
     this.onNote,
     this.marks = const [],
+    this.tint,
   });
+
+  /// A cara de um trecho que a Revisão marca (D-161).
+  final TextStyle? Function(TextRun run)? tint;
 
   /// Os trechos comentados: de onde até onde, no texto do bloco.
   final List<(int, int)> marks;
@@ -147,6 +152,7 @@ class _BlockViewState extends State<BlockView> {
     final href = r.href, onLink = widget.onLink;
     // Só os links do livro levam a algum lugar; os outros são texto.
     final live = href != null && href.startsWith('quill:') && onLink != null;
+    final tint = r.changes.isEmpty ? null : widget.tint?.call(r);
     return TextSpan(
       text: r.text,
       style: TextStyle(
@@ -165,9 +171,14 @@ class _BlockViewState extends State<BlockView> {
             : page == null
             ? null
             : FontStyle.normal,
-        color: live ? colors.primary : page?.colorOf(r.color),
-        backgroundColor: marked ? colors.primaryContainer : null,
-        decoration: r.underline || r.strike || live
+        color: tint?.color ?? (live ? colors.primary : page?.colorOf(r.color)),
+        backgroundColor:
+            tint?.backgroundColor ??
+            (marked ? ReviewColors.of(colors).commentWash : null),
+        decorationStyle: tint?.decorationStyle,
+        decoration: tint?.decoration != null
+            ? tint!.decoration
+            : r.underline || r.strike || live
             ? TextDecoration.combine([
                 if (r.underline || live) TextDecoration.underline,
                 if (r.strike) TextDecoration.lineThrough,
