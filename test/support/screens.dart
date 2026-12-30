@@ -151,6 +151,95 @@ String _makeBook(Harness h) {
   return dir;
 }
 
+/// Para o mouse no ponto [twips] da página, o bastante para o cartão vir.
+Future<TestGesture> hoverReview(
+  WidgetTester tester,
+  Harness h,
+  Offset twips,
+) async {
+  final view = find.byType(DocumentView);
+  final g = PageGeometry(
+    zoom: h.doc.zoom,
+    viewSize: tester.getSize(view),
+    documentTwips: h.doc.documentSize,
+    devicePixelRatio: 1,
+  );
+  final at = tester.getTopLeft(view) + g.toLocal(twips & Size.zero).topLeft;
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: at - const Offset(4, 0));
+  await tester.pump();
+  await mouse.moveTo(at);
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(milliseconds: 400));
+  return mouse;
+}
+
+/// Uma alteração de cada tipo (D-158): a inserção, a troca, o movido e a
+/// formatação, com o trecho cortado pelo motor e o texto inteiro na cópia.
+void addReviewSample(Harness h) {
+  final date = DateTime(2026, 12, 29, 21, 57);
+  TrackedChange change(
+    int index,
+    TrackedChangeKind kind,
+    String description,
+    List<Rect> range,
+  ) => TrackedChange(
+    index: index,
+    kind: kind,
+    author: 'IA (Claude)',
+    description: description,
+    comment: index == 2 || index == 3
+        ? 'Repete o “Depois” da linha de cima\n'
+        : '',
+    date: date,
+    range: range,
+  );
+  const moved =
+      'Ele se levantou, puxou a calça pelo cós e ajeitou o cinto de couro. A '
+      'fivela de aço brilhou sob a luz da sala. Depois saiu, com passos '
+      'pesados, em direção à escada, sem fazer barulho.';
+  h.kit.changes.addAll([
+    change(1, TrackedChangeKind.insert, 'Inserir “um”', const [
+      Rect.fromLTWH(1440, 1440, 900, 280),
+    ]),
+    change(2, TrackedChangeKind.delete, 'Excluir “Depois d...idade, ”', const [
+      Rect.fromLTWH(1440, 2000, 2600, 280),
+    ]),
+    change(3, TrackedChangeKind.insert, 'Inserir “A chave ...rar, e ”', const [
+      Rect.fromLTWH(4040, 2000, 1600, 280),
+    ]),
+    // A primeira linha não vem primeiro, como na 24.2.
+    change(4, TrackedChangeKind.insert, 'Inserir “Ele se ...arulho.”', const [
+      Rect.fromLTWH(1440, 3280, 7000, 280),
+      Rect.fromLTWH(1440, 3000, 9000, 280),
+    ]),
+    change(5, TrackedChangeKind.format, 'Atributos modificados', const [
+      Rect.fromLTWH(1440, 4000, 700, 280),
+    ]),
+    change(6, TrackedChangeKind.delete, 'Excluir “Ele se ...arulho.”', const [
+      Rect.fromLTWH(1440, 5000, 9000, 280),
+    ]),
+  ]);
+  String region(int id, String kind, [int? move]) =>
+      '<text:changed-region text:id="c$id"><text:$kind><office:change-info>'
+      '${move == null ? '' : '<loext:move-id>$move</loext:move-id>'}'
+      '</office:change-info></text:$kind></text:changed-region>';
+  String mark(int id, String text) =>
+      '<text:change-start text:change-id="c$id"/>$text'
+      '<text:change-end text:change-id="c$id"/>';
+  h.kit.extraBodyXml =
+      '<text:tracked-changes>${region(1, 'insertion')}${region(2, 'deletion')}'
+      '${region(3, 'insertion')}${region(4, 'insertion', 2)}'
+      '${region(5, 'format-change')}${region(6, 'deletion', 2)}'
+      '</text:tracked-changes>'
+      '<text:p>${mark(1, 'um')} gato.</text:p>'
+      '<text:p>${mark(2, 'Depois de uma eternidade, ')}'
+      '${mark(3, 'A chave voltou a girar, e ')}a porta abriu.</text:p>'
+      '<text:p>${mark(4, moved)}</text:p>'
+      '<text:p>${mark(5, 'devagar')}</text:p>'
+      '<text:p>${mark(6, moved)}</text:p>';
+}
+
 /// Monta o app no tema [theme], com o livro aberto, um comentário, uma
 /// alteração e, se a tela pede, um documento.
 Future<ScreenDriver> pumpScreen(
@@ -182,13 +271,7 @@ Future<ScreenDriver> pumpScreen(
       date: DateTime(2026, 1, 2, 10),
     ),
   );
-  h.kit.changes.add(
-    const TrackedChange(
-      index: 1,
-      kind: TrackedChangeKind.insert,
-      description: 'Inserir “um”',
-    ),
-  );
+  addReviewSample(h);
   // Antes da página, como no app.
   fakePhone(h);
   fakeAi(h);
@@ -268,6 +351,15 @@ final inventoryScreens = <Screen>[
   _panel('alterações', (d) async {
     d.page.toggleChanges();
     await d.settle();
+    final doc = d.harness.doc;
+    doc.pickReview(doc.review[1]);
+    await d.settle();
+    final mouse = await hoverReview(
+      d.tester,
+      d.harness,
+      const Offset(3000, 3400),
+    );
+    addTearDown(mouse.removePointer);
   }),
   _panel('cortiça', (d) async {
     d.page.toggleCorkboard();

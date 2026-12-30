@@ -72,6 +72,9 @@ const classico97 = QuillTokens(
     // A Revisão (M7): o azul e o vermelho da paleta de 16 cores.
     changeInsert: Color(0xFF0000C0),
     changeDelete: Color(0xFFC00000),
+    changeSwap: Color(0xFF5C0078),
+    changeMove: Color(0xFF006000),
+    changeFormat: Color(0xFF704800),
     dangerContainer: Color(0xFFFFFFFF),
     onDangerContainer: Color(0xFF800000),
     labels: [

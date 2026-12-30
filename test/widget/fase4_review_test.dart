@@ -88,8 +88,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ChangesPanel), findsOneWidget);
         expect(inPanel(find.text('2 alterações')), findsOneWidget);
-        expect(inPanel(find.text('Inserir “Um ”')), findsOneWidget);
-        expect(inPanel(find.textContaining('Inserção · Ana')), findsWidgets);
+        expect(inPanel(find.text('Um')), findsOneWidget);
+        expect(inPanel(find.textContaining('Ana · ')), findsWidgets);
 
         // A próxima digitação pede a lista de novo, numa pausa.
         h.kit.requestedValues.clear();
@@ -103,7 +103,7 @@ void main() {
 
         // Ir ao trecho.
         h.kit.mice.clear();
-        await tester.tap(inPanel(find.text('Inserir “Um ”')));
+        await tester.tap(inPanel(find.text('Um')));
         await tester.pumpAndSettle();
         expect(h.kit.mice.map((mouseEvent) => mouseEvent.$1), [
           MouseEventType.down,

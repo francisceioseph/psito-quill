@@ -22,7 +22,7 @@ import 'package:psito_quill/src/ui/organisms/file_panel.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
 
 import '../support/harness.dart';
-import '../support/screens.dart' show fakeAi;
+import '../support/screens.dart' show addReviewSample, fakeAi, hoverReview;
 import '../support/real_fonts.dart';
 import '../support/writer_book.dart';
 
@@ -156,6 +156,16 @@ void main() {
         ),
       );
       await command('revisar.comentarios', '08-comentarios', again: false);
+      addReviewSample(h);
+      h.kit.emitState('.uno:AcceptAllTrackedChanges', 'enabled');
+      h.doc.refreshSnapshot();
+      await _settle(tester);
+      await command('revisar.alteracoes', '09b-alteracoes', again: false);
+      h.doc.pickReview(h.doc.review[1]);
+      await _settle(tester);
+      final mouse = await hoverReview(tester, h, const Offset(3000, 3400));
+      await _shot(tester, '$theme-09c-escolhida');
+      await mouse.removePointer();
       await command('editar.substituir', '09-localizar', again: false);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await _settle(tester);

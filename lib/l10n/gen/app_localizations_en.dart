@@ -3249,6 +3249,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeOther => 'Change';
 
   @override
+  String get changeSwap => 'Replacement';
+
+  @override
+  String get changeMove => 'Moved';
+
+  @override
+  String get changeBreak => 'Paragraph break';
+
+  @override
+  String changesPosition(int at, int count) {
+    return '$at of $count';
+  }
+
+  @override
+  String changesToday(String time) {
+    return 'today, $time';
+  }
+
+  @override
+  String changeWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count words',
+      one: '1 word',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String changeRemoved(String text) {
+    return 'out: $text';
+  }
+
+  @override
+  String changeAdded(String text) {
+    return 'in: $text';
+  }
+
+  @override
   String get ribbonReferences => 'References';
 
   @override
@@ -4718,7 +4758,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiSuggestNote =>
-      'Suggestions come in as tracked changes, for you to accept or reject one by one. It lasts until Quill closes.';
+      'Suggestions come in as tracked changes, for you to accept or reject one by one. It can also comment. It lasts until Quill closes.';
 
   @override
   String aiSuggestTitle(String book) {
@@ -4727,7 +4767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiSuggestBody =>
-      'It will be able to mark replacements, new paragraphs and paragraphs to delete, without asking each time. Nothing enters the text unless you accept it, in Changes.';
+      'It will be able to mark replacements and new, moved or deleted paragraphs, and add comments, without asking each time. Nothing enters the text unless you accept it, in Changes.';
 
   @override
   String get aiSuggestBefore =>
@@ -4771,6 +4811,33 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'The AI suggested changes in 1 paragraph',
     );
     return '$_temp0 of “$title”.';
+  }
+
+  @override
+  String aiDidDecisions(String program) {
+    return '$program: saw what you accepted and rejected';
+  }
+
+  @override
+  String aiDidComment(String program, int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comments',
+      one: '1 comment',
+    );
+    return '$program: added $_temp0 to “$title”';
+  }
+
+  @override
+  String aiCommented(int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The AI added $count comments',
+      one: 'The AI added 1 comment',
+    );
+    return '$_temp0 to “$title”.';
   }
 
   @override

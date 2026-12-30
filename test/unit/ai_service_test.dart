@@ -215,6 +215,26 @@ void main() {
       ('ler_capitulo', {'capitulo': 'c1'}),
       ('procurar', {'texto': 'poço'}),
       ('selecao', <String, Object?>{}),
+      ('decisoes', <String, Object?>{}),
+      ('livro', {'aberturas': true}),
+      (
+        'comentar',
+        {
+          'capitulo': 'c1',
+          'comentarios': [
+            {'paragrafo': 1, 'texto': 'x'},
+          ],
+        },
+      ),
+      (
+        'sugerir',
+        {
+          'capitulo': 'c1',
+          'mudancas': [
+            {'paragrafo': 1, 'antes': 'poço', 'depois': 'mar'},
+          ],
+        },
+      ),
     ]) {
       final r = await c.call(tool, args);
       expect(r?['erro'], 'sim', reason: tool);
@@ -289,6 +309,86 @@ void main() {
     expect((await c.call('procurar', {'texto': 'x'}))?['erro'], 'sim');
     expect((await c.call('apagar_capitulo'))?['erro'], 'sim');
     expect((await c.call('selecao'))?['erro'], 'sim');
+    expect((await c.call('decisoes'))?['erro'], 'sim');
+  });
+
+  test('Dado um livro com partes, então a IA pede só uma, com as aberturas, e '
+      'os números dos capítulos não mudam', () async {
+    final c = await on();
+    for (final part in <Object>['Parte I', 'parte i', 1]) {
+      final text =
+          (await c.call('livro', {'parte': part}))!['texto']! as String;
+      expect(text, contains('1 dos 2 capítulos'));
+      expect(text, contains('2. [c2] Sal'));
+      expect(text, isNot(contains('[c1]')));
+    }
+    final no = (await c.call('livro', {'parte': 'Parte IX'}))!;
+    expect(no['erro'], 'sim');
+    expect(no['texto'], contains('1. Parte I'));
+    expect((await c.call('livro', {'parte': 9}))?['erro'], 'sim');
+    final open = (await c.call('livro', {'aberturas': true}))!;
+    expect(open['texto'], contains(' · Um poço. | Dois * dois.'));
+  });
+
+  test('Dado um capítulo que não se lê, então a busca diz qual; e ela se '
+      'limita a uma parte ou a capítulos', () async {
+    final c = await on();
+    Future<String> find(Map<String, Object?> more) async =>
+        (await c.call('procurar', {'texto': 'poço', ...more}))!['texto']!
+            as String;
+    expect(await find({}), contains('- [1] Um «poço».'));
+    expect(await find({'parte': 1}), contains('Ocorrências: 0'));
+    expect(
+      await find({
+        'capitulos': ['c1'],
+      }),
+      contains('Ocorrências: 1'),
+    );
+    expect(
+      await find({
+        'capitulos': ['r1'],
+      }),
+      contains('Não existe'),
+    );
+    File('$dir/capitulos/c2.odt').writeAsStringSync('estragado');
+    expect(await find({}), contains('Não deu para ler: 2. [c2] Sal'));
+  });
+
+  test('Dado um livro só para ler, então a IA também não comenta', () async {
+    final c = await on();
+    Future<String> say(Object? list) async {
+      final r = (await c.call('comentar', {
+        'capitulo': 'c1',
+        'comentarios': list,
+      }))!;
+      expect(r['erro'], 'sim', reason: '$list');
+      return r['texto']! as String;
+    }
+
+    const good = {'paragrafo': 1, 'texto': 'Este dia ainda não chegou.'};
+    expect(await say([good]), contains('deixou só ler'));
+    ai.setCanSuggest(dir, true);
+    expect(await say([]), contains('pede uma lista'));
+    expect(await say(List.filled(51, good)), contains('pede uma lista'));
+    expect(
+      await say([
+        good,
+        {'paragrafo': 1},
+      ]),
+      contains('Comentário 2'),
+    );
+    expect(
+      await say([
+        {...good, 'trecho': 'mar'},
+      ]),
+      contains('não está nele'),
+    );
+    expect(h.kit.convertCommands, isEmpty);
+    // Um motor que não o pôs: nada entra.
+    final file = File('$dir/capitulos/c1.odt'), was = file.readAsBytesSync();
+    expect(await say([good]), contains('Nada mudou'));
+    expect(h.kit.convertCommands.first.$2, contains('Comentar'));
+    expect(file.readAsBytesSync(), was);
   });
 
   Map<String, Object?> edit(String was, String now) => {

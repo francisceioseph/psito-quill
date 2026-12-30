@@ -1,6 +1,7 @@
 // As contas das sugestões da IA (D-157): o que muda, em que lugar, e o que se
 // recusa. O que o motor faz com elas está no `integration_test/ai_test.dart`.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ai/ai_reading.dart';
 import 'package:psito_quill/src/document/suggestions.dart';
 import 'package:psito_quill/src/kit/lok/quill_macros.dart' show basicHex;
 import 'package:psito_quill_book/paragraphs.dart';
@@ -222,5 +223,128 @@ void main() {
     ]) {
       expect(rejectsTo(was, p(other)), isFalse, reason: other);
     }
+  });
+
+  group('D-158', () {
+    // Como a cópia do motor traz a tela: o apagado fica no meio do texto.
+    String region(String id, String kind) =>
+        '<text:changed-region xml:id="$id" text:id="$id"><text:$kind><office:change-info/></text:$kind></text:changed-region>';
+    String start(String id) => '<text:change-start text:change-id="$id"/>';
+    String end(String id) => '<text:change-end text:change-id="$id"/>';
+
+    test('o apagado não vai misturado com o novo', () {
+      final d = PendingDoc.parse(
+        _xml(
+          '<text:p>Sem entender, vi ${start('a')}<text:span text:style-name="I">papai dar${end('a')}</text:span>${start('b')}Papai deu${end('b')} um passo.</text:p>'
+          '<text:p>Outro.${start('c')}</text:p><text:p>Sai.${end('c')}</text:p>'
+          '<text:p>Fim.</text:p>',
+          changes:
+              '${region('a', 'deletion')}${region('b', 'insertion')}${region('c', 'deletion')}',
+        ),
+      );
+      expect(
+        [for (final p in d.doc.paras) p.text],
+        ['Sem entender, vi Papai deu um passo.', 'Outro.', 'Fim.'],
+      );
+      expect(d.pending, [true, true, false]);
+    });
+
+    test('um título com os alvos do sumário não vem travado, e o do comentário '
+        'conta no lugar', () {
+      final d = _doc([
+        '<text:bookmark-start text:name="_Toc1"/>O sal<text:bookmark-end text:name="_Toc1"/>',
+        'O <office:annotation office:name="x"><dc:creator>Eu</dc:creator><text:p>nota</text:p></office:annotation>sol<office:annotation-end office:name="x"/> caiu tarde.',
+      ]);
+      expect([for (final p in d.doc.paras) p.locked], [false, false]);
+      expect(d.doc.paras[1].text, 'O sol caiu tarde.');
+      expect((d.hasMark(0), d.hasComment(1)), (true, true));
+      // O telefone regrava o parágrafo inteiro: para ele, travado.
+      expect(
+        parseParagraphs(
+          _xml('<text:p><text:bookmark text:name="a"/>O</text:p>'),
+        ).paras.single.locked,
+        isTrue,
+      );
+      final ops = planSuggestions(d, const [
+        SuggestEdit(2, 'tarde', 'cedo', why: 'hora'),
+      ]).ops;
+      expect(ops, 'M;${basicHex('hora')}|E;1;12;5;00:${basicHex('cedo')}');
+      Matcher refused(RefusedWhy why) =>
+          throwsA(isA<SuggestionRefused>().having((e) => e.why, 'why', why));
+      expect(
+        () => planSuggestions(d, const [SuggestEdit(2, 'sol caiu', 'mar')]),
+        refused(RefusedWhy.comment),
+      );
+      expect(
+        () => planSuggestions(d, const [SuggestDelete(2, 'O sol')]),
+        refused(RefusedWhy.comment),
+      );
+    });
+
+    test('mover leva inteiro, conta como uma mudança só, e não vai para onde '
+        'já está', () {
+      final d = _doc(['Um.', 'Dois *x*.', 'Três.', 'Quatro.']);
+      final plan = planSuggestions(d, const [SuggestMove(1, 2, 3, 'Um')]);
+      expect(plan.count, 2);
+      expect(
+        [for (final w in plan.merge.expected(d.doc.paras)) w.para.text],
+        ['Três.', 'Um.', 'Dois *x*.', 'Quatro.'],
+      );
+      for (final to in [0, 1, 2]) {
+        expect(
+          () => planSuggestions(d, [SuggestMove(1, 2, to, 'Um')]),
+          throwsA(
+            isA<SuggestionRefused>().having(
+              (e) => e.why,
+              'why',
+              RefusedWhy.place,
+            ),
+          ),
+        );
+      }
+    });
+
+    test('diz o que a pessoa decidiu', () {
+      final d = _doc(['O sol.', 'Sai.', 'Fica.']);
+      final asked = planSuggestions(d, const [
+        SuggestEdit(1, 'sol', 'mar'),
+        SuggestDelete(2, 'Sai.'),
+        SuggestInsert(3, 'Novo.', null),
+      ]).asked;
+      List<(AskedKind, Decision)> now(String xml) {
+        final got = decisionsOn(xml, asked);
+        return [for (final (i, a) in asked.indexed) (a.kind, got[i])]
+          ..sort((a, b) => a.$1.index - b.$1.index);
+      }
+
+      List<(AskedKind, Decision)> all(Decision d) => [
+        (AskedKind.edit, d),
+        (AskedKind.delete, d),
+        (AskedKind.insert, d),
+      ];
+      String text(List<String> p) =>
+          _xml([for (final t in p) '<text:p>$t</text:p>'].join());
+      expect(now(text(['O mar.', 'Fica.', 'Novo.'])), all(Decision.accepted));
+      expect(now(text(['O sol.', 'Sai.', 'Fica.'])), all(Decision.rejected));
+      expect(
+        now(
+          _xml(
+            '<text:p>O ${start('a')}sol${end('a')}${start('b')}mar${end('b')}.${start('c')}</text:p>'
+            '<text:p>Sai.${end('c')}</text:p><text:p>Fica.${start('d')}</text:p>'
+            '<text:p>Novo.${end('d')}</text:p>',
+            changes:
+                '${region('a', 'deletion')}${region('b', 'insertion')}${region('c', 'deletion')}${region('d', 'insertion')}',
+          ),
+        ),
+        all(Decision.waiting),
+      );
+    });
+
+    test('acha os parágrafos da seleção, se ela só cabe num lugar', () {
+      final d = _doc(['Um poço seco.', 'Dois.', 'Dois.', 'Fim.']);
+      expect(whereIs(d, 'poço seco.\nDois.'), (1, 2));
+      expect(whereIs(d, 'Dois.'), isNull);
+      expect(whereIs(d, 'nada'), isNull);
+    });
   });
 }

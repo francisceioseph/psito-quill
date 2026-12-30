@@ -29,6 +29,7 @@ import 'paragraph_format.dart';
 import 'paste_plan.dart';
 import 'recovery.dart';
 import 'references.dart';
+import 'review.dart';
 import 'search.dart';
 import 'style_patch.dart';
 import 'system_clipboard.dart';
@@ -972,6 +973,7 @@ class DocumentController extends ChangeNotifier {
   void _edited({bool moved = false}) {
     _editedSinceCopy = true;
     _markRecovery(moved: moved);
+    if (!moved && (changesFresh || changes.isNotEmpty)) _staleChanges();
     if (!_liveOutline) return;
     _outlineTimer?.cancel();
     _outlineTimer = Timer(outlinePause, refreshSnapshot);
@@ -1185,6 +1187,115 @@ class DocumentController extends ChangeNotifier {
   List<TrackedChange> changes = const [];
   int changesRevision = 0;
 
+  /// O [changes] é o do texto de agora: uma edição move os trechos.
+  bool changesFresh = false;
+
+  /// A cópia já foi pedida para esta lista (ela pode não ter o que falta).
+  bool _askedTexts = false;
+
+  /// Alguém pediu a lista com o painel fechado (o mouse sobre o texto).
+  bool _peeking = false;
+
+  (List<TrackedChange>, List<ReviewText>)? _reviewFrom;
+  List<ReviewItem> _review = const [];
+
+  /// As alterações como a pessoa as decide (D-158), na ordem do texto.
+  List<ReviewItem> get review {
+    final from = (changes, snapshot.review);
+    if (_reviewFrom case final f?
+        when identical(f.$1, from.$1) && identical(f.$2, from.$2)) {
+      return _review;
+    }
+    _reviewFrom = from;
+    return _review = reviewItems(changes, snapshot.review);
+  }
+
+  int? _pickedChange;
+
+  /// A alteração escolhida no painel ou no texto.
+  ReviewItem? get pickedReview {
+    final id = _pickedChange;
+    if (id == null) return null;
+    for (final item in review) {
+      if (item.changes.any((c) => c.index == id)) return item;
+    }
+    return null;
+  }
+
+  void pickReview(ReviewItem? item) {
+    if (item?.id == _pickedChange) return;
+    _pickedChange = item?.id;
+    changesRevision++;
+    notifyListeners();
+  }
+
+  /// A alteração em [twips]; null: nenhuma, ou a lista é de antes da edição.
+  ReviewItem? reviewAt(Offset twips) {
+    if (!changesFresh || !showChanges) return null;
+    for (final item in review) {
+      if (item.contains(twips)) return item;
+    }
+    return null;
+  }
+
+  /// O mouse parou no texto: pede a lista, se há o que mostrar e ela não é a
+  /// de agora. Com o painel fechado, ninguém paga por ela ao digitar.
+  void peekChanges() {
+    if (changesFresh || _peeking || !hasChanges || !showChanges) return;
+    _peeking = true;
+    _requestChanges();
+  }
+
+  void _setChanges(List<TrackedChange> list, {bool fresh = false}) {
+    changes = list;
+    changesFresh = fresh;
+    _peeking = false;
+    if (!fresh) {
+      _pickedChange = null;
+      _askedTexts = false;
+    }
+    changesRevision++;
+  }
+
+  /// O texto mudou: os trechos da lista podem ter andado.
+  void _staleChanges() {
+    changesFresh = _askedTexts = _peeking = false;
+    if (_liveChanges) {
+      _changesSoon();
+    } else if (changes.isNotEmpty) {
+      changes = const [];
+    }
+  }
+
+  /// O motor cortou um trecho que a cópia não tem: outra cópia, uma vez por
+  /// lista. Ao digitar, só numa pausa, como a Estrutura.
+  void _wantTexts() {
+    if (_askedTexts || !reviewNeedsCopy(changes, snapshot.review)) return;
+    _askedTexts = true;
+    if (_liveChanges && _editedSinceCopy) {
+      _outlineTimer?.cancel();
+      _outlineTimer = Timer(outlinePause, refreshSnapshot);
+    } else {
+      refreshSnapshot();
+    }
+  }
+
+  void acceptReview(ReviewItem item) => _decide(item, acceptChange);
+  void rejectReview(ReviewItem item) => _decide(item, rejectChange);
+
+  /// Um pedaço que o motor já resolveu com o par dele não faz nada (sondado).
+  void _decide(ReviewItem item, void Function(int) each) {
+    for (final c in item.changes) {
+      each(c.index);
+    }
+  }
+
+  /// Leva o cursor ao começo de [item] e o deixa escolhido.
+  void goToReview(ReviewItem item) {
+    pickReview(item);
+    goToChange(item.lead);
+  }
+
   bool _liveChanges = false;
   Timer? _changesTimer;
   static const changesPause = Duration(milliseconds: 300);
@@ -1197,8 +1308,7 @@ class DocumentController extends ChangeNotifier {
       _requestChanges();
     } else {
       _changesTimer?.cancel();
-      changes = const [];
-      changesRevision++;
+      _setChanges(const []);
     }
   }
 
@@ -1243,8 +1353,29 @@ class DocumentController extends ChangeNotifier {
   void rejectCurrentChange() => uno('.uno:RejectTrackedChange');
   void rejectAllChanges() => uno('.uno:RejectAllTrackedChanges');
 
-  /// Seleciona a alteração seguinte (ou a anterior) a partir do cursor.
+  /// Seleciona a alteração seguinte (ou a anterior) a partir da escolhida, ou
+  /// do cursor. Sem a lista (o painel fechado), quem anda é o motor.
   void nextChange({bool back = false}) {
+    if (isOpen && changesFresh && review.isNotEmpty) {
+      final list = review;
+      var at = list.indexWhere((r) => r.id == pickedReview?.id);
+      if (at >= 0) {
+        at += back ? -1 : 1;
+      } else {
+        // A primeira que começa depois do cursor.
+        at = list.indexWhere((r) {
+          final s = startOf(r.lead.range);
+          if (s == null) return false;
+          return (s.top - cursor.top).abs() > 20
+              ? s.top > cursor.top
+              : s.left > cursor.left;
+        });
+        if (at < 0) at = back ? list.length : 0;
+        if (back) at--;
+      }
+      goToReview(list[at % list.length]);
+      return;
+    }
     if (isOpen) {
       userKit.uno(
         back ? '.uno:PreviousTrackedChange' : '.uno:NextTrackedChange',
@@ -1254,7 +1385,7 @@ class DocumentController extends ChangeNotifier {
 
   /// Leva o cursor ao começo da alteração.
   void goToChange(TrackedChange c) {
-    final r = c.range.firstOrNull;
+    final r = startOf(c.range);
     if (!isOpen || r == null) return;
     userKit.postMouse(
       MouseEventType.down,
@@ -1636,6 +1767,7 @@ class DocumentController extends ChangeNotifier {
       tab?.snapshot = snap;
       return;
     }
+    if (!identical(snapshot.review, snap.review)) changesRevision++;
     snapshot = snap;
     _forgetOldStates();
     _takePendingScene();
@@ -2731,8 +2863,7 @@ class DocumentController extends ChangeNotifier {
           _oldStates.clear();
           snapshot = FodtSnapshot.empty;
           _setComments(const []);
-          changes = const [];
-          changesRevision++;
+          _setChanges(const []);
         }
         if (_liveChanges) _requestChanges();
         _applyPaperScheme();
@@ -2792,8 +2923,7 @@ class DocumentController extends ChangeNotifier {
         // O motor descarta os callbacks das abas de fundo: a lista vem de novo.
         _setComments(const []);
         kit.requestCommandValues('.uno:ViewAnnotations');
-        changes = const [];
-        changesRevision++;
+        _setChanges(const []);
         if (_liveChanges) _requestChanges();
       case DocumentClosed(:final id):
         if (_unloading.remove(id)) return;
@@ -2826,8 +2956,7 @@ class DocumentController extends ChangeNotifier {
         contextMenu = null;
         commandStates.clear();
         _setComments(const []);
-        changes = const [];
-        changesRevision++;
+        _setChanges(const []);
         if (tab != null) _removeTab(tab);
       case DocumentSizeChanged(:final size):
         documentSize = size;
@@ -2880,11 +3009,11 @@ class DocumentController extends ChangeNotifier {
         _onUndoList(json);
         return;
       case CommandValues(command: '.uno:AcceptTrackedChanges', :final json):
-        if (!_liveChanges) return;
-        changes = parseTrackedChanges(json);
-        changesRevision++;
+        if (!_liveChanges && !_peeking) return;
+        _setChanges(parseTrackedChanges(json), fresh: true);
+        _wantTexts();
       case TrackedChangesChanged():
-        _changesSoon();
+        _staleChanges();
         return;
       case CommandValues(:final command, :final json):
         if (command != '.uno:CharFontName') return;

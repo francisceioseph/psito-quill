@@ -11,6 +11,7 @@ import 'package:psito_quill_book/odf_text.dart';
 import 'outline.dart';
 import 'paragraph_format.dart';
 import 'references.dart';
+import 'review.dart';
 import 'search.dart';
 import 'style_patch.dart';
 
@@ -135,7 +136,11 @@ class FodtSnapshot {
     this.scenes = const [],
     this.bookmarks = const [],
     this.captions = const [],
+    this.review = const [],
   });
+
+  /// O texto das alterações da Revisão (D-158).
+  final List<ReviewText> review;
 
   /// Os marcadores da pessoa e as legendas, para a referência cruzada (D-090).
   final List<String> bookmarks;
@@ -383,6 +388,7 @@ FodtSnapshot parseFodt(String xml) {
     scenes: odfScenes(xml),
     bookmarks: odfBookmarks(body),
     captions: odfCaptions(body),
+    review: parseReviewTexts(xml),
   );
 }
 

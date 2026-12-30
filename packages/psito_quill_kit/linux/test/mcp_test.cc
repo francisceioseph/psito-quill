@@ -54,6 +54,10 @@ TEST_F(Mcp, FalaAFormaAntiga) {
   // A única que muda algo diz que muda, e não se diz destrutiva: só marca.
   const auto suggest = list.substr(list.find(R"("name":"sugerir")"));
   EXPECT_TRUE(has(suggest, R"("readOnlyHint":false,"destructiveHint":false)"));
+  const auto comment = list.substr(list.find(R"("name":"comentar")"));
+  EXPECT_TRUE(has(comment, R"("readOnlyHint":false,"destructiveHint":false)"));
+  const auto decisions = list.substr(list.find(R"("name":"decisoes")"));
+  EXPECT_TRUE(has(decisions, R"("readOnlyHint":true)"));
   EXPECT_FALSE(has(list, "resultType"));
   say(R"({"id":3,"method":"tools/call","params":{"name":"livro"}})");
   ASSERT_EQ(asked.size(), 1u);

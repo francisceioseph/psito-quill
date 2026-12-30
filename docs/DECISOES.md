@@ -2438,3 +2438,20 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O que isso custa:** o Ctrl+Z do capítulo recomeça do zero, como no telefone, e o telefone só lê um capítulo com alterações por aceitar. A confirmação diz os dois.
 - **O aviso** ("A IA sugeriu mudanças em 3 parágrafos de…") tem um "Ver", que abre o capítulo com o painel Alterações. A barra diz "IA conectada: lê e sugere".
 - **A memória,** contra a 0.38.0 no mesmo dia (`tool/ab.py`, mediana de 3, com a integração desligada): −1,1 MB depois de rolar e +2,0 MB depois de digitar, dentro do ruído. Com uma IA conectada, não foi medida.
+
+## D-158 · A Revisão em cartões, e a IA com mais ferramentas
+
+- **O pedido** (29/12/2026): o painel Alterações era uma lista sem hierarquia, e quem revisa com a IA pediu mais do que trocar trechos.
+- **Uma decisão por cartão** (`review.dart`, funções puras): o motor dá uma alteração por marca. O Quill junta a exclusão e a inclusão coladas numa troca, e as duas pontas de um parágrafo movido, mesmo quando são vários. O par do movido vem do motor (`loext:move-id`, na cópia) ou, num parágrafo curto, do mesmo texto que sai de um lugar e entra em outro. Aceitar ou rejeitar manda o índice de cada parte.
+- **O cartão** diz o tipo (com ícone e nome, não só a cor), o que sai e o que entra, o motivo, quem e quando. As cores são tokens de cada tema (`changeSwap`, `changeMove`, `changeFormat`, além das duas de antes).
+- **Escolher liga os dois lados:** o clique no cartão destaca o texto na página, e o clique no texto marcado escolhe o cartão. Parar o mouse no texto marcado mostra um resumo com Aceitar e Rejeitar (`ReviewHover`).
+- **Mover** é uma mudança do `sugerir` (`mover_para_depois_de`), e vai como apagar e pôr. Só entre lugares de mesma formatação: o novo nasce com a do vizinho.
+- **O motivo** de cada sugestão mora no comentário da própria alteração. A macro não o grava pela API (a propriedade não faz nada na 24.2): seleciona o trecho e manda o `.uno:CommentChangeTracking`.
+- **`comentar`** põe notas de margem, com a licença de sugerir. A conferência compara o capítulo de antes e o de depois sem os comentários: tem de ser igual. Os comentários da pessoa continuam sem caminho até a IA.
+- **`decisoes`** diz o que a pessoa aceitou ou recusou, comparando o pedido com o texto de agora. Até 300 sugestões, só na memória, e somem com a licença.
+- **Qualquer estilo do livro** serve para um parágrafo novo, e não só os que o capítulo usa: sem isso, um capítulo novo não ganhava título. O que falta no arquivo vem de outro capítulo pelo `loadStylesFromURL`, sem trocar os que já existem (o `LoadTextStyles` é também o dos parágrafos). O endereço é o Quill que dá.
+- **Ler sem o que vai sair:** a cópia do motor (o capítulo da tela) deixa o texto apagado no meio do parágrafo, e a IA lia o velho misturado com o novo. O `hideDeleted` o tira antes de tudo.
+- **Os marcadores e os comentários não travam mais o parágrafo para a IA:** os títulos importados têm os alvos do sumário. Ela troca pedaços, e eles ficam; para o telefone, que regrava o parágrafo, seguem travados. Um comentário ocupa um caractere no motor, e o `PendingDoc.inEngine` faz a conta. A conferência confere também que nenhum sumiu.
+- **O `procurar`** diz o parágrafo de cada ocorrência e os capítulos que não se leram, e aceita uma parte ou uma lista de capítulos. **O `livro`** aceita uma parte e, com `aberturas`, dá as linhas curtas do começo: o narrador e a data não têm campo no `livro.json`. **O `selecao`** diz o capítulo da tela, mesmo sem seleção.
+- **Um defeito da macro achado junto:** um parágrafo novo depois do primeiro e outro no começo, na mesma chamada, saíam trocados. A conferência recusava, e nada se estragava. Dividir um parágrafo deixa o objeto dele na metade de baixo.
+- **A memória,** contra a 0.39.0 no mesmo dia (`tool/ab.py`, mediana de 3, com o painel fechado e a integração desligada): −1,3 MB depois de rolar e +2,0 MB depois de digitar, dentro do ruído. Com o painel aberto ou uma IA conectada, não foi medida.

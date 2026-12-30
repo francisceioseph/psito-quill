@@ -28,13 +28,16 @@ import 'package:flutter/services.dart';
 import '../../commands/command_registry.dart';
 import '../../commands/ctrl_tap.dart';
 import '../../document/document_controller.dart';
+import '../../document/review.dart';
 import '../../document/indent_keys.dart' show IndentKey;
 import '../../document/typewriter_sound.dart';
 import '../../kit/lok/vcl_keys.dart';
 import '../../kit/quill_kit.dart';
 import '../atoms/bevel_scrollbar.dart';
 import '../atoms/pixel_snap.dart';
+import '../molecules/review_card.dart' show reviewKindColor;
 import '../molecules/w_paste_options.dart';
+import 'review_hover.dart';
 import '../tokens/tokens.dart';
 import 'click_counter.dart';
 import 'engine_context_menu.dart';
@@ -291,6 +294,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
   final GlobalKey _pasteKey = GlobalKey();
   bool _menuShowing = false;
 
+  /// O cartão da alteração sob o mouse (D-158).
+  late ReviewHover _hover = ReviewHover(widget.doc);
+
   /// Arrastando a imagem: de onde (twips), por qual alça (null: o corpo) e
   /// até onde.
   ({Offset from, int? handle, Offset to})? _graphicDrag;
@@ -311,6 +317,8 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     if (old.doc != widget.doc) {
       old.doc.removeListener(_onDoc);
       widget.doc.addListener(_onDoc);
+      _hover.dispose();
+      _hover = ReviewHover(widget.doc);
     }
     if (old.scrollController != widget.scrollController &&
         widget.scrollController != null) {
@@ -327,6 +335,7 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
 
   @override
   void dispose() {
+    _hover.dispose();
     _closeInput();
     _focus.removeListener(_onFocus);
     _blink?.cancel();
@@ -622,6 +631,7 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
   );
 
   void _pushViewport() {
+    _hover.hide();
     final g = _geometry;
     // Antes de restaurar, a rolagem é a de uma vista recém-nascida (zero), e
     // gravá-la apagaria a guardada; a área também seria a errada: o motor
@@ -688,6 +698,13 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         widget.doc.lastPaste != null) {
       widget.doc.dismissPasteChoice();
       return KeyEventResult.handled;
+    }
+    // O cartão da alteração: o Esc o tira, e escrever também.
+    if (event is KeyDownEvent && _hover.spot.value != null) {
+      _hover.hide();
+      if (event.logicalKey == LogicalKeyboardKey.escape) {
+        return KeyEventResult.handled;
+      }
     }
     // No meio de uma composição, as teclas são do IME.
     if (_composing) return KeyEventResult.ignored;
@@ -879,7 +896,7 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
     final g = _geometry;
     if (g == null || widget.doc.docStatus != DocStatus.open) return;
     if (type == MouseEventType.down) _ctrlTap.interrupt();
-    if (_onPasteOptions(e)) return;
+    if (_onPasteOptions(e) || _hover.holds(e.position)) return;
     // Clique direito: o motor põe o cursor ali e responde com o menu dele.
     if (type == MouseEventType.down && e.buttons & kSecondaryMouseButton != 0) {
       _secondary = true;
@@ -920,6 +937,10 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
         alt: keyboard.isAltPressed,
       ),
     );
+    // Clicar num trecho marcado escolhe o cartão dele no painel.
+    if (type == MouseEventType.up && _clicks == 1 && widget.doc.liveChanges) {
+      widget.doc.pickReview(widget.doc.reviewAt(at));
+    }
     if (type == MouseEventType.up && _linkProbe) {
       _linkProbe = false;
       widget.doc.expectLinkClick(
@@ -1021,6 +1042,26 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
                     ),
                   ),
                 ),
+          // A alteração escolhida (D-158): o véu na cor do tipo de cada pedaço.
+          if (doc.changesFresh)
+            if (doc.pickedReview case final picked?)
+              for (final c in picked.changes)
+                for (final r in c.range)
+                  Positioned.fromRect(
+                    rect: g.toLocal(r),
+                    child: IgnorePointer(
+                      child: _pickedMark(
+                        reviewKindColor(t.colors, switch (c.kind) {
+                          _ when picked.kind == ReviewKind.move =>
+                            ReviewKind.move,
+                          TrackedChangeKind.insert => ReviewKind.insert,
+                          TrackedChangeKind.delete => ReviewKind.delete,
+                          TrackedChangeKind.format => ReviewKind.format,
+                          TrackedChangeKind.other => ReviewKind.other,
+                        }),
+                      ),
+                    ),
+                  ),
           // As outras ocorrências da busca (a atual vem como seleção).
           for (final r in doc.searchHighlights)
             Positioned.fromRect(
@@ -1102,6 +1143,9 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
                 },
               ),
             ),
+          Positioned.fill(
+            child: ReviewHoverLayer(hover: _hover, onDone: _focus.requestFocus),
+          ),
         ];
 
         return DocumentSemantics(
@@ -1137,6 +1181,12 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
                         onPointerUp: (e) => _pointer(e, MouseEventType.up),
                         child: MouseRegion(
                           cursor: SystemMouseCursors.text,
+                          onHover: (e) => _hover.over(
+                            g.toTwips(e.localPosition),
+                            e.position,
+                            _reviewSpot,
+                          ),
+                          onExit: (_) => _hover.leave(),
                           child: SizedBox(
                             key: _contentKey,
                             width: g.contentWidth,
@@ -1158,6 +1208,28 @@ class _DocumentViewState extends State<DocumentView> with TextInputClient {
           ),
         );
       },
+    );
+  }
+
+  Widget _pickedMark(Color color) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.22),
+      border: Border(bottom: BorderSide(color: color, width: 2)),
+    ),
+  );
+
+  /// Onde o cartão da alteração cabe: a linha sob o mouse e o que se vê.
+  ReviewSpot? _reviewSpot(ReviewItem item, Rect line) {
+    final g = _geometry;
+    if (!mounted || g == null || !_scroll.hasClients) return null;
+    final from = Offset(
+      _hscroll.hasClients ? _hscroll.offset : 0,
+      _scroll.offset,
+    );
+    return (
+      id: item.id,
+      line: g.toLocal(line),
+      visible: from & Size(g.viewSize.width, g.viewSize.height),
     );
   }
 

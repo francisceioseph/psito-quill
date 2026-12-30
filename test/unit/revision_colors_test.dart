@@ -61,7 +61,7 @@ void main() {
     // O negrito marcado (m7-atributo) também saía na cor do autor.
     expect(
       text,
-      contains(colorItem('ChangedAttribute', _rgb(claro.colors.changeInsert))),
+      contains(colorItem('ChangedAttribute', _rgb(claro.colors.changeFormat))),
     );
     for (final g in ['Insert', 'Delete', 'ChangedAttribute']) {
       expect(
@@ -133,6 +133,20 @@ void main() {
         _hueDistance(c.changeInsert, c.changeDelete),
         greaterThanOrEqualTo(60),
       );
+      // Os cinco tipos do painel (D-158): cada um com um tom só dele.
+      final all = [
+        c.changeSwap,
+        c.changeInsert,
+        c.changeDelete,
+        c.changeMove,
+        c.changeFormat,
+      ];
+      for (final (i, a) in all.indexed) {
+        expect(_contrast(a, c.surfaceContainer), greaterThanOrEqualTo(3));
+        for (final b in all.skip(i + 1)) {
+          expect(_hueDistance(a, b), greaterThanOrEqualTo(30));
+        }
+      }
     });
   }
 

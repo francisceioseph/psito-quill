@@ -14,7 +14,9 @@ import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/book/docx_import.dart' show KitConverter;
 import 'package:psito_quill/src/book/snapshots.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
-import 'package:psito_quill/src/document/suggestions.dart' show aiMarkup;
+import 'package:psito_quill/src/document/review.dart';
+import 'package:psito_quill/src/document/suggestions.dart'
+    show PendingDoc, aiMarkup;
 import 'package:psito_quill/src/document/workspace.dart';
 import 'package:psito_quill/src/files/lo_lock.dart';
 import 'package:psito_quill/src/files/recent_files.dart';
@@ -25,21 +27,22 @@ import 'package:psito_quill/src/ui/organisms/ai_section.dart'
     show mcpExecutable;
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
+import 'package:psito_quill_book/odt_zip.dart';
 import 'package:psito_quill_book/paragraphs.dart';
 
 import '../test/support/harness.dart' show FakeFileDialogs, FakeAppWindow;
 import 'support/engine_memory_clipboard.dart';
 
-String _fodt(List<String> paragraphs) =>
+String _fodt(List<String> paragraphs, {String styles = ''}) =>
     '<?xml version="1.0" encoding="UTF-8"?>\n'
     '<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
     'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
     'xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" '
     'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
     'office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">'
-    '<office:automatic-styles><style:style style:name="I" style:family="text">'
+    '<office:styles>$styles</office:styles><office:automatic-styles><style:style style:name="I" style:family="text">'
     '<style:text-properties fo:font-style="italic"/></style:style></office:automatic-styles>'
-    '<office:body><office:text>${paragraphs.map((p) => '<text:p>$p</text:p>').join()}'
+    '<office:body><office:text>${paragraphs.map((p) => p.startsWith('<text:') && p.endsWith('</text:p>') || p.endsWith('</text:h>') ? p : '<text:p>$p</text:p>').join()}'
     '</office:text></office:body></office:document>\n';
 
 void main() {
@@ -97,8 +100,14 @@ void main() {
 
     final dir = '${tmp.path}/Livro.psitobook';
     createBookDir(dir);
-    Future<BookNode> chapter(String id, String title, List<String> text) async {
-      final src = File('${tmp.path}/$id.fodt')..writeAsStringSync(_fodt(text));
+    Future<BookNode> chapter(
+      String id,
+      String title,
+      List<String> text, {
+      String styles = '',
+    }) async {
+      final src = File('${tmp.path}/$id.fodt')
+        ..writeAsStringSync(_fodt(text, styles: styles));
       final file = 'capitulos/$id.odt';
       expect(
         await wait(
@@ -120,7 +129,28 @@ void main() {
       'Segundo parágrafo.',
     ]);
     final closed = await chapter('dois', 'O sal', ['Um poço fechado.']);
-    workspace.book.adopt(dir, Book(title: 'Dustland', nodes: [open, closed]));
+    // Um título como os de um livro importado, com os alvos do sumário, e um
+    // estilo que só este capítulo tem.
+    final styled = await chapter(
+      'tres',
+      'O sino',
+      [
+        '<text:h text:style-name="Heading_20_1" text:outline-level="1"><text:bookmark text:name="_abc"/><text:bookmark-start text:name="_Toc9"/>O sino<text:bookmark-end text:name="_Toc9"/></text:h>',
+        'Kael',
+        'Curto aqui.',
+        'O segundo parágrafo deste capítulo tem bem mais palavras do que o de cima, para o motor o reconhecer.',
+        'O terceiro parágrafo também é comprido o bastante para ninguém o confundir com outro qualquer.',
+        'O quarto fecha o capítulo sem nada de mais.',
+        '<text:p text:style-name="Carta">Querida Ana,</text:p>',
+      ],
+      styles:
+          '<style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:default-outline-level="1"><style:text-properties fo:font-size="31pt"/></style:style>'
+          '<style:style style:name="Carta" style:family="paragraph"><style:paragraph-properties fo:margin-left="3cm"/></style:style>',
+    );
+    workspace.book.adopt(
+      dir,
+      Book(title: 'Dustland', nodes: [open, closed, styled]),
+    );
     await workspace.openPath('$dir/capitulos/um.odt');
     await until(() => doc.isOpen && doc.busy == null, 'o capítulo');
 
@@ -204,8 +234,8 @@ void main() {
 
     check(
       await call('selecao'),
-      contains('Nada está selecionado'),
-      failed: true,
+      contains('Na tela: 1. [um] A poeira\nNada está selecionado'),
+      failed: false,
     );
     doc.uno('.uno:SelectAll');
     await until(() => doc.hasSelection, 'a seleção');
@@ -311,6 +341,170 @@ void main() {
       )!.paras)
         aiMarkup(p.runs),
     ], before);
+
+    // ---------------------------------------------------- D-158 --
+    Future<List<String>> read(String id, String command) async {
+      final to = '${tmp.path}/ver.odt';
+      await wait(
+        KitConverter(kit).convertWith(
+          '$dir/capitulos/$id.odt',
+          to,
+          'odt',
+          command: command,
+          args: '',
+        ),
+        command,
+      );
+      return [
+        for (final p in PendingDoc.parse(readOdtContent(to)!).doc.paras)
+          '${p.style}|${aiMarkup(p.runs)}',
+      ];
+    }
+
+    final was = await read('tres', reject);
+    // O título não vem travado, e o capítulo diz os estilos que tem.
+    final (three, _) = await call('ler_capitulo', {'capitulo': 'tres'});
+    expect(three, contains('[1 · Heading 1] O sino'));
+    expect(three, contains('Carta'));
+
+    // Mover, trocar no título e o motivo, juntos.
+    check(
+      await call('sugerir', {
+        'capitulo': 'tres',
+        'mudancas': [
+          {
+            'paragrafo': 1,
+            'antes': 'sino',
+            'depois': 'sino de Boral',
+            'motivo': 'o título repete o 12',
+          },
+          {
+            'paragrafo': 3,
+            'ate': 4,
+            'antes': 'Curto',
+            'mover_para_depois_de': 5,
+            'motivo': 'a ordem “certa”; 1|2',
+          },
+        ],
+      }),
+      contains('3 parágrafos marcados'),
+      failed: false,
+    );
+    final yes = await read('tres', accept);
+    expect(yes.first, 'Heading 1|O sino de Boral');
+    expect([yes[2], yes[3], yes[4]], [was[4], was[2], was[3]]);
+    expect(await read('tres', reject), was);
+    expect((await call('decisoes')).$1, contains('Esperando: 7'));
+
+    // O estilo que o capítulo não tem vem do livro, com a cara dele.
+    check(
+      await call('sugerir', {
+        'capitulo': 'dois',
+        'mudancas': [
+          {'depois_de': 0, 'novo': 'O sal da terra', 'estilo': 'Heading 1'},
+          {'depois_de': 1, 'novo': 'Querido Kael,', 'estilo': 'Carta'},
+        ],
+      }),
+      contains('2 parágrafos marcados'),
+      failed: false,
+    );
+    final two = await read('dois', accept);
+    expect(two.first, 'Heading 1|O sal da terra');
+    expect(two.last, 'Carta|Querido Kael,');
+    final styles = utf8.decode(
+      readZipEntry(
+        File('$dir/capitulos/dois.odt').readAsBytesSync(),
+        'styles.xml',
+      )!,
+    );
+    expect(
+      RegExp('style:name="Carta"[\\s\\S]*?</style:style>').stringMatch(styles),
+      contains('margin-left="3cm"'),
+    );
+    check(
+      await call('sugerir', {
+        'capitulo': 'dois',
+        'mudancas': [
+          {'depois_de': 0, 'novo': 'x', 'estilo': 'Inventado'},
+        ],
+      }),
+      allOf(contains('não tem esse `estilo`'), contains('Carta')),
+      failed: true,
+    );
+
+    // Na tela: o painel junta o movido, com o motivo, e a leitura não mistura
+    // o que sai com o que entra.
+    await workspace.openPath('$dir/capitulos/tres.odt');
+    await until(() => doc.isOpen && doc.busy == null, 'o capítulo 3');
+    doc.liveChanges = true;
+    await until(
+      () => doc.review.any((r) => r.kind == ReviewKind.move),
+      'o movido',
+    );
+    expect({
+      for (final r in doc.review) r.comment.trim(),
+    }, containsAll(['o título repete o 12', 'a ordem “certa”; 1|2']));
+    expect(
+      doc.review,
+      hasLength(2),
+      reason: '${[for (final r in doc.review) (r.kind, r.removed, r.added)]}',
+    );
+    final (screen, _) = await call('ler_capitulo', {'capitulo': 'tres'});
+    expect(screen, contains('O sino de Boral'));
+    expect('Curto aqui.'.allMatches(screen), hasLength(1));
+
+    // A pessoa aceita uma e recusa a outra, e a IA fica sabendo.
+    doc.acceptReview(doc.review.firstWhere((r) => r.kind == ReviewKind.move));
+    await until(() => doc.review.length == 1, 'aceitar');
+    doc.rejectReview(doc.review.single);
+    await until(() => doc.changes.isEmpty, 'recusar');
+    final (said, _) = await call('decisoes');
+    expect(said, contains('- aceita: mover «Curto aqui.»'));
+    expect(
+      said,
+      contains(
+        '- recusada: trocar «O sino» por «O sino de Boral» (motivo: o título repete o 12)',
+      ),
+    );
+
+    // Comentar: no trecho e no parágrafo inteiro, e o texto fica igual. Depois,
+    // ainda dá para sugerir ao lado do comentário.
+    expect(await wait(workspace.save(), 'salvar'), isTrue);
+    final plain = await read('tres', accept);
+    check(
+      await call('comentar', {
+        'capitulo': 'tres',
+        'comentarios': [
+          {
+            'paragrafo': 3,
+            'trecho': 'terceiro',
+            'texto': 'Só estreou no dia 22.',
+          },
+          {'paragrafo': 6, 'texto': 'Fraco como fecho?'},
+        ],
+      }),
+      contains('2 comentários'),
+      failed: false,
+    );
+    expect(await read('tres', accept), plain);
+    await until(() => doc.isOpen && doc.busy == null, 'a volta');
+    await until(() => doc.comments.length == 2, 'os comentários');
+    expect({for (final c in doc.comments) c.author}, {'IA (Teste)'});
+    check(
+      await call('sugerir', {
+        'capitulo': 'tres',
+        'mudancas': [
+          {'paragrafo': 3, 'antes': 'comprido', 'depois': 'longo'},
+        ],
+      }),
+      contains('1 parágrafo marcado'),
+      failed: false,
+    );
+    expect(
+      (await read('tres', accept))[2],
+      contains('também é longo o bastante'),
+    );
+    expect(await read('tres', reject), plain);
 
     // Desligar no meio: a próxima chamada já não passa.
     await wait(ai.setEnabled(false), 'desligar');

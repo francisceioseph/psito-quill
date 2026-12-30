@@ -44,6 +44,9 @@ const escuro = QuillTokens(
     // A Revisão (M7): claros, para os ícones na superfície escura; a página usa o par do claro, invertido (D-074).
     changeInsert: Color(0xFF9CC2FF),
     changeDelete: Color(0xFFFFA4A4),
+    changeSwap: Color(0xFFD3A6F0),
+    changeMove: Color(0xFF6FD06F),
+    changeFormat: Color(0xFFF0B95A),
     dangerContainer: Color(0xFF93000A),
     onDangerContainer: Color(0xFFFFDAD6),
     labels: [

@@ -1653,6 +1653,19 @@
   "changeDelete": "Exclusão",
   "changeFormat": "Formatação",
   "changeOther": "Alteração",
+  "changeSwap": "Troca",
+  "changeMove": "Movido",
+  "changeBreak": "Quebra de parágrafo",
+  "changesPosition": "{at} de {count}",
+  "@changesPosition": {"placeholders": {"at": {"type": "int"}, "count": {"type": "int"}}},
+  "changesToday": "hoje, {time}",
+  "@changesToday": {"placeholders": {"time": {"type": "String"}}},
+  "changeWords": "{count, plural, =1{1 palavra} other{{count} palavras}}",
+  "@changeWords": {"placeholders": {"count": {"type": "int"}}},
+  "changeRemoved": "sai: {text}",
+  "@changeRemoved": {"placeholders": {"text": {"type": "String"}}},
+  "changeAdded": "entra: {text}",
+  "@changeAdded": {"placeholders": {"text": {"type": "String"}}},
   "ribbonReferences": "Referências",
   "menuReferences": "Referências",
   "groupToc": "Sumário",
@@ -2175,7 +2188,7 @@
       }
     }
   },
-  "aiSuggestNote": "As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Vale até fechar o Quill.",
+  "aiSuggestNote": "As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar. Vale até fechar o Quill.",
   "aiSuggestTitle": "Deixar a IA sugerir mudanças em “{book}”?",
   "@aiSuggestTitle": {
     "placeholders": {
@@ -2184,7 +2197,7 @@
       }
     }
   },
-  "aiSuggestBody": "Ela vai poder marcar trocas, parágrafos novos e parágrafos a apagar, sem perguntar a cada vez. Nada entra no texto sem você aceitar, em Alterações.",
+  "aiSuggestBody": "Ela vai poder marcar trocas, parágrafos novos, movidos ou a apagar, e pôr comentários, sem perguntar a cada vez. Nada entra no texto sem você aceitar, em Alterações.",
   "aiSuggestBefore": "Antes de mexer num capítulo, o Quill salva o que está aberto nele e guarda uma versão. O Ctrl+Z desse capítulo recomeça do zero.",
   "aiSuggestPhone": "Enquanto houver sugestões por aceitar, o telefone só lê esse capítulo.",
   "aiSuggestAllow": "Deixar sugerir",
@@ -2223,6 +2236,12 @@
       }
     }
   },
+  "aiDidDecisions": "{program}: viu o que você aceitou e recusou",
+  "@aiDidDecisions": {"placeholders": {"program": {"type": "String"}}},
+  "aiDidComment": "{program}: pôs {count, plural, =1{1 comentário} other{{count} comentários}} em “{title}”",
+  "@aiDidComment": {"placeholders": {"program": {"type": "String"}, "count": {"type": "int"}, "title": {"type": "String"}}},
+  "aiCommented": "{count, plural, =1{A IA pôs 1 comentário} other{A IA pôs {count} comentários}} em “{title}”.",
+  "@aiCommented": {"placeholders": {"count": {"type": "int"}, "title": {"type": "String"}}},
   "aiStatusSuggest": "IA conectada: lê e sugere",
   "aiConnected": "Uma IA se conectou ao Quill. O que ela ler pode sair deste computador.",
   "aiConnectedSee": "Ver",

@@ -26,7 +26,8 @@ enum AiState { off, starting, on, failed }
 
 /// Um item de "O que aconteceu nesta sessão". O [program] é o nome que ele diz
 /// ter; vazio, não disse.
-/// O [id] e o [count] são de uma sugestão: o capítulo e quantos parágrafos.
+/// O [id] e o [count] são de uma sugestão ou de comentários: o capítulo e
+/// quantos.
 typedef AiEvent = ({
   DateTime at,
   String program,
@@ -88,7 +89,10 @@ class AiService extends ChangeNotifier {
 
   void setCanRead(String dir, bool v) {
     if (!(v ? _books.add(dir) : _books.remove(dir))) return;
-    if (!v) _suggests.remove(dir);
+    if (!v) {
+      _suggests.remove(dir);
+      _broker.forget(dir);
+    }
     _changed();
   }
 
@@ -102,6 +106,7 @@ class AiService extends ChangeNotifier {
 
   void setCanSuggest(String dir, bool v) {
     if (v && !canRead(dir)) return;
+    if (!v) _broker.forget(dir);
     if (v ? _suggests.add(dir) : _suggests.remove(dir)) notifyListeners();
   }
 
@@ -115,7 +120,10 @@ class AiService extends ChangeNotifier {
     if (on && !(_understood |= understood)) return;
     if (on == _enabled && state != AiState.failed) return;
     _enabled = on;
-    if (!on) _suggests.clear();
+    if (!on) {
+      _suggests.forEach(_broker.forget);
+      _suggests.clear();
+    }
     _changed();
     await (on ? _start() : _stop());
   }
@@ -202,7 +210,8 @@ class AiService extends ChangeNotifier {
         when last.program == program &&
             last.deed == deed &&
             last.where == where &&
-            deed != AiDeed.suggest) {
+            deed != AiDeed.suggest &&
+            deed != AiDeed.comment) {
       _events.removeLast();
     }
     final event = (
@@ -217,7 +226,9 @@ class AiService extends ChangeNotifier {
     if (_events.length > _maxEvents) _events.removeAt(0);
     if (_disposed) return;
     notifyListeners();
-    if (deed == AiDeed.suggest) onSuggested?.call(event);
+    if (deed == AiDeed.suggest || deed == AiDeed.comment) {
+      onSuggested?.call(event);
+    }
   }
 
   void _changed() {

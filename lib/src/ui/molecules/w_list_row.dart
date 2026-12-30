@@ -23,7 +23,12 @@ class WListRow extends StatefulWidget {
     this.menu = false,
     this.expanded,
     this.header = false,
+    this.accent,
   });
+
+  /// Um cartão de um tipo (as alterações, D-158): a barra do lado e um véu
+  /// desta cor. Escolhido, ganha o contorno dela, e o texto não muda de cor.
+  final Color? accent;
 
   /// Uma linha que abre e fecha o que vem embaixo (a seção da sanfona):
   /// o leitor de tela diz se está aberta. null: a linha não abre nada.
@@ -109,7 +114,8 @@ class _WListRowState extends State<WListRow> {
 
   // O bloco cheio: o escolhido, e numa linha de menu do 97 o mouse e o foco.
   bool _lit(QuillTokens t) =>
-      (widget.selected ?? false) || (_blockMenu(t) && (_hover || _focused));
+      (widget.accent == null && (widget.selected ?? false)) ||
+      (_blockMenu(t) && (_hover || _focused));
 
   Widget _content(BuildContext context) {
     Widget content = widget.child;
@@ -130,10 +136,19 @@ class _WListRowState extends State<WListRow> {
     final t = QuillTokens.of(context);
     final c = t.colors;
     final round = widget.pill && t.component == ComponentStyle.modern;
-    return Container(
+    final accent = widget.accent;
+    final picked = widget.selected ?? false;
+    final card = Container(
       padding: widget.padding,
       decoration: BoxDecoration(
-        color: _lit(t)
+        color: accent != null
+            ? Color.alphaBlend(
+                accent.withValues(
+                  alpha: picked ? 0.16 : (_hover ? 0.10 : 0.05),
+                ),
+                c.surfaceContainer,
+              )
+            : _lit(t)
             ? WListRow.selectedFill(t)
             : _hover
             ? c.surfaceHigh
@@ -143,11 +158,29 @@ class _WListRowState extends State<WListRow> {
         borderRadius: BorderRadius.circular(round ? 16 : t.radius.control),
         border: _focused && !_blockMenu(t)
             ? Border.all(color: c.focusRing, width: 2)
+            : accent != null && picked
+            ? Border.all(color: accent, width: 2)
             : widget.framed
             ? Border.all(color: c.outlineVariant)
             : null,
       ),
       child: content,
+    );
+    if (accent == null) return card;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(t.radius.control),
+      child: Stack(
+        children: [
+          card,
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: t.space.xs + 2,
+            child: IgnorePointer(child: ColoredBox(color: accent)),
+          ),
+        ],
+      ),
     );
   }
 

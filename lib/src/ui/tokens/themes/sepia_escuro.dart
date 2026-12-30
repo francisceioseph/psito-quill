@@ -47,6 +47,9 @@ final sepiaEscuro = QuillTokens(
     // usa o par do Sépia claro, invertido (D-074).
     changeInsert: Color(0xFF9CC2FF),
     changeDelete: Color(0xFFFFA4A4),
+    changeSwap: Color(0xFFD8ACEB),
+    changeMove: Color(0xFF7CCB74),
+    changeFormat: Color(0xFFF0B95A),
     dangerContainer: Color(0xFF7F2412),
     onDangerContainer: Color(0xFFFFDAD2),
     labels: [

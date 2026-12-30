@@ -53,6 +53,9 @@ QuillTokens invertedClassic() {
       onDangerContainer: _invert(o.onDangerContainer),
       changeInsert: _invert(o.changeInsert),
       changeDelete: _invert(o.changeDelete),
+      changeSwap: _invert(o.changeDelete),
+      changeMove: _invert(o.changeMove),
+      changeFormat: _invert(o.changeFormat),
       labels: [for (final c in o.labels) _invert(c)],
     ),
   );

@@ -60,6 +60,9 @@ class QuillColors {
     required this.danger,
     required this.changeInsert,
     required this.changeDelete,
+    required this.changeSwap,
+    required this.changeMove,
+    required this.changeFormat,
     required this.labels,
   });
 
@@ -118,6 +121,12 @@ class QuillColors {
   /// que o motor desenha; num tema escuro, o do claro irmão, que a inversão
   /// (D-074) clareia. Aqui, também os ícones do painel Alterações.
   final Color changeInsert, changeDelete;
+
+  /// A troca (só no painel e no cartão: na página ela tem as duas de cima),
+  /// o texto movido e o que só mudou de forma (D-158). O verde do movido é o
+  /// do LibreOffice, que não se escolhe: aqui, o tom dele com contraste no
+  /// painel. A formatação vai ao perfil do motor, como as duas de cima.
+  final Color changeSwap, changeMove, changeFormat;
 
   /// Os rótulos de cor do fichário (D-071): vermelho, laranja, verde, azul e
   /// roxo, nessa ordem. São marcas pequenas ao lado do nome, nunca fundo.
@@ -178,6 +187,9 @@ class QuillColors {
     danger: Color.lerp(danger, o.danger, t)!,
     changeInsert: Color.lerp(changeInsert, o.changeInsert, t)!,
     changeDelete: Color.lerp(changeDelete, o.changeDelete, t)!,
+    changeSwap: Color.lerp(changeSwap, o.changeSwap, t)!,
+    changeMove: Color.lerp(changeMove, o.changeMove, t)!,
+    changeFormat: Color.lerp(changeFormat, o.changeFormat, t)!,
     labels: [
       for (var i = 0; i < labels.length; i++)
         Color.lerp(labels[i], o.labels[i], t)!,

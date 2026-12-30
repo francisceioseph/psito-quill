@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/kit/lok/lok_payloads.dart';
 import 'package:psito_quill/src/kit/lok/lok_quill_kit.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
-import 'package:psito_quill/src/ui/organisms/changes_panel.dart';
 
 // O que a 24.2 mandou na sonda (D-089), na ordem do motor.
 const _list =
@@ -39,16 +38,5 @@ void main() {
       LokQuillKit.translate(31, '{"redline": {"action": "Modify"}}'),
       isA<TrackedChangesChanged>(),
     );
-  });
-
-  test('na ordem do texto, e as sem trecho no fim', () {
-    final ordered = changesInTextOrder(parseTrackedChanges(_list));
-    expect(ordered.map((c) => c.index), [2, 1, 7]);
-    final other = changesInTextOrder([
-      const TrackedChange(index: 1, range: [Rect.fromLTWH(900, 3000, 10, 10)]),
-      const TrackedChange(index: 2, range: [Rect.fromLTWH(2000, 1418, 10, 10)]),
-      const TrackedChange(index: 3, range: [Rect.fromLTWH(100, 1420, 10, 10)]),
-    ]);
-    expect(other.map((c) => c.index), [3, 2, 1]);
   });
 }

@@ -5,7 +5,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../ai/ai_broker.dart' show AiDeed;
 import '../../../ai/ai_service.dart';
+import '../../../document/review.dart' show aiProgramName;
 import '../../../document/workspace.dart';
 import 'flow_scope.dart';
 import 'slots_env.dart';
@@ -28,7 +30,9 @@ class AiFlows extends ValueNotifier<(bool, bool)> {
     ai
       ..names = (() => (
         before: _l10n.aiSnapshotBefore,
-        author: (p) => p.isEmpty ? _l10n.aiAuthorUnknown : _l10n.aiAuthor(p),
+        author: (p) => p.isEmpty
+            ? _l10n.aiAuthorUnknown
+            : _l10n.aiAuthor(aiProgramName(p)),
       ))
       ..onSuggested = _onSuggested
       ..addListener(_onAi);
@@ -53,17 +57,27 @@ class AiFlows extends ValueNotifier<(bool, bool)> {
 
   void _onSuggested(AiEvent e) {
     if (!_scope.mounted()) return;
-    _tell(_l10n.aiSuggested(e.count, e.where), () => _show(e.id));
+    final comment = e.deed == AiDeed.comment;
+    _tell(
+      comment
+          ? _l10n.aiCommented(e.count, e.where)
+          : _l10n.aiSuggested(e.count, e.where),
+      () => _show(e.id, comments: comment),
+    );
   }
 
-  /// O capítulo na tela, com o painel Alterações.
-  void _show(String id) {
+  /// O capítulo na tela, com o painel Alterações ou o Comentários.
+  void _show(String id, {required bool comments}) {
     if (!_scope.mounted()) return;
     final books = _workspace.book;
     final node = books.book?.chapters.where((c) => c.id == id).firstOrNull;
     if (node == null) return;
     if (_workspace.doc.path != books.pathOf(node)) _workspace.openChapter(node);
-    if (!_page.changesOpen) _page.toggleChanges();
+    if (comments) {
+      if (!_page.commentsOpen) _page.toggleComments();
+    } else if (!_page.changesOpen) {
+      _page.toggleChanges();
+    }
   }
 
   void _tell(String text, VoidCallback see) {

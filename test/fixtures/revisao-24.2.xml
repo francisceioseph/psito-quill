@@ -1,0 +1,67 @@
+<office:text>
+<text:tracked-changes text:track-changes="false">
+<text:changed-region xml:id="ct2144" text:id="ct2144">
+<text:insertion>
+<office:change-info>
+<dc:creator>Autor desconhecido</dc:creator>
+<dc:date>2026-12-29T22:04:56</dc:date>
+</office:change-info>
+</text:insertion>
+</text:changed-region>
+<text:changed-region xml:id="ct7920" text:id="ct7920">
+<text:insertion>
+<office:change-info>
+<dc:creator>IA</dc:creator>
+<loext:move-id>2</loext:move-id>
+<dc:date>2026-12-29T21:57:01</dc:date>
+</office:change-info>
+</text:insertion>
+</text:changed-region>
+<text:changed-region xml:id="ct1952" text:id="ct1952">
+<text:deletion>
+<office:change-info>
+<dc:creator>IA</dc:creator>
+<loext:move-id>2</loext:move-id>
+<dc:date>2026-12-29T21:57:02</dc:date>
+</office:change-info>
+</text:deletion>
+</text:changed-region>
+<text:changed-region xml:id="ct3280" text:id="ct3280">
+<text:deletion>
+<office:change-info>
+<dc:creator>IA</dc:creator>
+<dc:date>2026-12-29T21:57:03</dc:date>
+</office:change-info>
+</text:deletion>
+</text:changed-region>
+<text:changed-region xml:id="ct3936" text:id="ct3936">
+<text:insertion>
+<office:change-info>
+<dc:creator>IA</dc:creator>
+<dc:date>2026-12-29T21:57:04</dc:date>
+</office:change-info>
+</text:insertion>
+</text:changed-region>
+<text:changed-region xml:id="ct4336" text:id="ct4336">
+<text:format-change>
+<office:change-info>
+<dc:creator>IA</dc:creator>
+<dc:date>2026-12-29T21:57:05</dc:date>
+</office:change-info>
+</text:format-change>
+</text:changed-region>
+</text:tracked-changes>
+<text:sequence-decls>
+<text:sequence-decl text:display-outline-level="0" text:name="Illustration"/>
+<text:sequence-decl text:display-outline-level="0" text:name="Table"/>
+<text:sequence-decl text:display-outline-level="0" text:name="Text"/>
+<text:sequence-decl text:display-outline-level="0" text:name="Drawing"/>
+<text:sequence-decl text:display-outline-level="0" text:name="Figure"/>
+</text:sequence-decls>
+<text:p text:style-name="Standard"><text:change-start text:change-id="ct2144"/></text:p>
+<text:p text:style-name="Standard">Texto novo no comeco. <text:change-end text:change-id="ct2144"/>Primeiro parágrafo comum do texto.<text:change-start text:change-id="ct7920"/></text:p>
+<text:p text:style-name="Standard">Ele se levantou, puxou a calça pelo cós e ajeitou o cinto de couro escuro.<text:change-end text:change-id="ct7920"/></text:p>
+<text:p text:style-name="Standard">No meio havia outra linha qualquer.<text:change-start text:change-id="ct1952"/></text:p>
+<text:p text:style-name="Standard">Ele se levantou, puxou a calça pelo cós e ajeitou o cinto de couro escuro.<text:change-end text:change-id="ct1952"/></text:p>
+<text:p text:style-name="Standard"><text:change-start text:change-id="ct3280"/>Depois de uma eternidade, <text:change-end text:change-id="ct3280"/><text:change-start text:change-id="ct3936"/>A chave girou, e <text:change-end text:change-id="ct3936"/>a porta abriu com <text:change-start text:change-id="ct4336"/>muito<text:change-end text:change-id="ct4336"/> cuidado.</text:p>
+</office:text>

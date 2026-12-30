@@ -5756,6 +5756,54 @@ abstract class AppLocalizations {
   /// **'Alteração'**
   String get changeOther;
 
+  /// No description provided for @changeSwap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troca'**
+  String get changeSwap;
+
+  /// No description provided for @changeMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Movido'**
+  String get changeMove;
+
+  /// No description provided for @changeBreak.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quebra de parágrafo'**
+  String get changeBreak;
+
+  /// No description provided for @changesPosition.
+  ///
+  /// In pt, this message translates to:
+  /// **'{at} de {count}'**
+  String changesPosition(int at, int count);
+
+  /// No description provided for @changesToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'hoje, {time}'**
+  String changesToday(String time);
+
+  /// No description provided for @changeWords.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 palavra} other{{count} palavras}}'**
+  String changeWords(int count);
+
+  /// No description provided for @changeRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'sai: {text}'**
+  String changeRemoved(String text);
+
+  /// No description provided for @changeAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'entra: {text}'**
+  String changeAdded(String text);
+
   /// No description provided for @ribbonReferences.
   ///
   /// In pt, this message translates to:
@@ -8321,7 +8369,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiSuggestNote.
   ///
   /// In pt, this message translates to:
-  /// **'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Vale até fechar o Quill.'**
+  /// **'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar. Vale até fechar o Quill.'**
   String get aiSuggestNote;
 
   /// No description provided for @aiSuggestTitle.
@@ -8333,7 +8381,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiSuggestBody.
   ///
   /// In pt, this message translates to:
-  /// **'Ela vai poder marcar trocas, parágrafos novos e parágrafos a apagar, sem perguntar a cada vez. Nada entra no texto sem você aceitar, em Alterações.'**
+  /// **'Ela vai poder marcar trocas, parágrafos novos, movidos ou a apagar, e pôr comentários, sem perguntar a cada vez. Nada entra no texto sem você aceitar, em Alterações.'**
   String get aiSuggestBody;
 
   /// No description provided for @aiSuggestBefore.
@@ -8383,6 +8431,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count, plural, =1{A IA sugeriu mudanças em 1 parágrafo} other{A IA sugeriu mudanças em {count} parágrafos}} de “{title}”.'**
   String aiSuggested(int count, String title);
+
+  /// No description provided for @aiDidDecisions.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: viu o que você aceitou e recusou'**
+  String aiDidDecisions(String program);
+
+  /// No description provided for @aiDidComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: pôs {count, plural, =1{1 comentário} other{{count} comentários}} em “{title}”'**
+  String aiDidComment(String program, int count, String title);
+
+  /// No description provided for @aiCommented.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{A IA pôs 1 comentário} other{A IA pôs {count} comentários}} em “{title}”.'**
+  String aiCommented(int count, String title);
 
   /// No description provided for @aiStatusSuggest.
   ///

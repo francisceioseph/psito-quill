@@ -867,11 +867,14 @@ REM   E;índice;início;tamanho;trechos   troca um pedaço do parágrafo
 REM   F;índice;início;tamanho;marcas    firma as marcas do que vai sair
 REM   D;índice;até;lado                 tira
 REM   I;índice;estilo;trechos           põe um depois (-1: no começo)
+REM   M;motivo                         o das linhas seguintes (D-158)
+REM   S;arquivo                        traz os estilos que faltam aqui
 REM Os novos do mesmo índice vêm em ordem, cada um depois do anterior.
 Sub Sugerir(trocas As String)
+  Dim motivo As String
   Dim txt As Object, e As Object, ps() As Object, n As Long, k As Long
   Dim linhas As Variant, v As Variant, i As Long, x As Object, grava As Boolean
-  Dim c As Object, posto As Long
+  Dim c As Object, d As Object, posto As Long
   On Error GoTo Fim
   txt = ThisComponent.getText()
   grava = ThisComponent.RecordChanges
@@ -892,11 +895,15 @@ Sub Sugerir(trocas As String)
   linhas = Split(trocas, "|")
   For k = 0 To UBound(linhas)
     v = Split(linhas(k), ";")
-    i = CLng(v(1))
-    If v(0) = "E" Then
-      SugerirTroca(txt, ps(i), v)
+    If v(0) <> "M" And v(0) <> "S" Then i = CLng(v(1))
+    If v(0) = "M" Then
+      motivo = De(v(1))
+    ElseIf v(0) = "S" Then
+      TrazerEstilos(De(v(1)))
+    ElseIf v(0) = "E" Then
+      SugerirTroca(txt, ps(i), v, motivo)
     ElseIf v(0) = "D" Then
-      SugerirTirar(txt, ps, v)
+      SugerirTirar(txt, ps, v, motivo)
     ElseIf v(0) = "F" Then
       SugerirFirmar(txt, ps(i), v)
     ElseIf v(0) = "I" Then
@@ -904,13 +911,18 @@ Sub Sugerir(trocas As String)
         c.gotoEndOfParagraph(False)
         txt.insertControlCharacter(c, 0, False)
       ElseIf i < 0 Then
-        c = txt.createTextCursorByRange(ps(0).getStart())
+        c = txt.createTextCursor()
+        c.gotoStart(False)
         txt.insertControlCharacter(c, 0, False)
         c.goLeft(1, False)
       Else
         c = txt.createTextCursorByRange(ps(i).getStart())
         c.gotoEndOfParagraph(False)
         txt.insertControlCharacter(c, 0, False)
+        REM Dividir deixa o objeto na metade de baixo: o de cima se acha de novo.
+        d = txt.createTextCursorByRange(c.getStart())
+        d.goLeft(1, False)
+        ps(i) = d.createEnumeration().nextElement()
       End If
       posto = i
       REM A cara do novo não é outra sugestão: vai com ele.
@@ -922,6 +934,10 @@ Sub Sugerir(trocas As String)
       c.setPropertyToDefault("CharUnderline")
       c.setPropertyToDefault("CharStrikeout")
       SugerirTrechos(txt, c, v, 3)
+      d = txt.createTextCursorByRange(c)
+      d.gotoStartOfParagraph(False)
+      d.gotoEndOfParagraph(True)
+      Porque(d, motivo)
     End If
   Next k
 Fim:
@@ -929,16 +945,97 @@ Fim:
 End Sub
 
 REM O novo entra depois do que sai, como no Word, e com a cara dele.
-Sub SugerirTroca(txt As Object, p As Object, v As Variant)
-  Dim c As Object, d As Object
+Sub SugerirTroca(txt As Object, p As Object, v As Variant, motivo As String)
+  Dim c As Object, d As Object, k As Integer, quanto As Long
   c = txt.createTextCursorByRange(p.getStart())
   Andar(c, CLng(v(2)) + CLng(v(3)), False)
   SugerirTrechos(txt, c, v, 4)
-  If CLng(v(3)) = 0 Then Exit Sub
+  If CLng(v(3)) > 0 Then
+    d = txt.createTextCursorByRange(p.getStart())
+    Andar(d, CLng(v(2)), False)
+    Andar(d, CLng(v(3)), True)
+    d.setString("")
+  End If
+  If motivo = "" Then Exit Sub
+  quanto = CLng(v(3))
+  For k = 4 To UBound(v)
+    quanto = quanto + (Len(v(k)) - 3) / 4
+  Next k
   d = txt.createTextCursorByRange(p.getStart())
   Andar(d, CLng(v(2)), False)
-  Andar(d, CLng(v(3)), True)
-  d.setString("")
+  Andar(d, quanto, True)
+  Porque(d, motivo)
+End Sub
+
+REM O motivo fica nas alterações do trecho c. O motor só o aceita da vista.
+Sub Porque(c As Object, motivo As String)
+  Dim p(0) As New com.sun.star.beans.PropertyValue
+  If motivo = "" Then Exit Sub
+  ThisComponent.getCurrentController().select(c)
+  p(0).Name = "Text"
+  p(0).Value = motivo
+  CreateUnoService("com.sun.star.frame.DispatchHelper").executeDispatch( _
+    ThisComponent.getCurrentController().getFrame(), ".uno:CommentChangeTracking", "", 0, p())
+End Sub
+
+REM Os estilos de parágrafo que este documento não tem, do arquivo de outro
+REM capítulo. Os que ele tem ficam como estão. O LoadTextStyles é também o
+REM dos parágrafos.
+Sub TrazerEstilos(arquivo As String)
+  Dim o(5) As New com.sun.star.beans.PropertyValue, i As Integer
+  o(0).Name = "OverwriteStyles"
+  o(1).Name = "LoadTextStyles"
+  o(2).Name = "LoadFrameStyles"
+  o(3).Name = "LoadPageStyles"
+  o(4).Name = "LoadNumberingStyles"
+  o(5).Name = "LoadTableStyles"
+  For i = 0 To 5
+    o(i).Value = (i = 1)
+  Next i
+  ThisComponent.getStyleFamilies().loadStylesFromURL(arquivo, o())
+End Sub
+
+REM Os comentários da IA (D-158), de trás para a frente. Sem tamanho, o do
+REM parágrafo inteiro:
+REM   índice;início;tamanho;texto
+Sub Comentar(autor As String, linhas1 As String)
+  Dim txt As Object, e As Object, ps() As Object, n As Long, k As Long
+  Dim linhas As Variant, v As Variant, c As Object, f As Object, grava As Boolean
+  Dim q As New com.sun.star.util.DateTime
+  On Error GoTo Fim
+  txt = ThisComponent.getText()
+  grava = ThisComponent.RecordChanges
+  ThisComponent.RecordChanges = False
+  q.Year = Year(Now())
+  q.Month = Month(Now())
+  q.Day = Day(Now())
+  q.Hours = Hour(Now())
+  q.Minutes = Minute(Now())
+  q.Seconds = Second(Now())
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    ReDim Preserve ps(n)
+    ps(n) = e.nextElement()
+    n = n + 1
+  Loop
+  linhas = Split(linhas1, "|")
+  For k = 0 To UBound(linhas)
+    v = Split(linhas(k), ";")
+    c = txt.createTextCursorByRange(ps(CLng(v(0))).getStart())
+    If CLng(v(2)) = 0 Then
+      c.gotoEndOfParagraph(True)
+    Else
+      Andar(c, CLng(v(1)), False)
+      Andar(c, CLng(v(2)), True)
+    End If
+    f = ThisComponent.createInstance("com.sun.star.text.textfield.Annotation")
+    f.Author = De(autor)
+    f.Content = De(v(3))
+    f.DateTimeValue = q
+    txt.insertTextContent(c, f, True)
+  Next k
+Fim:
+  ThisComponent.RecordChanges = grava
 End Sub
 
 REM O goRight só vai até 32767.
@@ -973,8 +1070,8 @@ End Sub
 
 REM Os parágrafos de v(1) a v(2), com a quebra de cima ("c") ou a de baixo: a
 REM do lado que tem a mesma cara deles, porque o ODT só guarda uma das duas.
-Sub SugerirTirar(txt As Object, ps As Variant, v As Variant)
-  Dim c As Object, d As Object
+Sub SugerirTirar(txt As Object, ps As Variant, v As Variant, motivo As String)
+  Dim c As Object, d As Object, r As Object
   c = txt.createTextCursorByRange(ps(CLng(v(1))).getStart())
   If v(3) = "c" Then
     c.goLeft(1, False)
@@ -984,7 +1081,9 @@ Sub SugerirTirar(txt As Object, ps As Variant, v As Variant)
     d = txt.createTextCursorByRange(ps(CLng(v(2)) + 1).getStart())
   End If
   c.gotoRange(d, True)
+  r = txt.createTextCursorByRange(c)
   c.setString("")
+  Porque(r, motivo)
 End Sub
 
 REM O que vai sair de um parágrafo que fica todo em itálico diz que não é

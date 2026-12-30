@@ -1,59 +1,22 @@
-// O painel Alterações (D-089), no trilho: a Revisão, mostrar na página, a
-// anterior e a próxima, e a lista na ordem do texto, com o autor, o tipo e o
-// trecho; aceitar e rejeitar uma ou todas. O clique leva ao trecho.
+// O painel Alterações (D-089, D-158), no trilho, em três faixas: o que a
+// Revisão faz (marcar, mostrar na página), a lista com as decisões de uma vez,
+// e os cartões na ordem do texto. O clique num cartão o escolhe, destaca o
+// trecho na página e leva a ele; o clique no trecho escolhe o cartão.
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
 import '../../document/document_controller.dart';
-import '../../kit/quill_kit.dart';
+import '../../document/review.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_checkbox.dart';
 import '../atoms/w_label.dart';
-import '../atoms/w_switch.dart';
+import '../molecules/review_card.dart';
 import '../molecules/side_panel.dart';
 import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
-import 'snapshots_dialog.dart' show snapshotWhen;
 
-/// As alterações na ordem do texto (o motor manda na dele).
-List<TrackedChange> changesInTextOrder(List<TrackedChange> changes) {
-  final out = [...changes];
-  out.sort((a, b) {
-    final pa = a.range.firstOrNull?.topLeft, pb = b.range.firstOrNull?.topLeft;
-    if (pa == null || pb == null) {
-      return (pa == null ? 1 : 0) - (pb == null ? 1 : 0);
-    }
-    if ((pa.dy - pb.dy).abs() > 20) return pa.dy.compareTo(pb.dy);
-    return pa.dx.compareTo(pb.dx);
-  });
-  return out;
-}
-
-String changeKindLabel(AppLocalizations l10n, TrackedChangeKind k) =>
-    switch (k) {
-      TrackedChangeKind.insert => l10n.changeInsert,
-      TrackedChangeKind.delete => l10n.changeDelete,
-      TrackedChangeKind.format => l10n.changeFormat,
-      TrackedChangeKind.other => l10n.changeOther,
-    };
-
-IconData changeKindIcon(TrackedChangeKind k) => switch (k) {
-  TrackedChangeKind.insert => Symbols.add_rounded,
-  TrackedChangeKind.delete => Symbols.remove_rounded,
-  TrackedChangeKind.format => Symbols.format_paint_rounded,
-  TrackedChangeKind.other => Symbols.edit_rounded,
-};
-
-/// A cor do ícone de cada tipo: a da marca que o motor desenha na página
-/// (os tokens da Revisão, M7); os outros tipos, a dos ícones.
-Color changeKindColor(QuillColors c, TrackedChangeKind k) => switch (k) {
-  TrackedChangeKind.insert || TrackedChangeKind.format => c.changeInsert,
-  TrackedChangeKind.delete => c.changeDelete,
-  TrackedChangeKind.other => c.onSurfaceVariant,
-};
-
-class ChangesPanel extends StatelessWidget {
+class ChangesPanel extends StatefulWidget {
   const ChangesPanel({
     super.key,
     required this.doc,
@@ -68,184 +31,176 @@ class ChangesPanel extends StatelessWidget {
   final VoidCallback? onRan;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = QuillTokens.of(context);
-    final list = changesInTextOrder(doc.changes);
-    final editable = doc.canEdit;
-    return SidePanel(
-      title: l10n.changesTitle,
-      closeLabel: closeLabel,
-      onClose: onClose,
-      side: AxisDirection.left,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              WSwitch(
-                value: doc.tracking,
-                label: l10n.changesTracking,
-                onChanged: doc.isOpen && !doc.readOnly
-                    ? (v) => doc.setTracking(v)
-                    : null,
-              ),
-              SizedBox(width: t.space.sm),
-              Flexible(
-                child: ExcludeSemantics(
-                  child: WLabel(l10n.changesTracking, maxLines: 2),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: t.space.xs),
-          WCheckbox(
-            value: doc.showChanges,
-            label: l10n.changesShow,
-            onChanged: (_) => doc.toggleShowChanges(),
-          ),
-          SizedBox(height: t.space.sm),
-          Wrap(
-            spacing: t.space.xs,
-            runSpacing: t.space.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              WButton(
-                icon: Symbols.arrow_upward_rounded,
-                label: l10n.commandPreviousChange,
-                onPressed: list.isEmpty
-                    ? null
-                    : () => doc.nextChange(back: true),
-              ),
-              WButton(
-                icon: Symbols.arrow_downward_rounded,
-                label: l10n.commandNextChange,
-                onPressed: list.isEmpty ? null : doc.nextChange,
-              ),
-              if (editable) ...[
-                WTextButton(
-                  label: l10n.commandAcceptAll,
-                  icon: Symbols.done_all_rounded,
-                  onPressed: list.isEmpty ? null : doc.acceptAllChanges,
-                ),
-                WTextButton(
-                  label: l10n.commandRejectAll,
-                  icon: Symbols.remove_done_rounded,
-                  onPressed: list.isEmpty ? null : doc.rejectAllChanges,
-                ),
-              ],
-            ],
-          ),
-          SizedBox(height: t.space.sm),
-          if (list.isNotEmpty) ...[
-            WLabel(l10n.changesCount(list.length), role: WLabelRole.meta),
-            SizedBox(height: t.space.xs),
-          ],
-          Expanded(
-            child: list.isEmpty
-                ? WLabel(l10n.changesEmpty, tone: WLabelTone.muted, maxLines: 4)
-                : Semantics(
-                    container: true,
-                    label: l10n.changesTitle,
-                    child: ListView.separated(
-                      itemCount: list.length,
-                      separatorBuilder: (_, _) => SizedBox(height: t.space.sm),
-                      itemBuilder: (context, i) => _ChangeCard(
-                        change: list[i],
-                        editable: editable,
-                        onTap: () {
-                          doc.goToChange(list[i]);
-                          onRan?.call();
-                        },
-                        onAccept: () => doc.acceptChange(list[i].index),
-                        onReject: () => doc.rejectChange(list[i].index),
-                      ),
-                    ),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
+  State<ChangesPanel> createState() => _ChangesPanelState();
 }
 
-class _ChangeCard extends StatelessWidget {
-  const _ChangeCard({
-    required this.change,
-    required this.editable,
-    required this.onTap,
-    required this.onAccept,
-    required this.onReject,
-  });
+class _ChangesPanelState extends State<ChangesPanel> {
+  final _scroll = ScrollController();
+  final _pickedKey = GlobalKey();
+  int? _shown;
 
-  final TrackedChange change;
-  final bool editable;
-  final VoidCallback onTap, onAccept, onReject;
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// O escolhido no texto pode estar longe na lista, ainda por montar: a
+  /// lista vai para perto e depois acerta.
+  void _reveal(int at, int count, [bool again = true]) {
+    if (!mounted || !_scroll.hasClients) return;
+    if (_pickedKey.currentContext case final c?) {
+      Scrollable.ensureVisible(
+        c,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      Scrollable.ensureVisible(
+        c,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+      return;
+    }
+    if (!again) return;
+    final p = _scroll.position;
+    _scroll.jumpTo(count < 2 ? 0 : p.maxScrollExtent * at / (count - 1));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _reveal(at, count, false),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
-    final ch = change;
-    final kind = changeKindLabel(l10n, ch.kind);
-    final who = ch.author.isEmpty ? l10n.commentsNoAuthor : ch.author;
-    final byline = [
-      kind,
-      who,
-      if (ch.date case final d?) snapshotWhen(context, d),
-    ].join(' · ');
-    return WListRow(
-      semanticLabel: '$byline. ${ch.description}',
-      onPressed: onTap,
-      framed: true,
-      padding: EdgeInsets.all(t.space.sm),
-      footer: editable ? _decisions(l10n) : null,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final doc = widget.doc;
+    final list = doc.review;
+    final picked = doc.pickedReview;
+    final at = picked == null ? -1 : list.indexWhere((r) => r.id == picked.id);
+    if (picked?.id != _shown) {
+      _shown = picked?.id;
+      if (at >= 0) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _reveal(at, list.length),
+        );
+      }
+    }
+    return SidePanel(
+      title: l10n.changesTitle,
+      closeLabel: widget.closeLabel,
+      onClose: widget.onClose,
+      side: AxisDirection.left,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // A cor da marca na página (M7): a pessoa liga o cartão ao trecho.
-          // O texto fica na cor de sempre, pelo contraste.
-          Icon(
-            changeKindIcon(ch.kind),
-            size: t.density.icon,
-            color: changeKindColor(t.colors, ch.kind),
+          WCheckbox(
+            value: doc.tracking,
+            label: l10n.changesTracking,
+            maxLines: 2,
+            onChanged: doc.isOpen && !doc.readOnly ? doc.setTracking : null,
           ),
-          SizedBox(width: t.space.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          WCheckbox(
+            value: doc.showChanges,
+            label: l10n.changesShow,
+            onChanged: (_) => doc.toggleShowChanges(),
+          ),
+          Divider(height: t.space.lg, color: t.colors.outlineVariant),
+          if (list.isEmpty)
+            Expanded(
+              child: WLabel(
+                l10n.changesEmpty,
+                tone: WLabelTone.muted,
+                maxLines: 6,
+              ),
+            )
+          else ...[
+            Row(
               children: [
-                WLabel(byline, role: WLabelRole.meta, maxLines: 2),
-                SizedBox(height: t.space.xs),
-                WLabel(ch.description, maxLines: 6),
-                if (ch.comment.isNotEmpty)
-                  WLabel(
-                    ch.comment,
-                    role: WLabelRole.meta,
-                    tone: WLabelTone.normal,
-                    maxLines: 4,
+                Expanded(
+                  child: WLabel(
+                    at < 0
+                        ? l10n.changesCount(list.length)
+                        : l10n.changesPosition(at + 1, list.length),
                   ),
+                ),
+                WButton(
+                  icon: Symbols.arrow_upward_rounded,
+                  label: l10n.commandPreviousChange,
+                  onPressed: () => doc.nextChange(back: true),
+                ),
+                WButton(
+                  icon: Symbols.arrow_downward_rounded,
+                  label: l10n.commandNextChange,
+                  onPressed: doc.nextChange,
+                ),
               ],
             ),
-          ),
+            if (doc.canEdit) ...[
+              SizedBox(height: t.space.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: WTextButton(
+                      label: l10n.commandAcceptAll,
+                      onPressed: doc.acceptAllChanges,
+                    ),
+                  ),
+                  SizedBox(width: t.space.sm),
+                  Expanded(
+                    child: WTextButton(
+                      label: l10n.commandRejectAll,
+                      onPressed: doc.rejectAllChanges,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            SizedBox(height: t.space.sm),
+            Expanded(
+              child: Semantics(
+                container: true,
+                label: l10n.changesTitle,
+                child: ListView.separated(
+                  controller: _scroll,
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => SizedBox(height: t.space.sm),
+                  itemBuilder: (context, i) => _card(t, list[i], i == at),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _decisions(AppLocalizations l10n) => Wrap(
-    alignment: WrapAlignment.end,
-    children: [
-      WButton(
-        icon: Symbols.check_rounded,
-        label: l10n.changesAccept,
-        onPressed: onAccept,
+  Widget _card(QuillTokens t, ReviewItem item, bool picked) {
+    final doc = widget.doc;
+    final edit = doc.canEdit;
+    return WListRow(
+      key: picked ? _pickedKey : ValueKey(item.id),
+      semanticLabel: reviewSemantics(context, item),
+      framed: true,
+      selected: picked,
+      accent: reviewKindColor(t.colors, item.kind),
+      padding: EdgeInsets.fromLTRB(
+        t.space.md + t.space.sm,
+        t.space.sm,
+        t.space.sm,
+        t.space.sm,
       ),
-      WButton(
-        icon: Symbols.close_rounded,
-        label: l10n.changesReject,
-        onPressed: onReject,
+      onPressed: () {
+        doc.goToReview(item);
+        widget.onRan?.call();
+      },
+      footer: Padding(
+        padding: EdgeInsets.only(top: t.space.xs),
+        child: ReviewFooter(
+          item: item,
+          onAccept: edit ? () => doc.acceptReview(item) : null,
+          onReject: edit ? () => doc.rejectReview(item) : null,
+        ),
       ),
-    ],
-  );
+      child: ReviewSummary(item: item),
+    );
+  }
 }

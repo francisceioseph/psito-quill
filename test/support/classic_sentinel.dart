@@ -49,6 +49,9 @@ QuillTokens withSentinelText(QuillTokens t) {
       onDangerContainer: _text(o.onDangerContainer),
       changeInsert: o.changeInsert,
       changeDelete: o.changeDelete,
+      changeSwap: o.changeSwap,
+      changeMove: o.changeMove,
+      changeFormat: o.changeFormat,
       labels: o.labels,
     ),
   );

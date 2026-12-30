@@ -19,6 +19,7 @@ class PaperScheme {
     this.spell,
     this.insert,
     this.delete,
+    this.format,
   });
 
   /// O nome no LibreOffice (o valor do `.uno:ChangeTheme`).
@@ -34,6 +35,9 @@ class PaperScheme {
   /// era o defeito). O motor lê ao ligar (a sonda m7-vivo): vale o par do
   /// esquema atual, como a ortografia.
   final int? insert, delete;
+
+  /// O que só mudou de forma (D-158); null: a cor da inserção.
+  final int? format;
 }
 
 class LoProfile {
@@ -190,12 +194,11 @@ class LoProfile {
   /// Os grupos da Revisão e a cor de cada um. O atributo fica o do
   /// LibreOffice (o 3: sublinhado na inserção e riscado na deleção, a sonda
   /// m7-cores). O negrito marcado (`ChangedAttribute`) também saía na cor do
-  /// autor (m7-atributo): recebe a da inserção, a forma nova que entrou.
+  /// autor (m7-atributo): tem a cor dele (D-158).
   static List<(String, int)> _revisionColors(PaperScheme? s) => [
-    if (s?.insert case final rgb?) ...[
-      ('$_revisionPath/Insert', rgb),
+    if (s?.insert case final rgb?) ('$_revisionPath/Insert', rgb),
+    if (s?.format ?? s?.insert case final rgb?)
       ('$_revisionPath/ChangedAttribute', rgb),
-    ],
     if (s?.delete case final rgb?) ('$_revisionPath/Delete', rgb),
   ];
   static const _spellPath = '/org.openoffice.Office.Linguistic/SpellChecking';

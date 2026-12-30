@@ -342,7 +342,16 @@ const _wrappers = {
 
 /// Lê os elementos do corpo de [xml] (um `content.xml`). [spans] recebe onde
 /// cada um começa e acaba.
-ParaDoc parseParagraphs(String xml, {List<(int, int)>? spans}) {
+///
+/// Com o [anchors], um marcador ou um comentário não trava o parágrafo (D-158):
+/// vai para lá a posição de cada um que ocupa um caractere no motor, pelo
+/// índice do parágrafo. Só para quem troca pedaços: quem regrava o parágrafo
+/// inteiro os perderia.
+ParaDoc parseParagraphs(
+  String xml, {
+  List<(int, int)>? spans,
+  Map<int, List<int>>? anchors,
+}) {
   final body = xml.indexOf('<office:text');
   final open = body < 0 ? -1 : xml.indexOf('>', body);
   final end = xml.lastIndexOf('</office:text>');
@@ -379,7 +388,14 @@ ParaDoc parseParagraphs(String xml, {List<(int, int)>? spans}) {
     final inner = closed ? '' : xml.substring(m.end, stop - '</$name>'.length);
     final para = name == 'table:table' || wrapped > 0
         ? null
-        : _editable(odfAttrs(m[3]!)['text:style-name'], inner, styles);
+        : _editable(
+            odfAttrs(m[3]!)['text:style-name'],
+            inner,
+            styles,
+            anchors == null
+                ? null
+                : (at) => (anchors[paras.length] ??= []).add(at),
+          );
     // O itálico do parágrafo inteiro mora no parágrafo ou num trecho, conforme
     // o motor o gravou: num editável, quem o diz são os trechos.
     signatures.add(
@@ -436,12 +452,29 @@ Para _lockedOf(String name, String inner) {
 /// O negrito, o itálico, o sublinhado e o riscado; null é o de fora.
 typedef _Marks = (bool?, bool?, bool?, bool?);
 
+final _annotation = RegExp(
+  r'<office:annotation\s([^>]*[^/>])>[\s\S]*?</office:annotation>',
+);
+
 /// O parágrafo editável; null se tem algo que o telefone não edita.
-Para? _editable(String? style, String inner, Map<String, _Auto> styles) {
+Para? _editable(
+  String? style,
+  String source,
+  Map<String, _Auto> styles,
+  void Function(int at)? anchor,
+) {
+  // Do comentário fica só a marca: o texto dele não é do parágrafo.
+  final inner = anchor == null
+      ? source
+      : source.replaceAllMapped(
+          _annotation,
+          (m) => '<office:annotation ${m[1]}/>',
+        );
   final own = styles['paragraph $style'];
   // O negrito do parágrafo inteiro, posto à mão, é do texto; o do estilo com
   // nome é do estilo.
   final runs = <ParaRun>[];
+  final marks = <int>[];
   final spans = <_Marks>[(own?.bold, own?.italic, own?.underline, own?.strike)];
   void write(String s) {
     var bold = false, italic = false, underline = false, strike = false;
@@ -498,10 +531,25 @@ Para? _editable(String? style, String inner, Map<String, _Auto> styles) {
         if (!close) write('\n');
       case 'text:soft-page-break':
         break;
+      case 'text:bookmark' || 'text:bookmark-start' || 'text:bookmark-end'
+          when anchor != null:
+        break;
+      // O de um trecho mora no fim dele; o de um ponto, onde está.
+      case 'office:annotation' when anchor != null:
+        final name = odfAttrs(m[3]!)['office:name'];
+        if (name == null ||
+            !RegExp(
+              '<office:annotation-end [^>]*office:name="${RegExp.escape(name)}"',
+            ).hasMatch(inner)) {
+          marks.add(runs.fold(0, (n, r) => n + r.text.runes.length));
+        }
+      case 'office:annotation-end' when anchor != null:
+        marks.add(runs.fold(0, (n, r) => n + r.text.runes.length));
       default:
         return null;
     }
   }
+  marks.forEach(anchor ?? (_) {});
   if (at < inner.length) write(odfUnescape(inner.substring(at)));
   final named = own != null ? own.parent : style;
   return Para(

@@ -56,6 +56,9 @@ final classico97Escuro = QuillTokens(
     // ícones; a página usa o par do claro, invertido (D-074).
     changeInsert: Color(0xFF9C9CFF),
     changeDelete: Color(0xFFFF8080),
+    changeSwap: Color(0xFFE08CE8),
+    changeMove: Color(0xFF58D058),
+    changeFormat: Color(0xFFF0B040),
     dangerContainer: Color(0xFF1E1E1E),
     onDangerContainer: Color(0xFFFF8080),
     labels: [

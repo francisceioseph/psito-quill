@@ -11,6 +11,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../ai/ai_broker.dart' show AiDeed;
 import '../../ai/ai_service.dart';
+import '../../document/review.dart' show aiProgramName;
 import '../../sync/phone_service.dart' show sharedBookName;
 import '../atoms/w_button.dart';
 import '../atoms/w_checkbox.dart';
@@ -224,13 +225,15 @@ class AiSection extends StatelessWidget {
   }
 
   static String _said(AppLocalizations l10n, AiEvent e) {
-    final who = e.program.isEmpty ? l10n.aiUnknown : e.program;
+    final who = e.program.isEmpty ? l10n.aiUnknown : aiProgramName(e.program);
     return switch (e.deed) {
       AiDeed.list => l10n.aiDidList(who),
       AiDeed.chapter => l10n.aiDidChapter(who, e.where),
       AiDeed.search => l10n.aiDidSearch(who),
       AiDeed.selection => l10n.aiDidSelection(who, e.where),
+      AiDeed.decisions => l10n.aiDidDecisions(who),
       AiDeed.suggest => l10n.aiDidSuggest(who, e.count, e.where),
+      AiDeed.comment => l10n.aiDidComment(who, e.count, e.where),
     };
   }
 }
