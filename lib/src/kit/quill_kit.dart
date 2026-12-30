@@ -547,7 +547,8 @@ abstract interface class QuillKit {
 
   /// Como o [convert], com o [command] (um `.uno:`, e o JSON [args] dele) no
   /// documento oculto antes de gravar (a troca no livro, D-120). Sem a
-  /// resposta do comando, nada é gravado e o [FileConverted] é um erro.
+  /// resposta do comando, nada é gravado e o [FileConverted] é um erro. O
+  /// [author] assina o que o comando marcar na Revisão ('': quem escreve).
   void convertWith(
     int id,
     String source,
@@ -555,6 +556,7 @@ abstract interface class QuillKit {
     String format, {
     required String command,
     required String args,
+    String author = '',
   });
 
   /// A janela de impressão do sistema para o PDF [pdfPath], que é apagado

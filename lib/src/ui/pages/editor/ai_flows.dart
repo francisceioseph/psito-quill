@@ -1,45 +1,83 @@
-// A integração com IA na página (D-155): o sinal da barra de status e o aviso
-// da primeira conexão. O valor é se há uma IA ligada agora: a página só se
-// refaz quando isso muda, não a cada leitura.
+// A integração com IA na página (D-155, D-157): o sinal da barra de status, o
+// aviso da primeira conexão e o de cada sugestão. O valor é se há uma IA ligada
+// agora, e se ela pode sugerir: a página só se refaz quando isso muda, não a
+// cada leitura.
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../ai/ai_service.dart';
+import '../../../document/workspace.dart';
 import 'flow_scope.dart';
+import 'slots_env.dart';
 
-class AiFlows extends ValueNotifier<bool> {
-  AiFlows(this._ai, this._scope, this._manage) : super(false);
+class AiFlows extends ValueNotifier<(bool, bool)> {
+  AiFlows(this._workspace, this._scope, this._page) : super((false, false));
 
-  final AiService? _ai;
+  final Workspace _workspace;
   final FlowScope _scope;
-  final VoidCallback _manage;
+  final PageActions _page;
   bool _told = false;
 
+  AiService? get _ai => _workspace.ai;
+  AppLocalizations get _l10n => AppLocalizations.of(_scope.context());
+
   void start() {
-    value = _ai?.connected ?? false;
-    _ai?.addListener(_onAi);
+    final ai = _ai;
+    if (ai == null) return;
+    value = (ai.connected, ai.suggesting);
+    ai
+      ..names = (() => (
+        before: _l10n.aiSnapshotBefore,
+        author: (p) => p.isEmpty ? _l10n.aiAuthorUnknown : _l10n.aiAuthor(p),
+      ))
+      ..onSuggested = _onSuggested
+      ..addListener(_onAi);
   }
 
   @override
   void dispose() {
-    _ai?.removeListener(_onAi);
+    _ai
+      ?..names = null
+      ..onSuggested = null
+      ..removeListener(_onAi);
     super.dispose();
   }
 
   void _onAi() {
-    value = _ai!.connected;
+    value = (_ai!.connected, _ai!.suggesting);
     // Um aviso por sessão: vale também com a barra de status escondida.
-    if (!value || _told || !_scope.mounted()) return;
+    if (!value.$1 || _told || !_scope.mounted()) return;
     _told = true;
-    final context = _scope.context(), l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(l10n.aiConnected),
-        behavior: SnackBarBehavior.floating,
-        // Com um botão, ele ficaria até alguém fechar, por cima da barra.
-        persist: false,
-        action: SnackBarAction(label: l10n.aiConnectedSee, onPressed: _manage),
-      ),
-    );
+    _tell(_l10n.aiConnected, _page.manageAi);
+  }
+
+  void _onSuggested(AiEvent e) {
+    if (!_scope.mounted()) return;
+    _tell(_l10n.aiSuggested(e.count, e.where), () => _show(e.id));
+  }
+
+  /// O capítulo na tela, com o painel Alterações.
+  void _show(String id) {
+    if (!_scope.mounted()) return;
+    final books = _workspace.book;
+    final node = books.book?.chapters.where((c) => c.id == id).firstOrNull;
+    if (node == null) return;
+    if (_workspace.doc.path != books.pathOf(node)) _workspace.openChapter(node);
+    if (!_page.changesOpen) _page.toggleChanges();
+  }
+
+  void _tell(String text, VoidCallback see) {
+    // Só o último interessa: não fazem fila.
+    ScaffoldMessenger.maybeOf(_scope.context())
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          behavior: SnackBarBehavior.floating,
+          // Com um botão, ele ficaria até alguém fechar, por cima da barra.
+          persist: false,
+          action: SnackBarAction(label: _l10n.aiConnectedSee, onPressed: see),
+        ),
+      );
   }
 }

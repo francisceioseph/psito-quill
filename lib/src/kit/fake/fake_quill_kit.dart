@@ -474,6 +474,9 @@ class FakeQuillKit implements QuillKit {
   /// Os comandos do [convertWith], e o que o falso faz com o arquivo.
   final convertCommands = <(String source, String command, String args)>[];
 
+  /// Quem assinou cada um deles.
+  final convertAuthors = <String>[];
+
   @override
   void convertWith(
     int id,
@@ -482,8 +485,10 @@ class FakeQuillKit implements QuillKit {
     String format, {
     required String command,
     required String args,
+    String author = '',
   }) {
     convertCommands.add((source, command, args));
+    convertAuthors.add(author);
     convert(id, source, target, format);
   }
 

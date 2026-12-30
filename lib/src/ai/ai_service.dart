@@ -15,20 +15,34 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../diagnostics/diagnostic_log.dart';
+import '../document/chapter_swap.dart' show ChapterSwap;
 import '../document/workspace.dart';
 import '../plugins/plugin_manifest.dart' show plainLine;
 import 'ai_broker.dart';
 import 'ai_channel.dart';
+import 'ai_writer.dart';
 
 enum AiState { off, starting, on, failed }
 
 /// Um item de "O que aconteceu nesta sessão". O [program] é o nome que ele diz
 /// ter; vazio, não disse.
-typedef AiEvent = ({DateTime at, String program, AiDeed deed, String where});
+/// O [id] e o [count] são de uma sugestão: o capítulo e quantos parágrafos.
+typedef AiEvent = ({
+  DateTime at,
+  String program,
+  AiDeed deed,
+  String where,
+  String id,
+  int count,
+});
 
 class AiService extends ChangeNotifier {
-  AiService(this.store, this.workspace, {Directory? session})
-    : _session = session ?? sessionDir() {
+  AiService(
+    this.store,
+    this.workspace, {
+    Directory? session,
+    this.quiet = ChapterSwap.pause,
+  }) : _session = session ?? sessionDir() {
     _load();
   }
 
@@ -36,11 +50,23 @@ class AiService extends ChangeNotifier {
   final Workspace workspace;
   final Directory? _session;
 
+  /// A pausa da digitação que uma sugestão espera.
+  final Duration quiet;
+
+  /// Os textos na língua da pessoa: a página os dá, e sem ela ninguém sugere.
+  AiNames Function()? names;
+
+  /// Uma sugestão acabou de entrar: a página avisa.
+  void Function(AiEvent)? onSuggested;
+
   static const _maxEvents = 50;
 
   AiState state = AiState.off;
   bool _enabled = false, _understood = false, _disposed = false;
   final _books = <String>{};
+
+  /// Onde a IA pode sugerir. Só na memória: fechar o Quill volta a só ler.
+  final _suggests = <String>{};
   final _events = <AiEvent>[];
   int _connections = 0;
   AiChannel? _channel;
@@ -62,7 +88,21 @@ class AiService extends ChangeNotifier {
 
   void setCanRead(String dir, bool v) {
     if (!(v ? _books.add(dir) : _books.remove(dir))) return;
+    if (!v) _suggests.remove(dir);
     _changed();
+  }
+
+  bool canSuggest(String dir) => canRead(dir) && _suggests.contains(dir);
+
+  /// O livro aberto recebe sugestões: a barra diz.
+  bool get suggesting {
+    final dir = workspace.book.dir;
+    return dir != null && canSuggest(dir);
+  }
+
+  void setCanSuggest(String dir, bool v) {
+    if (v && !canRead(dir)) return;
+    if (v ? _suggests.add(dir) : _suggests.remove(dir)) notifyListeners();
   }
 
   /// Liga, se a pessoa a deixou ligada.
@@ -75,6 +115,7 @@ class AiService extends ChangeNotifier {
     if (on && !(_understood |= understood)) return;
     if (on == _enabled && state != AiState.failed) return;
     _enabled = on;
+    if (!on) _suggests.clear();
     _changed();
     await (on ? _start() : _stop());
   }
@@ -128,8 +169,11 @@ class AiService extends ChangeNotifier {
   late final _broker = AiBroker(
     workspace,
     canRead: (dir) => _enabled && !_disposed && canRead(dir),
+    canSuggest: (dir) => _enabled && !_disposed && canSuggest(dir),
+    writer: () => names == null ? null : _writer,
     onDeed: _happened,
   );
+  late final _writer = AiWriter(workspace, () => names!(), quiet: quiet);
 
   /// Um pedido de cada vez, de todas as conexões: uma cópia do motor por vez.
   Future<void> _queue = Future.value();
@@ -146,22 +190,34 @@ class AiService extends ChangeNotifier {
     return done;
   }
 
-  void _happened(String program, AiDeed deed, String where) {
+  void _happened(
+    String program,
+    AiDeed deed,
+    String where, {
+    String id = '',
+    int count = 0,
+  }) {
     // Os blocos de um capítulo são uma leitura só.
     if (_events.lastOrNull case final last?
         when last.program == program &&
             last.deed == deed &&
-            last.where == where) {
+            last.where == where &&
+            deed != AiDeed.suggest) {
       _events.removeLast();
     }
-    _events.add((
+    final event = (
       at: DateTime.now(),
       program: program,
       deed: deed,
       where: where,
-    ));
+      id: id,
+      count: count,
+    );
+    _events.add(event);
     if (_events.length > _maxEvents) _events.removeAt(0);
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    notifyListeners();
+    if (deed == AiDeed.suggest) onSuggested?.call(event);
   }
 
   void _changed() {

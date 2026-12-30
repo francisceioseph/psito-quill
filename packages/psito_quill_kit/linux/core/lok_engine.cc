@@ -395,8 +395,9 @@ void LokEngine::preloadSpelling(const std::string& path) {
 
 void LokEngine::convert(int id, const std::string& src, const std::string& dst,
                         const std::string& format, const std::string& options, int flags,
-                        const std::string& command, const std::string& args) {
-  queue_.post([this, id, src, dst, format, options, flags, command, args] {
+                        const std::string& command, const std::string& args,
+                        const std::string& author) {
+  queue_.post([this, id, src, dst, format, options, flags, command, args, author] {
     auto reply = [&](bool ok, const std::string& error) {
       std::string e;
       for (char c : error) {
@@ -445,6 +446,7 @@ void LokEngine::convert(int id, const std::string& src, const std::string& dst,
           &wait);
       int views[4] = {-1, -1, -1, -1};
       if (doc->pClass->getViewIds(doc, views, 4) && views[0] >= 0) doc->pClass->setView(doc, views[0]);
+      if (!author.empty()) doc->pClass->initializeForRendering(doc, renderOptions(author).c_str());
       doc->pClass->postUnoCommand(doc, cmd.c_str(), args.empty() ? nullptr : args.c_str(), true);
       bool answered = false;
       {

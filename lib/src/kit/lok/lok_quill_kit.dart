@@ -180,6 +180,7 @@ class LokQuillKit implements QuillKit {
     String format, {
     required String command,
     required String args,
+    String author = '',
   }) => _native.convertWith(
     id,
     source,
@@ -187,6 +188,7 @@ class LokQuillKit implements QuillKit {
     format,
     command: command,
     args: args,
+    author: author,
   );
 
   @override

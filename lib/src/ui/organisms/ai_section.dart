@@ -93,6 +93,42 @@ class AiSection extends StatelessWidget {
     if (sure ?? false) await service.setEnabled(true, understood: true);
   }
 
+  /// Deixar sugerir pergunta a cada vez: vale só até fechar o Quill.
+  Future<void> _allow(BuildContext context, String dir, bool on) async {
+    if (!on) return service.setCanSuggest(dir, false);
+    final l10n = AppLocalizations.of(context);
+    final sure = await showWDialog<bool>(
+      context,
+      builder: (context) => WDialog(
+        title: l10n.aiSuggestTitle(sharedBookName(dir)),
+        width: 480,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, line) in [
+              l10n.aiSuggestBody,
+              l10n.aiSuggestBefore,
+              l10n.aiSuggestPhone,
+            ].indexed) ...[
+              if (i > 0) SizedBox(height: QuillTokens.of(context).space.md),
+              WLabel(line, maxLines: 6),
+            ],
+          ],
+        ),
+        actions: [
+          WDialogAction(l10n.dialogCancel, () => Navigator.pop(context)),
+          WDialogAction(
+            l10n.aiSuggestAllow,
+            () => Navigator.pop(context, true),
+            kind: WDialogActionKind.primary,
+          ),
+        ],
+      ),
+    );
+    if (sure ?? false) service.setCanSuggest(dir, true);
+  }
+
   static Widget _switch(
     BuildContext context,
     String label,
@@ -117,7 +153,7 @@ class AiSection extends StatelessWidget {
       WLabel(l10n.aiBooks, tone: WLabelTone.muted),
       SizedBox(height: t.space.sm),
       if (dirs.isEmpty) WLabel(l10n.aiNoBooks),
-      for (final d in dirs)
+      for (final d in dirs) ...[
         Padding(
           padding: EdgeInsets.only(bottom: t.space.xs),
           child: _switch(
@@ -127,6 +163,24 @@ class AiSection extends StatelessWidget {
             (v) => service.setCanRead(d, v),
           ),
         ),
+        // Sugerir pede ler, e é outra licença (D-157).
+        if (service.canRead(d))
+          Padding(
+            padding: EdgeInsets.only(left: t.space.xl, bottom: t.space.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _switch(
+                  context,
+                  l10n.aiSuggest(sharedBookName(d)),
+                  service.canSuggest(d),
+                  (v) => unawaited(_allow(context, d, v)),
+                ),
+                WLabel(l10n.aiSuggestNote, role: WLabelRole.meta, maxLines: 4),
+              ],
+            ),
+          ),
+      ],
       SizedBox(height: t.space.xs),
       WLabel(l10n.aiBooksNote, role: WLabelRole.meta, maxLines: 5),
     ];
@@ -176,6 +230,7 @@ class AiSection extends StatelessWidget {
       AiDeed.chapter => l10n.aiDidChapter(who, e.where),
       AiDeed.search => l10n.aiDidSearch(who),
       AiDeed.selection => l10n.aiDidSelection(who, e.where),
+      AiDeed.suggest => l10n.aiDidSuggest(who, e.count, e.where),
     };
   }
 }
@@ -218,6 +273,7 @@ class _Warning extends StatelessWidget {
                     l10n.aiWarnGone,
                     l10n.aiWarnLocal,
                     l10n.aiWarnFiles,
+                    l10n.aiWarnErrs,
                   ])
                     Padding(
                       padding: EdgeInsets.only(top: t.space.sm),

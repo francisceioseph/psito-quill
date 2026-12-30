@@ -24,8 +24,8 @@ import '../book/notes.dart' show notesDir;
 import '../book/snapshots.dart';
 import '../book/word_count.dart';
 import '../diagnostics/diagnostic_log.dart';
-import '../files/lo_lock.dart';
 import '../kit/lok/quill_macros.dart';
+import 'chapter_swap.dart';
 import 'paragraph_ops.dart';
 import 'workspace.dart';
 
@@ -44,48 +44,19 @@ typedef PhoneApplyNames = ({
   String Function(String title) rescued,
 });
 
-/// Agora não dá: o telefone guarda o pacote e tenta de novo.
-class _NotNow implements Exception {
-  const _NotNow();
-}
-
 class PhoneApply {
-  PhoneApply(this.workspace, this.names, {this.quiet = _quiet});
+  PhoneApply(this.workspace, this.names, {Duration quiet = ChapterSwap.pause})
+    : _desk = ChapterSwap(
+        workspace,
+        () => names().before,
+        mark: 'telefone',
+        quiet: quiet,
+      );
   final Workspace workspace;
   final PhoneApplyNames Function() names;
 
-  /// A pausa da digitação que se espera antes de mexer.
-  final Duration quiet;
-  static const _quiet = Duration(seconds: 3);
-
-  /// Como cada capítulo ficou depois da última troca, e quando a sessão de
-  /// escrita dele começou.
-  final _left = <String, ({int size, DateTime at, DateTime since})>{};
-  static const _session = Duration(minutes: 30);
-
-  /// O telefone manda a cada pausa (D-137). O instantâneo "antes" é do começo
-  /// da sessão: sai outro se alguém mexeu no capítulo no meio, ou depois de
-  /// meia hora.
-  void _snapshotBefore(String dir, String id, String path) {
-    final s = File(path).statSync(), left = _left[path];
-    if (left != null &&
-        left.size == s.size &&
-        left.at == s.modified &&
-        DateTime.now().difference(left.since) < _session) {
-      return;
-    }
-    _left.remove(path);
-    _snapshot(dir, id, path, names().before);
-  }
-
-  void _remember(String path) {
-    final s = File(path).statSync();
-    _left[path] = (
-      size: s.size,
-      at: s.modified,
-      since: _left[path]?.since ?? DateTime.now(),
-    );
-  }
+  /// O telefone guarda o pacote e tenta de novo num [NotNow].
+  final ChapterSwap _desk;
 
   KitConverter get _convert => KitConverter(workspace.doc.kit);
 
@@ -105,7 +76,7 @@ class PhoneApply {
           packet.comments.isNotEmpty ||
           packet.chapters.isNotEmpty ||
           packet.texts.isNotEmpty) {
-        await _pause();
+        await _desk.rest();
       }
       // Antes dos textos: o resto de um dividido ainda está no capítulo dele.
       for (final c in packet.chapters) {
@@ -135,7 +106,7 @@ class PhoneApply {
       if (packet.plans.isNotEmpty) _plans(dir, packet.plans, out);
       if (texts) await day(dir);
       return out;
-    } on _NotNow {
+    } on NotNow {
       return null;
     } on FileSystemException catch (e, st) {
       diagnostics?.error(e, st);
@@ -167,15 +138,6 @@ class PhoneApply {
     return at == null ? null : (day: at, base: {...log!.base});
   }
 
-  /// O texto não muda debaixo de quem escreve.
-  Future<void> _pause() async {
-    final doc = workspace.doc;
-    for (var i = 0; doc.busy != null || doc.quietFor < quiet; i++) {
-      if (i >= 300) throw const _NotNow();
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    }
-  }
-
   // ------------------------------------------------------------ o livro --
 
   bool _isOpen(String dir) =>
@@ -190,7 +152,7 @@ class PhoneApply {
     final book = _book(dir);
     if (!change(book)) return;
     if (_isOpen(dir)) {
-      if (!workspace.book.commit()) throw const _NotNow();
+      if (!workspace.book.commit()) throw const NotNow();
     } else {
       writeBook(dir, book);
     }
@@ -273,9 +235,9 @@ class PhoneApply {
       var done = false;
       if (from != null && File('$dir/${from.file}').existsSync()) {
         final source = '$dir/${from.file}';
-        await _ready(source);
+        await _desk.ready(source);
         final before = await _read(source);
-        if (before == null) throw const _NotNow();
+        if (before == null) throw const NotNow();
         done =
             !before.tracked &&
             await _rewrite(
@@ -288,10 +250,10 @@ class PhoneApply {
       }
       if (!done) {
         if (!await workspace.book.convertNewIn(dir, book, path)) {
-          throw const _NotNow();
+          throw const NotNow();
         }
         final blank = await _read(path);
-        if (blank == null) throw const _NotNow();
+        if (blank == null) throw const NotNow();
         final paras = [
           for (final p in c.paras)
             p.locked ? Para('Text body', [ParaRun(p.text)]) : p,
@@ -313,7 +275,7 @@ class PhoneApply {
                 for (final p in paras) Para('Text body', p.runs),
               ]),
             );
-        if (!done) throw const _NotNow();
+        if (!done) throw const NotNow();
       }
       _mutate(dir, (book) {
         if (book.findAny(c.id) != null) return false;
@@ -336,7 +298,7 @@ class PhoneApply {
       // O que se escreveu num novo conta hoje; o resto de um dividido, não.
       if (c.source == null) _fromZero(dir, c.id);
     } on Object {
-      if (_book(dir).findAny(c.id) == null) _delete(path);
+      if (_book(dir).findAny(c.id) == null) ChapterSwap.delete(path);
       rethrow;
     }
   }
@@ -390,21 +352,21 @@ class PhoneApply {
     final file = newLooseFile(dir, folder, title);
     final path = '$dir/$file';
     if (!await workspace.book.convertNewIn(dir, book, path)) {
-      throw const _NotNow();
+      throw const NotNow();
     }
     try {
       final blank = await _read(path);
-      if (blank == null) throw const _NotNow();
+      if (blank == null) throw const NotNow();
       final paras = text.isEmpty ? [Para('Text body', const [])] : text;
       final merge = overwriteText(blank.paras, paras);
-      if (!await _rewrite(path, path, blank, merge)) throw const _NotNow();
+      if (!await _rewrite(path, path, blank, merge)) throw const NotNow();
       _mutate(dir, (book) {
         if (has(book)) return false;
         add(book, title, file);
         return true;
       });
     } on Object {
-      _delete(path);
+      ChapterSwap.delete(path);
       rethrow;
     }
   }
@@ -437,9 +399,9 @@ class PhoneApply {
       return _rescue(dir, t, out);
     }
     final path = '$dir/${at.file}';
-    await _ready(path);
+    await _desk.ready(path);
     final before = await _read(path);
-    if (before == null) throw const _NotNow();
+    if (before == null) throw const NotNow();
     final merge = mergeText(t.edit, before.paras);
     if (merge.ops.isEmpty && !merge.conflict) return;
     var lost = merge.conflict || before.tracked;
@@ -450,74 +412,21 @@ class PhoneApply {
       lost |= did < gone;
     }
     if (merge.ops.isNotEmpty && !before.tracked) {
-      final tmp = _beside(path);
+      final tmp = _desk.beside(path);
       try {
         if (await _rewrite(path, tmp, before, merge)) {
-          await _swap(dir, t.id, path, tmp);
+          await _desk.swap(dir, t.id, path, tmp);
         } else {
           lost = true;
         }
       } finally {
-        _delete(tmp);
+        ChapterSwap.delete(tmp);
       }
     }
     if (lost) {
       await _keepPhoneVersion(dir, t, path);
       out.add(Conflict(ConflictKind.text, at.title, _newTextOf(t.edit)));
     }
-  }
-
-  /// O arquivo em [path] está pronto para mudar: ninguém de fora o tem aberto,
-  /// e o texto que só está na aba entra nele antes.
-  Future<void> _ready(String path) async {
-    final doc = workspace.doc, tab = workspace.tabOf(path);
-    // Aberto em outro programa: não é nosso para mudar.
-    if (tab == null && workspace.locks.inspect(path) is LockedBy) {
-      throw const _NotNow();
-    }
-    if (tab == null || !doc.tabModified(tab)) return;
-    final screen = doc.currentTab;
-    if (tab != screen) doc.activateTab(tab);
-    if (doc.readOnly) throw const _NotNow();
-    // Outro programa mudou o arquivo (D-152): só a pessoa decide qual texto
-    // fica, e o telefone tenta de novo depois.
-    if (doc.changedOutside(doc.currentTab!)) {
-      if (screen != null && doc.tabs.contains(screen)) doc.activateTab(screen);
-      throw const _NotNow();
-    }
-    // Numa aba de fundo, o que se digita não espera: entraria nela, e não na
-    // da tela (D-145).
-    if (!await (tab == screen
-        ? doc.quietly(workspace.save)
-        : workspace.save())) {
-      throw const _NotNow();
-    }
-    if (screen != null && doc.tabs.contains(screen)) doc.activateTab(screen);
-    await _pause();
-  }
-
-  /// Troca o documento [id] em [path] pelo arquivo conferido [tmp], com a aba
-  /// dele junto.
-  Future<void> _swap(String dir, String id, String path, String tmp) {
-    final doc = workspace.doc;
-    // Ninguém pediu isto aqui: a tela não pisca (D-145).
-    Future<void> work() => doc.whileWorking(() async {
-      // O documento pode ter aberto enquanto o motor trabalhava.
-      final tab = workspace.tabOf(path);
-      if (tab != null && doc.tabModified(tab)) throw const _NotNow();
-      Future<bool> swap() async {
-        _snapshotBefore(dir, id, path);
-        File(tmp).renameSync(path);
-        _remember(path);
-        return true;
-      }
-
-      final ok = tab == null
-          ? await swap()
-          : await doc.reloadTab(tab, path, between: swap, hold: true);
-      if (!ok) throw const _NotNow();
-    });
-    return doc.quietly(work);
   }
 
   // ------------------------------------------------ os comentários (D-142) --
@@ -542,9 +451,9 @@ class PhoneApply {
       return changes.forEach(lose);
     }
     final path = '$dir/${at.file}';
-    await _ready(path);
+    await _desk.ready(path);
     final before = await Isolate.run(() => readThreads(path));
-    if (before == null) throw const _NotNow();
+    if (before == null) throw const NotNow();
     final todo = <CommentChange>[];
     for (final c in changes) {
       final t = before.where((t) => t.root.key == c.at).firstOrNull;
@@ -561,7 +470,7 @@ class PhoneApply {
     )) {
       return;
     }
-    final tmp = _beside(path);
+    final tmp = _desk.beside(path);
     try {
       final ran = await _convert.convertWith(
         path,
@@ -573,16 +482,16 @@ class PhoneApply {
         ]),
         args: '',
       );
-      if (!ran) throw const _NotNow();
+      if (!ran) throw const NotNow();
       final got = await Isolate.run(() => readThreads(tmp));
       if (got == null ||
           !_sameThreads(want, got) ||
           !await _sameText(path, tmp)) {
         return todo.forEach(lose);
       }
-      await _swap(dir, id, path, tmp);
+      await _desk.swap(dir, id, path, tmp);
     } finally {
-      _delete(tmp);
+      ChapterSwap.delete(tmp);
     }
   }
 
@@ -615,7 +524,7 @@ class PhoneApply {
       return await _convert.convert(before, plain, 'odt') &&
           await Isolate.run(() => sameBesideComments(plain, after));
     } finally {
-      _delete(plain);
+      ChapterSwap.delete(plain);
     }
   }
 
@@ -627,24 +536,24 @@ class PhoneApply {
     final at = _docOf(_book(dir), id);
     final source = '${snapshotDir(dir, id)}/$file';
     if (at == null || !File(source).existsSync()) return false;
-    final path = '$dir/${at.file}', tmp = _beside(path);
+    final path = '$dir/${at.file}', tmp = _desk.beside(path);
     try {
-      await _pause();
-      await _ready(path);
+      await _desk.rest();
+      await _desk.ready(path);
       await day(dir);
-      _snapshot(dir, id, path, names().restored);
+      _desk.snapshot(dir, id, path, names().restored);
       File(source).copySync(tmp);
       // O "antes" desta troca é o que acabou de se guardar.
-      _left.remove(path);
-      _remember(path);
-      await _swap(dir, id, path, tmp);
-      _left.remove(path);
+      _desk.forget(path);
+      _desk.remember(path);
+      await _desk.swap(dir, id, path, tmp);
+      _desk.forget(path);
       await day(dir);
       return true;
-    } on _NotNow {
+    } on NotNow {
       return false;
     } finally {
-      _delete(tmp);
+      ChapterSwap.delete(tmp);
     }
   }
 
@@ -672,7 +581,7 @@ class PhoneApply {
   Future<void> _keepPhoneVersion(String dir, TextChange t, String path) async {
     final target = newSnapshotPath(dir, t.id, DateTime.now());
     final now = await _read(path);
-    if (now == null) throw const _NotNow();
+    if (now == null) throw const NotNow();
     var ok = false;
     if (!now.tracked) {
       ok = await _rewrite(
@@ -689,7 +598,7 @@ class PhoneApply {
           p.locked ? Para('Text body', [ParaRun(p.text)]) : p,
       ];
       if (!await workspace.book.convertNewIn(dir, _book(dir), target)) {
-        throw const _NotNow();
+        throw const NotNow();
       }
       final blank = await _read(target);
       if (blank == null ||
@@ -699,11 +608,11 @@ class PhoneApply {
             blank,
             overwriteText(blank.paras, paras),
           )) {
-        _delete(target);
-        throw const _NotNow();
+        ChapterSwap.delete(target);
+        throw const NotNow();
       }
     }
-    _record(dir, t.id, target, names().fromPhone);
+    _desk.record(dir, t.id, target, names().fromPhone);
   }
 
   /// O que o telefone escreveu de novo, para o aviso.
@@ -717,8 +626,6 @@ class PhoneApply {
   static Future<ParaDoc?> _read(String path) =>
       Isolate.run(() => readParagraphs(path));
 
-  static int _serial = 0;
-
   /// O motor aplica [merge] em [source] e grava em [target] (que pode ser o
   /// mesmo). false: o resultado não é o esperado, e nada foi gravado.
   Future<bool> _rewrite(
@@ -728,7 +635,7 @@ class PhoneApply {
     TextMerge merge, {
     bool newDoc = false,
   }) async {
-    final tmp = _beside(target);
+    final tmp = _desk.beside(target);
     try {
       final ran = await _convert.convertWith(
         source,
@@ -753,56 +660,13 @@ class PhoneApply {
             return false;
           }
         } finally {
-          _delete(plain);
+          ChapterSwap.delete(plain);
         }
       }
       File(tmp).renameSync(target);
       return true;
     } finally {
-      _delete(tmp);
-    }
-  }
-
-  static String _beside(String path) {
-    final slash = path.lastIndexOf('/');
-    return '${path.substring(0, slash)}/'
-        '.telefone-${_serial++}-${path.substring(slash + 1)}';
-  }
-
-  void _snapshot(String dir, String id, String path, String name) {
-    final to = newSnapshotPath(dir, id, DateTime.now());
-    File(path).copySync(to);
-    _record(dir, id, to, name);
-  }
-
-  void _record(String dir, String id, String path, String name) {
-    recordSnapshot(
-      dir,
-      id,
-      path,
-      at: DateTime.now(),
-      name: name,
-      words: _wordsOf(path),
-    );
-    if (_isOpen(dir)) workspace.snapshotsChanged();
-  }
-
-  static int _wordsOf(String path) {
-    final d = readParagraphs(path);
-    return d == null
-        ? 0
-        : d.paras.fold(
-            0,
-            (n, p) => n + RegExp(r'\S+').allMatches(p.text).length,
-          );
-  }
-
-  static void _delete(String path) {
-    try {
-      final f = File(path);
-      if (f.existsSync()) f.deleteSync();
-    } on FileSystemException {
-      // Já foi.
+      ChapterSwap.delete(tmp);
     }
   }
 }

@@ -2418,3 +2418,23 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Nada some da mão:** ir a um capítulo de uma parte recolhida a abre, e o Alt+setas também. Um capítulo solto em cima dela entra no fim.
 - **O que está recolhido** fica no `Settings.binderClosed`, com as seções: é desta máquina, não do livro. Os ids das partes são únicos entre livros, e o de uma parte apagada sai da lista.
 - **Um defeito achado junto:** o painel fechado e reaberto lia as seções fechadas de antes, porque a página memoiza o widget. O `BinderPanel.closed` virou uma pergunta.
+
+## D-157 · A IA sugere, e a pessoa aceita
+
+- **O pedido** (29/12/2026): a escrita da integração com IA entra pela Revisão, e não direto no texto. É a etapa 3 do `docs/IA-PLANO.md`.
+- **A ferramenta** é uma só, `sugerir`: troca um trecho, apaga um parágrafo ou põe um novo. Cada troca diz o trecho que está lá (`antes`), e ele tem de aparecer uma vez só no parágrafo: se a pessoa mudou o texto, a sugestão é recusada. Vão todas ou nenhuma, até 100 mudanças e 60 mil caracteres por chamada. Criar, mover, renomear e apagar capítulos ficam de fora.
+- **A licença** é outra, por livro, depois da de ler, com uma confirmação. Vale até fechar o Quill ou desligar a integração: fica só na memória. O plano propunha isso, e é o lado seguro; o Francisco ainda pode mudar.
+- **Só as palavras que mudaram** ficam marcadas (`suggestions.dart`: a diferença por palavras), para aceitar uma a uma. A alteração é assinada "IA (o programa)", e o que a pessoa digita continua com o nome dela (o `pqk_convert_with` ganhou o autor, que vale só para o documento oculto).
+- **O caminho é o do telefone:** o `ChapterSwap` saiu do `phone_apply.dart` (a pausa de 3 s, a aba salva antes, o instantâneo do começo da sessão, "Antes da IA", e a troca sem piscar). A macro `Sugerir` marca num arquivo ao lado.
+- **A conferência é o motor:** duas cópias, uma com tudo aceito e outra com tudo rejeitado. A aceita tem de ser o texto pedido, com o resto igual; a rejeitada, o de antes. Senão, o capítulo não troca.
+- **O que a sonda mostrou da 24.2,** com sorteios de mudanças contra o motor:
+  - aceitar tudo dá o texto certo; o rejeitar é que perde coisas, porque o ODT não guarda bem as marcas em alguns cantos;
+  - apagar um parágrafo entre dois de outro estilo troca o estilo na volta: a macro usa a quebra do lado de mesma cara, e sem um vizinho igual a sugestão é recusada;
+  - rejeitar o texto posto num parágrafo vazio leva o parágrafo junto: recusado também, e o texto novo vai num parágrafo novo;
+  - um parágrafo que fica todo em itálico passa o itálico ao texto riscado: a macro firma antes o que vai sair;
+  - o itálico de um espaço ou de uma vírgula na beira de um trecho pode mudar ao rejeitar. Isso passa; numa letra, não;
+  - num capítulo comum, 75 de 77 rodadas de várias mudanças passaram; as outras duas foram recusadas pela conferência.
+- **O que fica travado:** os parágrafos com nota, link, imagem, tabela ou lista, e os que já têm uma alteração por aceitar (da IA ou da pessoa). O resto do capítulo continua livre. O índice do motor conta os parágrafos apagados por aceitar, e o `PendingDoc` faz a conta.
+- **O que isso custa:** o Ctrl+Z do capítulo recomeça do zero, como no telefone, e o telefone só lê um capítulo com alterações por aceitar. A confirmação diz os dois.
+- **O aviso** ("A IA sugeriu mudanças em 3 parágrafos de…") tem um "Ver", que abre o capítulo com o painel Alterações. A barra diz "IA conectada: lê e sugere".
+- **A memória,** contra a 0.38.0 no mesmo dia (`tool/ab.py`, mediana de 3, com a integração desligada): −1,1 MB depois de rolar e +2,0 MB depois de digitar, dentro do ruído. Com uma IA conectada, não foi medida.

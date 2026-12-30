@@ -4637,7 +4637,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aiSwitchNote =>
-      'Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. Ele não muda nada no livro.';
+      'Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. O texto só muda se você aceitar uma sugestão dele.';
 
   @override
   String get aiFailed =>
@@ -4705,6 +4705,75 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get aiStatusTip =>
       'Um programa de IA está ligado ao Quill. Clique para ver o que ele leu ou para desligar.';
+
+  @override
+  String get aiWarnErrs =>
+      'Uma IA erra. Se você deixar que ela sugira mudanças, leia cada uma antes de aceitar.';
+
+  @override
+  String aiSuggest(String book) {
+    return 'Deixar sugerir mudanças em “$book”';
+  }
+
+  @override
+  String get aiSuggestNote =>
+      'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Vale até fechar o Quill.';
+
+  @override
+  String aiSuggestTitle(String book) {
+    return 'Deixar a IA sugerir mudanças em “$book”?';
+  }
+
+  @override
+  String get aiSuggestBody =>
+      'Ela vai poder marcar trocas, parágrafos novos e parágrafos a apagar, sem perguntar a cada vez. Nada entra no texto sem você aceitar, em Alterações.';
+
+  @override
+  String get aiSuggestBefore =>
+      'Antes de mexer num capítulo, o Quill salva o que está aberto nele e guarda uma versão. O Ctrl+Z desse capítulo recomeça do zero.';
+
+  @override
+  String get aiSuggestPhone =>
+      'Enquanto houver sugestões por aceitar, o telefone só lê esse capítulo.';
+
+  @override
+  String get aiSuggestAllow => 'Deixar sugerir';
+
+  @override
+  String get aiSnapshotBefore => 'Antes da IA';
+
+  @override
+  String aiAuthor(String program) {
+    return 'IA ($program)';
+  }
+
+  @override
+  String get aiAuthorUnknown => 'IA';
+
+  @override
+  String aiDidSuggest(String program, int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count parágrafos',
+      one: '1 parágrafo',
+    );
+    return '$program: sugeriu mudanças em $_temp0 de “$title”';
+  }
+
+  @override
+  String aiSuggested(int count, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A IA sugeriu mudanças em $count parágrafos',
+      one: 'A IA sugeriu mudanças em 1 parágrafo',
+    );
+    return '$_temp0 de “$title”.';
+  }
+
+  @override
+  String get aiStatusSuggest => 'IA conectada: lê e sugere';
 
   @override
   String get aiConnected =>

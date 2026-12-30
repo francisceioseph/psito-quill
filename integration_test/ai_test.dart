@@ -12,7 +12,9 @@ import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/book/docx_import.dart' show KitConverter;
+import 'package:psito_quill/src/book/snapshots.dart';
 import 'package:psito_quill/src/document/document_controller.dart';
+import 'package:psito_quill/src/document/suggestions.dart' show aiMarkup;
 import 'package:psito_quill/src/document/workspace.dart';
 import 'package:psito_quill/src/files/lo_lock.dart';
 import 'package:psito_quill/src/files/recent_files.dart';
@@ -22,6 +24,8 @@ import 'package:psito_quill/src/settings/settings.dart';
 import 'package:psito_quill/src/ui/organisms/ai_section.dart'
     show mcpExecutable;
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
+
+import 'package:psito_quill_book/paragraphs.dart';
 
 import '../test/support/harness.dart' show FakeFileDialogs, FakeAppWindow;
 import 'support/engine_memory_clipboard.dart';
@@ -168,6 +172,17 @@ void main() {
     ai.setCanRead(dir, true);
     check(await call('livro'), contains('1. [um] A poeira'), failed: false);
 
+    program.stdin.writeln(
+      jsonEncode({
+        'jsonrpc': '2.0',
+        'id': 0,
+        'method': 'initialize',
+        'params': {
+          'clientInfo': {'name': 'Teste'},
+        },
+      }),
+    );
+
     // O capítulo da tela, com o que acabou de ser digitado e não foi salvo.
     doc.insertText('Agora ');
     final (text, failed) = await call('ler_capitulo', {'capitulo': 'um'});
@@ -202,6 +217,100 @@ void main() {
     // O motor avisa a mudança uns 600 ms depois da letra.
     await until(() => doc.modified, 'modificado');
     expect(doc.path, '$dir/capitulos/um.odt');
+
+    // Sugerir (D-157): primeiro, a licença.
+    const change = {
+      'capitulo': 'um',
+      'mudancas': [
+        {'paragrafo': 1, 'antes': '*poço* seco', 'depois': '*lago* seco'},
+        {'depois_de': 2, 'novo': 'Um parágrafo **novo**.'},
+      ],
+    };
+    check(await call('sugerir', change), contains('só ler'), failed: true);
+    ai.setCanSuggest(dir, true);
+    final file = File('$dir/capitulos/um.odt');
+    // Digitando: a sugestão espera a pausa, e nenhuma letra se perde.
+    doc.uno('.uno:GoToEndOfDoc');
+    for (final (i, letter) in 'Fim'.split('').indexed) {
+      Timer(Duration(milliseconds: 300 * i), () => doc.insertText(letter));
+    }
+    check(
+      await call('sugerir', change),
+      contains('2 parágrafos marcados'),
+      failed: false,
+    );
+    await until(() => doc.isOpen && doc.busy == null, 'a volta do capítulo');
+    expect(doc.tabs, hasLength(1));
+
+    Future<List<String>> after(String command) async {
+      final to = '${tmp.path}/conferir.odt';
+      expect(
+        await wait(
+          KitConverter(kit)
+              .convertWith(file.path, to, 'odt', command: command, args: ''),
+          command,
+        ),
+        isTrue,
+      );
+      return [for (final p in readParagraphs(to)!.paras) aiMarkup(p.runs)];
+    }
+
+    const accept = '.uno:AcceptAllTrackedChanges';
+    const reject = '.uno:RejectAllTrackedChanges';
+    const before = ['Agora Ela viu o *poço* seco.', 'Segundo parágrafo.Fim'];
+    expect(await after(accept), [
+      'Agora Ela viu o *lago* seco.',
+      'Segundo parágrafo.Fim',
+      'Um parágrafo **novo**.',
+    ]);
+    expect(await after(reject), before);
+
+    // Quem assina é a IA, e ela lê o que já espera resposta.
+    doc.liveChanges = true;
+    await until(() => doc.changes.length >= 2, 'as alterações');
+    expect({for (final c in doc.changes) c.author}, {'IA (Teste)'});
+    check(
+      await call('ler_capitulo', {'capitulo': 'um'}),
+      contains('[1 · por aceitar] Agora Ela viu o'),
+      failed: false,
+    );
+    check(await call('sugerir', change), contains('esperando'), failed: true);
+
+    // Outra, com as primeiras ainda por aceitar, num capítulo só do disco e no
+    // da tela.
+    check(
+      await call('sugerir', {
+        'capitulo': 'dois',
+        'mudancas': [
+          {'paragrafo': 1, 'antes': 'fechado', 'depois': 'aberto'},
+        ],
+      }),
+      contains('1 parágrafo marcado'),
+      failed: false,
+    );
+    expect(doc.tabs, hasLength(1));
+    check(
+      await call('sugerir', {
+        'capitulo': 'um',
+        'mudancas': [
+          {'depois_de': 3, 'novo': 'E outro.'},
+        ],
+      }),
+      contains('1 parágrafo marcado'),
+      failed: false,
+    );
+    expect((await after(accept)).last, 'E outro.');
+    expect(await after(reject), before);
+
+    // A versão de antes é uma só, e é o capítulo como estava.
+    final kept = listSnapshots(dir, 'um').where((s) => s.name == 'Antes da IA');
+    expect(kept, hasLength(1));
+    expect([
+      for (final p in readParagraphs(
+        '${snapshotDir(dir, 'um')}/${kept.single.file}',
+      )!.paras)
+        aiMarkup(p.runs),
+    ], before);
 
     // Desligar no meio: a próxima chamada já não passa.
     await wait(ai.setEnabled(false), 'desligar');

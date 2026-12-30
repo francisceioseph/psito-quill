@@ -10,6 +10,7 @@ import 'package:psito_quill/src/ai/ai_broker.dart';
 import 'package:psito_quill/src/ai/ai_channel.dart';
 import 'package:psito_quill/src/ai/ai_service.dart';
 import 'package:psito_quill/src/book/book.dart';
+import 'package:psito_quill/src/document/suggestions.dart' show aiMarkup;
 import 'package:psito_quill_book/paragraphs.dart';
 
 import '../support/harness.dart';
@@ -95,7 +96,8 @@ void main() {
       File('${h.dir.path}/ia.json'),
       h.workspace,
       session: session,
-    );
+      quiet: Duration.zero,
+    )..names = () => (before: 'Antes da IA', author: (p) => 'IA ($p)');
     more.add(s);
     return s;
   }
@@ -285,8 +287,144 @@ void main() {
       expect(r?['erro'], 'sim', reason: '$args');
     }
     expect((await c.call('procurar', {'texto': 'x'}))?['erro'], 'sim');
-    expect((await c.call('mudar_paragrafos'))?['erro'], 'sim');
+    expect((await c.call('apagar_capitulo'))?['erro'], 'sim');
     expect((await c.call('selecao'))?['erro'], 'sim');
+  });
+
+  Map<String, Object?> edit(String was, String now) => {
+    'capitulo': 'c1',
+    'mudancas': [
+      {'paragrafo': 1, 'antes': was, 'depois': now},
+    ],
+  };
+
+  test('Dado um livro só para ler, quando a IA sugere, então é recusada, e o '
+      'capítulo nem é tocado', () async {
+    final c = await on();
+    final r = (await c.call('sugerir', edit('poço', 'mar')))!;
+    expect(r['erro'], 'sim');
+    expect(r['texto'], contains('deixou só ler'));
+    expect(h.kit.convertCommands, isEmpty);
+    expect(ai.events, isEmpty);
+    // Sem ler, não há sugerir: tirar uma licença tira a outra.
+    ai.setCanSuggest(dir, true);
+    ai.setCanRead(dir, false);
+    expect(ai.canSuggest(dir), isFalse);
+    ai.setCanSuggest(dir, true);
+    expect(ai.canSuggest(dir), isFalse);
+  });
+
+  test('a licença de sugerir some ao desligar e ao fechar o Quill', () async {
+    await on();
+    ai.setCanSuggest(dir, true);
+    expect(
+      File('${h.dir.path}/ia.json').readAsStringSync(),
+      isNot(contains('suger')),
+    );
+    final other = service();
+    expect((other.canRead(dir), other.canSuggest(dir)), (true, false));
+    await ai.setEnabled(false);
+    await ai.setEnabled(true);
+    expect((ai.canRead(dir), ai.canSuggest(dir)), (true, false));
+  });
+
+  test('Dado um pedido que não vale, então a IA sabe por quê, e nada vai ao '
+      'motor', () async {
+    final c = await on();
+    ai.setCanSuggest(dir, true);
+    Future<String> no(Object? changes, {String id = 'c1'}) async {
+      final r = (await c.call('sugerir', {
+        'capitulo': id,
+        'mudancas': changes,
+      }))!;
+      expect(r['erro'], 'sim', reason: '$changes');
+      expect(r['texto'], isNot(contains(h.dir.path)));
+      return r['texto']! as String;
+    }
+
+    const good = {'paragrafo': 1, 'antes': 'poço', 'depois': 'mar'};
+    expect(await no(null), contains('pede uma lista'));
+    expect(await no([]), contains('pede uma lista'));
+    expect(await no([7]), contains('Mudança 1'));
+    expect(
+      await no([
+        good,
+        {'paragrafo': 1},
+      ]),
+      contains('Mudança 2'),
+    );
+    expect(
+      await no([
+        {'paragrafo': '1', 'antes': 'a', 'depois': 'b'},
+      ]),
+      contains('número'),
+    );
+    expect(
+      await no([
+        {...good, 'apagar': true},
+      ]),
+      contains('um só'),
+    );
+    expect(
+      await no([
+        {'depois_de': 1},
+      ]),
+      contains('falta o `novo`'),
+    );
+    expect(
+      await no([
+        {...good, 'antes': 'mar'},
+      ]),
+      contains('No parágrafo 1'),
+    );
+    expect(
+      await no([
+        {...good, 'depois': 'poço'},
+      ]),
+      contains('já é o que está lá'),
+    );
+    expect(await no(List.filled(101, good)), contains('até 100'));
+    expect(
+      await no([
+        {...good, 'depois': 'x' * 60001},
+      ]),
+      contains('texto demais'),
+    );
+    expect(await no([good], id: 'r1'), contains('não existe'));
+    expect(await no([good], id: '../x'), contains('não existe'));
+    expect(h.kit.convertCommands, isEmpty);
+  });
+
+  test('Dado um motor que não marcou o que se pediu, então a conferência '
+      'segura: o capítulo e as versões ficam como estavam', () async {
+    final c = await on();
+    ai.setCanSuggest(dir, true);
+    final file = File('$dir/capitulos/c1.odt'), was = file.readAsBytesSync();
+    final r = (await c.call('sugerir', edit('poço', 'mar')))!;
+    expect(r['erro'], 'sim');
+    expect(r['texto'], contains('Nada mudou'));
+    expect(h.kit.convertCommands.first.$2, contains('Sugerir'));
+    expect(h.kit.convertAuthors.first, 'IA (Claude)');
+    expect(file.readAsBytesSync(), was);
+    expect(Directory('$dir/versoes').existsSync(), isFalse);
+    expect([
+      for (final f in Directory('$dir/capitulos').listSync())
+        f.path.split('/').last,
+    ], isNot(contains(startsWith('.ia-'))));
+    expect(ai.events, isEmpty);
+  });
+
+  test('Dada a licença tirada no meio, então nada entra', () async {
+    final c = await on();
+    ai.setCanSuggest(dir, true);
+    h.kit.onConvert = (source, target, _) {
+      ai.setCanSuggest(dir, false);
+      File(source).copySync(target);
+    };
+    final file = File('$dir/capitulos/c1.odt'), was = file.readAsBytesSync();
+    final r = (await c.call('sugerir', edit('poço', 'mar')))!;
+    expect(r['erro'], 'sim');
+    expect(file.readAsBytesSync(), was);
   });
 
   test(

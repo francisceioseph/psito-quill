@@ -313,7 +313,7 @@ class _EditorPageState extends State<EditorPage>
     scope: _flowScope,
   );
 
-  late final _aiFlows = AiFlows(widget.workspace.ai, _flowScope, manageAi);
+  late final _aiFlows = AiFlows(widget.workspace, _flowScope, this);
 
   late final _bookFlows = BookFlows(
     workspace: widget.workspace,

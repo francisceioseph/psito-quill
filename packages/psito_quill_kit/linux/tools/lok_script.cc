@@ -43,6 +43,7 @@
 //                             ("-": documento novo; flags 1: atualiza os índices)
 //   convertuno <src> <dst> <fmt> <.uno:Cmd> [json]  o convert com um comando
 //                             antes de salvar (a troca no livro, D-120)
+//   as <nome>                 quem assina o próximo convertuno na Revisão
 //   repaint                   redesenha todos os ladrilhos
 //   invert <papel> <tinta> <fonte>  o papel escuro (D-074), em rrggbb; "off" desliga
 //   author <nome>             o autor dos comentários (vale no próximo open)
@@ -145,6 +146,7 @@ int main(int argc, char** argv) {
   if (getenv("LOK_SCRIPT_LOCALE")) setlocale(LC_ALL, "");
   Printer sink(only);
   LokEngine e(&sink, 64);
+  std::string signer;
   e.init("/usr/lib/libreoffice/program", std::string("file://") + argv[1] + "/perfil-lo");
   e.drain();
   std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -192,7 +194,10 @@ int main(int argc, char** argv) {
       std::string src, dst, fmt, cmd, args;
       a >> src >> dst >> fmt >> cmd;
       std::getline(a >> std::ws, args);
-      e.convert(1, src, dst, fmt, "", 0, cmd, args);
+      e.convert(1, src, dst, fmt, "", 0, cmd, args, signer);
+      signer.clear();
+    } else if (op == "as") {
+      signer = rest;
     } else if (op == "preload") {
       e.preloadSpelling(rest);
     } else if (op == "invert") {

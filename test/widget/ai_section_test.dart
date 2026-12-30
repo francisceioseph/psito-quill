@@ -7,9 +7,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:psito_quill/src/ai/ai_broker.dart' show AiDeed;
 import 'package:psito_quill/src/ai/ai_service.dart';
 import 'package:psito_quill/src/app.dart';
+import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/ui/organisms/ai_section.dart';
+import 'package:psito_quill/src/ui/organisms/changes_panel.dart';
 import 'package:psito_quill/src/ui/organisms/preferences_view.dart';
 import 'package:psito_quill/src/ui/tokens/themes/themes.dart';
 
@@ -123,6 +126,89 @@ void main() {
     await tester.tap(toggle());
     await tester.pumpAndSettle();
     expect(ai.enabled, isTrue);
+    await done(tester);
+  });
+
+  testWidgets('Dado um livro liberado, quando deixo sugerir, então confirmo '
+      'antes, e desligar a leitura leva a licença junto', (tester) async {
+    await open(tester);
+    await tester.runAsync(() => ai.setEnabled(true, understood: true));
+    await real(tester);
+    const dir = '/livros/Dustland.psitobook';
+    Finder suggest() =>
+        find.bySemanticsLabel('Deixar sugerir mudanças em “Dustland”');
+    expect(suggest(), findsNothing);
+    ai.setCanRead(dir, true);
+    await tester.pumpAndSettle();
+    await tester.tap(suggest());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('sem você aceitar'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(ai.canSuggest(dir), isFalse);
+
+    await tester.tap(suggest());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Deixar sugerir'));
+    await tester.pumpAndSettle();
+    expect(ai.canSuggest(dir), isTrue);
+    // Tirar não pergunta.
+    await tester.tap(suggest());
+    await tester.pumpAndSettle();
+    expect(ai.canSuggest(dir), isFalse);
+    await done(tester);
+  });
+
+  testWidgets('Dada uma sugestão, então o aviso diz onde, e "Ver" abre o '
+      'painel Alterações', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1600, 1000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    h.kit.start();
+    h.workspace.book.adopt(
+      '${h.dir.path}/b.psitobook',
+      Book(
+        title: 'Terra',
+        nodes: [
+          BookNode(
+            id: 'c1',
+            kind: BookNodeKind.chapter,
+            title: 'A poeira',
+            file: 'capitulos/c1.odt',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      QuillApp(
+        workspace: h.workspace,
+        settings: h.settings,
+        window: h.window,
+        showMemory: false,
+        locale: const Locale('pt'),
+      ),
+    );
+    h.doc.open('${h.dir.path}/b.psitobook/capitulos/c1.odt');
+    await tester.pumpAndSettle();
+    expect(ai.names!().author('Claude'), 'IA (Claude)');
+    ai.onSuggested!((
+      at: DateTime(2026, 12, 29),
+      program: 'Claude',
+      deed: AiDeed.suggest,
+      where: 'A poeira',
+      id: 'c1',
+      count: 3,
+    ));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('A IA sugeriu mudanças em 3 parágrafos de “A poeira”.'),
+      findsOneWidget,
+    );
+    expect(find.byType(ChangesPanel), findsNothing);
+    await tester.tap(find.text('Ver'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChangesPanel), findsOneWidget);
     await done(tester);
   });
 

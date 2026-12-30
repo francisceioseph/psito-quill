@@ -45,13 +45,15 @@ class KitConverter {
     ),
   );
 
-  /// Com um comando antes de gravar (a troca no livro, D-120).
+  /// Com um comando antes de gravar (a troca no livro, D-120), assinado pelo
+  /// [author] se ele marcar algo na Revisão.
   Future<bool> convertWith(
     String source,
     String target,
     String format, {
     required String command,
     required String args,
+    String author = '',
     Duration timeout = const Duration(seconds: 130),
   }) => _ask(
     timeout,
@@ -62,6 +64,7 @@ class KitConverter {
       format,
       command: command,
       args: args,
+      author: author,
     ),
   );
 

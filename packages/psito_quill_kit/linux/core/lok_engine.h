@@ -128,7 +128,8 @@ class LokEngine {
   // (D-120). Sem a resposta dele, nada é salvo.
   void convert(int id, const std::string& src, const std::string& dst, const std::string& format,
                const std::string& options = "", int flags = 0, const std::string& command = "",
-               const std::string& args = "");
+               const std::string& args = "",
+               const std::string& author = "");
   void repaintAll();
 
   /// O papel escuro (D-074): inverte a luminosidade dos ladrilhos, com o tom

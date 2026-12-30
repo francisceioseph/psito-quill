@@ -166,7 +166,8 @@ class NativeQuillKit {
     ),
   );
 
-  /// O [convert] com um comando antes de salvar (a troca no livro, D-120).
+  /// O [convert] com um comando antes de salvar (a troca no livro, D-120). O
+  /// [author] assina o que ele marcar na Revisão ('': quem escreve).
   void convertWith(
     int id,
     String source,
@@ -174,6 +175,7 @@ class NativeQuillKit {
     String format, {
     required String command,
     required String args,
+    String author = '',
   }) => using(
     (a) => _b.pqk_convert_with(
       id,
@@ -182,6 +184,7 @@ class NativeQuillKit {
       format.toNativeUtf8(allocator: a).cast(),
       command.toNativeUtf8(allocator: a).cast(),
       args.toNativeUtf8(allocator: a).cast(),
+      author.toNativeUtf8(allocator: a).cast(),
     ),
   );
 

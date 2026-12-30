@@ -82,6 +82,7 @@ Enquanto o ladrilho novo não chega, o velho continua na tela, sem quadro em bra
 | Strategy por função | `pasteActionFor` (D-099): o conteúdo da área e o pedido (com ou sem formatação) dão a ação | A regra do colar é pura e testada célula por célula; o controlador só despacha |
 | Proxy de proteção | `PluginBroker` (D-122) | O plugin só chega ao Quill por ele: a permissão, o tamanho e o estado do documento, a cada pedido |
 | Proxy de proteção | `AiBroker` (D-155) | A IA só chega ao livro por ele: a licença é por livro, conferida antes e depois de cada espera |
+| Unidade de Trabalho | `ChapterSwap` (D-157) | Trocar o arquivo de um capítulo sem a pessoa pedir (o telefone, as sugestões da IA): pausa, aba salva, instantâneo e troca atômica num lugar só |
 | Decorator | `KitFileDialogs` por cima do `SystemFileDialogs` (D-096) | O "Salvar como" vai pela janela do plugin, que devolve o filtro; as outras janelas seguem no `file_selector` |
 | Memoização | A `EditorPage` guarda a faixa, os painéis e a barra de status pela `stateRevision` e pela `statusRevision` (D-037) | A cada tecla, só a vista e o rodapé se refazem |
 | Flyweight de arquivo | As cópias temporárias (D-044): a Estrutura, os estilos e a busca leem uma cópia FODT num isolate | O texto do livro não fica na memória do app |

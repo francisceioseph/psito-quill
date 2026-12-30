@@ -2113,7 +2113,7 @@
   "aiTurnOnTitle": "Ligar a integração com IA?",
   "aiTurnOn": "Ligar",
   "aiSwitch": "Ligar a integração com IA",
-  "aiSwitchNote": "Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. Ele não muda nada no livro.",
+  "aiSwitchNote": "Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. O texto só muda se você aceitar uma sugestão dele.",
   "aiFailed": "Não deu para ligar a integração. Pode haver outro Quill aberto.",
   "aiBooks": "Livros que a IA pode ler",
   "aiBooksNote": "Só os capítulos do manuscrito, também com o que ainda não foi salvo. As notas, as batidas, os rascunhos, a referência e os comentários não vão. A IA só alcança o livro que estiver aberto.",
@@ -2166,6 +2166,64 @@
   },
   "aiStatus": "IA conectada: lendo",
   "aiStatusTip": "Um programa de IA está ligado ao Quill. Clique para ver o que ele leu ou para desligar.",
+  "aiWarnErrs": "Uma IA erra. Se você deixar que ela sugira mudanças, leia cada uma antes de aceitar.",
+  "aiSuggest": "Deixar sugerir mudanças em “{book}”",
+  "@aiSuggest": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSuggestNote": "As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Vale até fechar o Quill.",
+  "aiSuggestTitle": "Deixar a IA sugerir mudanças em “{book}”?",
+  "@aiSuggestTitle": {
+    "placeholders": {
+      "book": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSuggestBody": "Ela vai poder marcar trocas, parágrafos novos e parágrafos a apagar, sem perguntar a cada vez. Nada entra no texto sem você aceitar, em Alterações.",
+  "aiSuggestBefore": "Antes de mexer num capítulo, o Quill salva o que está aberto nele e guarda uma versão. O Ctrl+Z desse capítulo recomeça do zero.",
+  "aiSuggestPhone": "Enquanto houver sugestões por aceitar, o telefone só lê esse capítulo.",
+  "aiSuggestAllow": "Deixar sugerir",
+  "aiSnapshotBefore": "Antes da IA",
+  "aiAuthor": "IA ({program})",
+  "@aiAuthor": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "aiAuthorUnknown": "IA",
+  "aiDidSuggest": "{program}: sugeriu mudanças em {count, plural, =1{1 parágrafo} other{{count} parágrafos}} de “{title}”",
+  "@aiDidSuggest": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSuggested": "{count, plural, =1{A IA sugeriu mudanças em 1 parágrafo} other{A IA sugeriu mudanças em {count} parágrafos}} de “{title}”.",
+  "@aiSuggested": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "aiStatusSuggest": "IA conectada: lê e sugere",
   "aiConnected": "Uma IA se conectou ao Quill. O que ela ler pode sair deste computador.",
   "aiConnectedSee": "Ver",
   "prefPhone": "Telefone",

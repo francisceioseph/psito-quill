@@ -860,6 +860,157 @@ Sub AplicarParagrafos(trocas As String)
 Fim:
 End Sub
 
+REM As sugestões da IA (D-157), num documento oculto: tudo entra pela Revisão,
+REM e o resto do parágrafo não é tocado. Os índices são os do motor, de antes
+REM de qualquer troca, e as linhas vêm de trás para a frente:
+REM   E;índice;início;tamanho;trechos   troca um pedaço do parágrafo
+REM   F;índice;início;tamanho;marcas    firma as marcas do que vai sair
+REM   D;índice;até;lado                 tira
+REM   I;índice;estilo;trechos           põe um depois (-1: no começo)
+REM Os novos do mesmo índice vêm em ordem, cada um depois do anterior.
+Sub Sugerir(trocas As String)
+  Dim txt As Object, e As Object, ps() As Object, n As Long, k As Long
+  Dim linhas As Variant, v As Variant, i As Long, x As Object, grava As Boolean
+  Dim c As Object, posto As Long
+  On Error GoTo Fim
+  txt = ThisComponent.getText()
+  grava = ThisComponent.RecordChanges
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    x = e.nextElement()
+    n = n + 1
+  Loop
+  ReDim ps(n)
+  n = 0
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    ps(n) = e.nextElement()
+    n = n + 1
+  Loop
+  posto = -2
+  ThisComponent.RecordChanges = True
+  linhas = Split(trocas, "|")
+  For k = 0 To UBound(linhas)
+    v = Split(linhas(k), ";")
+    i = CLng(v(1))
+    If v(0) = "E" Then
+      SugerirTroca(txt, ps(i), v)
+    ElseIf v(0) = "D" Then
+      SugerirTirar(txt, ps, v)
+    ElseIf v(0) = "F" Then
+      SugerirFirmar(txt, ps(i), v)
+    ElseIf v(0) = "I" Then
+      If i = posto Then
+        c.gotoEndOfParagraph(False)
+        txt.insertControlCharacter(c, 0, False)
+      ElseIf i < 0 Then
+        c = txt.createTextCursorByRange(ps(0).getStart())
+        txt.insertControlCharacter(c, 0, False)
+        c.goLeft(1, False)
+      Else
+        c = txt.createTextCursorByRange(ps(i).getStart())
+        c.gotoEndOfParagraph(False)
+        txt.insertControlCharacter(c, 0, False)
+      End If
+      posto = i
+      REM A cara do novo não é outra sugestão: vai com ele.
+      ThisComponent.RecordChanges = False
+      c.NumberingStyleName = ""
+      If c.ParaStyleName <> De(v(2)) Then c.ParaStyleName = De(v(2))
+      c.setPropertyToDefault("CharWeight")
+      c.setPropertyToDefault("CharPosture")
+      c.setPropertyToDefault("CharUnderline")
+      c.setPropertyToDefault("CharStrikeout")
+      SugerirTrechos(txt, c, v, 3)
+    End If
+  Next k
+Fim:
+  ThisComponent.RecordChanges = grava
+End Sub
+
+REM O novo entra depois do que sai, como no Word, e com a cara dele.
+Sub SugerirTroca(txt As Object, p As Object, v As Variant)
+  Dim c As Object, d As Object
+  c = txt.createTextCursorByRange(p.getStart())
+  Andar(c, CLng(v(2)) + CLng(v(3)), False)
+  SugerirTrechos(txt, c, v, 4)
+  If CLng(v(3)) = 0 Then Exit Sub
+  d = txt.createTextCursorByRange(p.getStart())
+  Andar(d, CLng(v(2)), False)
+  Andar(d, CLng(v(3)), True)
+  d.setString("")
+End Sub
+
+REM O goRight só vai até 32767.
+Sub Andar(c As Object, quanto As Long, marca As Boolean)
+  Dim falta As Long
+  falta = quanto
+  Do While falta > 30000
+    c.goRight(30000, marca)
+    falta = falta - 30000
+  Loop
+  If falta > 0 Then c.goRight(falta, marca)
+End Sub
+
+REM Cada trecho: que marcas mudam em relação ao texto de antes dele, como
+REM ficam, dois-pontos e o texto. Só o texto fica na Revisão.
+Sub SugerirTrechos(txt As Object, c As Object, v As Variant, de1 As Integer)
+  Dim i As Integer, m As Integer, f As Integer
+  For i = de1 To UBound(v)
+    m = InStr("0123456789abcdef", Left(v(i), 1)) - 1
+    f = InStr("0123456789abcdef", Mid(v(i), 2, 1)) - 1
+    c.collapseToEnd()
+    ThisComponent.RecordChanges = True
+    txt.insertString(c, De(Mid(v(i), 4)), True)
+    ThisComponent.RecordChanges = False
+    If m And 1 Then c.CharWeight = IIf(f And 1, 150, 100)
+    If m And 2 Then c.CharPosture = IIf(f And 2, 2, 0)
+    If m And 4 Then c.CharUnderline = IIf(f And 4, 1, 0)
+    If m And 8 Then c.CharStrikeout = IIf(f And 8, 1, 0)
+  Next i
+  ThisComponent.RecordChanges = True
+End Sub
+
+REM Os parágrafos de v(1) a v(2), com a quebra de cima ("c") ou a de baixo: a
+REM do lado que tem a mesma cara deles, porque o ODT só guarda uma das duas.
+Sub SugerirTirar(txt As Object, ps As Variant, v As Variant)
+  Dim c As Object, d As Object
+  c = txt.createTextCursorByRange(ps(CLng(v(1))).getStart())
+  If v(3) = "c" Then
+    c.goLeft(1, False)
+    d = txt.createTextCursorByRange(ps(CLng(v(2))).getStart())
+    d.gotoEndOfParagraph(False)
+  Else
+    d = txt.createTextCursorByRange(ps(CLng(v(2)) + 1).getStart())
+  End If
+  c.gotoRange(d, True)
+  c.setString("")
+End Sub
+
+REM O que vai sair de um parágrafo que fica todo em itálico diz que não é
+REM itálico: senão, no ODT, ele pega a marca do parágrafo.
+Sub SugerirFirmar(txt As Object, p As Object, v As Variant)
+  Dim c As Object, m As Integer
+  c = txt.createTextCursorByRange(p.getStart())
+  Andar(c, CLng(v(2)), False)
+  Andar(c, CLng(v(3)), True)
+  m = InStr("0123456789abcdef", v(4)) - 1
+  ThisComponent.RecordChanges = False
+  If m And 1 Then
+    If c.CharWeight <= 100 Then c.CharWeight = 100
+  End If
+  If m And 2 Then
+    If c.CharPosture = 0 Then c.CharPosture = 0
+  End If
+  If m And 4 Then
+    If c.CharUnderline = 0 Then c.CharUnderline = 0
+  End If
+  If m And 8 Then
+    If c.CharStrikeout = 0 Then c.CharStrikeout = 0
+  End If
+  ThisComponent.RecordChanges = True
+End Sub
+
 REM Junta com o de cima, que fica como está. O dispose() do parágrafo leva
 REM junto a nota de rodapé do de baixo (a 24.2).
 Sub TirarParagrafo(txt As Object, ps As Variant, i As Long)

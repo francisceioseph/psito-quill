@@ -467,7 +467,8 @@ AiService fakeAi(Harness h, {bool on = true}) {
       }),
     );
   return h.workspace.ai = AiService(store, h.workspace, session: h.dir)
-    ..state = on ? AiState.on : AiState.off;
+    ..state = on ? AiState.on : AiState.off
+    ..setCanSuggest('/livros/Dustland.psitobook', on);
 }
 
 PhoneService fakePhone(Harness h, {bool paired = false}) {

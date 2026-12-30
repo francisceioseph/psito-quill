@@ -51,6 +51,9 @@ TEST_F(Mcp, FalaAFormaAntiga) {
   EXPECT_EQ(say(R"({"id":"a","method":"ping"})"), R"({"jsonrpc":"2.0","id":"a","result":{}})");
   const auto list = say(R"({"id":2,"method":"tools/list"})");
   EXPECT_TRUE(has(list, R"("name":"ler_capitulo")"));
+  // A única que muda algo diz que muda, e não se diz destrutiva: só marca.
+  const auto suggest = list.substr(list.find(R"("name":"sugerir")"));
+  EXPECT_TRUE(has(suggest, R"("readOnlyHint":false,"destructiveHint":false)"));
   EXPECT_FALSE(has(list, "resultType"));
   say(R"({"id":3,"method":"tools/call","params":{"name":"livro"}})");
   ASSERT_EQ(asked.size(), 1u);

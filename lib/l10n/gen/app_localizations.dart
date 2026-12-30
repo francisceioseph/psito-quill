@@ -8195,7 +8195,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiSwitchNote.
   ///
   /// In pt, this message translates to:
-  /// **'Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. Ele não muda nada no livro.'**
+  /// **'Um programa de IA instalado neste computador, como o Claude, passa a poder ler os livros que você liberar abaixo. O texto só muda se você aceitar uma sugestão dele.'**
   String get aiSwitchNote;
 
   /// No description provided for @aiFailed.
@@ -8305,6 +8305,90 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Um programa de IA está ligado ao Quill. Clique para ver o que ele leu ou para desligar.'**
   String get aiStatusTip;
+
+  /// No description provided for @aiWarnErrs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma IA erra. Se você deixar que ela sugira mudanças, leia cada uma antes de aceitar.'**
+  String get aiWarnErrs;
+
+  /// No description provided for @aiSuggest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixar sugerir mudanças em “{book}”'**
+  String aiSuggest(String book);
+
+  /// No description provided for @aiSuggestNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Vale até fechar o Quill.'**
+  String get aiSuggestNote;
+
+  /// No description provided for @aiSuggestTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixar a IA sugerir mudanças em “{book}”?'**
+  String aiSuggestTitle(String book);
+
+  /// No description provided for @aiSuggestBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ela vai poder marcar trocas, parágrafos novos e parágrafos a apagar, sem perguntar a cada vez. Nada entra no texto sem você aceitar, em Alterações.'**
+  String get aiSuggestBody;
+
+  /// No description provided for @aiSuggestBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes de mexer num capítulo, o Quill salva o que está aberto nele e guarda uma versão. O Ctrl+Z desse capítulo recomeça do zero.'**
+  String get aiSuggestBefore;
+
+  /// No description provided for @aiSuggestPhone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enquanto houver sugestões por aceitar, o telefone só lê esse capítulo.'**
+  String get aiSuggestPhone;
+
+  /// No description provided for @aiSuggestAllow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixar sugerir'**
+  String get aiSuggestAllow;
+
+  /// No description provided for @aiSnapshotBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes da IA'**
+  String get aiSnapshotBefore;
+
+  /// No description provided for @aiAuthor.
+  ///
+  /// In pt, this message translates to:
+  /// **'IA ({program})'**
+  String aiAuthor(String program);
+
+  /// No description provided for @aiAuthorUnknown.
+  ///
+  /// In pt, this message translates to:
+  /// **'IA'**
+  String get aiAuthorUnknown;
+
+  /// No description provided for @aiDidSuggest.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: sugeriu mudanças em {count, plural, =1{1 parágrafo} other{{count} parágrafos}} de “{title}”'**
+  String aiDidSuggest(String program, int count, String title);
+
+  /// No description provided for @aiSuggested.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{A IA sugeriu mudanças em 1 parágrafo} other{A IA sugeriu mudanças em {count} parágrafos}} de “{title}”.'**
+  String aiSuggested(int count, String title);
+
+  /// No description provided for @aiStatusSuggest.
+  ///
+  /// In pt, this message translates to:
+  /// **'IA conectada: lê e sugere'**
+  String get aiStatusSuggest;
 
   /// No description provided for @aiConnected.
   ///

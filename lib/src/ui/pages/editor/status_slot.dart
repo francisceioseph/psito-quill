@@ -59,7 +59,7 @@ class StatusSlot {
       // Enquanto uma IA estiver ligada, a barra diz (D-155).
       if (env.workspace.ai?.connected ?? false)
         StatusField(
-          l10n.aiStatus,
+          env.workspace.ai!.suggesting ? l10n.aiStatusSuggest : l10n.aiStatus,
           icon: Symbols.smart_toy_rounded,
           tooltip: l10n.aiStatusTip,
           tone: WLabelTone.normal,

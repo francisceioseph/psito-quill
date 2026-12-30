@@ -125,8 +125,9 @@ class QuillKitBindings {
     ffi.Pointer<ffi.Char> format,
     ffi.Pointer<ffi.Char> command,
     ffi.Pointer<ffi.Char> args,
+    ffi.Pointer<ffi.Char> author,
   ) {
-    return _pqk_convert_with(id, src, dst, format, command, args);
+    return _pqk_convert_with(id, src, dst, format, command, args, author);
   }
 
   late final _pqk_convert_withPtr =
@@ -139,6 +140,7 @@ class QuillKitBindings {
             ffi.Pointer<ffi.Char>,
             ffi.Pointer<ffi.Char>,
             ffi.Pointer<ffi.Char>,
+            ffi.Pointer<ffi.Char>,
           )
         >
       >('pqk_convert_with');
@@ -146,6 +148,7 @@ class QuillKitBindings {
       .asFunction<
         void Function(
           int,
+          ffi.Pointer<ffi.Char>,
           ffi.Pointer<ffi.Char>,
           ffi.Pointer<ffi.Char>,
           ffi.Pointer<ffi.Char>,

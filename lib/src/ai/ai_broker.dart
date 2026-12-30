@@ -1,7 +1,8 @@
 // Quem responde aos pedidos da IA (D-155). Proxy de proteção, como o
 // PluginBroker, com outra licença: a da IA é por livro, dada neste computador.
-// Por enquanto só lê, e só o manuscrito: as notas, as batidas, os rascunhos, a
-// referência e os comentários não têm caminho por aqui.
+// Só alcança o manuscrito: as notas, as batidas, os rascunhos, a referência e
+// os comentários não têm caminho por aqui. Ela não escreve: com outra licença,
+// sugere, e a sugestão espera a pessoa na Revisão (D-157).
 //
 // As respostas são para o modelo ler: texto corrido, que gasta menos do que
 // JSON, sem nenhum caminho de arquivo.
@@ -9,17 +10,19 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:psito_quill_book/odt_zip.dart';
-import 'package:psito_quill_book/paragraphs.dart';
 
 import '../book/book.dart';
 import '../book/book_search.dart' show ChapterSource;
 import '../diagnostics/diagnostic_log.dart';
+import '../document/chapter_swap.dart' show NotNow;
 import '../document/search.dart';
+import '../document/suggestions.dart';
 import '../document/workspace.dart';
 import 'ai_channel.dart';
+import 'ai_writer.dart';
 
 /// O que uma IA fez, para a lista das Preferências: sem o texto.
-enum AiDeed { list, chapter, search, selection }
+enum AiDeed { list, chapter, search, selection, suggest }
 
 /// Uma recusa, com o recado para a IA.
 class AiDenied implements Exception {
@@ -28,21 +31,48 @@ class AiDenied implements Exception {
 }
 
 class AiBroker {
-  AiBroker(this.workspace, {required this.canRead, required this.onDeed});
+  AiBroker(
+    this.workspace, {
+    required this.canRead,
+    required this.canSuggest,
+    required this.writer,
+    required this.onDeed,
+  });
 
   final Workspace workspace;
 
   /// A pessoa liberou o livro da pasta [dir], e a integração está ligada.
   final bool Function(String dir) canRead;
-  final void Function(String program, AiDeed deed, String where) onDeed;
+
+  /// E a deixou sugerir mudanças nele.
+  final bool Function(String dir) canSuggest;
+
+  /// null: não há uma página aberta que mostre as sugestões.
+  final AiWriter? Function() writer;
+
+  /// [id] é o capítulo, e [count], quantas mudanças foram sugeridas.
+  final void Function(
+    String program,
+    AiDeed deed,
+    String where, {
+    String id,
+    int count,
+  })
+  onDeed;
 
   /// Um bloco de capítulo: uns 10 mil tokens, o que os programas aceitam numa
   /// resposta sem reclamar.
   static const blockChars = 30000;
   static const _maxHits = 100, _maxSelection = 100000;
 
+  /// Uma chamada: uns 10 mil tokens de texto novo e antigo.
+  static const maxChanges = 100, maxChangeChars = 60000;
+
   Future<AiAnswer> answer(AiRequest r) async {
     try {
+      if (r.tool == 'sugerir') {
+        return (text: await _suggest(r.program, r.args), failed: false);
+      }
       final (text, deed, where) = switch (r.tool) {
         'livro' => _list(),
         'ler_capitulo' => await _chapter(r.args),
@@ -54,6 +84,13 @@ class AiBroker {
       return (text: text, failed: false);
     } on AiDenied catch (e) {
       return (text: e.message, failed: true);
+    } on NotNow {
+      return (
+        text:
+            'Agora não dá: a pessoa está escrevendo, ou o capítulo está aberto '
+            'em outro programa. Nada mudou. Tente de novo daqui a pouco.',
+        failed: true,
+      );
     } on Object catch (e, st) {
       diagnostics?.error(e, st);
       return (text: 'O Quill não conseguiu ler isso.', failed: true);
@@ -146,7 +183,8 @@ class AiBroker {
     final head = StringBuffer('Capítulo: ${_line(node.title)}\n');
     if (block.tracked) {
       head.writeln(
-        'Há alterações por aceitar na Revisão; o texto apagado não aparece.',
+        'Há alterações por aceitar na Revisão: o texto apagado não aparece, e '
+        'os parágrafos com elas estão marcados.',
       );
     }
     head.writeln(
@@ -225,6 +263,143 @@ class AiBroker {
     );
   }
 
+  // --------------------------------------------------------- sugerir --
+
+  Future<String> _suggest(String program, Map<String, Object?> args) async {
+    final (book, dir) = _book();
+    void still() {
+      _still(dir);
+      if (!canSuggest(dir)) {
+        throw const AiDenied(
+          'A pessoa deixou só ler este livro. Ela pode deixar sugerir mudanças '
+          'no Quill, em Arquivo › Preferências › Integração com IA.',
+        );
+      }
+    }
+
+    still();
+    final id = args['capitulo'];
+    if (id is! String) throw const AiDenied('`capitulo` pede o id, um texto.');
+    final wanted = _wanted(args['mudancas']);
+    final node = book.chapters.where((c) => c.id == id).firstOrNull;
+    final path = node == null ? null : workspace.book.pathOf(node);
+    if (path == null) {
+      throw const AiDenied('Esse capítulo não existe. Veja os ids em `livro`.');
+    }
+    final writer = this.writer();
+    if (writer == null) throw const NotNow();
+    final AiWriteResult done;
+    final int count;
+    try {
+      (done, count) = await writer.suggest(
+        dir,
+        id,
+        path,
+        wanted,
+        program: program,
+        still: still,
+      );
+    } on SuggestionRefused catch (e) {
+      throw AiDenied(
+        'Nada mudou. ${e.at == 0 ? 'No começo' : 'No parágrafo ${e.at}'}: '
+        '${_why(e.why)}',
+      );
+    }
+    switch (done) {
+      case AiWriteResult.nothing:
+        throw const AiDenied('Nada mudou: o texto pedido já é o que está lá.');
+      case AiWriteResult.notKept:
+        throw const AiDenied(
+          'Nada mudou: o motor não conseguiu marcar isso sem mexer no resto. '
+          'Tente menos mudanças por vez, ou trechos menores.',
+        );
+      case AiWriteResult.done:
+        onDeed(program, AiDeed.suggest, node!.title, id: id, count: count);
+        return 'Pronto: $count '
+            '${count == 1 ? 'parágrafo marcado' : 'parágrafos marcados'} na '
+            'Revisão de ${_line(node.title)}. A pessoa aceita ou rejeita. '
+            'Leia o capítulo de novo antes de outra sugestão: os índices podem '
+            'ter mudado.';
+    }
+  }
+
+  static List<Suggestion> _wanted(Object? list) {
+    if (list is! List<Object?> || list.isEmpty) {
+      throw const AiDenied('`mudancas` pede uma lista com pelo menos uma.');
+    }
+    if (list.length > maxChanges) {
+      throw const AiDenied('São até $maxChanges mudanças por chamada.');
+    }
+    var chars = 0;
+    final out = <Suggestion>[];
+    for (final (i, item) in list.indexed) {
+      Never bad(String why) => throw AiDenied('Mudança ${i + 1}: $why');
+      if (item is! Map<String, Object?>) bad('pede um objeto.');
+      String? text(String key) {
+        final v = item[key];
+        if (v is! String?) bad('`$key` pede um texto.');
+        chars += v?.length ?? 0;
+        return v;
+      }
+
+      int? index(String key) {
+        final v = item[key];
+        if (v is! int?) bad('`$key` pede um número.');
+        return v;
+      }
+
+      final at = index('paragrafo'), after = index('depois_de');
+      final was = text('antes'), now = text('depois'), fresh = text('novo');
+      final style = text('estilo'), delete = item['apagar'] == true;
+      if (chars > maxChangeChars) {
+        throw const AiDenied(
+          'É texto demais numa chamada. Divida em chamadas menores.',
+        );
+      }
+      if (after != null) {
+        if (at != null || was != null || now != null || delete) {
+          bad('`depois_de` só vai com `novo` e `estilo`.');
+        }
+        if (fresh == null || fresh.trim().isEmpty) bad('falta o `novo`.');
+        out.add(SuggestInsert(after, fresh, style));
+        continue;
+      }
+      if (at == null || at < 1) bad('falta o `paragrafo` ou o `depois_de`.');
+      if (was == null) bad('falta o `antes`, o trecho que está lá.');
+      if (fresh != null || style != null) {
+        bad('`novo` e `estilo` só vão com `depois_de`.');
+      }
+      if (delete == (now != null)) bad('diga `depois` ou `apagar`, um só.');
+      out.add(delete ? SuggestDelete(at, was) : SuggestEdit(at, was, now!));
+    }
+    return out;
+  }
+
+  static String _why(RefusedWhy why) => switch (why) {
+    RefusedWhy.missing => 'ele não existe. Leia o capítulo de novo.',
+    RefusedWhy.locked =>
+      'ele está travado: tem uma nota, uma imagem, uma tabela, um link ou uma '
+          'lista.',
+    RefusedWhy.pending =>
+      'ele já tem uma sugestão esperando. Peça à pessoa que a aceite ou '
+          'rejeite antes de outra.',
+    RefusedWhy.notFound =>
+      'o `antes` não está nele. A pessoa pode ter mudado o texto: leia de novo, '
+          'e copie o trecho como ele veio.',
+    RefusedWhy.ambiguous =>
+      'o `antes` aparece mais de uma vez. Use um trecho maior.',
+    RefusedWhy.severalParagraphs =>
+      'o `depois` é um parágrafo só. Para outro, use `depois_de` e `novo`.',
+    RefusedWhy.style => 'o capítulo não usa esse `estilo`.',
+    RefusedWhy.empty =>
+      'ele está vazio. Para pôr um texto, use `depois_de` e `novo`.',
+    RefusedWhy.twice => 'ele é apagado e trocado, ou apagado duas vezes.',
+    RefusedWhy.neighbours =>
+      'os vizinhos têm outro estilo, e o arquivo não guardaria a volta. Diga à '
+          'pessoa que apague este à mão.',
+    RefusedWhy.everything => 'o capítulo ficaria sem nenhum parágrafo.',
+  };
+
   static String _line(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
@@ -245,19 +420,15 @@ _Block? _block(ChapterSource s, int from) {
     return null;
   }
   if (xml == null) return null;
-  final doc = parseParagraphs(xml);
-  final uses = <String, int>{};
-  for (final p in doc.paras) {
-    if (!p.locked) uses[p.style] = (uses[p.style] ?? 0) + 1;
-  }
-  final common = uses.isEmpty
-      ? 'nenhum'
-      : uses.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  final PendingDoc(:doc, :pending, :commonStyle) = PendingDoc.parse(xml);
+  final common = commonStyle ?? 'nenhum';
   final out = StringBuffer();
   var i = from - 1;
   while (i < doc.paras.length) {
     final p = doc.paras[i];
-    final note = p.locked
+    final note = pending[i]
+        ? ' · por aceitar'
+        : p.locked
         ? ' · travado'
         : p.style == common
         ? ''
@@ -275,31 +446,4 @@ _Block? _block(ChapterSource s, int from) {
     style: common,
     tracked: doc.tracked,
   );
-}
-
-/// Os trechos com o negrito e o itálico do Markdown. Um asterisco do texto vai
-/// com a barra, e uma quebra de linha dentro do parágrafo, como `\n`.
-String aiMarkup(List<ParaRun> runs) {
-  final out = StringBuffer();
-  for (final r in runs) {
-    final text = r.text
-        .replaceAll(r'\', r'\\')
-        .replaceAll('*', r'\*')
-        .replaceAll('\n', r'\n');
-    final mark = '${r.bold ? '**' : ''}${r.italic ? '*' : ''}';
-    // A marca colada na palavra: o Markdown não a lê com um espaço dentro.
-    final core = text.trim();
-    if (mark.isEmpty || core.isEmpty) {
-      out.write(text);
-      continue;
-    }
-    final at = text.indexOf(core);
-    out
-      ..write(text.substring(0, at))
-      ..write(mark)
-      ..write(core)
-      ..write(mark.split('').reversed.join())
-      ..write(text.substring(at + core.length));
-  }
-  return out.toString();
 }

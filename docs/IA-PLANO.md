@@ -1,6 +1,6 @@
 # Integração com IA: o plano
 
-**Situação em 28/12/2026:** as etapas 0, 1 e 2 (ligar, avisar e ler) estão feitas, na D-155. Faltam a 3 (escrever) e a 4 (fechar).
+**Situação em 29/12/2026:** as etapas 0, 1 e 2 (ligar, avisar e ler) estão feitas, na D-155, e a 3, na D-157. **A escrita mudou:** o Francisco escolheu a Revisão, então a IA só sugere, e onde este plano diz "escrever direto" vale a D-157. A ferramenta se chama `sugerir`. Falta a 4 (fechar).
 
 **O que as sondas mostraram:**
 - o Claude Code 2.1.358 fala a forma nova do protocolo com o `psito-quill-mcp`, e lista as ferramentas com o Quill fechado;
@@ -12,7 +12,7 @@
 **O que o Francisco já decidiu:**
 - uma seção própria nas Preferências, **Integração com IA** ("AI Integration" em inglês);
 - um aviso grande: os dados vão, inevitavelmente, para um modelo de linguagem que pode estar na nuvem;
-- a escrita é direta, mas só se a pessoa liberar.
+- a escrita, só se a pessoa liberar, e pela Revisão: ela aceita uma a uma (29/12/2026).
 
 ## A regra que muda
 
@@ -165,5 +165,5 @@ A integração com o LibreOffice de verdade, a memória e a velocidade (`tool/ab
 A leitura foi feita com a proposta do plano na 1 (notas e batidas de fora). A 2 e a 3 são da escrita.
 
 1. **"Ler" inclui as notas e as batidas?** O plano deixa de fora: elas costumam contar o fim da história, e muita gente não quer isso na nuvem. Para verificar coerência, porém, ajudam bastante.
-2. **A escrita entra como texto normal ou como alteração da Revisão,** para aceitar uma a uma? O plano segue o que você pediu, texto normal. A Revisão poderia ser uma opção depois.
-3. **A licença de escrever vale até desligar, ou só até fechar o Quill?** O plano propõe a mais segura: a leitura fica lembrada, e a escrita volta para "Ler" ao fechar.
+2. **Respondida:** a escrita entra como alteração da Revisão.
+3. **A licença de sugerir vale até desligar, ou só até fechar o Quill?** Feita da forma mais segura, até fechar. Pode mudar.

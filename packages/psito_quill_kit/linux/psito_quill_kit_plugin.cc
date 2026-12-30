@@ -203,9 +203,10 @@ void pqk_convert(int32_t id, const char* src, const char* dst, const char* forma
     g_kit->engine().convert(id, src, dst, format, options ? options : "", flags);
 }
 void pqk_convert_with(int32_t id, const char* src, const char* dst, const char* format,
-                      const char* command, const char* args) {
+                      const char* command, const char* args, const char* author) {
   if (g_kit && src && dst && format && command)
-    g_kit->engine().convert(id, src, dst, format, "", 0, command, args ? args : "");
+    g_kit->engine().convert(id, src, dst, format, "", 0, command, args ? args : "",
+                            author ? author : "");
 }
 void pqk_post_key(int32_t type, int32_t char_code, int32_t key_code) {
   if (g_kit) g_kit->engine().postKey(type, char_code, key_code);
