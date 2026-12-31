@@ -462,7 +462,7 @@ void main() {
     await until(() => doc.review.length == 1, 'aceitar');
     doc.rejectReview(doc.review.single);
     await until(() => doc.changes.isEmpty, 'recusar');
-    final (said, _) = await call('decisoes');
+    final (said, _) = await call('decisoes', {'estado': 'todas'});
     expect(said, contains('- aceita: mover «Curto aqui.»'));
     expect(
       said,

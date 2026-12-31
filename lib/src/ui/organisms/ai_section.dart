@@ -234,7 +234,12 @@ class AiSection extends StatelessWidget {
       AiDeed.decisions => l10n.aiDidDecisions(who),
       AiDeed.suggest => l10n.aiDidSuggest(who, e.count, e.where),
       AiDeed.comment => l10n.aiDidComment(who, e.count, e.where),
-      AiDeed.comments => l10n.aiDidComments(who, e.where),
+      AiDeed.comments =>
+        e.where.isEmpty
+            ? l10n.aiDidCommentsAll(who)
+            : l10n.aiDidComments(who, e.where),
+      AiDeed.reply => l10n.aiDidReply(who, e.where),
+      AiDeed.resolve => l10n.aiDidResolve(who, e.where),
       AiDeed.withdraw => l10n.aiDidWithdraw(who, e.count, e.where),
     };
   }

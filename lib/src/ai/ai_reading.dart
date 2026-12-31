@@ -6,6 +6,9 @@ import 'dart:isolate';
 
 import 'package:psito_quill_book/odf_text.dart' show decodeStyleName;
 import 'package:psito_quill_book/odt_zip.dart';
+import 'package:psito_quill_book/paragraphs.dart' show Para, ParaRun;
+import 'package:psito_quill_book/review.dart'
+    show TrackedChangeKind, parseReviewTexts;
 
 import '../book/book_search.dart' show ChapterSource;
 import '../document/fodt.dart' show searchPattern;
@@ -20,8 +23,15 @@ Future<({List<FoundIn> found, List<String> unread})> findApart(
   List<SearchQuery> queries, {
   required int limit,
   bool? speech,
+  int? look,
 }) => Isolate.run(
-  () => findInChapters(sources, queries, limit: limit, speech: speech),
+  () => findInChapters(
+    sources,
+    queries,
+    limit: limit,
+    speech: speech,
+    look: look,
+  ),
 );
 
 /// As sugestões que esperam em cada capítulo que tem alguma.
@@ -34,11 +44,17 @@ Future<Map<String, List<Waiting>>> waitingApart(List<ChapterSource> sources) =>
       },
     );
 
-/// null: o capítulo não se leu.
-Future<List<Talk>?> talksApart(ChapterSource source) => Isolate.run(() {
-  final xml = contentOf(source);
-  return xml == null ? null : talksOn(xml);
-});
+/// As conversas de cada capítulo; null: ele não se leu.
+Future<Map<String, List<Talk>?>> talksApart(List<ChapterSource> sources) =>
+    Isolate.run(
+      () => {
+        for (final s in sources)
+          s.id: switch (contentOf(s)) {
+            final xml? => talksOn(xml),
+            _ => null,
+          },
+      },
+    );
 
 Future<Map<String, List<String>?>> openingsApart(List<ChapterSource> sources) =>
     Isolate.run(() => openingsOf(sources));
@@ -139,10 +155,13 @@ typedef FoundIn = ({String id, int total, List<FoundAt> hits, List<int> each});
   List<SearchQuery> queries, {
   required int limit,
   bool? speech,
+  int? look,
   int context = 60,
 }) {
   final found = <FoundIn>[], unread = <String>[];
-  final patterns = [for (final q in queries) searchPattern(q)!];
+  final patterns = <Pattern>[for (final q in queries) searchPattern(q)!];
+  // Sem um texto, cada trecho formatado é uma ocorrência.
+  final whole = patterns.isEmpty;
   var left = limit;
   for (final s in sources) {
     final doc = pendingOf(s);
@@ -151,18 +170,26 @@ typedef FoundIn = ({String id, int total, List<FoundAt> hits, List<int> each});
       continue;
     }
     final hits = <FoundAt>[];
-    final each = List.filled(patterns.length, 0);
+    final each = List.filled(whole ? 1 : patterns.length, 0);
     for (final (i, p) in doc.doc.paras.indexed) {
       final text = p.text;
       final said = speech == null ? null : speechIn(text);
+      final looks = look == null ? null : formattedIn(p, look);
       final here = [
-        for (final (k, pattern) in patterns.indexed)
-          for (final m in pattern.allMatches(text))
-            if (m.end > m.start &&
-                (said == null ||
-                    said.any((s) => m.start >= s.$1 && m.start < s.$2) ==
-                        speech))
-              (k, m),
+        for (final (k, m) in [
+          if (whole)
+            for (final (a, b) in looks!) (0, (start: a, end: b))
+          else
+            for (final (k, pattern) in patterns.indexed)
+              for (final m in pattern.allMatches(text))
+                (k, (start: m.start, end: m.end)),
+        ])
+          if (m.end > m.start &&
+              (looks == null ||
+                  looks.any((l) => m.start >= l.$1 && m.end <= l.$2)) &&
+              (said == null ||
+                  said.any((s) => m.start >= s.$1 && m.start < s.$2) == speech))
+            (k, m),
       ]..sort((a, b) => a.$2.start - b.$2.start);
       for (final (k, m) in here) {
         each[k]++;
@@ -175,7 +202,7 @@ typedef FoundIn = ({String id, int total, List<FoundAt> hits, List<int> each});
         hits.add((
           paragraph: i + 1,
           before: '${from > 0 ? '…' : ''}${text.substring(from, m.start)}',
-          match: m[0]!,
+          match: text.substring(m.start, m.end),
           after: '${text.substring(m.end, to)}${to < text.length ? '…' : ''}',
         ));
       }
@@ -187,6 +214,34 @@ typedef FoundIn = ({String id, int total, List<FoundAt> hits, List<int> each});
   }
   return (found: found, unread: unread);
 }
+
+/// Os trechos de [p] com a marca [flag] (o itálico ou o negrito), sem os
+/// espaços das pontas; dois separados só por um espaço são um.
+List<(int, int)> formattedIn(Para p, int flag) {
+  if (p.locked) return const [];
+  final out = <(int, int)>[];
+  final text = p.text;
+  var at = 0;
+  for (final r in p.runs) {
+    final from = at + r.text.length - r.text.trimLeft().length;
+    final to = at + r.text.trimRight().length;
+    at += r.text.length;
+    if (r.flags & flag == 0 || to <= from) continue;
+    if (out.isNotEmpty && text.substring(out.last.$2, from).trim().isEmpty) {
+      out.last = (out.last.$1, to);
+    } else {
+      out.add((from, to));
+    }
+  }
+  return out;
+}
+
+/// A marca de `formato`; null: não é uma.
+int? lookFlag(Object? name) => switch (name) {
+  'italico' || 'itálico' => ParaRun.italicFlag,
+  'negrito' => ParaRun.boldFlag,
+  _ => null,
+};
 
 // -------------------------------------------------------------- a abertura --
 
@@ -254,6 +309,8 @@ enum Decision {
 List<Decision> decisionsOn(String xml, List<Asked> asked) {
   final doc = PendingDoc.parse(xml);
   final gone = deletedLines(xml);
+  final blankGone = parseReviewTexts(xml)
+      .any((t) => t.kind == TrackedChangeKind.delete && t.text.trim().isEmpty);
   final waiting = <String>{},
       settled = <String>{},
       pairs = <(String, String)>{},
@@ -283,6 +340,11 @@ List<Decision> decisionsOn(String xml, List<Asked> asked) {
       case AskedKind.insert:
         if (waiting.contains(a.now)) return Decision.waiting;
         return settled.contains(a.now) ? Decision.accepted : Decision.rejected;
+      case AskedKind.delete when a.was.trim().isEmpty:
+        // Um vazio não tem texto para achar: vale o que ainda há depois do de
+        // cima.
+        if (pairs.contains((a.above, a.was))) return Decision.rejected;
+        return blankGone ? Decision.waiting : Decision.accepted;
       case AskedKind.delete:
         if (gone.contains(a.was)) return Decision.waiting;
         return settled.contains(a.was) || waiting.contains(a.was)

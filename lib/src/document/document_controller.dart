@@ -1144,23 +1144,34 @@ class DocumentController extends ChangeNotifier {
   /// Comenta a seleção (ou a palavra do cursor).
   void insertComment(String text) {
     if (text.trim().isEmpty) return;
-    uno('.uno:InsertAnnotation', commentArgs(text: text));
+    _edits('.uno:InsertAnnotation', commentArgs(text: text));
   }
 
   void replyComment(String id, String text) {
     if (text.trim().isEmpty) return;
-    uno('.uno:ReplyComment', commentArgs(id: id, text: text));
+    _edits('.uno:ReplyComment', commentArgs(id: id, text: text));
   }
 
   void editComment(String id, String text) =>
-      uno('.uno:EditAnnotation', commentArgs(id: id, text: text));
+      _edits('.uno:EditAnnotation', commentArgs(id: id, text: text));
 
   /// Resolve, ou reabre um resolvido: o motor alterna.
   void toggleResolved(String id) =>
-      uno('.uno:ResolveComment', commentArgs(id: id));
+      _edits('.uno:ResolveComment', commentArgs(id: id));
 
   void deleteComment(String id) =>
-      uno('.uno:DeleteComment', commentArgs(id: id));
+      _edits('.uno:DeleteComment', commentArgs(id: id));
+
+  /// Um comando que muda o documento sem passar pelo texto: o motor só diz
+  /// "modificado" depois de quase meio segundo, e a uma aba que saiu da tela
+  /// não diz. Sem isto, quem grava antes de mexer no arquivo (a IA, o
+  /// telefone) não gravava, e lia o de antes (D-164).
+  void _edits(String command, [String args = '']) {
+    uno(command, args);
+    if (canEdit && !isOn('.uno:ModifiedStatus')) {
+      _onEvent(const CommandStateChanged('.uno:ModifiedStatus', 'true'));
+    }
+  }
 
   /// Leva o cursor ao começo do trecho comentado, e a vista rola até ele.
   void goToComment(DocComment c) {
@@ -1382,21 +1393,21 @@ class DocumentController extends ChangeNotifier {
     command: {'type': 'unsigned short', 'value': index},
   });
 
-  void acceptChange(int index) => uno(
+  void acceptChange(int index) => _edits(
     '.uno:AcceptTrackedChange',
     _changeArgs('AcceptTrackedChange', index),
   );
-  void rejectChange(int index) => uno(
+  void rejectChange(int index) => _edits(
     '.uno:RejectTrackedChange',
     _changeArgs('RejectTrackedChange', index),
   );
-  void acceptAllChanges() => uno('.uno:AcceptAllTrackedChanges');
+  void acceptAllChanges() => _edits('.uno:AcceptAllTrackedChanges');
 
   /// A do cursor (ou a selecionada pela anterior e a próxima).
   bool get hasCurrentChange => _enabled('.uno:AcceptTrackedChange');
-  void acceptCurrentChange() => uno('.uno:AcceptTrackedChange');
-  void rejectCurrentChange() => uno('.uno:RejectTrackedChange');
-  void rejectAllChanges() => uno('.uno:RejectAllTrackedChanges');
+  void acceptCurrentChange() => _edits('.uno:AcceptTrackedChange');
+  void rejectCurrentChange() => _edits('.uno:RejectTrackedChange');
+  void rejectAllChanges() => _edits('.uno:RejectAllTrackedChanges');
 
   /// Seleciona a alteração seguinte (ou a anterior) a partir da escolhida, ou
   /// do cursor. Sem a lista (o painel fechado), quem anda é o motor.

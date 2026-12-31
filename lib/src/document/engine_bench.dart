@@ -38,6 +38,16 @@ class EngineBench {
     return last = ok ? to : null;
   }
 
+  /// O que a última macro deixou, reaberto e gravado: o motor junta as marcas
+  /// vizinhas de mesmo dono, hora e motivo só ao abrir. Sem isto, o arquivo diria
+  /// duas onde a pessoa e o motor veem uma (D-164).
+  Future<String?> settle() async {
+    final from = last;
+    if (from == null) return null;
+    final to = _next();
+    return last = await _convert.convert(from, to, 'odt') ? to : null;
+  }
+
   /// [of] com tudo aceito ou rejeitado. O do capítulo de antes serve a todas as
   /// tentativas.
   Future<String?> all(String of, String command) async {

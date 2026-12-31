@@ -8375,7 +8375,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiSuggestNote.
   ///
   /// In pt, this message translates to:
-  /// **'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Vale até fechar o Quill.'**
+  /// **'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Fica valendo até você desligar aqui.'**
   String get aiSuggestNote;
 
   /// No description provided for @aiSuggestTitle.
@@ -8479,6 +8479,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{program}: leu os comentários de “{title}”'**
   String aiDidComments(String program, String title);
+
+  /// No description provided for @aiDidReply.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: respondeu a um comentário em “{title}”'**
+  String aiDidReply(String program, String title);
+
+  /// No description provided for @aiDidResolve.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: resolveu um comentário dela em “{title}”'**
+  String aiDidResolve(String program, String title);
+
+  /// No description provided for @aiDidCommentsAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: leu os comentários do livro'**
+  String aiDidCommentsAll(String program);
 
   /// No description provided for @aiDidWithdraw.
   ///

@@ -2521,3 +2521,17 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **As versões** entram pelo `tool/build-site.sh`, das últimas releases que têm os arquivos.
 - **O QR code** aponta para `/android/`, que leva ao APK mais novo: o desenho dele não muda nunca.
 - **As telas** são do próprio Quill, com o LibreOffice de verdade, desenhadas de dentro do Flutter (nunca uma captura da tela). O livro é inventado, "Maré de Inverno": nenhum texto de um livro real vai para a página.
+
+## D-164 · As rodadas de revisão com a IA
+
+- **O pedido** (30/12/2026): sete ajustes e quatro erros, depois de mais de 100 sugestões em 20 capítulos num dia. O que não muda: a IA só sugere e comenta, cada chamada vale inteira ou não vale, e tudo respeita o "só ler".
+- **Por que a IA não via o que já existia** (`comentarios`, `retirar`, `lote`): o `psito-quill-mcp` que ela abre fica rodando depois de uma atualização, com a lista velha, e não avisava. Agora ele percebe que o arquivo dele foi trocado (inotify na pasta, só um arquivo inteiro), passa a ser o novo com um `execv` entre duas mensagens, sem soltar a entrada e a saída, e manda o `notifications/tools/list_changed`. Na forma nova do protocolo, a lista vence em 5 minutos, e não em uma hora. Os programas abertos antes desta versão ainda precisam ser reabertos uma vez.
+- **`substituir: true`** no `sugerir` (`ai_replace.dart`, contas puras): numa cópia, o motor retira a sugestão antiga, o Quill traduz os pedidos para o texto que ficou, e marca os novos. O `antes` é o texto que a IA lê agora. As outras do mesmo parágrafo ficam, com o motivo delas. A da pessoa nunca sai. Sobre um texto movido, é recusado: retirar e sugerir.
+- **`responder_comentario` e `resolver_comentario`** usam a macro do telefone (`Comentarios`). Resolver é só para o que uma IA abriu (qualquer uma, como no `retirar`). A conferência: só aquela conversa muda. Com o id só, o Quill procura o capítulo.
+- **`comentarios`** sem o capítulo lê o livro inteiro, e diz a data. **`decisoes`** sem filtro dá só as contas por capítulo. **`procurar`** aceita `formato`, com um texto ou sem: conta a marca do trecho, e não a que vem do estilo.
+- **Apagar um parágrafo vazio** já dava com `antes: ""`, mas nada dizia isso, e o `decisoes` o dava como aceito na hora. Agora está no esquema, e o estado sai do que há depois do parágrafo de cima.
+- **A sugestão vazia** (`«»`, "sem itálico") era um espaço em itálico no arquivo: a leitura cola a marca na palavra, e a volta parecia uma mudança. A marca de um espaço não conta mais sozinha.
+- **O motivo é de cada mudança,** e não do parágrafo (`hunksOf`). Só quando dois pedidos mudam o mesmo pedaço ele leva os dois, com o lote uma vez.
+- **O comentário resolvido que ainda segurava:** o motor só diz "modificado" uns 0,4 s depois, e a uma aba que saiu da tela não diz. O Quill não salvava antes, e a IA lia o arquivo com o comentário aberto. Os comandos que mudam o documento sem passar pelo texto marcam na hora (`DocumentController._edits`).
+- **A licença de sugerir fica guardada** no `ia.json`. Isso revê a D-157, que a deixava só na memória. Tirar a leitura do livro, ou desligar a integração, leva a licença junto.
+- **Um defeito achado junto:** dois parágrafos novos vizinhos, com o mesmo motivo, eram duas marcas no arquivo e uma no motor, que as junta ao abrir. Retirar um levava os dois. O arquivo passa a ser gravado já na forma do motor (`EngineBench.settle`), e a conferência conta as marcas.

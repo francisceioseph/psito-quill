@@ -9,13 +9,16 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/odt_zip.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/review.dart' show changesOn;
 
 import '../book/docx_import.dart' show KitConverter;
 import '../document/chapter_swap.dart';
 import '../document/engine_bench.dart';
+import '../document/paragraph_ops.dart' show commentOps;
 import '../document/review.dart' show isAiAuthor;
 import '../document/suggestions.dart';
 import '../document/workspace.dart';
@@ -23,6 +26,7 @@ import '../files/lo_lock.dart';
 import '../kit/lok/quill_macros.dart';
 import 'ai_pending.dart';
 import 'ai_reading.dart';
+import 'ai_replace.dart';
 
 /// Os textos que ficam no livro, na língua da pessoa.
 typedef AiNames = ({
@@ -69,12 +73,23 @@ typedef AiWritten = ({
   List<Asked> asked,
   Slip? slip,
   int which,
+
+  /// As sugestões dela que saíram para estas entrarem (D-164).
+  int replaced,
 });
 
 /// Um id que não é de nada que ela possa retirar.
 class WithdrawRefused implements Exception {
-  const WithdrawRefused(this.id, {this.answered = false});
+  const WithdrawRefused(
+    this.id, {
+    this.answered = false,
+    this.resolved = false,
+    this.others = false,
+  });
   final String id;
+
+  /// O comentário já está resolvido, ou quem o abriu foi a pessoa.
+  final bool resolved, others;
 
   /// O comentário já tem uma resposta da pessoa.
   final bool answered;
@@ -98,7 +113,9 @@ class AiWriter {
   /// depois de cada espera, e lança se ela acabou. Lança [NotNow] se agora não
   /// dá, e [SuggestionRefused] se um pedido não vale.
   ///
-  /// [others] são os outros capítulos: um estilo que falta neste vem deles.
+  /// [others] são os outros capítulos: um estilo que falta neste vem deles. Com
+  /// [replace], as sugestões de IA em que os pedidos caem saem antes, na mesma
+  /// operação.
   Future<AiWritten> suggest(
     String dir,
     String id,
@@ -107,8 +124,16 @@ class AiWriter {
     required List<String> others,
     required String program,
     required void Function() still,
+    bool replace = false,
   }) async {
     await _open(path, still);
+    if (replace) {
+      final (:clashes, :no) = await _clashes(path, wanted);
+      if (no != null) throw no;
+      if (clashes!.count > 0) {
+        return _replace(dir, id, path, wanted, clashes, others, program, still);
+      }
+    }
     final read = await _plan(path, wanted, others, names().look);
     if (read == null) throw const NotNow();
     if (read.no case final no?) throw no;
@@ -119,18 +144,20 @@ class AiWriter {
       asked: r == AiWriteResult.done ? plan.asked : const [],
       slip: slip,
       which: which,
+      replaced: 0,
     );
     if (plan.count == 0) return said(AiWriteResult.nothing);
     return _work(dir, id, path, still, (bench) async {
       Future<Slip?> attempt(_Read read) async {
         final plan = read.plan!;
-        final tmp = await bench.run(
+        await bench.run(
           quillMacro('Sugerir', [MacroOps(plan.ops)]),
           author: names().author(program),
         );
+        final tmp = await bench.settle();
         return tmp == null
             ? Slip.engine
-            : await _marked(bench, tmp, read.whole, plan);
+            : await _marked(bench, bench.copy, tmp, read.whole, plan);
       }
 
       final slip = await attempt(read);
@@ -159,6 +186,110 @@ class AiWriter {
         if (!found) return said(AiWriteResult.notKept, slip: why);
       }
       return said(AiWriteResult.notKept, slip: why, which: at + 1);
+    });
+  }
+
+  /// Retira as [clashes] e sugere [wanted] no que ficou: ou as duas coisas, ou
+  /// nenhuma.
+  Future<AiWritten> _replace(
+    String dir,
+    String id,
+    String path,
+    List<Suggestion> wanted,
+    Clashes clashes,
+    List<String> others,
+    String program,
+    void Function() still,
+  ) => _work(dir, id, path, still, (bench) async {
+    AiWritten said(Slip? slip, {SuggestionPlan? plan}) => (
+      result: slip == null ? AiWriteResult.done : AiWriteResult.notKept,
+      count: plan?.count ?? 0,
+      asked: slip == null ? plan?.asked ?? const [] : const [],
+      slip: slip,
+      which: 0,
+      replaced: clashes.count,
+    );
+    final base = await _takeOut(bench, clashes.gone, '', 0, program);
+    if (base == null) return said(Slip.engine);
+    still();
+    final (:some, :from, :no) = await _rebased(path, base, wanted, clashes);
+    if (no != null) throw no;
+    // Voltou a ser o de antes: basta ter retirado.
+    if (some!.isEmpty) return said(null);
+    final read = await _plan(base, some, others, names().look);
+    if (read == null) throw const NotNow();
+    if (read.no case final no?) {
+      // A IA conhece os pedidos dela, com os índices que leu.
+      final which = no.which > 0 ? from[no.which - 1] : 0;
+      throw SuggestionRefused(
+        which > 0 ? wanted[which - 1].at : no.at,
+        no.why,
+        which: which,
+        styles: no.styles,
+      );
+    }
+    final plan = read.plan!;
+    if (plan.count == 0) return said(null);
+    await bench.run(
+      quillMacro('Sugerir', [MacroOps(plan.ops)]),
+      author: names().author(program),
+      on: base,
+    );
+    final tmp = await bench.settle();
+    if (tmp == null) return said(Slip.engine);
+    return said(await _marked(bench, base, tmp, read.whole, plan), plan: plan);
+  });
+
+  /// A cópia sem as marcas [gone] e os comentários [ops]; null se o motor tirou
+  /// mais, ou menos, do que isso.
+  Future<String?> _takeOut(
+    EngineBench bench,
+    List<int> gone,
+    String ops,
+    int notes,
+    String program,
+  ) async {
+    final tmp = await bench.run(
+      quillMacro('Retirar', [MacroOps(gone.join(':')), MacroOps(ops)]),
+      author: names().author(program),
+    );
+    final before = tmp == null ? null : await bench.saved();
+    final a = before == null ? null : await bench.all(before, _reject);
+    final b = a == null ? null : await bench.all(tmp!, _reject);
+    final ok =
+        b != null && await _onlyLess(before!, tmp!, a!, b, gone.toSet(), notes);
+    return ok ? tmp : null;
+  }
+
+  /// Responde ao comentário [comment] com [reply], ou, sem ele, o resolve
+  /// (D-164). Resolver é só para o que uma IA abriu.
+  Future<AiWritten> answer(
+    String dir,
+    String id,
+    String path,
+    String comment, {
+    String? reply,
+    required String program,
+    required void Function() still,
+  }) async {
+    await _open(path, still);
+    final author = names().author(program);
+    final when = commentDate(DateTime.now().toIso8601String());
+    final (:change, :no) = await _toAnswer(path, comment, reply, when);
+    if (no != null) throw no;
+    if (change == null) throw const NotNow();
+    return _work(dir, id, path, still, (bench) async {
+      final tmp = await bench.run(
+        quillMacro('Comentarios', [
+          MacroText(author),
+          MacroOps(commentOps([change])),
+        ]),
+        author: author,
+      );
+      final before = tmp == null ? null : await bench.saved();
+      final ok =
+          before != null && await _onlyAnswer(before, tmp!, change, author);
+      return _said(ok, 1);
     });
   }
 
@@ -210,17 +341,8 @@ class AiWriter {
     );
     if (no != null) throw no;
     return _work(dir, id, path, still, (bench) async {
-      final tmp = await bench.run(
-        quillMacro('Retirar', [MacroOps(gone.join(':')), MacroOps(ops)]),
-        author: names().author(program),
-      );
-      final before = tmp == null ? null : await bench.saved();
-      final a = before == null ? null : await bench.all(before, _reject);
-      final b = a == null ? null : await bench.all(tmp!, _reject);
-      final ok =
-          b != null &&
-          await _onlyLess(before!, tmp!, a!, b, gone.toSet(), notes);
-      return _said(ok, suggestions.length + comments.length);
+      final done = await _takeOut(bench, gone, ops, notes, program);
+      return _said(done != null, suggestions.length + comments.length);
     });
   }
 
@@ -230,6 +352,7 @@ class AiWriter {
     asked: const [],
     slip: ok ? null : Slip.engine,
     which: 0,
+    replaced: 0,
   );
 
   /// O capítulo está pronto para mudar.
@@ -278,8 +401,10 @@ class AiWriter {
 
   static const _accept = EngineBench.acceptAll, _reject = EngineBench.rejectAll;
 
+  /// O [tmp] é o [base] com o [plan] marcado, e mais nada.
   Future<Slip?> _marked(
     EngineBench bench,
+    String base,
     String tmp,
     _Whole whole,
     SuggestionPlan plan,
@@ -311,10 +436,7 @@ class AiWriter {
     // Com alterações de antes, ou num arquivo que não nasceu deste motor
     // (muda só de ser regravado), compara-se com o de antes regravado.
     if (!whole.doc.tracked && slip(whole, whole) == null) return null;
-    return slip(
-      await done(bench.copy, _accept),
-      await done(bench.copy, _reject),
-    );
+    return slip(await done(base, _accept), await done(base, _reject));
   }
 
   // Fora dos métodos: a função que vai ao isolate leva junto o que estiver em
@@ -372,6 +494,108 @@ class AiWriter {
     } on SuggestionRefused catch (e) {
       return (whole: whole, plan: null, no: e);
     }
+  });
+
+  static Future<({Clashes? clashes, SuggestionRefused? no})> _clashes(
+    String path,
+    List<Suggestion> wanted,
+  ) => Isolate.run(() {
+    final xml = readOdtContent(path) ?? '';
+    try {
+      return (
+        clashes: refusingAll(
+          wanted,
+          (some) => clashesOf(xml, PendingDoc.parse(xml), some),
+        ),
+        no: null,
+      );
+    } on SuggestionRefused catch (e) {
+      return (clashes: null, no: e);
+    }
+  });
+
+  static Future<
+    ({List<Suggestion>? some, List<int> from, SuggestionRefused? no})
+  >
+  _rebased(
+    String path,
+    String base,
+    List<Suggestion> wanted,
+    Clashes clashes,
+  ) => Isolate.run(() {
+    try {
+      final r = rebase(
+        PendingDoc.parse(readOdtContent(path) ?? ''),
+        PendingDoc.parse(readOdtContent(base) ?? ''),
+        clashes,
+        wanted,
+      );
+      return (some: r.wanted, from: r.from, no: null);
+    } on SuggestionRefused catch (e) {
+      return (some: null, from: const <int>[], no: e);
+    }
+  });
+
+  static Future<({CommentChange? change, WithdrawRefused? no})> _toAnswer(
+    String path,
+    String id,
+    String? reply,
+    String when,
+  ) => Isolate.run(() {
+    final xml = readOdtContent(path);
+    if (xml == null) return (change: null, no: null);
+    final t = talksOn(xml).where((t) => t.id == id).firstOrNull?.thread;
+    WithdrawRefused? no;
+    if (t == null) {
+      no = WithdrawRefused(id);
+    } else if (t.resolved) {
+      no = WithdrawRefused(id, resolved: true);
+    } else if (reply == null && !isAiAuthor(t.root.key.author)) {
+      no = WithdrawRefused(id, others: true);
+    }
+    if (no != null) return (change: null, no: no);
+    return (
+      change: (
+        id: id,
+        doc: '',
+        at: t!.root.key,
+        action: reply == null ? CommentAction.resolve : CommentAction.reply,
+        text: reply ?? '',
+        when: when,
+        anchor: null,
+      ),
+      no: null,
+    );
+  });
+
+  /// [after] é [before] com a [change] na conversa dela, e mais nada.
+  static Future<bool> _onlyAnswer(
+    String before,
+    String after,
+    CommentChange change,
+    String author,
+  ) => Isolate.run(() {
+    final a = readOdtContent(before), b = readOdtContent(after);
+    if (a == null || b == null) return false;
+    // Uma conversa por linha, com as respostas em ordem.
+    List<String> talks(List<BookThread> list) => [
+      for (final t in list)
+        [
+          t.root.key,
+          t.resolved,
+          t.para,
+          ...[for (final r in t.replies) '${r.key}']..sort(),
+        ].join('|'),
+    ];
+    final x = withoutRemarks(a), y = withoutRemarks(b);
+    return listEquals(
+          talks(withChanges(parseThreads(a), [change], author)),
+          talks(parseThreads(b)),
+        ) &&
+        keepsakes(b).marks.containsAll(keepsakes(a).marks) &&
+        listEquals(x.paras, y.paras) &&
+        listEquals(x.signatures, y.signatures) &&
+        listEquals(changesBeside(a), changesBeside(b));
   });
 
   static Future<({String? ops, SuggestionRefused? no})> _remarks(
@@ -463,7 +687,9 @@ class AiWriter {
     ];
     if (x == null || y == null || base == null || left == null) return false;
     final had = keepsakes(x), has = keepsakes(y);
-    return has.comments == had.comments - notes &&
+    // Os números são os do arquivo: se o motor conta outros, não são as mesmas.
+    return changesOn(y).length == changesOn(x).length - gone.length &&
+        has.comments == had.comments - notes &&
         has.marks.containsAll(had.marks) &&
         listEquals(changesBeside(x, gone), changesBeside(y)) &&
         rejectsTo(withoutRemarks(base), withoutRemarks(left));

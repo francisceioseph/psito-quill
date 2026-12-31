@@ -14,6 +14,7 @@ import '../book/book_search.dart' show ChapterSource;
 
 import 'package:psito_quill_book/review.dart' show ReviewItemOf, ReviewMark;
 import 'package:psito_quill_book/comments.dart' show BookThread;
+import 'package:psito_quill_book/paragraphs.dart' show ParaRun;
 
 import '../diagnostics/diagnostic_log.dart';
 import '../document/chapter_swap.dart' show NotNow;
@@ -37,6 +38,8 @@ enum AiDeed {
   comments,
   suggest,
   comment,
+  reply,
+  resolve,
   withdraw,
 }
 
@@ -101,6 +104,18 @@ class AiBroker {
       }
       if (r.tool == 'comentar') {
         return (text: await _comment(r.program, r.args), failed: false);
+      }
+      if (r.tool == 'responder_comentario') {
+        return (
+          text: await _answer(r.program, r.args, resolve: false),
+          failed: false,
+        );
+      }
+      if (r.tool == 'resolver_comentario') {
+        return (
+          text: await _answer(r.program, r.args, resolve: true),
+          failed: false,
+        );
       }
       if (r.tool == 'retirar') {
         return (text: await _withdraw(r.program, r.args), failed: false);
@@ -328,13 +343,18 @@ class AiBroker {
     final (book, dir) = _book();
     final one = args['texto'], many = args['textos'];
     final texts = [?one, if (many is List<Object?>) ...many else ?many];
-    if (texts.isEmpty ||
+    final look = lookFlag(args['formato']);
+    if (args['formato'] != null && look == null) {
+      throw const AiDenied('`formato` pede "italico" ou "negrito".');
+    }
+    if ((texts.isEmpty && look == null) ||
         texts.length > 20 ||
         texts.any(
           (t) => t is! String || t.trim().length < 2 || t.length > 200,
         )) {
       throw const AiDenied(
-        '`texto` pede de 2 a 200 caracteres; `textos`, uma lista de até 20.',
+        '`texto` pede de 2 a 200 caracteres; `textos`, uma lista de até 20. '
+        'Só com `formato` a busca vai sem um texto.',
       );
     }
     final speech = switch (args['onde']) {
@@ -362,6 +382,7 @@ class AiBroker {
       queries,
       limit: _maxHits,
       speech: speech,
+      look: look,
     );
     _still(dir);
     final at = {
@@ -377,6 +398,12 @@ class AiBroker {
     if (queries.length > 1) {
       out.writeln(
         'Por termo: ${[for (final (i, q) in queries.indexed) '«${_line(q.text)}» ${found.fold(0, (n, f) => n + f.each[i])}'].join('; ')}.',
+      );
+    }
+    if (look != null) {
+      out.writeln(
+        'Só o que está em ${look == ParaRun.boldFlag ? 'negrito' : 'itálico'} '
+        'no texto. O que vem do estilo, como o negrito de um título, não conta.',
       );
     }
     if (speech != null) {
@@ -397,7 +424,7 @@ class AiBroker {
       out.writeln('\n${at[f.id]}: ${f.total}');
       for (final h in f.hits) {
         out.writeln(
-          '- [${h.paragraph}] ${_line('${h.before}«${h.match}»${h.after}')}',
+          '- [${h.paragraph}] ${_line('${h.before}«${_short(h.match)}»${h.after}')}',
         );
         shown++;
       }
@@ -470,6 +497,8 @@ class AiBroker {
     final only = args['capitulo'] == null
         ? null
         : _chapterOf(book, args['capitulo']);
+    // Sem um filtro, só as contas: num livro longo, a lista é enorme (D-164).
+    final brief = only == null && args['estado'] == null;
     final state = switch (args['estado']) {
       null || 'todas' => null,
       'esperando' => Decision.waiting,
@@ -490,10 +519,14 @@ class AiBroker {
     _still(dir);
     final out = StringBuffer();
     final sum = <Decision, int>{};
-    for (final c in chapters) {
+    for (final (at, c) in book.chapters.indexed) {
+      if (only != null && c.id != only.id) continue;
       final lines = <String>[];
+      final here = mine.where((a) => a.id == c.id).toList();
+      final own = <Decision, int>{};
       void line(Decision d, String text) {
         sum[d] = (sum[d] ?? 0) + 1;
+        own[d] = (own[d] ?? 0) + 1;
         if (state == null || state == d) lines.add(text);
       }
 
@@ -505,7 +538,6 @@ class AiBroker {
           '${_because(w.item.comment, w.item.lot)}',
         );
       }
-      final here = mine.where((a) => a.id == c.id).toList();
       if (here.isNotEmpty) {
         final source = sources[c.id];
         final said = source == null
@@ -527,6 +559,15 @@ class AiBroker {
         }
       }
       if (lines.isEmpty) continue;
+      if (brief) {
+        out.writeln(
+          '${at + 1}. [${c.id}] ${_line(c.title)}: ${own.isEmpty ? 'não deu para ler' : [
+                  for (final (d, one, many) in const [(Decision.waiting, 'esperando', 'esperando'), (Decision.accepted, 'aceita', 'aceitas'), (Decision.rejected, 'recusada', 'recusadas'), (Decision.other, 'em parte', 'em parte')])
+                    if (own[d] case final n?) '$n ${n == 1 ? one : many}',
+                ].join(', ')}',
+        );
+        continue;
+      }
       out.writeln('\n[${c.id}] ${_line(c.title)}');
       lines.forEach(out.writeln);
     }
@@ -542,6 +583,7 @@ class AiBroker {
       'Esperando: ${n(Decision.waiting)}. Desde que o Quill abriu, aceitas: '
           '${n(Decision.accepted)}; recusadas: ${n(Decision.rejected)}; em '
           'parte, ou o texto mudou depois: ${n(Decision.other)}.\n'
+          '${brief ? 'Por capítulo; para ver cada uma, peça um `capitulo` ou um `estado`:\n' : ''}'
           '${text.length > blockChars ? '${text.substring(0, text.lastIndexOf('\n', blockChars))}\n\nA lista continua: peça um `capitulo` ou um `estado`.' : text}',
       AiDeed.decisions,
       '',
@@ -559,6 +601,10 @@ class AiBroker {
     Decision.rejected => 'recusada',
     Decision.other => 'em parte, ou mudou depois',
   };
+
+  /// Um parágrafo inteiro em itálico é uma ocorrência só, e não vai inteiro.
+  static String _short(String s) =>
+      s.length > 300 ? '${s.substring(0, 300)}…' : s;
 
   static String _cut(String s) {
     final line = _line(s);
@@ -587,46 +633,167 @@ class AiBroker {
     ReviewKind.other => 'mudar «${_cut(r.added)}»',
   };
 
-  /// Os comentários de um capítulo, com as respostas.
+  /// Os comentários, com as respostas: de um capítulo, ou do livro inteiro.
   Future<(String, AiDeed, String)> _comments(Map<String, Object?> args) async {
     final (book, dir) = _book();
-    final node = _chapterOf(book, args['capitulo']);
+    final only = args['capitulo'] == null
+        ? null
+        : _chapterOf(book, args['capitulo']);
     final all = args['resolvidos'] == true;
     _notBusy();
-    final source = await workspace.chapterSource(node.id);
-    final talks = source == null ? null : await talksApart(source);
-    _still(dir);
-    if (talks == null) throw const AiDenied('Não deu para ler o capítulo.');
-    final open = talks.where((t) => !t.thread.resolved).length;
-    final out = StringBuffer(
-      'Capítulo: ${_line(node.title)}\nComentários abertos: $open. '
-      'Resolvidos: ${talks.length - open}'
-      '${all || open == talks.length ? '' : ', que vêm com `resolvidos`'}.\n',
+    final talks = await talksApart(
+      await _sources([?only, ...only == null ? book.chapters : const []]),
     );
-    for (final t in talks) {
-      final BookThread(:root, :replies, :resolved) = t.thread;
-      if (resolved && !all) continue;
-      if (out.length > blockChars) {
-        out.writeln('\nHá mais, que não couberam.');
-        break;
-      }
-      String who(String author) =>
-          author.isEmpty ? 'sem autor' : _line(reviewAuthor(author));
-      out.writeln(
-        '\n[${t.paragraph ?? 'num trecho apagado'}'
-        '${resolved ? ' · resolvido' : ''}] id ${t.id}, de '
-        '${who(root.key.author)}'
-        '${root.quote.isEmpty ? '' : ', sobre «${_cut(root.quote)}»'}: '
-        '${_line(root.key.text)}',
-      );
-      for (final r in replies) {
-        out.writeln('  resposta de ${who(r.key.author)}: ${_line(r.key.text)}');
-      }
+    _still(dir);
+    if (only != null && talks[only.id] == null) {
+      throw const AiDenied('Não deu para ler o capítulo.');
     }
-    return (out.toString(), AiDeed.comments, node.title);
+    final every = [for (final t in talks.values) ...?t];
+    final open = every.where((t) => !t.thread.resolved).length;
+    final out = StringBuffer(
+      '${only == null ? 'Livro' : 'Capítulo'}: '
+      '${_line(only?.title ?? book.title)}\nComentários abertos: $open. '
+      'Resolvidos: ${every.length - open}'
+      '${all || open == every.length ? '' : ', que vêm com `resolvidos`'}.\n',
+    );
+    var full = false;
+    for (final (i, c) in book.chapters.indexed) {
+      if (!talks.containsKey(c.id)) continue;
+      final here = talks[c.id];
+      final wanted = [
+        for (final t in here ?? const <Talk>[])
+          if (all || !t.thread.resolved) t,
+      ];
+      if (only == null && (here == null || wanted.isNotEmpty)) {
+        out.writeln('\n${i + 1}. [${c.id}] ${_line(c.title)}');
+        if (here == null) out.writeln('Não deu para ler este capítulo.');
+      }
+      for (final t in wanted) {
+        if (full = out.length > blockChars) break;
+        _talk(out, t);
+      }
+      if (full) break;
+    }
+    if (full) {
+      out.writeln('\nHá mais, que não couberam: peça por `capitulo`.');
+    }
+    return (out.toString(), AiDeed.comments, only?.title ?? '');
+  }
+
+  static void _talk(StringBuffer out, Talk t) {
+    final BookThread(:root, :replies, :resolved) = t.thread;
+    // "2026-12-30T09:15:00": o dia e a hora, sem os segundos.
+    String when(String date) => date.length < 16
+        ? ''
+        : ', em ${date.substring(0, 16).replaceFirst('T', ' ')}';
+    String who(String author) =>
+        author.isEmpty ? 'sem autor' : _line(reviewAuthor(author));
+    out.writeln(
+      '\n[${t.paragraph ?? 'num trecho apagado'}'
+      '${resolved ? ' · resolvido' : ''}] id ${t.id}, de '
+      '${who(root.key.author)}${when(root.key.date)}'
+      '${root.quote.isEmpty ? '' : ', sobre «${_cut(root.quote)}»'}: '
+      '${_line(root.key.text)}',
+    );
+    for (final r in replies) {
+      out.writeln(
+        '  resposta de ${who(r.key.author)}${when(r.key.date)}: '
+        '${_line(r.key.text)}',
+      );
+    }
+  }
+
+  /// O capítulo do comentário [id], entre todos: quem responde só tem o id.
+  Future<String> _chapterWith(String id) async {
+    final (book, dir) = _book();
+    _notBusy();
+    final talks = await talksApart(await _sources(book.chapters.toList()));
+    _still(dir);
+    final here = [
+      for (final MapEntry(:key, :value) in talks.entries)
+        if (value?.any((t) => t.id == id) ?? false) key,
+    ];
+    return switch (here) {
+      [final one] => one,
+      [] => throw AiDenied(
+        'Nada mudou: nenhum comentário tem o id ${_line(id)}. Veja em '
+        '`comentarios`.',
+      ),
+      _ => throw const AiDenied(
+        'Nada mudou: esse id aparece em mais de um capítulo. Diga também o '
+        '`capitulo`.',
+      ),
+    };
+  }
+
+  Future<String> _answer(
+    String program,
+    Map<String, Object?> args, {
+    required bool resolve,
+  }) async {
+    final id = args['id'], text = args['texto'];
+    if (id is! String || id.isEmpty) {
+      throw const AiDenied(
+        '`id` pede o de um comentário, dado por `comentarios`.',
+      );
+    }
+    if (!resolve &&
+        (text is! String || text.trim().isEmpty || text.length > maxRemark)) {
+      throw const AiDenied(
+        '`texto` pede a resposta, com até $maxRemark caracteres.',
+      );
+    }
+    // A licença antes de tudo: sem ela, nem se procura.
+    _mayWrite();
+    final (:dir, :node, :path, :writer, :still) = _target({
+      'capitulo': args['capitulo'] ?? await _chapterWith(id),
+    });
+    final AiWritten done;
+    try {
+      done = await writer.answer(
+        dir,
+        node.id,
+        path,
+        id,
+        reply: resolve ? null : (text! as String).trim(),
+        program: program,
+        still: still,
+      );
+    } on WithdrawRefused catch (e) {
+      throw AiDenied(
+        e.resolved
+            ? 'Nada mudou: o comentário ${_line(e.id)} já está resolvido.'
+            : e.others
+            ? 'Nada mudou: quem abriu o comentário ${_line(e.id)} foi a pessoa, '
+                  'e só ela o resolve. Você pode responder.'
+            : 'Nada mudou: nenhum comentário deste capítulo tem o id '
+                  '${_line(e.id)}. Veja em `comentarios`.',
+      );
+    }
+    if (done.result != AiWriteResult.done) {
+      throw _notKept(done, several: false);
+    }
+    onDeed(
+      program,
+      resolve ? AiDeed.resolve : AiDeed.reply,
+      node.title,
+      id: node.id,
+      count: 1,
+    );
+    return 'Pronto: comentário ${resolve ? 'resolvido' : 'respondido'} em '
+        '${_line(node.title)}. O texto não mudou.';
   }
 
   // --------------------------------------------------------- sugerir --
+
+  void _mayWrite() {
+    if (!canSuggest(_book().$2)) {
+      throw const AiDenied(
+        'A pessoa deixou só ler este livro. Ela pode deixar sugerir mudanças '
+        'no Quill, em Arquivo › Preferências › Integração com IA.',
+      );
+    }
+  }
 
   /// O capítulo de [args] para uma IA que pode sugerir, e quem o muda. O
   /// `still` confere as licenças de novo.
@@ -641,12 +808,7 @@ class AiBroker {
     final (book, dir) = _book();
     void still() {
       _still(dir);
-      if (!canSuggest(dir)) {
-        throw const AiDenied(
-          'A pessoa deixou só ler este livro. Ela pode deixar sugerir mudanças '
-          'no Quill, em Arquivo › Preferências › Integração com IA.',
-        );
-      }
+      _mayWrite();
     }
 
     still();
@@ -701,6 +863,7 @@ class AiBroker {
       lot: _line((lot ?? '').replaceAll(RegExp(r'[\[\]]'), ' ')),
     );
     final several = wanted.length > 1;
+    final before = await _waitingAsked(dir, node.id);
     final AiWritten done;
     try {
       done = await writer.suggest(
@@ -714,6 +877,7 @@ class AiBroker {
         ],
         program: program,
         still: still,
+        replace: args['substituir'] == true,
       );
     } on SuggestionRefused catch (e) {
       throw _refused(e, several: several);
@@ -725,14 +889,22 @@ class AiBroker {
       case AiWriteResult.notKept:
         throw _notKept(done, several: several);
       case AiWriteResult.done:
-        _asked.addAll([
-          for (final a in done.asked) (dir: dir, id: node.id, asked: a),
-        ]);
+        if (done.replaced > 0) await _forgetGone(dir, node.id, before);
+        for (final a in done.asked) {
+          _remember(dir, node.id, a);
+        }
         if (_asked.length > maxAsked) {
           _asked.removeRange(0, _asked.length - maxAsked);
         }
         onDeed(program, AiDeed.suggest, node.title, id: node.id, count: count);
-        return 'Pronto: $count '
+        final old = done.replaced == 0
+            ? ''
+            : '${done.replaced} ${done.replaced == 1 ? 'sugestão sua saiu' : 'sugestões suas saíram'}. ';
+        if (count == 0) {
+          return 'Pronto: ${old}O texto pedido é o de antes dela, e nada mais '
+              'espera ali. Leia o capítulo de novo antes de outra sugestão.';
+        }
+        return 'Pronto: $old$count '
             '${count == 1 ? 'parágrafo marcado' : 'parágrafos marcados'} na '
             'Revisão de ${_line(node.title)}. A pessoa aceita ou rejeita; '
             '`decisoes` diz o que ela fez. Leia o capítulo de novo antes de '
@@ -766,6 +938,56 @@ class AiBroker {
         '${_line(node.title)}. O texto não mudou.';
   }
 
+  /// As desta sessão que ainda esperam no capítulo [id].
+  Future<Set<Asked>> _waitingAsked(String dir, String id) async {
+    final here = [
+      for (final a in _asked)
+        if (a.dir == dir && a.id == id) a.asked,
+    ];
+    if (here.isEmpty) return const {};
+    final source = await workspace.chapterSource(id);
+    final said = source == null ? null : await decisionsApart(source, here);
+    return {
+      if (said != null)
+        for (final (i, a) in here.indexed)
+          if (said[i] == Decision.waiting) a,
+    };
+  }
+
+  /// As que esperavam em [before] e não esperam mais: foi ela que as tirou.
+  Future<void> _forgetGone(String dir, String id, Set<Asked> before) async {
+    final gone = before.difference(await _waitingAsked(dir, id));
+    _asked.removeWhere(
+      (a) => a.dir == dir && a.id == id && gone.contains(a.asked),
+    );
+  }
+
+  /// Outra mudança no mesmo parágrafo continua a de antes: a decisão se lê do
+  /// parágrafo inteiro.
+  void _remember(String dir, String id, Asked a) {
+    var asked = a;
+    if (a.kind == AskedKind.edit) {
+      final at = _asked.lastIndexWhere(
+        (b) =>
+            b.dir == dir &&
+            b.id == id &&
+            b.asked.kind == AskedKind.edit &&
+            b.asked.now == a.was,
+      );
+      if (at >= 0) {
+        final old = _asked.removeAt(at).asked;
+        asked = (
+          kind: a.kind,
+          was: old.was,
+          now: a.now,
+          above: old.above,
+          why: joinedWhys([old.why, a.why]),
+        );
+      }
+    }
+    _asked.add((dir: dir, id: id, asked: asked));
+  }
+
   /// Tira o que é dela e ainda espera. O que ela retirou não conta como recusa
   /// da pessoa.
   Future<String> _withdraw(String program, Map<String, Object?> args) async {
@@ -783,21 +1005,7 @@ class AiBroker {
         'Diga os ids em `sugestoes` (os de `decisoes`) ou em `comentarios`.',
       );
     }
-    Future<Set<Asked>> waiting() async {
-      final here = [
-        for (final a in _asked)
-          if (a.dir == dir && a.id == node.id) a.asked,
-      ];
-      final source = await workspace.chapterSource(node.id);
-      final said = source == null ? null : await decisionsApart(source, here);
-      return {
-        if (said != null)
-          for (final (i, a) in here.indexed)
-            if (said[i] == Decision.waiting) a,
-      };
-    }
-
-    final before = await waiting();
+    final before = await _waitingAsked(dir, node.id);
     final AiWritten done;
     try {
       done = await writer.withdraw(
@@ -822,10 +1030,7 @@ class AiBroker {
     if (done.result != AiWriteResult.done) {
       throw _notKept(done, several: false);
     }
-    final gone = before.difference(await waiting());
-    _asked.removeWhere(
-      (a) => a.dir == dir && a.id == node.id && gone.contains(a.asked),
-    );
+    await _forgetGone(dir, node.id, before);
     onDeed(
       program,
       AiDeed.withdraw,
@@ -925,7 +1130,11 @@ class AiBroker {
         continue;
       }
       if (at == null || at < 1) bad('falta o `paragrafo` ou o `depois_de`.');
-      if (was == null) bad('falta o `antes`, o trecho que está lá.');
+      if (was == null) {
+        bad(
+          'falta o `antes`, o trecho que está lá; num parágrafo vazio, `""`.',
+        );
+      }
       if (fresh != null) bad('`novo` só vai com `depois_de`.');
       if (style != null) {
         if (now != null || delete) {
@@ -965,7 +1174,8 @@ class AiBroker {
           'lista.',
     RefusedWhy.pending =>
       'o trecho encosta numa sugestão que ainda espera. Troque só um trecho '
-          'longe dela, ou retire a sua com `retirar`.',
+          'longe dela, tire a sua com `retirar`, ou mande de novo com '
+          '`substituir: true`, que a troca por esta.',
     RefusedWhy.notFound =>
       'o `antes` não está nele. A pessoa pode ter mudado o texto: leia de novo, '
           'e copie o trecho como ele veio.',
@@ -994,6 +1204,9 @@ class AiBroker {
       'a formatação dele é diferente da do lugar novo, e se perderia. A pessoa '
           'pode movê-lo à mão.',
     RefusedWhy.same => 'ele já tem esse estilo.',
+    RefusedWhy.replacing =>
+      'a sugestão que espera nele não se troca por esta de uma vez. Tire-a com '
+          '`retirar`, leia de novo e sugira.',
     RefusedWhy.everything => 'o capítulo ficaria sem nenhum parágrafo.',
   };
 

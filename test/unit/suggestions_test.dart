@@ -611,4 +611,71 @@ void main() {
     expect(rejectsTo(was, moved), isFalse);
     expect(rejectsTo(was, title('${on('ref')}Dois${off('ref')}')), isFalse);
   });
+
+  test('D-164 o espaço em itálico não é uma mudança, e o de um trecho pedido '
+      'vai com ele', () {
+    const old = [
+      ParaRun('Leu '),
+      ParaRun('a Ensign ', italic: true),
+      ParaRun('na sala.'),
+    ];
+    final hunks = wordHunks(
+      old,
+      aiRuns(aiMarkup(old).replaceFirst('sala', 'cozinha')),
+    );
+    expect(hunks.single.runs.single.text, 'cozinha');
+    expect(
+      withHunks(const [
+        ParaRun('um dois'),
+      ], wordHunks(const [ParaRun('um dois')], aiRuns('*um dois*'))),
+      const [ParaRun('um dois', italic: true)],
+    );
+    // O resto de um que já tem um trecho assim: os espaços vão junto.
+    const some = [
+      ParaRun('Você '),
+      ParaRun('não', italic: true),
+      ParaRun(' vê.'),
+    ];
+    expect(withHunks(some, wordHunks(some, aiRuns('*Você não vê.*'))), const [
+      ParaRun('Você não vê.', italic: true),
+    ]);
+  });
+
+  test('D-164 cada mudança leva só o motivo dela; as que se misturam, os dois, '
+      'com o lote uma vez', () {
+    List<(String, String)> of(String text, List<SuggestEdit> edits) {
+      var now = text;
+      for (final e in edits) {
+        now = now.replaceFirst(e.was, e.now);
+      }
+      return [
+        for (final (h, why) in hunksOf([ParaRun(text)], now, edits))
+          (h.runs.map((r) => r.text).join(), why),
+      ];
+    }
+
+    expect(
+      of('O sino tocou e o gato fugiu.', const [
+        SuggestEdit(1, 'gato', 'cão', why: '[a] dois'),
+        SuggestEdit(1, 'sino', 'relógio', why: '[a] um'),
+      ]),
+      [('relógio', '[a] um'), ('cão', '[a] dois')],
+    );
+    // Vizinhas, com um espaço no meio: duas decisões.
+    expect(
+      of('O sino tocou.', const [
+        SuggestEdit(1, 'sino', 'relógio', why: 'um'),
+        SuggestEdit(1, 'tocou', 'soou', why: 'dois'),
+      ]),
+      [('relógio', 'um'), ('soou', 'dois')],
+    );
+    // A segunda muda o que a primeira pôs.
+    expect(
+      of('O sino tocou.', const [
+        SuggestEdit(1, 'sino', 'relógio velho', why: '[a] um'),
+        SuggestEdit(1, 'velho', 'novo', why: '[a] dois'),
+      ]),
+      [('relógio novo', '[a] um; dois')],
+    );
+  });
 }

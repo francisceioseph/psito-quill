@@ -531,18 +531,80 @@ void main() {
     expect(ai.canSuggest(dir), isFalse);
   });
 
-  test('a licença de sugerir some ao desligar e ao fechar o Quill', () async {
-    await on();
-    ai.setCanSuggest(dir, true);
-    expect(
-      File('${h.dir.path}/ia.json').readAsStringSync(),
-      isNot(contains('suger')),
+  test(
+    'D-164 a licença de sugerir fica guardada, e só a pessoa a tira',
+    () async {
+      await on();
+      ai.setCanSuggest(dir, true);
+      // Outro Quill, como depois de uma atualização.
+      final other = service();
+      expect((other.canRead(dir), other.canSuggest(dir)), (true, true));
+      expect(
+        File('${h.dir.path}/ia.json').readAsStringSync(),
+        contains('sugere'),
+      );
+      // Tirar a leitura, ou desligar, leva junto; e isso também fica.
+      ai.setCanRead(dir, false);
+      ai.setCanRead(dir, true);
+      expect((ai.canSuggest(dir), service().canSuggest(dir)), (false, false));
+      ai.setCanSuggest(dir, true);
+      expect(service().canSuggest(dir), isTrue);
+      await ai.setEnabled(false);
+      await ai.setEnabled(true);
+      expect((ai.canRead(dir), ai.canSuggest(dir)), (true, false));
+      expect(service().canSuggest(dir), isFalse);
+    },
+  );
+
+  test(
+    'D-164 Dado um livro não liberado, ou só para ler, então não se responde '
+    'nem se resolve um comentário',
+    () async {
+      final c = await on(allow: false);
+      Future<String> no(String tool) async {
+        final r = (await c.call(tool, {'id': 'abc123', 'texto': 'oi'}))!;
+        expect(r['erro'], 'sim');
+        return r['texto']! as String;
+      }
+
+      for (final tool in ['responder_comentario', 'resolver_comentario']) {
+        expect(await no(tool), contains('não liberou'));
+      }
+      ai.setCanRead(dir, true);
+      for (final tool in ['responder_comentario', 'resolver_comentario']) {
+        expect(await no(tool), contains('deixou só ler'));
+      }
+      ai.setCanSuggest(dir, true);
+      expect(await no('resolver_comentario'), contains('nenhum comentário'));
+      expect(h.kit.convertCommands, isEmpty);
+    },
+  );
+
+  test('D-164 procura pela formatação, com um texto ou sem', () async {
+    writeOdtWithContent(
+      '$dir/capitulos/c1.odt',
+      '<office:document-content><office:automatic-styles>'
+          '<style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>'
+          '<style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>'
+          '</office:automatic-styles><office:body><office:text>'
+          '<text:p>Leu a <text:span text:style-name="I">Ensign </text:span><text:span text:style-name="I">velha</text:span>, e a Ensign nova.</text:p>'
+          '<text:p>Um <text:span text:style-name="B">não</text:span>.</text:p>'
+          '</office:text></office:body></office:document-content>',
     );
-    final other = service();
-    expect((other.canRead(dir), other.canSuggest(dir)), (true, false));
-    await ai.setEnabled(false);
-    await ai.setEnabled(true);
-    expect((ai.canRead(dir), ai.canSuggest(dir)), (true, false));
+    final c = await on();
+    Future<String> found(Map<String, Object?> args) async =>
+        (await c.call('procurar', args))!['texto']! as String;
+    final all = await found({'formato': 'italico'});
+    expect(all, contains('Ocorrências: 1, em 1'));
+    expect(all, contains('«Ensign velha»'));
+    expect(await found({'formato': 'negrito'}), contains('- [2] Um «não».'));
+    expect(
+      await found({'formato': 'italico', 'texto': 'ensign'}),
+      contains('Ocorrências: 1,'),
+    );
+    expect(await found({'texto': 'ensign'}), contains('Ocorrências: 2,'));
+    expect(await found({'formato': 'riscado'}), contains('`formato`'));
+    expect(await found({}), contains('`texto`'));
   });
 
   test('Dado um pedido que não vale, então a IA sabe por quê, e nada vai ao '

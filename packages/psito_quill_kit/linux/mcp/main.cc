@@ -6,7 +6,12 @@
 //
 // Com o Quill fechado, as ferramentas continuam na lista, e cada chamada diz o
 // que fazer: a IA não precisa ser reiniciada.
+//
+// Uma atualização do Quill troca este arquivo, e o programa que está rodando é o
+// velho, com a lista de ferramentas velha (D-164). Ele percebe a troca, passa a
+// ser o novo sem soltar a entrada e a saída, e diz à IA que a lista mudou.
 #include <poll.h>
+#include <sys/inotify.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -97,6 +102,54 @@ class Quill {
   int fd_ = -1;
 };
 
+// Este programa no disco, e um aviso de quando outro toma o lugar dele.
+class Renewal {
+ public:
+  Renewal() {
+    char at[4096];
+    const ssize_t n = readlink("/proc/self/exe", at, sizeof at - 1);
+    if (n <= 0) return;
+    path_.assign(at, static_cast<size_t>(n));
+    const size_t cut = path_.rfind('/');
+    fd_ = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+    if (cut == std::string::npos || fd_ < 0) return;
+    name_ = path_.substr(cut + 1);
+    // Só o que chega inteiro: um pacote grava ao lado e muda o nome.
+    inotify_add_watch(fd_, path_.substr(0, cut).c_str(), IN_MOVED_TO | IN_CLOSE_WRITE);
+  }
+  int fd() const { return fd_; }
+
+  // Há um arquivo novo no lugar deste.
+  bool due() {
+    alignas(inotify_event) char buffer[4096];
+    ssize_t n;
+    while ((n = read(fd_, buffer, sizeof buffer)) > 0) {
+      for (ssize_t at = 0; at < n;) {
+        const auto* e = reinterpret_cast<const inotify_event*>(buffer + at);
+        if (e->len > 0 && name_ == e->name) due_ = true;
+        at += static_cast<ssize_t>(sizeof(inotify_event) + e->len);
+      }
+    }
+    return due_;
+  }
+
+  // Só volta se não deu: aí segue o velho, até a próxima troca.
+  void become(const pqk::McpProtocol& protocol) {
+    due_ = false;
+    std::string flag = kRenewed, program = protocol.program();
+    char* argv[] = {path_.data(), flag.data(), program.data(), nullptr};
+    char* plain[] = {path_.data(), nullptr};
+    execv(path_.c_str(), protocol.greeted() ? argv : plain);
+  }
+
+  static constexpr char kRenewed[] = "--renovado";
+
+ private:
+  std::string path_, name_;
+  int fd_ = -1;
+  bool due_ = false;
+};
+
 bool say(std::string line) {
   line += '\n';
   for (size_t at = 0; at < line.size();) {
@@ -110,17 +163,27 @@ bool say(std::string line) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
   signal(SIGPIPE, SIG_IGN);
   Quill quill;
   pqk::McpProtocol protocol([&quill](const std::string& program, const std::string& tool,
                                      const std::string& arguments) {
     return quill.ask(program, tool, arguments);
   });
+  if (argc == 3 && strcmp(argv[1], Renewal::kRenewed) == 0) {
+    protocol.resume(argv[2]);
+    if (!say(pqk::McpProtocol::listChanged())) return 0;
+  }
+  Renewal renewal;
   std::string line;
   bool tooLong = false;
   char chunk[1 << 16];
   while (true) {
+    // Nunca no meio de uma mensagem: o que já se leu se perderia.
+    if (renewal.due() && line.empty() && !tooLong) renewal.become(protocol);
+    pollfd waits[] = {{STDIN_FILENO, POLLIN, 0}, {renewal.fd(), POLLIN, 0}};
+    if (poll(waits, 2, -1) < 0 && errno != EINTR) return 0;
+    if (waits[0].revents == 0) continue;
     const ssize_t n = read(STDIN_FILENO, chunk, sizeof chunk);
     if (n < 0 && errno == EINTR) continue;
     if (n <= 0) return 0;

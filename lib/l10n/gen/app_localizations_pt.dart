@@ -4760,7 +4760,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aiSuggestNote =>
-      'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Vale até fechar o Quill.';
+      'As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Fica valendo até você desligar aqui.';
 
   @override
   String aiSuggestTitle(String book) {
@@ -4846,6 +4846,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String aiDidComments(String program, String title) {
     return '$program: leu os comentários de “$title”';
+  }
+
+  @override
+  String aiDidReply(String program, String title) {
+    return '$program: respondeu a um comentário em “$title”';
+  }
+
+  @override
+  String aiDidResolve(String program, String title) {
+    return '$program: resolveu um comentário dela em “$title”';
+  }
+
+  @override
+  String aiDidCommentsAll(String program) {
+    return '$program: leu os comentários do livro';
   }
 
   @override

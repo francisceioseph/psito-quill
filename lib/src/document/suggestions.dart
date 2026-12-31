@@ -85,6 +85,9 @@ enum RefusedWhy {
 
   /// Não sobraria nenhum parágrafo.
   everything,
+
+  /// A sugestão que espera não se troca por esta de uma vez (D-164).
+  replacing,
 }
 
 /// Um pedido da IA. [at] é o parágrafo que ela leu; numa inclusão, o de cima.
@@ -240,6 +243,9 @@ class _Inside {
   /// Os trechos por aceitar; os iguais (a, a) são um texto apagado.
   final waiting = <(int, int)>[];
 
+  /// O id de cada um dos [waiting], na mesma ordem.
+  final ids = <String>[];
+
   /// Uma alteração do vizinho, que só encosta neste parágrafo.
   bool above = false, below = false;
   final comments = <int>[];
@@ -300,6 +306,20 @@ class PendingDoc {
   bool freeEnd(int i) {
     final length = doc.paras[i].text.runes.length;
     return !_inside[i].below && _inside[i].waiting.every((w) => w.$2 < length);
+  }
+
+  /// As alterações por aceitar do parágrafo [i], pelo id no arquivo; com um
+  /// trecho, só as que encostam nele.
+  Set<String> waitingIn(int i, [int? start, int length = 0]) => {
+    for (final (k, w) in _inside[i].waiting.indexed)
+      if (start == null || (start + length >= w.$1 && start <= w.$2))
+        _inside[i].ids[k],
+  };
+
+  /// O parágrafo [i] inteiro espera, como um que acabou de entrar.
+  bool allWaits(int i) {
+    final length = doc.paras[i].text.runes.length;
+    return _inside[i].waiting.any((w) => w.$1 == 0 && w.$2 == length);
   }
 
   /// Onde o motor conta o trecho do parágrafo [i]; null se ele encosta numa
@@ -486,6 +506,7 @@ class PendingDoc {
           a == 0 ? own.above = true : own.below = true;
         } else {
           own.waiting.add((a, b));
+          own.ids.add(id);
           where.putIfAbsent(id, () => i);
         }
       }
@@ -523,6 +544,7 @@ class PendingDoc {
               own.above = true;
             } else {
               own.waiting.add((at, at));
+              own.ids.add(id);
             }
             if (gone.length > 1) {
               para += gone.length - 1;
@@ -722,6 +744,14 @@ const _seen = ParaRun.boldFlag | ParaRun.italicFlag;
 bool _same(_Token a, _Token b) =>
     a.text == b.text && a.flags & _seen == b.flags & _seen;
 
+/// Só a marca de um espaço muda. Não se vê nem se lê: o [aiMarkup] a cola na
+/// palavra, e um espaço em itálico no arquivo voltava como uma mudança vazia
+/// (D-164). Ao lado de uma palavra que muda, ela vai junto.
+bool _blank(Iterable<_Token> a, Iterable<_Token> b) {
+  final text = a.map((t) => t.text).join();
+  return text.trim().isEmpty && text == b.map((t) => t.text).join();
+}
+
 /// O que muda de [old] para [now], por palavras.
 List<Hunk> wordHunks(List<ParaRun> old, List<ParaRun> now) {
   final a = _tokens(old), b = _tokens(now);
@@ -772,6 +802,9 @@ List<Hunk> wordHunks(List<ParaRun> old, List<ParaRun> now) {
       parts.add((head + i0, head + i, head + j0, head + j));
     }
   }
+  parts.removeWhere(
+    (p) => _blank(a.getRange(p.$1, p.$2), b.getRange(p.$3, p.$4)),
+  );
   // Duas trocas separadas só por um espaço ou uma vírgula são uma.
   final joined = <(int, int, int, int)>[];
   for (final p in parts) {
@@ -840,6 +873,71 @@ List<ParaRun> withHunks(List<ParaRun> old, List<Hunk> hunks) {
     at = h.start + h.length;
   }
   return normalRuns(out..addAll(chars.getRange(at, chars.length)));
+}
+
+final _lotOf = RegExp(r'^\[[^\]]*\] ?');
+
+/// Os motivos diferentes numa linha só, com o nome do lote uma vez.
+String joinedWhys(Iterable<String> whys) {
+  final lot = whys.map((w) => _lotOf.firstMatch(w)?[0]).nonNulls.firstOrNull;
+  final said = {
+    for (final w in whys)
+      if (w.replaceFirst(_lotOf, '') case final s when s.isNotEmpty) s,
+  }.join('; ');
+  return '${lot ?? ''}$said'.trim();
+}
+
+/// O que os [edits] mudam em [old], que passa a ser [now], cada pedaço com o
+/// motivo só de quem o pediu (D-164).
+List<(Hunk, String)> hunksOf(
+  List<ParaRun> old,
+  String now,
+  List<SuggestEdit> edits,
+) {
+  final whole = wordHunks(old, aiRuns(now));
+  if (edits.length == 1) return [for (final h in whole) (h, edits.first.why)];
+  final from = aiMarkup(old);
+  // Cada pedido sozinho; null: ele só se acha depois de outro.
+  final own = [
+    for (final e in edits)
+      e.was.isEmpty || from.split(e.was).length != 2
+          ? null
+          : wordHunks(old, aiRuns(from.replaceFirst(e.was, e.now))),
+  ];
+  if (!own.contains(null)) {
+    final all = [
+      for (final (i, hunks) in own.indexed)
+        for (final h in hunks!) (h, edits[i].why),
+    ]..sort((a, b) => a.$1.start - b.$1.start);
+    var apart = true;
+    for (var i = 1; i < all.length; i++) {
+      final up = all[i - 1].$1;
+      if (up.start + up.length >= all[i].$1.start) apart = false;
+    }
+    List<Hunk> only(List<(Hunk, String)> l) => [for (final (h, _) in l) h];
+    if (apart &&
+        aiMarkup(withHunks(old, only(all))) ==
+            aiMarkup(withHunks(old, whole))) {
+      return all;
+    }
+  }
+  // Os pedidos se misturam: cada pedaço leva os de quem encosta nele.
+  return [
+    for (final h in whole)
+      (
+        h,
+        joinedWhys([
+          for (final (i, e) in edits.indexed)
+            if (own[i]?.any(
+                  (o) =>
+                      o.start <= h.start + h.length &&
+                      h.start <= o.start + o.length,
+                ) ??
+                true)
+              e.why,
+        ]),
+      ),
+  ];
 }
 
 // ------------------------------------------------------------- o plano --
@@ -943,6 +1041,7 @@ SuggestionPlan planSuggestions(
 }) {
   final paras = doc.doc.paras;
   final text = <int, String>{}; // o parágrafo trocado, como a IA o lê
+  final edits = <int, List<SuggestEdit>>{}; // e os pedidos que o trocam
   final gone = <int>{};
   final added = <int, List<Para>>{};
   // O motivo de cada parágrafo mudado e de cada novo.
@@ -1000,9 +1099,12 @@ SuggestionPlan planSuggestions(
         final from = text[i] ?? aiMarkup(paras[i].runs);
         there(from, was);
         text[i] = was.isEmpty ? now : from.replaceFirst(was, now);
-        whys[i] = [?whys[i], if (s.why.isNotEmpty) s.why].join('; ');
+        (edits[i] ??= []).add(s);
       case SuggestDelete(:final was):
-        there(aiMarkup(paras[i].runs), was);
+        // Um vazio não tem um trecho a dizer: basta que esteja mesmo vazio.
+        if (was.trim().isNotEmpty || paras[i].text.trim().isNotEmpty) {
+          there(aiMarkup(paras[i].runs), was);
+        }
         leave(i);
         whys[i] = s.why;
         asked.add((
@@ -1157,9 +1259,10 @@ SuggestionPlan planSuggestions(
     if (gone.contains(i)) {
       ops.add((kind: ParaOpKind.delete, at: i, para: null));
     } else if (text[i] case final now?) {
-      final old = paras[i].runs, hunks = wordHunks(old, aiRuns(now));
+      final old = paras[i].runs;
+      final pieces = hunksOf(old, now, edits[i]!);
+      final hunks = [for (final p in pieces) p.$1];
       final next = withHunks(old, hunks);
-      because(whys[i] ?? '');
       EnginePlace place(int at, int length) =>
           doc.inEngine(i, at, length) ??
           (throw SuggestionRefused(
@@ -1172,8 +1275,8 @@ SuggestionPlan planSuggestions(
         final e = place(at, length);
         lines.add('F;${e.para};${e.start};${e.length};$marks');
       }
-      for (final h in hunks.reversed) {
-        because(_withLook(whys[i] ?? '', _looks(old, h, names)));
+      for (final (h, why) in pieces.reversed) {
+        because(_withLook(why, _looks(old, h, names)));
         final e = place(h.start, h.length);
         lines.add(
           'E;${e.para};${e.start};${e.parts.join(':')}'
@@ -1192,7 +1295,7 @@ SuggestionPlan planSuggestions(
           was: aiMarkup(old),
           now: aiMarkup(next),
           above: textAt(i - 1),
-          why: whys[i] ?? '',
+          why: joinedWhys(edits[i]!.map((e) => e.why)),
         ));
       }
     }

@@ -2189,7 +2189,7 @@
       }
     }
   },
-  "aiSuggestNote": "As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Vale até fechar o Quill.",
+  "aiSuggestNote": "As sugestões entram marcadas na Revisão, para você aceitar ou rejeitar uma a uma. Ela também pode comentar, e retirar o que ela mesma pôs. Fica valendo até você desligar aqui.",
   "aiSuggestTitle": "Deixar a IA sugerir mudanças em “{book}”?",
   "@aiSuggestTitle": {
     "placeholders": {
@@ -2247,6 +2247,12 @@
   "@aiDidComment": {"placeholders": {"program": {"type": "String"}, "count": {"type": "int"}, "title": {"type": "String"}}},
   "aiDidComments": "{program}: leu os comentários de “{title}”",
   "@aiDidComments": {"placeholders": {"program": {"type": "String"}, "title": {"type": "String"}}},
+  "aiDidReply": "{program}: respondeu a um comentário em “{title}”",
+  "@aiDidReply": {"placeholders": {"program": {"type": "String"}, "title": {"type": "String"}}},
+  "aiDidResolve": "{program}: resolveu um comentário dela em “{title}”",
+  "@aiDidResolve": {"placeholders": {"program": {"type": "String"}, "title": {"type": "String"}}},
+  "aiDidCommentsAll": "{program}: leu os comentários do livro",
+  "@aiDidCommentsAll": {"placeholders": {"program": {"type": "String"}}},
   "aiDidWithdraw": "{program}: retirou {count, plural, =1{1 sugestão ou comentário dela} other{{count} sugestões ou comentários dela}} de “{title}”",
   "@aiDidWithdraw": {"placeholders": {"program": {"type": "String"}, "count": {"type": "int"}, "title": {"type": "String"}}},
   "changesLot": "Lote “{name}”",

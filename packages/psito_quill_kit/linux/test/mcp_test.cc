@@ -45,6 +45,7 @@ TEST_F(Mcp, FalaAFormaAntiga) {
       R"({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-code","title":"Claude Code"}}})");
   EXPECT_TRUE(has(r, R"("id":0)")) << r;
   EXPECT_TRUE(has(r, R"("protocolVersion":"2025-06-18")")) << r;
+  EXPECT_TRUE(has(r, R"("tools":{"listChanged":true})")) << r;
   EXPECT_TRUE(has(say(R"({"id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}})"),
                   R"("protocolVersion":"2025-11-25")"));
   EXPECT_EQ(say(R"({"jsonrpc":"2.0","method":"notifications/initialized"})"), "(nada)");
@@ -62,6 +63,14 @@ TEST_F(Mcp, FalaAFormaAntiga) {
   EXPECT_TRUE(has(notes, R"("readOnlyHint":true)"));
   const auto back = list.substr(list.find(R"("name":"retirar")"));
   EXPECT_TRUE(has(back, R"("readOnlyHint":false,"destructiveHint":false)"));
+  for (const char* name : {"responder_comentario", "resolver_comentario"}) {
+    const auto tool = list.substr(list.find("\"name\":\"" + std::string(name) + "\""));
+    EXPECT_TRUE(has(tool, R"("readOnlyHint":false,"destructiveHint":false)")) << name;
+  }
+  // O que se pode pedir está no esquema: sem isso, a IA não sabe que existe.
+  for (const char* part : {"lote", "substituir", "formato", "resolvidos", "sugestoes", "estado"}) {
+    EXPECT_TRUE(has(list, "\"" + std::string(part) + "\":{")) << part;
+  }
   EXPECT_FALSE(has(list, "resultType"));
   say(R"({"id":3,"method":"tools/call","params":{"name":"livro"}})");
   ASSERT_EQ(asked.size(), 1u);
@@ -113,7 +122,7 @@ TEST_F(Mcp, UmaMensagemEstragadaNaoDerrubaNemChegaAoQuill) {
 // O executável, com um ambiente e um socket só do teste.
 class Program {
  public:
-  explicit Program(const std::string& runtime) {
+  explicit Program(const std::string& runtime, const std::string& exe = PQK_MCP_EXE) {
     int in[2], out[2];
     if (pipe2(in, O_CLOEXEC) || pipe2(out, O_CLOEXEC)) return;
     const std::string var = "XDG_RUNTIME_DIR=" + runtime;
@@ -123,7 +132,7 @@ class Program {
       dup2(out[1], 1);
       char* argv[] = {const_cast<char*>("psito-quill-mcp"), nullptr};
       char* env[] = {const_cast<char*>(var.c_str()), nullptr};
-      execve(PQK_MCP_EXE, argv, env);
+      execve(exe.c_str(), argv, env);
       _exit(127);
     }
     close(in[0]);
@@ -246,6 +255,63 @@ TEST_F(McpProgram, UmaRespostaEstragadaOuUmaLinhaEnormeNaoOPrendem) {
   EXPECT_TRUE(has(p.line(), "too long"));
   p.send("\n{\"id\":5,\"method\":\"ping\"}\n");
   EXPECT_EQ(p.line(), R"({"jsonrpc":"2.0","id":5,"result":{}})");
+}
+
+// D-164: o Quill se atualiza com a IA aberta. O programa vira o novo, na mesma
+// conversa, e diz que a lista mudou.
+TEST_F(McpProgram, QuandoOQuillSeAtualizaElePassaASerONovoEAvisa) {
+  const std::string exe = dir + "/psito-quill-mcp", fresh = dir + "/novo";
+  const auto copy = [](const std::string& to) {
+    const int a = open(PQK_MCP_EXE, O_RDONLY | O_CLOEXEC);
+    const int b = open(to.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC, 0700);
+    char block[1 << 16];
+    ssize_t n;
+    while ((n = read(a, block, sizeof block)) > 0) ASSERT_EQ(write(b, block, n), n);
+    close(a);
+    close(b);
+  };
+  const auto running = [](pid_t pid) {
+    struct stat s {};
+    stat(("/proc/" + std::to_string(pid) + "/exe").c_str(), &s);
+    return s.st_ino;
+  };
+  copy(exe);
+  {
+    Program p(dir, exe);
+    p.send(R"({"id":0,"method":"initialize","params":{"clientInfo":{"name":"Claude"}}})"
+           "\n");
+    EXPECT_TRUE(has(p.line(), "listChanged"));
+    const auto old = running(p.pid);
+    // Outro arquivo na pasta não é com ele.
+    copy(fresh);
+    p.send("{\"id\":1,\"method\":\"ping\"}\n");
+    EXPECT_TRUE(has(p.line(), R"("id":1)"));
+    EXPECT_EQ(running(p.pid), old);
+    // Uma mensagem pela metade espera inteira, e não se perde.
+    p.send(R"({"id":2,)");
+    usleep(100000);
+    ASSERT_EQ(rename(fresh.c_str(), exe.c_str()), 0);
+    usleep(100000);
+    EXPECT_EQ(running(p.pid), old);
+    p.send("\"method\":\"ping\"}\n");
+    EXPECT_TRUE(has(p.line(), R"("id":2)"));
+    EXPECT_EQ(p.line(), R"({"jsonrpc":"2.0","method":"notifications/tools/list_changed"})");
+    EXPECT_NE(running(p.pid), old);
+    // A conversa continua, e quem fala continua a ser o mesmo.
+    listenAt();
+    std::string seen;
+    std::thread quill([&] {
+      const int c = accept4(server, nullptr, nullptr, SOCK_CLOEXEC);
+      seen = pqk::readPluginMessage(c).value_or("");
+      pqk::writePluginMessage(c, R"({"texto":"ok"})");
+      close(c);
+    });
+    p.send(kCall);
+    EXPECT_TRUE(has(p.line(), R"("text":"ok")"));
+    quill.join();
+    EXPECT_TRUE(has(seen, R"("programa":"Claude")")) << seen;
+  }
+  unlink(exe.c_str());
 }
 
 }  // namespace

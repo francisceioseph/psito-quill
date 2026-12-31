@@ -66,7 +66,8 @@ class AiService extends ChangeNotifier {
   bool _enabled = false, _understood = false, _disposed = false;
   final _books = <String>{};
 
-  /// Onde a IA pode sugerir. Só na memória: fechar o Quill volta a só ler.
+  /// Onde a IA pode sugerir. Fica guardado (D-164): só a pessoa muda. Desligar a
+  /// integração, ou tirar a leitura, leva esta junto.
   final _suggests = <String>{};
   final _events = <AiEvent>[];
   int _connections = 0;
@@ -107,7 +108,7 @@ class AiService extends ChangeNotifier {
   void setCanSuggest(String dir, bool v) {
     if (v && !canRead(dir)) return;
     if (!v) _broker.forget(dir);
-    if (v ? _suggests.add(dir) : _suggests.remove(dir)) notifyListeners();
+    if (v ? _suggests.add(dir) : _suggests.remove(dir)) _changed();
   }
 
   /// Liga, se a pessoa a deixou ligada.
@@ -212,6 +213,8 @@ class AiService extends ChangeNotifier {
             last.where == where &&
             deed != AiDeed.suggest &&
             deed != AiDeed.comment &&
+            deed != AiDeed.reply &&
+            deed != AiDeed.resolve &&
             deed != AiDeed.withdraw) {
       _events.removeLast();
     }
@@ -247,6 +250,9 @@ class AiService extends ChangeNotifier {
       if (j['livros'] case final List<Object?> books) {
         _books.addAll(books.whereType<String>());
       }
+      if (j['sugere'] case final List<Object?> books when _enabled) {
+        _suggests.addAll(books.whereType<String>().where(_books.contains));
+      }
     } on Exception catch (e, st) {
       // Estragado: tudo desligado, que é o seguro.
       diagnostics?.error(e, st);
@@ -262,6 +268,7 @@ class AiService extends ChangeNotifier {
             'entendido': _understood,
             'ligada': _enabled,
             'livros': [..._books],
+            'sugere': [..._suggests],
           }),
           flush: true,
         )

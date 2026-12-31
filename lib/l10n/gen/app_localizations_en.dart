@@ -4761,7 +4761,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiSuggestNote =>
-      'Suggestions are marked as tracked changes, for you to accept or reject one by one. It can also comment, and withdraw what it added. Lasts until you close Quill.';
+      'Suggestions are marked as tracked changes, for you to accept or reject one by one. It can also comment, and withdraw what it added. Stays on until you turn it off here.';
 
   @override
   String aiSuggestTitle(String book) {
@@ -4847,6 +4847,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String aiDidComments(String program, String title) {
     return '$program: read the comments in “$title”';
+  }
+
+  @override
+  String aiDidReply(String program, String title) {
+    return '$program: replied to a comment in “$title”';
+  }
+
+  @override
+  String aiDidResolve(String program, String title) {
+    return '$program: resolved a comment of its own in “$title”';
+  }
+
+  @override
+  String aiDidCommentsAll(String program) {
+    return '$program: read the comments in the book';
   }
 
   @override
