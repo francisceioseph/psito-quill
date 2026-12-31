@@ -1172,4 +1172,182 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get lostReview => 'uma sugestão que não se pôde aplicar no computador';
+
+  @override
+  String get proposals => 'Propostas da IA';
+
+  @override
+  String proposalsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count propostas da IA',
+      one: '1 proposta da IA',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String proposalsGoing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count respostas à espera do computador',
+      one: '1 resposta à espera do computador',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposalsAbout => 'O que a IA quer mudar no livro';
+
+  @override
+  String get proposalsNone =>
+      'Nenhuma proposta por enquanto. Quando a IA propuser uma mudança no livro, ela aparece aqui, e nada muda sem você aceitar.';
+
+  @override
+  String get proposalAi => 'IA';
+
+  @override
+  String proposalAiName(String name) {
+    return 'IA ($name)';
+  }
+
+  @override
+  String get proposalStructure => 'Reorganizar o livro';
+
+  @override
+  String proposalBeats(String title) {
+    return 'Batidas para “$title”';
+  }
+
+  @override
+  String get proposalBeatsBare => 'Batidas para um capítulo';
+
+  @override
+  String get proposalNoteNew => 'Nova ficha';
+
+  @override
+  String get proposalNoteMore => 'Completar uma ficha';
+
+  @override
+  String proposalCreate(String title) {
+    return 'Cria “$title”, um capítulo vazio';
+  }
+
+  @override
+  String proposalCreateBeats(String title, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count batidas',
+      one: '1 batida',
+    );
+    return 'Cria “$title”, um capítulo vazio com $_temp0';
+  }
+
+  @override
+  String proposalSplit(String title, String fresh, String opening) {
+    return 'Parte “$title” em dois: “$fresh” começa em “$opening”';
+  }
+
+  @override
+  String proposalMerge(String gone, String title) {
+    return 'Junta “$gone” no fim de “$title”';
+  }
+
+  @override
+  String proposalDraft(String title) {
+    return 'Manda “$title” para os rascunhos';
+  }
+
+  @override
+  String get proposalTree => 'Como o livro fica';
+
+  @override
+  String proposalGone(String title) {
+    return 'Sai: $title';
+  }
+
+  @override
+  String proposalFresh(String title) {
+    return 'Entra: $title';
+  }
+
+  @override
+  String proposalSame(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count linhas iguais',
+      one: '1 linha igual',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposalSafe =>
+      'Antes de mexer num texto, o computador guarda uma versão dele. O que sai do livro vai para a lixeira.';
+
+  @override
+  String get proposalBeatsReplace => 'No lugar das de agora:';
+
+  @override
+  String get proposalBeatsAdd => 'No fim das que já há:';
+
+  @override
+  String proposalAliases(String names) {
+    return 'Apelidos: $names';
+  }
+
+  @override
+  String get proposalMore => 'Mostrar tudo';
+
+  @override
+  String get proposalLess => 'Mostrar menos';
+
+  @override
+  String get proposalAccept => 'Aceitar';
+
+  @override
+  String get proposalRefuse => 'Recusar';
+
+  @override
+  String get proposalUndo => 'Voltar atrás';
+
+  @override
+  String get proposalAccepted =>
+      'Aceita. O computador muda o livro na próxima sincronização.';
+
+  @override
+  String get proposalRefused => 'Recusada. Sai daqui na próxima sincronização.';
+
+  @override
+  String get proposalClosed =>
+      'À espera: abra este livro no Quill do computador, e ela segue.';
+
+  @override
+  String get proposalStale =>
+      'O livro mudou depois desta proposta, e ela não vale mais. Recuse-a, ou peça outra à IA.';
+
+  @override
+  String proposalTracked(String title) {
+    return 'Nada mudou: “$title” tem alterações por aceitar, ou a Revisão está ligada. Decida essas primeiro.';
+  }
+
+  @override
+  String get proposalFailed =>
+      'Nada mudou: o computador não conseguiu fazer isto sem risco para o texto.';
+
+  @override
+  String get proposalKindCharacter => 'Personagem';
+
+  @override
+  String get proposalKindPlace => 'Lugar';
+
+  @override
+  String get proposalKindFaction => 'Facção';
+
+  @override
+  String get proposalKindTerm => 'Termo';
 }

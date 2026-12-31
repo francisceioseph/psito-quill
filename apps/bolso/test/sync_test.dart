@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_book/proposals.dart';
 import 'package:psito_quill_sync/fonts.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/packet.dart';
@@ -61,6 +63,30 @@ class Desk with SyncHost {
   Future<List<BookFont>> fontsOf(SharedBook book) async => fonts;
   @override
   File? fontFile(String hash) => fontFiles[hash];
+
+  /// As propostas da IA, e o que se faz de cada resposta (null: ocupado).
+  List<Proposal> proposals = [];
+  final decided = <(String, bool)>[];
+  ProposalAnswer? Function(String id) decide = (_) =>
+      (outcome: ProposalOutcome.done, title: '');
+  @override
+  Future<List<Proposal>> proposalsOf(SharedBook book) async => proposals;
+  @override
+  Future<ProposalAnswer?> decideProposal(
+    SharedBook book,
+    String id, {
+    required bool accept,
+  }) async {
+    decided.add((id, accept));
+    final a = decide(id);
+    if (a?.outcome == ProposalOutcome.done) {
+      proposals = [
+        for (final p in proposals)
+          if (p.id != id) p,
+      ];
+    }
+    return a;
+  }
 
   @override
   void phoneSynced(List<int> d) {}
@@ -272,6 +298,112 @@ void main() {
     expect(sync.computer, isNotNull);
     expect(sync.error, SyncError.changed);
     expect(library.books.single.title, 'Terra de Poeira');
+  });
+
+  group('as propostas da IA (D-166)', () {
+    const folder = 'Terra.psitobook';
+    setUp(() async {
+      desk.proposals = [
+        for (final id in ['p2', 'p1'])
+          Proposal(
+            id: id,
+            kind: BeatsProposal.name,
+            program: 'claude-ai',
+            at: DateTime(2026, 12, 31),
+            why: 'x',
+            body: const BeatsProposal('c1', ['A volta']),
+          ),
+      ];
+      await sync.pair(link());
+    });
+    List<String> here(Library l) => [
+      for (final p in l.proposals.of(folder)) p.id,
+    ];
+
+    test('Quando a pessoa responde, então a resposta vai no próximo acerto, e '
+        'a proposta sai da lista', () async {
+      expect(here(library), ['p2', 'p1']);
+      library.proposals
+        ..answer(folder, 'p1', true)
+        ..answer(folder, 'p2', false)
+        // Voltou atrás antes de ir.
+        ..answer(folder, 'p2', null);
+      expect(sync.hasUnsent, isTrue);
+      // O app fechou no meio: a resposta não se perde.
+      final again = Library(phone, phone.root)..load();
+      expect(again.proposals.answersOf(folder), {'p1': true});
+      await sync.sync();
+      expect(sync.error, isNull);
+      expect(desk.decided, [('p1', true)]);
+      expect(here(library), ['p2']);
+      expect(sync.hasUnsent, isFalse);
+    });
+
+    test('Dado o livro fechado ou o Quill ocupado, então a resposta espera; '
+        'dado que não valeu, a proposta volta a perguntar', () async {
+      final box = library.proposals..answer(folder, 'p1', true);
+      desk.decide = (_) => (outcome: ProposalOutcome.closed, title: '');
+      await sync.sync();
+      expect(box.answerOf(folder, 'p1'), isTrue);
+      expect(box.saidOf(folder, 'p1')?.outcome, ProposalOutcome.closed);
+      desk.decide = (_) => null;
+      await sync.sync();
+      expect((sync.error, box.answerOf(folder, 'p1')), (null, true));
+      desk.decide = (_) => (outcome: ProposalOutcome.tracked, title: 'O poço');
+      await sync.sync();
+      expect(box.answerOf(folder, 'p1'), isNull);
+      expect(box.saidOf(folder, 'p1')?.title, 'O poço');
+      expect(here(library), ['p2', 'p1']);
+      expect(sync.hasUnsent, isFalse);
+    });
+
+    test('Dado texto do telefone que o computador não juntou, então as '
+        'respostas esperam por ele', () async {
+      final book = readBook(library.dirOf(folder)!);
+      final was = NodePlan.of(book.find('c1')!.$1);
+      library.pending.putPlan(
+        folder,
+        'c1',
+        was,
+        NodePlan(synopsis: 'Nova', status: was.status, beats: was.beats),
+      );
+      desk.join = (_) async => null;
+      library.proposals
+        ..answer(folder, 'p1', true)
+        ..answer(folder, 'p2', false);
+      await sync.sync();
+      expect(sync.error, SyncError.busy);
+      expect(desk.decided, isEmpty);
+      desk.join = (_) async => const [];
+      await sync.sync();
+      expect(desk.decided, [('p1', true), ('p2', false)]);
+      expect(desk.packets, isNotEmpty);
+    });
+
+    test('Dado um computador de antes, então a lista fica vazia, e tirar o '
+        'livro leva as propostas', () async {
+      expect(File('${phone.root}/propostas/$folder.json').existsSync(), isTrue);
+      library.remove(library.dirOf(folder)!);
+      expect(
+        File('${phone.root}/propostas/$folder.json').existsSync(),
+        isFalse,
+      );
+      await server.close();
+      server = await SyncServer.start(
+        host: desk,
+        certificate: id.certificate,
+        privateKey: id.privateKey,
+        address: InternetAddress.loopbackIPv4,
+        can: [
+          for (final a in abilities)
+            if (a != 'propostas') a,
+        ],
+      );
+      phone.announced = (host: '127.0.0.1', port: server.port);
+      await sync.sync();
+      expect(sync.error, isNull);
+      expect(here(library), isEmpty);
+    });
   });
 
   test('Dado o último acerto, então o texto diz a hora, e o dia se não foi '

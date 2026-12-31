@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_book/proposals.dart';
 import 'package:psito_quill_sync/packet.dart' show DocVersion;
 
 import '../../../test/support/odt_stub.dart';
@@ -349,7 +350,40 @@ void main() {
       await keyboard(false);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      library.proposals.keep(_folder, [
+        Proposal(
+          id: 'p1',
+          kind: StructureProposal.name,
+          program: 'claude-ai',
+          at: DateTime.now(),
+          why:
+              'A corda termina no susto, e a noite recomeça do mesmo lugar. '
+              'Juntas, a queda e o escuro são uma cena só.',
+          body: StructureProposal([
+            {'acao': 'mover', 'id': 'c4', 'depois_de': 'c3'},
+            {'acao': 'fundir', 'capitulo': 'c3', 'com': 'c4'},
+          ]),
+        ),
+        Proposal(
+          id: 'p2',
+          kind: BeatsProposal.name,
+          program: 'claude-ai',
+          at: DateTime.now(),
+          why: 'A torre ainda não tem plano.',
+          body: const BeatsProposal('c5', ['A subida', 'O sino, sem corda']),
+        ),
+      ]);
+      await tester.pumpAndSettle();
       await shot('livro');
+      await tester.tap(find.text('2 propostas da IA'));
+      await tester.pumpAndSettle();
+      await shot('propostas');
+      await tester.tap(find.text('Aceitar').first);
+      await tester.pumpAndSettle();
+      await shot('proposta-aceita');
+      library.proposals.keep(_folder, const []);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Buscar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('buscar')), 'corda');

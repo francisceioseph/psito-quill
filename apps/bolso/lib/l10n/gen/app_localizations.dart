@@ -1945,6 +1945,246 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'uma sugestão que não se pôde aplicar no computador'**
   String get lostReview;
+
+  /// No description provided for @proposals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Propostas da IA'**
+  String get proposals;
+
+  /// No description provided for @proposalsLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 proposta da IA} other{{count} propostas da IA}}'**
+  String proposalsLeft(int count);
+
+  /// No description provided for @proposalsGoing.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 resposta à espera do computador} other{{count} respostas à espera do computador}}'**
+  String proposalsGoing(int count);
+
+  /// No description provided for @proposalsAbout.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que a IA quer mudar no livro'**
+  String get proposalsAbout;
+
+  /// No description provided for @proposalsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma proposta por enquanto. Quando a IA propuser uma mudança no livro, ela aparece aqui, e nada muda sem você aceitar.'**
+  String get proposalsNone;
+
+  /// No description provided for @proposalAi.
+  ///
+  /// In pt, this message translates to:
+  /// **'IA'**
+  String get proposalAi;
+
+  /// No description provided for @proposalAiName.
+  ///
+  /// In pt, this message translates to:
+  /// **'IA ({name})'**
+  String proposalAiName(String name);
+
+  /// No description provided for @proposalStructure.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reorganizar o livro'**
+  String get proposalStructure;
+
+  /// No description provided for @proposalBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas para “{title}”'**
+  String proposalBeats(String title);
+
+  /// No description provided for @proposalBeatsBare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas para um capítulo'**
+  String get proposalBeatsBare;
+
+  /// No description provided for @proposalNoteNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova ficha'**
+  String get proposalNoteNew;
+
+  /// No description provided for @proposalNoteMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Completar uma ficha'**
+  String get proposalNoteMore;
+
+  /// No description provided for @proposalCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cria “{title}”, um capítulo vazio'**
+  String proposalCreate(String title);
+
+  /// No description provided for @proposalCreateBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cria “{title}”, um capítulo vazio com {count, plural, =1{1 batida} other{{count} batidas}}'**
+  String proposalCreateBeats(String title, int count);
+
+  /// No description provided for @proposalSplit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parte “{title}” em dois: “{fresh}” começa em “{opening}”'**
+  String proposalSplit(String title, String fresh, String opening);
+
+  /// No description provided for @proposalMerge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Junta “{gone}” no fim de “{title}”'**
+  String proposalMerge(String gone, String title);
+
+  /// No description provided for @proposalDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manda “{title}” para os rascunhos'**
+  String proposalDraft(String title);
+
+  /// No description provided for @proposalTree.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como o livro fica'**
+  String get proposalTree;
+
+  /// No description provided for @proposalGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sai: {title}'**
+  String proposalGone(String title);
+
+  /// No description provided for @proposalFresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entra: {title}'**
+  String proposalFresh(String title);
+
+  /// No description provided for @proposalSame.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 linha igual} other{{count} linhas iguais}}'**
+  String proposalSame(int count);
+
+  /// No description provided for @proposalSafe.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes de mexer num texto, o computador guarda uma versão dele. O que sai do livro vai para a lixeira.'**
+  String get proposalSafe;
+
+  /// No description provided for @proposalBeatsReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'No lugar das de agora:'**
+  String get proposalBeatsReplace;
+
+  /// No description provided for @proposalBeatsAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'No fim das que já há:'**
+  String get proposalBeatsAdd;
+
+  /// No description provided for @proposalAliases.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apelidos: {names}'**
+  String proposalAliases(String names);
+
+  /// No description provided for @proposalMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar tudo'**
+  String get proposalMore;
+
+  /// No description provided for @proposalLess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar menos'**
+  String get proposalLess;
+
+  /// No description provided for @proposalAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitar'**
+  String get proposalAccept;
+
+  /// No description provided for @proposalRefuse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusar'**
+  String get proposalRefuse;
+
+  /// No description provided for @proposalUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar atrás'**
+  String get proposalUndo;
+
+  /// No description provided for @proposalAccepted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceita. O computador muda o livro na próxima sincronização.'**
+  String get proposalAccepted;
+
+  /// No description provided for @proposalRefused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusada. Sai daqui na próxima sincronização.'**
+  String get proposalRefused;
+
+  /// No description provided for @proposalClosed.
+  ///
+  /// In pt, this message translates to:
+  /// **'À espera: abra este livro no Quill do computador, e ela segue.'**
+  String get proposalClosed;
+
+  /// No description provided for @proposalStale.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro mudou depois desta proposta, e ela não vale mais. Recuse-a, ou peça outra à IA.'**
+  String get proposalStale;
+
+  /// No description provided for @proposalTracked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mudou: “{title}” tem alterações por aceitar, ou a Revisão está ligada. Decida essas primeiro.'**
+  String proposalTracked(String title);
+
+  /// No description provided for @proposalFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mudou: o computador não conseguiu fazer isto sem risco para o texto.'**
+  String get proposalFailed;
+
+  /// No description provided for @proposalKindCharacter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Personagem'**
+  String get proposalKindCharacter;
+
+  /// No description provided for @proposalKindPlace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lugar'**
+  String get proposalKindPlace;
+
+  /// No description provided for @proposalKindFaction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Facção'**
+  String get proposalKindFaction;
+
+  /// No description provided for @proposalKindTerm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Termo'**
+  String get proposalKindTerm;
 }
 
 class _AppLocalizationsDelegate

@@ -19,6 +19,7 @@ import 'lost_page.dart';
 import 'page_editor.dart';
 import 'page_text.dart';
 import 'parts.dart';
+import 'proposals_page.dart';
 import 'reader_page.dart';
 import 'search_view.dart';
 import 'size_sheet.dart';
@@ -473,6 +474,7 @@ class _BookList extends StatelessWidget {
       // Uma lista só; as linhas se montam ao aparecer.
       final rows = <Widget Function()>[
         () => header,
+        if (linked) () => ProposalsTile(library: library, dir: dir),
         if (last != null)
           () => _Continue(
             title: last.title,

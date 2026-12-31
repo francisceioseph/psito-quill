@@ -66,7 +66,8 @@ class PhoneSync extends ChangeNotifier implements Desk {
       };
     _library
       ..desk = this
-      ..pending.addListener(_onWritten);
+      ..pending.addListener(_onWritten)
+      ..proposals.onAnswered = _onAnswered;
   }
 
   final Phone _phone;
@@ -103,7 +104,9 @@ class PhoneSync extends ChangeNotifier implements Desk {
   /// Há algo escrito aqui que o computador ainda não tem.
   bool get hasUnsent =>
       computer?.books.values.any(
-        (f) => f != null && _library.pending.hasUnsent(f),
+        (f) =>
+            f != null &&
+            (_library.pending.hasUnsent(f) || _library.proposals.hasAnswers(f)),
       ) ??
       false;
 
@@ -167,6 +170,7 @@ class PhoneSync extends ChangeNotifier implements Desk {
     _gone = true;
     rest();
     _library.pending.removeListener(_onWritten);
+    _library.proposals.onAnswered = null;
     super.dispose();
   }
 
@@ -187,6 +191,16 @@ class PhoneSync extends ChangeNotifier implements Desk {
     )) {
       return;
     }
+    _sendSoon();
+  }
+
+  /// Uma proposta respondida (D-166): vai na próxima pausa, com tempo de voltar
+  /// atrás.
+  void _onAnswered() {
+    if (_timer != null && computer != null) _sendSoon();
+  }
+
+  void _sendSoon() {
     _soon?.cancel();
     final gap = minGap - DateTime.now().difference(_lastTry);
     _soon = Timer(gap > pause ? gap : pause, () => unawaited(_auto()));
@@ -471,6 +485,7 @@ class PhoneSync extends ChangeNotifier implements Desk {
       if (e.error != SyncError.busy && e.error != SyncError.version) rethrow;
       later = e;
     }
+    if (later == null) await _answerProposals(c, me, b, sent: answer != null);
     try {
       await _bringOne(c, me, b);
     } on SyncException catch (e) {
@@ -482,6 +497,10 @@ class PhoneSync extends ChangeNotifier implements Desk {
       _library.pending.settle(me.books[b.id]!, answer);
       if (answer.isNotEmpty) _refused = _library.live;
     }
+    _library.proposals.keep(
+      me.books[b.id]!,
+      c.can('propostas') ? await c.proposals(b.id) : const [],
+    );
     if (c.can('metas')) {
       final day = await c.day(b.id);
       if (day != null) _library.keepDay(me.books[b.id]!, day);
@@ -490,6 +509,35 @@ class PhoneSync extends ChangeNotifier implements Desk {
     // Pareado de novo: só agora se sabe de que livro é o que se escreveu.
     if (!known && _library.pending.hasUnsent(me.books[b.id]!)) {
       await _exchange(c, me, b);
+    }
+  }
+
+  /// O que se respondeu às propostas da IA em [b] (D-166). [sent]: o que se
+  /// escreveu acabou de entrar.
+  Future<void> _answerProposals(
+    SyncClient c,
+    Computer me,
+    RemoteBook b, {
+    required bool sent,
+  }) async {
+    final folder = me.books[b.id];
+    if (folder == null || !c.can('propostas')) return;
+    final box = _library.proposals, pending = _library.pending;
+    for (final MapEntry(key: id, value: yes) in box.answersOf(folder).entries) {
+      // Partir um capítulo com texto daqui a caminho o tiraria do lugar: o
+      // texto entra antes.
+      if (yes &&
+          (pending.hasFresh(folder) || !sent && pending.hasUnsent(folder))) {
+        continue;
+      }
+      // A pessoa voltou atrás enquanto as outras iam.
+      if (box.answerOf(folder, id) != yes) continue;
+      try {
+        box.settle(folder, id, yes, await c.decide(b.id, id, accept: yes));
+      } on SyncException catch (e) {
+        // O Quill está ocupado: a resposta espera aqui.
+        if (e.error != SyncError.busy) rethrow;
+      }
     }
   }
 

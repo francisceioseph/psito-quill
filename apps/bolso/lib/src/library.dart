@@ -26,6 +26,7 @@ import 'desk.dart';
 import 'fonts.dart';
 import 'pending.dart';
 import 'phone.dart';
+import 'proposals.dart';
 
 /// Um livro na lista: a pasta e o que se mostra dele. [title] é null se o
 /// `livro.json` não se lê.
@@ -47,6 +48,9 @@ class Library extends ChangeNotifier {
 
   /// O que se escreveu aqui e ainda não foi para o computador.
   late final pending = Pending(_root);
+
+  /// O que a IA propôs para os livros, e as respostas daqui (D-166).
+  late final proposals = Proposals(_root);
 
   /// As fontes dos livros.
   late final fonts = FontShelf(_root);
@@ -346,6 +350,7 @@ class Library extends ChangeNotifier {
     _places.remove(nameOf(dir));
     _days.remove(nameOf(dir));
     pending.drop(nameOf(dir));
+    proposals.drop(nameOf(dir));
     fonts.drop(nameOf(dir));
     _writeState();
     _readShelf();

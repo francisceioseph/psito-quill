@@ -1174,4 +1174,183 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lostReview =>
       'a suggestion that could not be applied on the computer';
+
+  @override
+  String get proposals => 'AI proposals';
+
+  @override
+  String proposalsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count AI proposals',
+      one: '1 AI proposal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String proposalsGoing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count answers waiting for the computer',
+      one: '1 answer waiting for the computer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposalsAbout => 'What the AI wants to change in the book';
+
+  @override
+  String get proposalsNone =>
+      'No proposals for now. When the AI proposes a change to the book, it shows up here, and nothing changes unless you accept it.';
+
+  @override
+  String get proposalAi => 'AI';
+
+  @override
+  String proposalAiName(String name) {
+    return 'AI ($name)';
+  }
+
+  @override
+  String get proposalStructure => 'Reorganize the book';
+
+  @override
+  String proposalBeats(String title) {
+    return 'Beats for “$title”';
+  }
+
+  @override
+  String get proposalBeatsBare => 'Beats for a chapter';
+
+  @override
+  String get proposalNoteNew => 'New note card';
+
+  @override
+  String get proposalNoteMore => 'Add to a note card';
+
+  @override
+  String proposalCreate(String title) {
+    return 'Creates “$title”, an empty chapter';
+  }
+
+  @override
+  String proposalCreateBeats(String title, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count beats',
+      one: '1 beat',
+    );
+    return 'Creates “$title”, an empty chapter with $_temp0';
+  }
+
+  @override
+  String proposalSplit(String title, String fresh, String opening) {
+    return 'Splits “$title” in two: “$fresh” starts at “$opening”';
+  }
+
+  @override
+  String proposalMerge(String gone, String title) {
+    return 'Joins “$gone” to the end of “$title”';
+  }
+
+  @override
+  String proposalDraft(String title) {
+    return 'Sends “$title” to the drafts';
+  }
+
+  @override
+  String get proposalTree => 'How the book ends up';
+
+  @override
+  String proposalGone(String title) {
+    return 'Goes: $title';
+  }
+
+  @override
+  String proposalFresh(String title) {
+    return 'Comes in: $title';
+  }
+
+  @override
+  String proposalSame(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unchanged lines',
+      one: '1 unchanged line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get proposalSafe =>
+      'Before touching a text, the computer keeps a version of it. What leaves the book goes to the trash.';
+
+  @override
+  String get proposalBeatsReplace => 'In place of the current ones:';
+
+  @override
+  String get proposalBeatsAdd => 'After the ones already there:';
+
+  @override
+  String proposalAliases(String names) {
+    return 'Aliases: $names';
+  }
+
+  @override
+  String get proposalMore => 'Show all';
+
+  @override
+  String get proposalLess => 'Show less';
+
+  @override
+  String get proposalAccept => 'Accept';
+
+  @override
+  String get proposalRefuse => 'Decline';
+
+  @override
+  String get proposalUndo => 'Take it back';
+
+  @override
+  String get proposalAccepted =>
+      'Accepted. The computer changes the book at the next sync.';
+
+  @override
+  String get proposalRefused =>
+      'Declined. It leaves this list at the next sync.';
+
+  @override
+  String get proposalClosed =>
+      'Waiting: open this book in Quill on the computer, and it goes ahead.';
+
+  @override
+  String get proposalStale =>
+      'The book changed after this proposal, and it no longer applies. Decline it, or ask the AI for another.';
+
+  @override
+  String proposalTracked(String title) {
+    return 'Nothing changed: “$title” has changes to accept, or Review is on. Decide those first.';
+  }
+
+  @override
+  String get proposalFailed =>
+      'Nothing changed: the computer could not do this without risk to the text.';
+
+  @override
+  String get proposalKindCharacter => 'Character';
+
+  @override
+  String get proposalKindPlace => 'Place';
+
+  @override
+  String get proposalKindFaction => 'Faction';
+
+  @override
+  String get proposalKindTerm => 'Term';
 }
