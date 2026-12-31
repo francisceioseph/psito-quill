@@ -21,6 +21,7 @@ class WTextField extends StatelessWidget {
     this.error = false,
     this.textAlign = TextAlign.start,
     this.lines = 1,
+    this.maxLines,
     this.expands = false,
     this.enabled = true,
   });
@@ -44,6 +45,9 @@ class WTextField extends StatelessWidget {
 
   /// Mais de uma linha (a sinopse do fichário): o campo cresce na altura.
   final int lines;
+
+  /// Até onde ele cresce (null: quatro linhas além de [lines]).
+  final int? maxLines;
 
   /// Ocupa a altura toda do pai (o texto de uma nota), rolando por dentro.
   final bool expands;
@@ -77,7 +81,7 @@ class WTextField extends StatelessWidget {
         enabled: enabled,
         expands: expands,
         minLines: expands ? null : lines,
-        maxLines: expands ? null : (singleLine ? 1 : lines + 4),
+        maxLines: expands ? null : (singleLine ? 1 : maxLines ?? lines + 4),
         textAlignVertical: expands ? TextAlignVertical.top : null,
         keyboardType: singleLine ? null : TextInputType.multiline,
         controller: controller,

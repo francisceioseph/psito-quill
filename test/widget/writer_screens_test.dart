@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
+import 'package:psito_quill/src/ui/organisms/binder_panel.dart';
 import 'package:psito_quill/src/ui/organisms/classic_bars.dart';
 import 'package:psito_quill/src/ui/organisms/file_panel.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
@@ -111,6 +112,53 @@ void main() {
       h.workspace.openChapter(h.workspace.book.book!.findAny('c17')!);
       await _settle(tester);
       await _shot(tester, '$theme-02-capitulo');
+      // Uma sinopse comprida e os rascunhos abertos (D-167).
+      h.workspace.book.setSynopsis(
+        'c17',
+        'Os dois jantam no posto velho. O capítulo faz duas coisas ao mesmo '
+            'tempo: mostra que Ana confia no Teo, uma semana antes da descida, '
+            'e cria o primeiro segredo dela diante dele. O fecho é curto.',
+      );
+      final binder = find.byType(BinderPanel);
+      Finder section(String s) => find.descendant(
+        of: binder,
+        matching: find.text(theme.startsWith('classico') ? s : s.toUpperCase()),
+      );
+      await tester.tap(
+        find.descendant(
+          of: binder,
+          matching: find.text(h.workspace.book.book!.findAny('c17')!.title),
+        ),
+      );
+      await tester.tap(section('Rascunhos'));
+      await _settle(tester);
+      // O escolhido segue inteiro à vista, com a árvore mais baixa.
+      final list = find.descendant(
+        of: binder,
+        matching: find.byType(ReorderableListView),
+      );
+      final tree = tester.getRect(list);
+      final row = tester.getRect(
+        find.descendant(
+          of: binder,
+          matching: find.text(h.workspace.book.book!.findAny('c17')!.title),
+        ),
+      );
+      expect(
+        row.top >= tree.top && row.bottom <= tree.bottom,
+        isTrue,
+        reason: '$row em $tree',
+      );
+      await _shot(tester, '$theme-02c-detalhes');
+      await tester.tap(section('Detalhes'));
+      await _settle(tester);
+      await _shot(tester, '$theme-02d-sem-detalhes');
+      await tester.tap(section('Detalhes'));
+      await tester.tap(section('Rascunhos'));
+      await _settle(tester);
+      // A lista rolou para mostrar o escolhido: volta às pastas.
+      tester.widget<ReorderableListView>(list).scrollController!.jumpTo(0);
+      await _settle(tester);
       // As partes recolhidas (D-156).
       final folders = find.byIcon(Symbols.folder_rounded);
       await tester.tap(folders.first, buttons: kSecondaryButton);

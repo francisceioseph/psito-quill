@@ -1758,6 +1758,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get binderDetails => 'Details';
+
+  @override
   String get binderSynopsis => 'Synopsis';
 
   @override

@@ -527,6 +527,7 @@
   "binderDeleteTitle": "Move to trash?",
   "binderDeleteChapter": "“{title}” leaves the book. The file goes to the trash folder inside the book and is not deleted.",
   "binderDeletePart": "The part “{title}” leaves the book. Its chapters stay, in its place.",
+  "binderDetails": "Details",
   "binderSynopsis": "Synopsis",
   "binderSynopsisHint": "What this chapter is about",
   "binderStatus": "Status",

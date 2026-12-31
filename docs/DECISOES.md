@@ -2566,3 +2566,12 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **O que não valeu volta a perguntar,** com o motivo no cartão: o livro mudou, há alterações por aceitar, ou o texto não sairia inteiro. Ocupado, o telefone tenta de novo sozinho.
 - **Voltar atrás** vale até a resposta ir. Depois, o desfazer é no computador.
 - **O telefone vê as propostas de um livro que já vai para ele.** Isso não abre nada para a IA: as licenças dela são outras.
+
+## D-167 · Os detalhes do fichário se recolhem
+
+- **O pedido** (31/12/2026): com uma sinopse comprida e os rascunhos abertos, o painel ficava apertado, com umas cinco linhas de capítulos.
+- **A causa:** o status, o rótulo e a sinopse eram fixos no pé do painel, cada um com um título, e a sinopse crescia até 7 linhas. O espaço saía sempre da árvore.
+- **Agora são a seção Detalhes,** com o mesmo cabeçalho das outras. Fechada, a altura é dos capítulos, e a escolha fica no `Settings.binderClosed`. Ela começa aberta: quem usa a sinopse não a perde de vista.
+- **Sem um título para cada um:** os botões e as cores já dizem o que são, e o nome segue na dica e no leitor de tela.
+- **A sinopse** mostra até 3 linhas (o resto rola) e cresce até 7 enquanto se escreve nela.
+- **O item escolhido** continua à vista quando os detalhes ou uma seção abrem e a árvore encolhe.

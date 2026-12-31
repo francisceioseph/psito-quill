@@ -879,6 +879,7 @@
       }
     }
   },
+  "binderDetails": "Detalhes",
   "binderSynopsis": "Sinopse",
   "binderSynopsisHint": "Do que trata este capítulo",
   "binderStatus": "Status",

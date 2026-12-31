@@ -65,6 +65,9 @@ abstract final class BinderSectionIds {
   static const notes = 'notas';
   static const oldVersions = 'versoes';
 
+  /// O status, o rótulo e a sinopse do escolhido, no pé do painel (D-167).
+  static const details = 'detalhes';
+
   /// Fechadas de saída, como a Estrutura e a Linha do tempo do VS Code: numa
   /// tela de 768 px, o espaço é dos capítulos (D-119).
   static const closedAtFirst = {drafts, reference, notes, oldVersions};

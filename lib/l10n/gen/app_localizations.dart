@@ -3260,6 +3260,12 @@ abstract class AppLocalizations {
   /// **'A parte “{title}” sai do livro. Os capítulos dela continuam, no lugar dela.'**
   String binderDeletePart(String title);
 
+  /// No description provided for @binderDetails.
+  ///
+  /// In pt, this message translates to:
+  /// **'Detalhes'**
+  String get binderDetails;
+
   /// No description provided for @binderSynopsis.
   ///
   /// In pt, this message translates to:

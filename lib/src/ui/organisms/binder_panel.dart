@@ -215,6 +215,8 @@ class _BinderPanelState extends State<BinderPanel> {
   String? _renaming;
   final _renameText = TextEditingController();
   final _synopsis = TextEditingController();
+  late final _synopsisFocus = FocusNode(debugLabel: 'sinopse')
+    ..addListener(() => setState(() {}));
   String? _synopsisFor;
   Timer? _synopsisSave;
 
@@ -228,9 +230,18 @@ class _BinderPanelState extends State<BinderPanel> {
 
   void _toggleSection(String id) {
     setState(() => _closed.contains(id) ? _closed.remove(id) : _closed.add(id));
-    if (id == BinderSectionIds.manuscript) _revealCurrent();
+    id == BinderSectionIds.manuscript
+        ? _revealCurrent()
+        : _keepSelectedInView();
     widget.onClosedChanged?.call({..._closed});
   }
+
+  /// A árvore ficou mais baixa: o item escolhido segue à vista, inteiro.
+  void _keepSelectedInView() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final n = _selected == null ? null : books.book?.find(_selected!)?.$1;
+        if (mounted && n != null) _reveal(n);
+      });
 
   bool _folded(BookNode n) => n.isPart && _closed.contains(n.id);
 
@@ -347,6 +358,7 @@ class _BinderPanelState extends State<BinderPanel> {
     }
     _renameText.dispose();
     _synopsis.dispose();
+    _synopsisFocus.dispose();
     super.dispose();
   }
 
@@ -360,6 +372,8 @@ class _BinderPanelState extends State<BinderPanel> {
   void _select(BookNode n) {
     if (_selected == n.id) return;
     _flushSynopsis();
+    // A primeira escolha traz os detalhes, que tiram altura da árvore.
+    if (_selected == null) _keepSelectedInView();
     setState(() => _selected = n.id);
   }
 
@@ -605,7 +619,14 @@ class _BinderPanelState extends State<BinderPanel> {
               builder: (context, box) => _accordion(l10n, book, rows, box),
             ),
           ),
-          if (selected != null) _details(context, selected),
+          if (selected != null) ...[
+            BinderSectionHeader(
+              title: l10n.binderDetails,
+              open: _open(BinderSectionIds.details),
+              onToggle: () => _toggleSection(BinderSectionIds.details),
+            ),
+            if (_open(BinderSectionIds.details)) _details(context, selected),
+          ],
         ],
       ),
     );
@@ -802,20 +823,20 @@ class _BinderPanelState extends State<BinderPanel> {
     );
   }
 
+  /// O status, o rótulo e a sinopse, sem um título para cada um: a altura é
+  /// da árvore (D-167). A sinopse só cresce enquanto se escreve nela.
   Widget _details(BuildContext context, BookNode n) {
     final l10n = AppLocalizations.of(context);
     final t = QuillTokens.of(context);
     final names = labelNames(l10n);
     final labels = t.colors.labels;
     return Padding(
-      padding: EdgeInsets.only(top: t.space.md, bottom: t.space.md),
+      padding: EdgeInsets.only(top: t.space.xs, bottom: t.space.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!n.isPart) ...[
-            WLabel(l10n.binderStatus, role: WLabelRole.group),
-            SizedBox(height: t.space.xs),
             WSegmented<ChapterStatus>(
               label: l10n.binderStatus,
               expanded: true,
@@ -826,10 +847,8 @@ class _BinderPanelState extends State<BinderPanel> {
               selected: n.status,
               onChanged: (s) => books.setStatus(n.id, s),
             ),
-            SizedBox(height: t.space.md),
+            SizedBox(height: t.space.sm),
           ],
-          WLabel(l10n.binderLabel, role: WLabelRole.group),
-          SizedBox(height: t.space.xs),
           Wrap(
             spacing: t.space.xs,
             runSpacing: t.space.xs,
@@ -849,14 +868,14 @@ class _BinderPanelState extends State<BinderPanel> {
                 ),
             ],
           ),
-          SizedBox(height: t.space.md),
-          WLabel(l10n.binderSynopsis, role: WLabelRole.group),
-          SizedBox(height: t.space.xs),
+          SizedBox(height: t.space.sm),
           WTextField(
             label: l10n.binderSynopsis,
             hint: l10n.binderSynopsisHint,
             controller: _synopsis,
-            lines: 3,
+            focusNode: _synopsisFocus,
+            lines: 2,
+            maxLines: _synopsisFocus.hasFocus ? 7 : 3,
             onChanged: (_) {
               _synopsisSave?.cancel();
               _synopsisSave = Timer(

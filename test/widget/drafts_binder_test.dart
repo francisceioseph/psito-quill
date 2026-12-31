@@ -121,6 +121,42 @@ void main() {
     expect(iconX, titleX);
   });
 
+  testWidgets('Dada uma sinopse comprida, então ela não toma o lugar dos '
+      'capítulos; fechados os Detalhes, a altura é da árvore (D-167)', (
+    tester,
+  ) async {
+    final h = current = await pumpBookApp(tester);
+    await tester.runAsync(() => h.workspace.openPath(makeBook(h)));
+    final id = h.workspace.book.book!.chapters.first.id;
+    h.workspace.book.setSynopsis(id, List.filled(40, 'uma linha').join(' '));
+    await tester.pumpAndSettle();
+    await tester.tap(inBinder(find.text('O Poço')));
+    await tester.pumpAndSettle();
+    final field = inBinder(find.byType(TextField));
+    double tree() =>
+        tester.getSize(inBinder(find.byType(ReorderableListView))).height;
+    final resting = tester.getSize(field).height, before = tree();
+    // Escrevendo, ela cresce; ao sair, volta.
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(field).height, greaterThan(resting));
+    await tester.enterText(field, List.filled(40, 'outra linha').join(' '));
+    // Fechar no meio da escrita não perde o texto.
+    await tester.tap(inBinder(find.text('DETALHES')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(tree(), greaterThan(before + 100));
+    expect(
+      h.workspace.book.book!.find(id)!.$1.synopsis,
+      startsWith('outra linha'),
+    );
+    expect(h.settings.binderClosed, contains(BinderSectionIds.details));
+    await tester.tap(inBinder(find.text('DETALHES')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(field).height, resting);
+  });
+
   testWidgets('Dado o Manuscrito fechado, então as outras seções sobem logo '
       'abaixo dele, sem buraco (D-116)', (tester) async {
     // No Linux, a barra de rolagem põe a rolagem numa Row que a centra.
