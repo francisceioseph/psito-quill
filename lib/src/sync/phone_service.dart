@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:psito_quill_book/book_io.dart';
 import 'package:psito_quill_book/merge.dart';
+import 'package:psito_quill_book/proposals.dart';
 import 'package:psito_quill_sync/fonts.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:psito_quill_sync/packet.dart';
@@ -63,6 +64,22 @@ class PhoneService extends ChangeNotifier with SyncHost {
 
   /// Volta um documento a uma versão guardada (o `PhoneApply`).
   Future<bool> Function(String bookDir, String doc, String file)? restorer;
+
+  /// Responde a uma proposta da IA (D-166); null: agora não dá.
+  Future<ProposalAnswer?> Function(String bookDir, String id, bool accept)?
+  decider;
+
+  /// A pasta do livro aberto no Quill: o telefone sabe quando ele abre.
+  String? _openBook;
+  set openBook(String? dir) {
+    if (dir == _openBook) return;
+    _openBook = dir;
+    _server?.nudge();
+  }
+
+  @override
+  String get stateMark =>
+      _openBook == null || !isShared(_openBook!) ? '' : '-aberto';
 
   /// O motor está gravando ou abrindo: a lista do livro espera.
   final bool Function()? isBusy;
@@ -307,6 +324,41 @@ class PhoneService extends ChangeNotifier with SyncHost {
     return done.future;
   }
 
+  @override
+  Future<List<Proposal>> proposalsOf(SharedBook book) async {
+    try {
+      return [
+        for (final p in readProposals(book.dir).reversed)
+          if (p.state == ProposalState.waiting) p,
+      ];
+    } on Object catch (e, st) {
+      diagnostics?.error(e, st);
+      return const [];
+    }
+  }
+
+  /// Um de cada vez com os pacotes, como a volta de uma versão.
+  @override
+  Future<ProposalAnswer?> decideProposal(
+    SharedBook book,
+    String id, {
+    required bool accept,
+  }) {
+    final done = Completer<ProposalAnswer?>();
+    _applying = _applying.then((_) async {
+      try {
+        final run = decider;
+        final a = run == null ? null : await run(book.dir, id, accept);
+        if (accept && a?.outcome == ProposalOutcome.done) _arrived(book.dir, 0);
+        done.complete(a);
+      } on Object catch (e, st) {
+        diagnostics?.error(e, st);
+        done.complete(null);
+      }
+    });
+    return done.future;
+  }
+
   final _fonts = BookFonts();
 
   @override
@@ -374,14 +426,18 @@ class PhoneService extends ChangeNotifier with SyncHost {
       for (final c in answer) (dir: book.dir, at: now, conflict: c),
       ...conflicts,
     ].take(_maxConflicts).toList();
+    _savePackets();
+    _arrived(book.dir, answer.length);
+    return answer;
+  }
+
+  void _arrived(String dir, int conflicts) {
     lastArrival = (
-      dir: book.dir,
-      conflicts: answer.length,
+      dir: dir,
+      conflicts: conflicts,
       serial: (lastArrival?.serial ?? 0) + 1,
     );
-    _savePackets();
     notifyListeners();
-    return answer;
   }
 
   void dismissConflicts() {

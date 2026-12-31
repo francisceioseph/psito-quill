@@ -2551,5 +2551,18 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Duas licenças novas por livro**, desligadas: "as batidas e as fichas" e "os rascunhos e a referência". O aviso das Preferências dizia que nada disso ia para a IA: ligar a leitura do manuscrito continua não levando. Sem a primeira, a `estrutura` vem sem batidas nem sinopses, e propor batidas é recusado também de carona num capítulo novo. Tirar a leitura leva todas.
 - **`diagnostico`** (`ai_diagnosis.dart`): as contas são do Quill, num isolate: tamanho, frases de 40 palavras ou mais, proporção de falas, e as palavras que voltam três vezes em 60. São pistas; as comuns do português e do inglês não contam.
 - **`comparar_versoes`** compara o texto de agora com um instantâneo, por parágrafo.
-- **De fora:** a IA compilar, mudar os estilos do livro inteiro, e aceitar uma proposta pelo telefone.
+- **De fora:** a IA compilar, mudar os estilos do livro inteiro, e aceitar uma proposta pelo telefone (veio na D-166).
 - **"Mostrar tudo"** nos cartões de comentário, de alteração e no motivo (`ExpandableText`): um texto longo se lê inteiro sem sair do painel.
+
+## D-166 · Responder às propostas da IA pelo telefone
+
+- **O pedido** (31/12/2026): aceitar as propostas do D-165 no Quill de bolso, que só mostrava as sugestões da Revisão.
+- **Só o computador aplica.** O telefone mostra o motivo e o que muda, guarda a resposta e a manda; a conferência, o instantâneo e o tudo ou nada são os do D-165. O telefone calcula o antes e o depois com o mesmo `planBook`, sobre a cópia dele: por isso o `structure_plan.dart` e a forma de uma proposta (`proposals.dart`) moram agora no `psito_quill_book`.
+- **Fora do pacote do texto.** Uma resposta pode esperar o livro abrir no computador, e o texto não espera por ela. São dois pedidos novos do canal (`propostas` e `decidir`), atrás da `ability` `propostas`: um aparelho mais velho não os vê. O `propostas.json` não entra na lista de arquivos do livro, porque um telefone antigo recusaria o livro inteiro.
+- **O livro tem de estar aberto no Quill.** Reorganizar passa pelas abas e pelo motor. Fechado, a resposta espera no telefone, que diz isso; quando o livro abre, a marca da espera muda (`stateMark`, `nudge`), e o telefone com o app aberto se acerta na hora.
+- **O texto entra antes.** Enquanto há algo escrito no telefone que o computador não juntou, nenhum "aceitar" vai: partir ou juntar o capítulo tiraria o texto do lugar.
+- **No computador, nada pergunta e nada pisca** (`calm`): espera-se a pausa da digitação, a aba com texto por salvar se salva antes, e a troca é a do D-145. Quem escreve não perde uma letra. O aviso é o de sempre, "Veio do telefone".
+- **Repetir é seguro:** uma proposta que já tem resposta fica como está, mesmo que a pessoa a tenha desfeito no computador.
+- **O que não valeu volta a perguntar,** com o motivo no cartão: o livro mudou, há alterações por aceitar, ou o texto não sairia inteiro. Ocupado, o telefone tenta de novo sozinho.
+- **Voltar atrás** vale até a resposta ir. Depois, o desfazer é no computador.
+- **O telefone vê as propostas de um livro que já vai para ele.** Isso não abre nada para a IA: as licenças dela são outras.

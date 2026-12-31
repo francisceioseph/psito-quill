@@ -2,6 +2,8 @@
 // nomes na língua da pessoa, e avisa quando algo entrou.
 import 'package:flutter/material.dart';
 
+import 'package:psito_quill_sync/packet.dart' show ProposalAnswer;
+
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../document/phone_apply.dart';
 import '../../../document/workspace.dart';
@@ -31,19 +33,30 @@ class PhoneFlows {
     phone
       ..applier = _apply.apply
       ..day = _apply.day
-      ..restorer = _apply.restore;
+      ..restorer = _apply.restore
+      ..decider = _decide;
     phone.addListener(_onPhone);
+    workspace.book.addListener(_onBook);
+    _onBook();
   }
 
   void dispose() {
     _phone?.removeListener(_onPhone);
+    workspace.book.removeListener(_onBook);
     if (_phone?.applier == _apply.apply) {
       _phone
         ?..applier = null
         ..day = null
-        ..restorer = null;
+        ..restorer = null
+        ..decider = null;
     }
   }
+
+  void _onBook() => _phone?.openBook = workspace.book.dir;
+
+  /// A resposta a uma proposta da IA (D-166).
+  Future<ProposalAnswer?> _decide(String dir, String id, bool accept) async =>
+      workspace.ai?.proposals.answer(dir, id, accept);
 
   late final _apply = PhoneApply(workspace, () {
     final l10n = _l10n;

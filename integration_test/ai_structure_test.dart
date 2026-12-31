@@ -11,6 +11,7 @@ import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/document/structure_apply.dart';
 import 'package:psito_quill_book/comments.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_sync/packet.dart' show ProposalOutcome;
 
 import 'support/ai_desk.dart';
 
@@ -45,7 +46,7 @@ void main() {
         para('E ${italic('acaba')}.'),
       ],
       'tres': [para('Sobra.')],
-      'quatro': [para('Fica.')],
+      'quatro': [para('Fica.'), para('Escrito agora.')],
     });
     d.ai
       ..setCan(AiGrant.plan, d.dir, true)
@@ -160,6 +161,45 @@ void main() {
     expect(refused?.problem, ApplyProblem.tracked);
     expect(late_.state, ProposalState.waiting);
     box.refuse(late_);
+
+    // Pelo telefone (D-166): a aba da tela tem texto por salvar, ninguém
+    // pergunta nada, e o texto entra antes de o capítulo se partir.
+    d.workspace.onUnsaved = () async => fail('perguntou no computador');
+    d.workspace.openChapter(books.book!.find('quatro')!.$1);
+    await d.until(
+      () =>
+          d.doc.isOpen &&
+          d.doc.busy == null &&
+          d.doc.path == d.fileOf('quatro'),
+      'abrir o quatro',
+    );
+    d.doc.uno('.uno:GoToEndOfDoc');
+    d.doc.uno(
+      '.uno:InsertText',
+      '{"Text":{"type":"string","value":" Sem salvar."}}',
+    );
+    await d.until(() => d.doc.tabModified(d.doc.currentTab!), 'modificado');
+    final far = await d.call('propor_estrutura', {
+      'motivo': 'x',
+      'passos': [
+        {
+          'acao': 'partir',
+          'capitulo': 'quatro',
+          'paragrafo': 2,
+          'antes': 'Escrito agora.',
+          'titulo': 'Cinco',
+        },
+      ],
+    });
+    expect(far.failed, isFalse, reason: far.text);
+    final away = await d.wait(
+      box.answer(d.dir, box.all.first.id, true),
+      'aceitar pelo telefone',
+    );
+    expect(away?.outcome, ProposalOutcome.done, reason: '$away');
+    expect(text('quatro'), 'Fica.');
+    expect(text(books.book!.chapters.last.id), 'Escrito agora. Sem salvar.');
+    await d.until(() => d.doc.busy == null, 'reabrir o quatro');
 
     // Uma ficha nova, e depois mais texto nela.
     final fresh = await d.call('propor_nota', {

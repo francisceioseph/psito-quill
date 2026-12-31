@@ -571,16 +571,23 @@ class Workspace extends ChangeNotifier {
 
   /// Fecha no motor as abas dos [moves] (uma dentro da outra), roda o
   /// [apply] com os arquivos soltos e as reabre no caminho novo. Se o
-  /// [apply] falha, todas ficam no caminho velho.
+  /// [apply] falha, todas ficam no caminho velho. O [hold] é o do
+  /// [DocumentController.reloadTab].
   Future<bool> reloadAll(
     List<({String from, String to})> moves,
-    Future<bool> Function() apply,
-  ) {
+    Future<bool> Function() apply, {
+    bool hold = false,
+  }) {
     Future<bool> step(int i) {
       if (i == moves.length) return apply();
       final tab = tabOf(moves[i].from);
       if (tab == null) return step(i + 1);
-      return doc.reloadTab(tab, moves[i].to, between: () => step(i + 1));
+      return doc.reloadTab(
+        tab,
+        moves[i].to,
+        between: () => step(i + 1),
+        hold: hold,
+      );
     }
 
     return step(0);

@@ -6,196 +6,19 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:psito_quill_book/proposals.dart';
+import 'package:psito_quill_sync/packet.dart'
+    show ProposalAnswer, ProposalOutcome;
 
-import '../book/book.dart';
 import '../book/book_controller.dart' show BookController, BookException;
 import '../book/fodt_writer.dart';
 import '../book/snapshots.dart';
-import '../book/structure_plan.dart';
 import '../diagnostics/diagnostic_log.dart';
 import '../document/chapter_swap.dart';
 import '../document/structure_apply.dart';
 import '../document/workspace.dart';
 
-const proposalsFileName = 'propostas.json';
-
-enum ProposalState {
-  waiting('esperando'),
-  accepted('aceita'),
-  refused('recusada'),
-  withdrawn('retirada'),
-
-  /// Aceita, e depois desfeita.
-  undone('desfeita');
-
-  const ProposalState(this.key);
-  final String key;
-}
-
-/// O que se propõe. A forma no arquivo é a mesma dos argumentos da ferramenta.
-sealed class ProposalBody {
-  const ProposalBody();
-  String get kind;
-  Map<String, Object?> toJson();
-
-  /// null: não se entende.
-  static ProposalBody? fromJson(Object? kind, Object? j) {
-    if (j is! Map<String, Object?>) return null;
-    try {
-      return switch (kind) {
-        StructureProposal.name => StructureProposal(j['passos']! as List),
-        BeatsProposal.name => BeatsProposal(j['capitulo']! as String, [
-          ...(j['batidas']! as List).cast<String>(),
-        ], replaces: (j['no_lugar_de'] as List?)?.cast<String>().toList()),
-        NoteProposal.name => NoteProposal(
-          note: j['nota'] as String?,
-          title: j['nome'] as String? ?? '',
-          type: NoteKind.parse(j['tipo'] as String?),
-          aliases: [...?(j['apelidos'] as List?)?.cast<String>()],
-          text: j['texto'] as String? ?? '',
-        ),
-        _ => null,
-      };
-    } on TypeError {
-      return null;
-    } on PlanRefused {
-      return null;
-    }
-  }
-}
-
-class StructureProposal extends ProposalBody {
-  /// Lança [PlanRefused].
-  StructureProposal(this.raw) : steps = PlanStep.parse(raw);
-  static const name = 'estrutura';
-  final List<Object?> raw;
-  final List<PlanStep> steps;
-  @override
-  String get kind => name;
-  @override
-  Map<String, Object?> toJson() => {'passos': raw};
-}
-
-class BeatsProposal extends ProposalBody {
-  const BeatsProposal(this.chapter, this.beats, {this.replaces});
-  static const name = 'batidas';
-  final String chapter;
-  final List<String> beats;
-
-  /// As que havia quando se propôs, se estas entram no lugar delas; null: entram
-  /// no fim.
-  final List<String>? replaces;
-  @override
-  String get kind => name;
-  @override
-  Map<String, Object?> toJson() => {
-    'capitulo': chapter,
-    'batidas': beats,
-    'no_lugar_de': ?replaces,
-  };
-
-  /// Como a lista fica; null: a de lá mudou desde a proposta. Uma igual a uma
-  /// de antes continua a mesma, com a marca de feita.
-  List<Beat>? over(List<Beat> now) {
-    final old = replaces;
-    if (old == null) return [...now, for (final b in beats) Beat(b)];
-    if (old.length != now.length ||
-        [for (final (i, b) in now.indexed) b.text == old[i]].contains(false)) {
-      return null;
-    }
-    final left = [...now];
-    return [
-      for (final b in beats)
-        switch (left.indexWhere((o) => o.text == b)) {
-          -1 => Beat(b),
-          final i => left.removeAt(i),
-        },
-    ];
-  }
-}
-
-class NoteProposal extends ProposalBody {
-  const NoteProposal({
-    this.note,
-    this.title = '',
-    this.type = NoteKind.character,
-    this.aliases = const [],
-    this.text = '',
-  });
-  static const name = 'nota';
-
-  /// O id da ficha a completar; null: uma nova.
-  final String? note;
-  final String title, text;
-  final NoteKind type;
-  final List<String> aliases;
-  @override
-  String get kind => name;
-  @override
-  Map<String, Object?> toJson() => {
-    'nota': ?note,
-    'nome': title,
-    'tipo': type.key,
-    'apelidos': aliases,
-    'texto': text,
-  };
-}
-
-class Proposal {
-  Proposal({
-    required this.id,
-    required this.kind,
-    required this.program,
-    required this.at,
-    required this.why,
-    required this.body,
-    this.state = ProposalState.waiting,
-  });
-  final String id, kind, program, why;
-  final DateTime at;
-  ProposalState state;
-
-  /// null: já teve resposta, e o Quill reabriu.
-  final ProposalBody? body;
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'tipo': kind,
-    'programa': program,
-    'data': at.toIso8601String(),
-    'motivo': why,
-    'estado': state.key,
-    if (state == ProposalState.waiting) 'proposta': body?.toJson(),
-  };
-
-  static Proposal? fromJson(Object? j) {
-    if (j case {
-      'id': final String id,
-      'tipo': final String kind,
-      'data': final String at,
-      'estado': final String state,
-    }) {
-      final when = DateTime.tryParse(at);
-      final is_ = ProposalState.values.where((s) => s.key == state).firstOrNull;
-      final body = ProposalBody.fromJson(kind, j['proposta']);
-      if (when == null ||
-          is_ == null ||
-          (is_ == ProposalState.waiting && body == null)) {
-        return null;
-      }
-      return Proposal(
-        id: id,
-        kind: kind,
-        program: j['programa'] is String ? j['programa']! as String : '',
-        at: when,
-        why: j['motivo'] is String ? j['motivo']! as String : '',
-        body: body,
-        state: is_,
-      );
-    }
-    return null;
-  }
-}
+export 'package:psito_quill_book/proposals.dart';
 
 /// Por que uma proposta não entrou. O [title] é o capítulo de que se fala.
 typedef ProposalFailure = ({ApplyProblem problem, String title});
@@ -204,7 +27,8 @@ typedef _Undo = ({bool Function() possible, Future<bool> Function() run});
 
 class AiProposals extends ChangeNotifier {
   AiProposals(this.workspace, this.before)
-    : _desk = ChapterSwap(workspace, before, mark: 'ia', quiet: Duration.zero) {
+    : _desk = ChapterSwap(workspace, before, mark: 'ia', quiet: Duration.zero),
+      _calm = ChapterSwap(workspace, before, mark: 'ia') {
     _book = workspace.book..addListener(_onBook);
   }
 
@@ -213,6 +37,9 @@ class AiProposals extends ChangeNotifier {
   /// O nome do instantâneo do que havia antes.
   final String Function() before;
   final ChapterSwap _desk;
+
+  /// Quem espera a pausa da digitação: a pessoa aceitou pelo telefone (D-166).
+  final ChapterSwap _calm;
   late final BookController _book;
 
   static const maxWaiting = 20, _maxSettled = 50;
@@ -243,13 +70,7 @@ class AiProposals extends ChangeNotifier {
     final dir = _dir = workspace.book.dir;
     if (dir == null) return;
     try {
-      final f = File('$dir/$proposalsFileName');
-      if (!f.existsSync()) return;
-      if (jsonDecode(f.readAsStringSync()) case {
-        'propostas': final List<Object?> list,
-      }) {
-        _all.addAll([for (final j in list) ?Proposal.fromJson(j)]);
-      }
+      _all.addAll(readProposals(dir));
     } on Exception catch (e, st) {
       diagnostics?.error(e, st);
     }
@@ -313,13 +134,22 @@ class AiProposals extends ChangeNotifier {
   void withdraw(Proposal p) => _settle(p, ProposalState.withdrawn);
 
   /// null: entrou inteira. Senão, nada mudou.
-  Future<ProposalFailure?> accept(Proposal p) async {
+  /// [away]: a pessoa está no telefone. Nada pergunta no computador, e quem
+  /// escreve nele não é interrompido.
+  Future<ProposalFailure?> accept(Proposal p, {bool away = false}) async {
     if (p.state != ProposalState.waiting || _dir != workspace.book.dir) {
       return (problem: ApplyProblem.stale, title: '');
     }
     try {
+      if (away) {
+        await _calm.rest();
+        // Esperando, a pessoa pode ter decidido aqui ou trocado de livro.
+        if (p.state != ProposalState.waiting || _dir != workspace.book.dir) {
+          return (problem: ApplyProblem.stale, title: '');
+        }
+      }
       final undo = switch (p.body!) {
-        final StructureProposal b => await _structure(b),
+        final StructureProposal b => await _structure(b, away: away),
         final BeatsProposal b => _beats(b),
         final NoteProposal b => await _note(b),
       };
@@ -340,6 +170,32 @@ class AiProposals extends ChangeNotifier {
     }
   }
 
+  /// A resposta que veio do telefone (D-166). Repetida, não muda nada; null:
+  /// agora não dá.
+  Future<ProposalAnswer?> answer(String dir, String id, bool yes) async {
+    if (workspace.book.dir != dir) {
+      return (outcome: ProposalOutcome.closed, title: '');
+    }
+    final p = all.where((p) => p.id == id).firstOrNull;
+    const done = (outcome: ProposalOutcome.done, title: '');
+    if (p == null || p.state != ProposalState.waiting) return done;
+    if (!yes) {
+      refuse(p);
+      return done;
+    }
+    final no = await accept(p, away: true);
+    if (no == null || p.state != ProposalState.waiting) return done;
+    return switch (no.problem) {
+      ApplyProblem.busy || ApplyProblem.cancelled => null,
+      ApplyProblem.stale => (outcome: ProposalOutcome.stale, title: no.title),
+      ApplyProblem.tracked => (
+        outcome: ProposalOutcome.tracked,
+        title: no.title,
+      ),
+      ApplyProblem.failed => (outcome: ProposalOutcome.failed, title: no.title),
+    };
+  }
+
   /// Dá para voltar atrás: nada do que ela mudou foi mexido depois.
   bool canUndo(Proposal p) =>
       p.state == ProposalState.accepted && (_undo[p.id]?.possible() ?? false);
@@ -351,8 +207,9 @@ class AiProposals extends ChangeNotifier {
     return true;
   }
 
-  Future<_Undo> _structure(StructureProposal b) async {
-    final undo = await StructureApply(workspace).run(b.steps, before: before());
+  Future<_Undo> _structure(StructureProposal b, {required bool away}) async {
+    final undo = await StructureApply(workspace)
+        .run(b.steps, before: before(), calm: away ? _calm : null);
     return (possible: () => undo.possible, run: undo.run);
   }
 

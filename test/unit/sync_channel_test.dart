@@ -11,6 +11,7 @@ import 'package:psito_quill_book/book.dart';
 import 'package:psito_quill_book/book_io.dart';
 import 'package:psito_quill_book/merge.dart';
 import 'package:psito_quill_book/paragraphs.dart';
+import 'package:psito_quill_book/proposals.dart';
 import 'package:psito_quill_sync/client.dart';
 import 'package:psito_quill_sync/fonts.dart';
 import 'package:psito_quill_sync/link.dart';
@@ -75,6 +76,24 @@ class FakeHost with SyncHost {
     return accept;
   }
 
+  List<Proposal> proposals = [];
+  final decided = <(String, bool)>[];
+  ProposalAnswer? outcome = (outcome: ProposalOutcome.done, title: '');
+  @override
+  Future<List<Proposal>> proposalsOf(SharedBook book) async => proposals;
+  @override
+  Future<ProposalAnswer?> decideProposal(
+    SharedBook book,
+    String id, {
+    required bool accept,
+  }) async {
+    decided.add((id, accept));
+    return outcome;
+  }
+
+  @override
+  String stateMark = '';
+
   @override
   void phoneSynced(List<int> d) => syncs++;
   @override
@@ -124,6 +143,97 @@ void main() {
     c.close();
     return key;
   }
+
+  group('as propostas da IA (D-166)', () {
+    Proposal beats(String id, {String? beat}) => Proposal(
+      id: id,
+      kind: BeatsProposal.name,
+      program: 'claude-ai',
+      at: DateTime(2026, 12, 31),
+      why: 'Falta a volta.',
+      body: BeatsProposal('c1', [beat ?? 'Ana volta']),
+    );
+
+    test('Dado um livro escolhido, então elas vêm inteiras, e a resposta volta '
+        'com o que o computador fez', () async {
+      host
+        ..sharedBooks = [(id: 'l1', dir: tmp.path)]
+        ..proposals = [beats('p1')];
+      final c = await dial();
+      await c.hello(await paired());
+      expect(c.can('propostas'), isTrue);
+      final p = (await c.proposals('l1')).single;
+      expect((p.id, p.why, p.program), ('p1', 'Falta a volta.', 'claude-ai'));
+      expect((p.body! as BeatsProposal).beats, ['Ana volta']);
+
+      host.outcome = (outcome: ProposalOutcome.tracked, title: 'A poeira');
+      final a = await c.decide('l1', 'p1', accept: true);
+      expect((a.outcome, a.title), (ProposalOutcome.tracked, 'A poeira'));
+      host.outcome = null;
+      await expectLater(
+        c.decide('l1', 'p1', accept: false),
+        fails(SyncError.busy),
+      );
+      expect(host.decided, [('p1', true), ('p1', false)]);
+    });
+
+    test('Dado um livro que não foi escolhido, então nada sai e nada se '
+        'decide', () async {
+      host.proposals = [beats('p1')];
+      final key = await paired();
+      final c = await dial();
+      await c.hello(key);
+      await expectLater(c.proposals('l1'), fails(SyncError.changed));
+      await expectLater(
+        c.decide('l1', 'p1', accept: true),
+        fails(SyncError.changed),
+      );
+      // Um id torto corta a conversa.
+      host.sharedBooks = [(id: 'l1', dir: tmp.path)];
+      await expectLater(
+        c.decide('l1', '../p1', accept: true),
+        fails(SyncError.broken),
+      );
+      expect(host.decided, isEmpty);
+    });
+
+    test(
+      'Dado mais do que cabe numa resposta, então vêm as primeiras',
+      () async {
+        host
+          ..sharedBooks = [(id: 'l1', dir: tmp.path)]
+          ..proposals = [
+            for (var i = 0; i < 5; i++) beats('p$i', beat: 'x' * (1 << 20)),
+          ];
+        final c = await dial();
+        await c.hello(await paired());
+        expect([for (final p in await c.proposals('l1')) p.id], ['p0', 'p1']);
+      },
+    );
+
+    test(
+      'Dado um telefone à espera, quando chega uma proposta ou o livro abre, '
+      'então ele sabe',
+      () async {
+        createBookDir(tmp.path);
+        writeBook(tmp.path, Book(title: 'L', nodes: []));
+        host.sharedBooks = [(id: 'l1', dir: tmp.path)];
+        final c = await dial();
+        await c.hello(await paired());
+        final was = await c.waitChange('');
+        final next = c.waitChange(was);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        File('${tmp.path}/$proposalsFileName').writeAsStringSync('{}');
+        final then = await next.timeout(const Duration(seconds: 5));
+        expect(then, isNot(was));
+        final open = c.waitChange(then);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        host.stateMark = '-aberto';
+        server.nudge();
+        expect(await open.timeout(const Duration(seconds: 5)), '$then-aberto');
+      },
+    );
+  });
 
   group('o pareamento', () {
     test('Dado o QR na tela, quando o telefone manda o segredo e a pessoa '

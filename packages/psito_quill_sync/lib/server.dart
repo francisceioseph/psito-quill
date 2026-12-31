@@ -11,6 +11,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:psito_quill_book/book_io.dart' show bookFileName;
+import 'package:psito_quill_book/proposals.dart' show Proposal;
 
 import 'fonts.dart';
 import 'link.dart';
@@ -36,6 +37,8 @@ const abilities = [
   // As sugestões da Revisão, e os comentários novos, editados e apagados
   // (D-161).
   'revisao',
+  // As propostas da IA para o livro (D-166).
+  'propostas',
 ];
 
 /// Um livro escolhido para ir ao telefone.
@@ -78,6 +81,21 @@ abstract mixin class SyncHost {
   /// não dá.
   Future<bool> restoreVersion(SharedBook book, String doc, String file) async =>
       false;
+
+  /// As propostas da IA que esperam a pessoa (D-166), da mais nova à mais velha.
+  Future<List<Proposal>> proposalsOf(SharedBook book) async => const [];
+
+  /// Aceita ou recusa a proposta [id]. Repetir não muda nada. null: agora não
+  /// dá, e o telefone tenta de novo.
+  Future<ProposalAnswer?> decideProposal(
+    SharedBook book,
+    String id, {
+    required bool accept,
+  }) async => null;
+
+  /// O que mais, fora dos arquivos, muda o que o telefone pode fazer: que livro
+  /// está aberto.
+  String get stateMark => '';
 
   /// As famílias que o livro usa, com os arquivos que podem ir.
   Future<List<BookFont>> fontsOf(SharedBook book);
@@ -161,6 +179,13 @@ class SyncServer {
 
   void withdrawOffer() => _secret = null;
 
+  /// O [SyncHost.stateMark] mudou: quem espera confere.
+  void nudge() {
+    for (final w in _waiting.values) {
+      if (!w.isCompleted) w.complete();
+    }
+  }
+
   /// Corta as conexões do telefone esquecido.
   void drop(List<int> keyDigest) {
     for (final MapEntry(key: s, value: k) in _open.entries.toList()) {
@@ -171,9 +196,7 @@ class SyncServer {
   Future<void> close() async {
     _closed = true;
     _secret = null;
-    for (final w in _waiting.values) {
-      if (!w.isCompleted) w.complete();
-    }
+    nudge();
     await _server.close();
     for (final s in _open.keys.toList()) {
       unawaited(_shut(s));
@@ -395,6 +418,22 @@ class SyncServer {
         }
         final bytes = await f.readAsBytes();
         await wire.send({'t': bytes.length}, bytes);
+      case 'propostas':
+        final book = asked();
+        if (book == null) return wire.send({'erro': 'livro'});
+        await wire.send({'propostas': _fitting(await _host.proposalsOf(book))});
+      case 'decidir':
+        final book = asked(), id = m['proposta'], yes = m['aceita'];
+        if (book == null) return wire.send({'erro': 'livro'});
+        if (id is! String || !isDocId(id) || yes is! bool) {
+          throw const WireException();
+        }
+        final a = await _host.decideProposal(book, id, accept: yes);
+        await wire.send(
+          a == null
+              ? {'erro': 'ocupado'}
+              : {'fim': a.outcome.key, 'titulo': a.title},
+        );
       case 'espera':
         await _wait(wire, m['marca'], key);
       case 'fim':
@@ -405,11 +444,26 @@ class SyncServer {
     }
   }
 
+  /// As que cabem numa resposta; as outras vêm quando estas saírem da frente.
+  static List<Object?> _fitting(List<Proposal> all) {
+    final out = <Object?>[];
+    var left = maxProposalBytes;
+    for (final p in all) {
+      final j = p.toJson();
+      if ((left -= utf8.encode(jsonEncode(j)).length) < 0) break;
+      out.add(j);
+    }
+    return out;
+  }
+
+  static const maxProposalBytes = 3 << 20;
+
   /// Responde quando um livro muda. A marca que o telefone traz é a do último
   /// estado que ele viu: o que mudou entre dois pedidos não se perde.
   Future<void> _wait(Wire wire, Object? seen, List<int> key) async {
     List<String> dirs() => [for (final b in _host.sharedBooks) b.dir];
-    var mark = booksMark(dirs());
+    String now() => '${booksMark(dirs())}${_host.stateMark}';
+    var mark = now();
     if (mark == seen) {
       final id = encodeBytes(key);
       final before = _waiting[id];
@@ -417,7 +471,7 @@ class SyncServer {
       final me = _waiting[id] = Completer<void>();
       await waitBooks(dirs(), stop: me.future, limit: waitTime);
       if (identical(_waiting[id], me)) _waiting.remove(id);
-      mark = booksMark(dirs());
+      mark = now();
     }
     await wire.send({'marca': mark});
   }

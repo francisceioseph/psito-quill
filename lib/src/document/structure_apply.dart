@@ -257,10 +257,13 @@ class StructureApply {
   KitConverter get _convert => KitConverter(workspace.doc.kit);
 
   /// Faz o que [steps] pedem. O [before] é o nome do instantâneo de cada
-  /// capítulo cujo texto muda. Lança [ApplyFailed], e aí nada mudou.
+  /// capítulo cujo texto muda. Lança [ApplyFailed], e aí nada mudou. Com
+  /// [calm], ninguém pediu isto aqui: as abas se salvam sem perguntar, a tela
+  /// não pisca, e pode vir um [NotNow].
   Future<StructureUndo> run(
     List<PlanStep> steps, {
     required String before,
+    ChapterSwap? calm,
   }) async {
     final books = workspace.book, dir = books.dir, now = books.book;
     if (now == null || dir == null || workspace.doc.busy != null) {
@@ -314,10 +317,14 @@ class StructureApply {
       }
     }
     final paths = {for (final n in touched) n.id: books.pathOf(n)!};
-    if (!await workspace.settleTabs(paths.values.toList())) {
+    if (calm != null) {
+      for (final path in paths.values) {
+        await calm.ready(path);
+      }
+    } else if (!await workspace.settleTabs(paths.values.toList())) {
       throw const ApplyFailed(ApplyProblem.cancelled);
     }
-    return workspace.doc.whileWorking(() async {
+    Future<StructureUndo> work() => workspace.doc.whileWorking(() async {
       final temps = <String>[];
       final text = <String, String>{};
       final stats = {for (final p in paths.values) p: _statOf(p)};
@@ -389,6 +396,7 @@ class StructureApply {
           ],
           () async =>
               _commit(steps, ids, dir, text, paths, stats, drafts, undo),
+          hold: calm != null,
         );
         if (!ok) throw const ApplyFailed(ApplyProblem.failed);
         undo._touched.addAll([for (final n in touched) n.id]);
@@ -410,6 +418,7 @@ class StructureApply {
         temps.forEach(ChapterSwap.delete);
       }
     });
+    return calm == null ? work() : workspace.doc.quietly(work);
   }
 
   /// Tudo de uma vez, sem esperar nada no meio.

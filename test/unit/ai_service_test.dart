@@ -15,6 +15,7 @@ import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/document/structure_apply.dart'
     show ApplyProblem;
 import 'package:psito_quill/src/document/suggestions.dart' show aiMarkup;
+import 'package:psito_quill_sync/packet.dart' show ProposalOutcome;
 import 'package:psito_quill_book/paragraphs.dart';
 
 import '../support/harness.dart';
@@ -1004,6 +1005,49 @@ void main() {
       expect((await c.call('propostas'))?['texto'], contains('recusada'));
     },
   );
+
+  test('D-166 Quando a resposta vem do telefone, então ela vale como a do '
+      'computador, uma vez só, e só com o livro aberto', () async {
+    final c = await on();
+    ai.setCanSuggest(dir, true);
+    Future<Proposal> propose(String title) async {
+      final said = await c.call('propor_estrutura', {
+        'motivo': 'x',
+        'passos': [
+          {'acao': 'renomear', 'id': 'c1', 'titulo': title},
+        ],
+      });
+      expect(said?['erro'], isNull, reason: '${said?['texto']}');
+      return ai.proposals.all.first;
+    }
+
+    String now() => h.workspace.book.book!.find('c1')!.$1.title;
+    const done = (outcome: ProposalOutcome.done, title: '');
+    final box = ai.proposals, first = await propose('Vento');
+    expect(await box.answer(dir, first.id, true), done);
+    expect((now(), first.state), ('Vento', ProposalState.accepted));
+    // Desfeita aqui, a mesma resposta de novo não a refaz.
+    expect(await box.undo(first), isTrue);
+    expect(await box.answer(dir, first.id, true), done);
+    expect(now(), 'Pó');
+
+    final second = await propose('Areia');
+    expect(
+      (await box.answer('/outro.psitobook', second.id, true))?.outcome,
+      ProposalOutcome.closed,
+    );
+    expect(second.state, ProposalState.waiting);
+    expect(await box.answer(dir, second.id, false), done);
+    expect((now(), second.state), ('Pó', ProposalState.refused));
+
+    final third = await propose('Sal');
+    await h.workspace.removeChapter('c1');
+    expect(
+      (await box.answer(dir, third.id, true))?.outcome,
+      ProposalOutcome.stale,
+    );
+    expect(third.state, ProposalState.waiting);
+  });
 
   test('D-165 Dado um plano que não vale, então a recusa diz o passo e nada '
       'espera a pessoa', () async {

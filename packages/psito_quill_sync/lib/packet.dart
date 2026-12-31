@@ -446,6 +446,27 @@ typedef DocVersion = ({String file, DateTime at, String name, int words});
 
 const maxTitle = 120;
 
+/// O que o computador fez da resposta a uma proposta da IA (D-166).
+enum ProposalOutcome {
+  /// Entrou no livro, foi recusada ou já tinha resposta: não espera mais.
+  done('feita'),
+
+  /// O livro não está aberto no Quill: a resposta espera no telefone.
+  closed('fechado'),
+
+  /// Nada mudou: o livro já é outro, há alterações por aceitar no capítulo, ou
+  /// o texto não sairia inteiro. A proposta continua à espera.
+  stale('mudou'),
+  tracked('revisao'),
+  failed('falhou');
+
+  const ProposalOutcome(this.key);
+  final String key;
+}
+
+/// O [title] é o capítulo de que se fala, se há um.
+typedef ProposalAnswer = ({ProposalOutcome outcome, String title});
+
 /// O que não entrou, para o telefone mostrar.
 typedef PacketAnswer = List<Conflict>;
 

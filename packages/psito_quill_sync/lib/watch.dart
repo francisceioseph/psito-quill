@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:psito_quill_book/book_io.dart' show bookFileName;
+import 'package:psito_quill_book/proposals.dart' show proposalsFileName;
 
 import 'manifest.dart';
 
@@ -21,7 +22,8 @@ String booksMark(List<String> dirs) {
       // Um livro que não se lê agora conta como outro estado.
       paths = {bookFileName};
     }
-    for (final p in paths) {
+    // As propostas da IA (D-166) não vão na lista, mas também são novidade.
+    for (final p in [...paths, proposalsFileName]) {
       final s = FileStat.statSync('$dir/$p');
       h = Object.hash(h, p, s.size, s.modified.microsecondsSinceEpoch);
     }
@@ -56,7 +58,8 @@ Future<void> waitBooks(
             final to = e is FileSystemMoveEvent ? e.destination : null;
             bool ours(String? p) =>
                 p != null &&
-                isBookFile('$prefix${p.substring(p.lastIndexOf('/') + 1)}');
+                (isBookFile('$prefix${p.substring(p.lastIndexOf('/') + 1)}') ||
+                    p == '$dir/$proposalsFileName');
             if (!ours(e.path) && !ours(to)) return;
             // Uma gravação mexe em vários arquivos: espera ela acabar.
             calm?.cancel();

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:psito_quill_book/book_io.dart';
+import 'package:psito_quill_book/proposals.dart' show Proposal;
 
 import 'fonts.dart';
 import 'link.dart';
@@ -257,6 +258,44 @@ class SyncClient {
       );
     }
     return null;
+  }
+
+  /// As propostas da IA que esperam a pessoa no livro [id] (D-166).
+  Future<List<Proposal>> proposals(String id) async {
+    final r = await _ask({'pede': 'propostas', 'livro': id});
+    final list = r['propostas'];
+    if (list is! List<Object?>) throw const SyncException(SyncError.broken);
+    return [
+      for (final j in list)
+        // Uma de um tipo que este telefone não conhece fica no computador.
+        if (Proposal.fromJson(j) case final p? when p.body != null) p,
+    ];
+  }
+
+  /// Responde à proposta [proposal]. O computador aplica antes de dizer, e isso
+  /// passa pelo motor. Mandar de novo é seguro.
+  Future<ProposalAnswer> decide(
+    String id,
+    String proposal, {
+    required bool accept,
+  }) async {
+    final r = await _ask({
+      'pede': 'decidir',
+      'livro': id,
+      'proposta': proposal,
+      'aceita': accept,
+    }, const Duration(minutes: 10));
+    final outcome = ProposalOutcome.values
+        .where((o) => o.key == r['fim'])
+        .firstOrNull;
+    if (outcome == null) throw const SyncException(SyncError.broken);
+    return (
+      outcome: outcome,
+      title: switch (r['titulo']) {
+        final String t => cleanName(t, max: maxTitle),
+        _ => '',
+      },
+    );
   }
 
   /// As versões guardadas do documento [doc] do livro [id] (D-142).
