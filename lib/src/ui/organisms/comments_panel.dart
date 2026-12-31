@@ -12,6 +12,7 @@ import '../atoms/w_button.dart';
 import '../atoms/w_checkbox.dart';
 import '../atoms/w_label.dart';
 import '../atoms/w_text_field.dart';
+import '../molecules/expandable_text.dart';
 import '../molecules/side_panel.dart';
 import '../molecules/w_list_row.dart';
 import '../tokens/tokens.dart';
@@ -236,15 +237,20 @@ class CommentsPanelState extends State<CommentsPanel> {
 
   Widget _entry(BuildContext context, DocComment cm) {
     final t = QuillTokens.of(context);
-    return ExcludeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          WLabel(_byline(context, cm), role: WLabelRole.meta),
-          SizedBox(height: t.space.xs),
-          WLabel(cm.text, maxLines: 12),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          child: WLabel(_byline(context, cm), role: WLabelRole.meta),
+        ),
+        SizedBox(height: t.space.xs),
+        ExpandableText(
+          cm.text,
+          key: ValueKey(cm.id),
+          maxLines: 12,
+          spoken: true,
+        ),
+      ],
     );
   }
 

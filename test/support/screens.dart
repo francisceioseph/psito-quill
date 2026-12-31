@@ -176,7 +176,10 @@ Future<TestGesture> hoverReview(
 
 /// Uma alteração de cada tipo (D-158): a inserção, a troca, o movido e a
 /// formatação, com o trecho cortado pelo motor e o texto inteiro na cópia.
-void addReviewSample(Harness h) {
+void addReviewSample(
+  Harness h, {
+  String why = 'Repete o “Depois” da linha de cima',
+}) {
   final date = DateTime(2026, 12, 29, 21, 57);
   TrackedChange change(
     int index,
@@ -188,9 +191,7 @@ void addReviewSample(Harness h) {
     kind: kind,
     author: 'IA (Claude)',
     description: description,
-    comment: index == 2 || index == 3
-        ? '[repetições] Repete o “Depois” da linha de cima\n'
-        : '',
+    comment: index == 2 || index == 3 ? '[repetições] $why\n' : '',
     date: date,
     range: range,
   );

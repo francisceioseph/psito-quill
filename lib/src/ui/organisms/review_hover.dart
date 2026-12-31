@@ -154,7 +154,16 @@ class ReviewHoverLayer extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ReviewSummary(item: item, maxLines: 3),
+                // Um motivo comprido, aberto, rola; os botões ficam à vista.
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: ReviewSummary(
+                      key: ValueKey(item.id),
+                      item: item,
+                      maxLines: 3,
+                    ),
+                  ),
+                ),
                 SizedBox(height: t.space.xs),
                 ReviewFooter(
                   item: item,
@@ -171,25 +180,28 @@ class ReviewHoverLayer extends StatelessWidget {
   }
 }
 
-/// Embaixo da linha, ou em cima se não couber, sempre dentro do que se vê.
+/// Embaixo da linha, ou em cima se ali houver pouco lugar, sempre dentro do que
+/// se vê. O lado não depende do tamanho do cartão: abrir o motivo não o faz
+/// pular de lado e fugir do mouse.
 class _Beside extends SingleChildLayoutDelegate {
   const _Beside(this.spot);
   final ReviewSpot spot;
-  static const _width = 320.0;
+  static const _width = 320.0, _room = 260.0;
+
+  double get _under => spot.visible.bottom - spot.line.bottom;
+  double get _over => spot.line.top - spot.visible.top;
+  bool get _below => _under >= _room || _under >= _over;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints.tightFor(
         width: math.min(_width, math.max(0, spot.visible.width - 16)),
-      );
+      ).copyWith(maxHeight: math.max(0, _below ? _under : _over));
 
   @override
   Offset getPositionForChild(Size size, Size child) {
     final v = spot.visible, l = spot.line;
-    final below = l.bottom + child.height <= v.bottom;
-    final y = below || l.top - child.height < v.top
-        ? l.bottom
-        : l.top - child.height;
+    final y = _below ? l.bottom : l.top - child.height;
     return Offset(
       l.left.clamp(v.left + 8, math.max(v.left + 8, v.right - child.width - 8)),
       y,

@@ -218,6 +218,7 @@ class _ChangesPanelState extends State<ChangesPanel> {
       key: picked ? _pickedKey : ValueKey(item.id),
       semanticLabel: reviewSemantics(context, item),
       framed: true,
+      readsChild: true,
       selected: picked,
       accent: reviewKindColor(t.colors, item.kind),
       padding: EdgeInsets.fromLTRB(
@@ -238,7 +239,7 @@ class _ChangesPanelState extends State<ChangesPanel> {
           onReject: edit ? () => doc.rejectReview(item) : null,
         ),
       ),
-      child: ReviewSummary(item: item),
+      child: ReviewSummary(item: item, spoken: true),
     );
   }
 }

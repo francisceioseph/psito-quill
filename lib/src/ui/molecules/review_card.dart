@@ -10,6 +10,7 @@ import '../../document/review.dart';
 import '../atoms/w_button.dart';
 import '../atoms/w_label.dart';
 import '../tokens/tokens.dart';
+import 'expandable_text.dart';
 
 String reviewKindLabel(AppLocalizations l10n, ReviewKind k) => switch (k) {
   ReviewKind.insert => l10n.changeInsert,
@@ -85,11 +86,19 @@ String reviewByline(BuildContext context, ReviewItem item) => [
 
 /// O tipo, o tamanho e o que mudou.
 class ReviewSummary extends StatelessWidget {
-  const ReviewSummary({super.key, required this.item, this.maxLines = 4});
+  const ReviewSummary({
+    super.key,
+    required this.item,
+    this.maxLines = 4,
+    this.spoken = false,
+  });
   final ReviewItem item;
 
   /// As linhas de cada trecho; o resto fica no texto da página.
   final int maxLines;
+
+  /// O cartão já diz tudo ao leitor de tela ([reviewSemantics]).
+  final bool spoken;
 
   /// Abaixo disto, o trecho cabe no cartão e o número não ajuda.
   static const _long = 25;
@@ -104,42 +113,55 @@ class ReviewSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Icon(reviewKindIcon(item.kind), size: t.density.icon, color: color),
-            SizedBox(width: t.space.xs),
-            Expanded(
-              child: WLabel(
-                reviewKindLabel(l10n, item.kind),
-                role: WLabelRole.group,
-                tone: WLabelTone.normal,
+        ExcludeSemantics(
+          excluding: spoken,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    reviewKindIcon(item.kind),
+                    size: t.density.icon,
+                    color: color,
+                  ),
+                  SizedBox(width: t.space.xs),
+                  Expanded(
+                    child: WLabel(
+                      reviewKindLabel(l10n, item.kind),
+                      role: WLabelRole.group,
+                      tone: WLabelTone.normal,
+                    ),
+                  ),
+                  if (item.words >= _long)
+                    WLabel(l10n.changeWords(item.words), role: WLabelRole.meta),
+                ],
               ),
-            ),
-            if (item.words >= _long)
-              WLabel(l10n.changeWords(item.words), role: WLabelRole.meta),
-          ],
-        ),
-        SizedBox(height: t.space.xs),
-        if (item.removed.isNotEmpty)
-          _text(t, l10n, item.removed, c.changeDelete, gone: true),
-        if (item.removed.isNotEmpty && item.added.isNotEmpty)
-          SizedBox(height: t.space.xs),
-        if (item.added.isNotEmpty)
-          _text(
-            t,
-            l10n,
-            item.added,
-            item.kind == ReviewKind.swap ? c.changeInsert : color,
+              SizedBox(height: t.space.xs),
+              if (item.removed.isNotEmpty)
+                _text(t, l10n, item.removed, c.changeDelete, gone: true),
+              if (item.removed.isNotEmpty && item.added.isNotEmpty)
+                SizedBox(height: t.space.xs),
+              if (item.added.isNotEmpty)
+                _text(
+                  t,
+                  l10n,
+                  item.added,
+                  item.kind == ReviewKind.swap ? c.changeInsert : color,
+                ),
+              if (item.note.isNotEmpty)
+                WLabel(item.note, role: WLabelRole.meta, maxLines: 2),
+            ],
           ),
-        if (item.note.isNotEmpty)
-          WLabel(item.note, role: WLabelRole.meta, maxLines: 2),
+        ),
         if (item.comment.isNotEmpty) ...[
           SizedBox(height: t.space.xs),
-          WLabel(
+          ExpandableText(
             item.comment,
             role: WLabelRole.meta,
             tone: WLabelTone.normal,
             maxLines: 4,
+            spoken: spoken,
           ),
         ],
       ],

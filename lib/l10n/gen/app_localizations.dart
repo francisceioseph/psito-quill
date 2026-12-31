@@ -5510,6 +5510,18 @@ abstract class AppLocalizations {
   /// **'Todos os comentários estão resolvidos.'**
   String get commentsAllResolved;
 
+  /// No description provided for @textMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar tudo'**
+  String get textMore;
+
+  /// No description provided for @textLess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar menos'**
+  String get textLess;
+
   /// No description provided for @commentsReply.
   ///
   /// In pt, this message translates to:

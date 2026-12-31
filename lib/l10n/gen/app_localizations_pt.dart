@@ -3107,6 +3107,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commentsAllResolved => 'Todos os comentários estão resolvidos.';
 
   @override
+  String get textMore => 'Mostrar tudo';
+
+  @override
+  String get textLess => 'Mostrar menos';
+
+  @override
   String get commentsReply => 'Responder';
 
   @override

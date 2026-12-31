@@ -53,10 +53,27 @@ class WLabel extends StatelessWidget {
 
   /// Título de seção (maior e mais forte).
   final bool heading;
-  final int maxLines;
 
-  @override
-  Widget build(BuildContext context) {
+  /// null: o texto inteiro.
+  final int? maxLines;
+
+  /// O texto passa de [lines] linhas nesta largura.
+  bool overflows(BuildContext context, double width, int lines) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(_style(context)),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: lines,
+    )..layout(maxWidth: width);
+    final over = painter.didExceedMaxLines;
+    painter.dispose();
+    return over;
+  }
+
+  TextStyle _style(BuildContext context) {
     final t = QuillTokens.of(context);
 
     final byRole = role == WLabelRole.text
@@ -76,15 +93,18 @@ class WLabel extends StatelessWidget {
             WLabelRole.group => t.font.group,
           };
 
-    return Text(
-      text,
-      maxLines: maxLines,
-      overflow: TextOverflow.ellipsis,
-      style: style.copyWith(
-        color: color,
-        fontWeight: heading ? FontWeight.w600 : null,
-        fontFamily: t.font.family,
-      ),
+    return style.copyWith(
+      color: color,
+      fontWeight: heading ? FontWeight.w600 : null,
+      fontFamily: t.font.family,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    style: _style(context),
+  );
 }

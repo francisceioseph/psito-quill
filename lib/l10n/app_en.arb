@@ -902,6 +902,8 @@
   "commentsShowResolved": "Show resolved ({count})",
   "commentsEmpty": "No comments in this chapter. Select some text, write above and click Comment (Ctrl+Alt+C).",
   "commentsAllResolved": "All comments are resolved.",
+  "textMore": "Show all",
+  "textLess": "Show less",
   "commentsReply": "Reply",
   "commentsReplyField": "Reply",
   "commentsSend": "Reply",

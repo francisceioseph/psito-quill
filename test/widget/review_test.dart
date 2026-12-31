@@ -28,7 +28,11 @@ void main() {
     }
   }
 
-  Future<void> pumpApp(WidgetTester tester, {bool panel = true}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool panel = true,
+    String? why,
+  }) async {
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = const Size(1500, 900);
@@ -37,7 +41,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     h = Harness();
     addTearDown(h.dispose);
-    addReviewSample(h);
+    why == null ? addReviewSample(h) : addReviewSample(h, why: why);
     await tester.pumpWidget(
       QuillApp(
         workspace: h.workspace,
@@ -116,6 +120,36 @@ void main() {
     expect(row.semanticLabel, contains('sai: Depois de uma eternidade,'));
     await click(const Offset(4500, 2600));
     expect(h.doc.pickedReview, isNull);
+  });
+
+  testWidgets('um motivo comprido abre inteiro no painel, sem escolher o '
+      'cartão', (tester) async {
+    final why = List.filled(120, 'palavra').join(' ');
+    await pumpApp(tester, why: why);
+    final text = inPanel(find.text(why));
+    final closed = tester.getSize(text).height;
+    await tester.tap(inPanel(find.bySemanticsLabel('Mostrar tudo')));
+    await tester.pump();
+    expect(tester.getSize(text).height, greaterThan(closed));
+    expect(h.doc.pickedReview, isNull);
+  });
+
+  testWidgets('no cartão sobre o texto, o motivo aberto rola e os botões ficam '
+      'à vista', (tester) async {
+    final why = List.filled(600, 'palavra').join(' ');
+    await pumpApp(tester, panel: false, why: why);
+    final mouse = await hoverReview(tester, h, const Offset(2000, 2100));
+    addTearDown(mouse.removePointer);
+    final accept = inHover(find.bySemanticsLabel('Aceitar'));
+    expect(accept, findsOneWidget);
+    await tester.tap(inHover(find.bySemanticsLabel('Mostrar tudo')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<Text>(inHover(find.text(why))).maxLines, isNull);
+    expect(tester.getRect(accept).bottom, lessThan(900));
+    await tester.tap(accept);
+    await settle(tester);
+    expect(h.kit.changes.map((c) => c.index), isNot(contains(2)));
   });
 
   testWidgets('as setas do painel andam pelos cartões e dão a volta', (

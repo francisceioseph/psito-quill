@@ -1609,6 +1609,8 @@
   "@commentsShowResolved": {"placeholders": {"count": {"type": "int"}}},
   "commentsEmpty": "Nenhum comentário neste capítulo. Selecione um trecho, escreva acima e clique em Comentar (Ctrl+Alt+C).",
   "commentsAllResolved": "Todos os comentários estão resolvidos.",
+  "textMore": "Mostrar tudo",
+  "textLess": "Mostrar menos",
   "commentsReply": "Responder",
   "commentsReplyField": "Resposta",
   "commentsSend": "Responder",

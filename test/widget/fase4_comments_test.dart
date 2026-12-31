@@ -68,6 +68,37 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'um comentário grande abre inteiro, e um pequeno não tem o botão',
+    (tester) async {
+      final h = await pumpApp(tester);
+      h.doc.open('/livro/cap.odt');
+      await tester.pumpAndSettle();
+      await pressCtrlAltC(tester);
+      h.doc.insertComment('Curto.');
+      await tester.pumpAndSettle();
+      expect(panelButton('Mostrar tudo'), findsNothing);
+
+      final long = List.filled(200, 'palavra').join(' ');
+      h.doc.insertComment(long);
+      await tester.pumpAndSettle();
+      double height() => tester.getSize(inPanel(find.text(long))).height;
+      final closed = height();
+      await tester.ensureVisible(panelButton('Mostrar tudo'));
+      await tester.pumpAndSettle();
+      await tester.tap(panelButton('Mostrar tudo'));
+      await tester.pumpAndSettle();
+      expect(height(), greaterThan(closed));
+      expect(tester.widget<Text>(inPanel(find.text(long))).maxLines, isNull);
+      // O fim se alcança rolando, e o botão fecha.
+      await tester.ensureVisible(panelButton('Mostrar menos'));
+      await tester.pumpAndSettle();
+      await tester.tap(panelButton('Mostrar menos'));
+      await tester.pumpAndSettle();
+      expect(height(), closed);
+    },
+  );
+
   group('Ciclo de vida dos comentários no painel', () {
     testWidgets(
       'cria, responde, navega ao trecho, resolve, reabre e exclui conversa',

@@ -156,7 +156,17 @@ void main() {
         ),
       );
       await command('revisar.comentarios', '08-comentarios', again: false);
-      addReviewSample(h);
+      // Um comentário comprido, fechado e aberto.
+      const said =
+          'O cachorro aparece aqui sem ter entrado na cena, e o leitor vai '
+          'voltar a página para procurar. Talvez baste uma linha antes. ';
+      h.doc.insertComment(said * 6);
+      await _settle(tester);
+      await _shot(tester, '$theme-09d-comentario');
+      await tester.tap(find.text('Mostrar tudo').first);
+      await _settle(tester);
+      await _shot(tester, '$theme-09e-comentario-aberto');
+      addReviewSample(h, why: said * 3);
       h.kit.emitState('.uno:AcceptAllTrackedChanges', 'enabled');
       h.doc.refreshSnapshot();
       await _settle(tester);
@@ -165,6 +175,9 @@ void main() {
       await _settle(tester);
       final mouse = await hoverReview(tester, h, const Offset(3000, 3400));
       await _shot(tester, '$theme-09c-escolhida');
+      await tester.tap(find.text('Mostrar tudo').last);
+      await _settle(tester);
+      await _shot(tester, '$theme-09f-motivo-aberto');
       await mouse.removePointer();
       await command('editar.substituir', '09-localizar', again: false);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
