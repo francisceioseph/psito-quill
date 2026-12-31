@@ -9,7 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
-import '../../ai/ai_broker.dart' show AiDeed;
+import '../../ai/ai_broker.dart' show AiDeed, AiGrant;
 import '../../ai/ai_service.dart';
 import '../../document/review.dart' show aiProgramName;
 import '../../sync/phone_service.dart' show sharedBookName;
@@ -109,6 +109,7 @@ class AiSection extends StatelessWidget {
           children: [
             for (final (i, line) in [
               l10n.aiSuggestBody,
+              l10n.aiSuggestBook,
               l10n.aiSuggestBefore,
               l10n.aiSuggestPhone,
             ].indexed) ...[
@@ -164,23 +165,38 @@ class AiSection extends StatelessWidget {
             (v) => service.setCanRead(d, v),
           ),
         ),
-        // Sugerir pede ler, e é outra licença (D-157).
+        // Cada uma pede a leitura, e é outra licença (D-157, D-165).
         if (service.canRead(d))
-          Padding(
-            padding: EdgeInsets.only(left: t.space.xl, bottom: t.space.sm),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _switch(
-                  context,
-                  l10n.aiSuggest(sharedBookName(d)),
-                  service.canSuggest(d),
-                  (v) => unawaited(_allow(context, d, v)),
-                ),
-                WLabel(l10n.aiSuggestNote, role: WLabelRole.meta, maxLines: 4),
-              ],
+          for (final (grant, label, note) in [
+            (
+              AiGrant.suggest,
+              l10n.aiSuggest(sharedBookName(d)),
+              l10n.aiSuggestNote,
             ),
-          ),
+            (AiGrant.plan, l10n.aiPlan(sharedBookName(d)), l10n.aiPlanNote),
+            (
+              AiGrant.drafts,
+              l10n.aiDrafts(sharedBookName(d)),
+              l10n.aiDraftsNote,
+            ),
+          ])
+            Padding(
+              padding: EdgeInsets.only(left: t.space.xl, bottom: t.space.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _switch(
+                    context,
+                    label,
+                    service.can(grant, d),
+                    (v) => grant == AiGrant.suggest
+                        ? unawaited(_allow(context, d, v))
+                        : service.setCan(grant, d, v),
+                  ),
+                  WLabel(note, role: WLabelRole.meta, maxLines: 4),
+                ],
+              ),
+            ),
       ],
       SizedBox(height: t.space.xs),
       WLabel(l10n.aiBooksNote, role: WLabelRole.meta, maxLines: 5),
@@ -241,6 +257,17 @@ class AiSection extends StatelessWidget {
       AiDeed.reply => l10n.aiDidReply(who, e.where),
       AiDeed.resolve => l10n.aiDidResolve(who, e.where),
       AiDeed.withdraw => l10n.aiDidWithdraw(who, e.count, e.where),
+      AiDeed.structure => l10n.aiDidStructure(who),
+      AiDeed.beats => l10n.aiDidBeats(who),
+      AiDeed.notes =>
+        e.where.isEmpty ? l10n.aiDidNotes(who) : l10n.aiDidNote(who, e.where),
+      AiDeed.drafts =>
+        e.where.isEmpty ? l10n.aiDidDrafts(who) : l10n.aiDidDraft(who, e.where),
+      AiDeed.diagnosis => l10n.aiDidDiagnosis(who),
+      AiDeed.versions => l10n.aiDidVersions(who, e.where),
+      AiDeed.proposals => l10n.aiDidProposals(who),
+      AiDeed.propose => l10n.aiDidPropose(who),
+      AiDeed.unpropose => l10n.aiDidUnpropose(who),
     };
   }
 }

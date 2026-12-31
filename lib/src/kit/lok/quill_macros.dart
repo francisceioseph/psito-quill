@@ -1033,6 +1033,63 @@ Sub TrazerEstilos(arquivo As String)
   ThisComponent.getStyleFamilies().loadStylesFromURL(arquivo, o())
 End Sub
 
+REM Um parágrafo vazio no começo e dois no fim. Ao entrar em outro arquivo (a
+REM 24.2), um comentário do primeiro parágrafo se estica até o fim, e o último
+REM perde a formatação: o Quill os põe numa cópia, antes do JuntarArquivo.
+Sub PorVazios()
+  Dim txt As Object, c As Object, p As Object, i As Integer
+  On Error GoTo Fim
+  txt = ThisComponent.getText()
+  p = txt.createEnumeration().nextElement()
+  If EhTabela(p) Then
+    txt.insertTextContentBefore(ThisComponent.createInstance("com.sun.star.text.Paragraph"), p)
+  Else
+    c = txt.createTextCursorByRange(p.getStart())
+    txt.insertControlCharacter(c, com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+  End If
+  c = txt.createTextCursor()
+  c.gotoStart(False)
+  c.ParaStyleName = "Standard"
+  c.setAllPropertiesToDefault()
+  For i = 1 To 2
+    c.gotoEnd(False)
+    txt.insertControlCharacter(c, com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+  Next i
+Fim:
+End Sub
+
+REM Põe outro arquivo, já com os vazios do PorVazios, no fim deste documento: é
+REM como dois capítulos fechados se juntam (D-165). O Quill confere depois.
+Sub JuntarArquivo(arquivo As String)
+  Dim txt As Object, c As Object, e As Object, n As Long, i As Long
+  On Error GoTo Fim
+  txt = ThisComponent.getText()
+  e = txt.createEnumeration()
+  Do While e.hasMoreElements()
+    e.nextElement()
+    n = n + 1
+  Loop
+  c = txt.createTextCursor()
+  c.gotoEnd(False)
+  txt.insertControlCharacter(c, com.sun.star.text.ControlCharacter.PARAGRAPH_BREAK, False)
+  c.gotoEnd(False)
+  REM O itálico e a lista do fim deste não entram no começo do outro.
+  c.ParaStyleName = "Standard"
+  c.setAllPropertiesToDefault()
+  c.setPropertyToDefault("NumberingRules")
+  c.insertDocumentFromURL(De(arquivo), Array())
+  c.gotoEnd(False)
+  c.goLeft(2, True)
+  c.setString("")
+  REM O vazio do começo, entre os dois textos.
+  e = txt.createEnumeration()
+  For i = 1 To n
+    e.nextElement()
+  Next i
+  e.nextElement().dispose()
+Fim:
+End Sub
+
 REM Rejeita a alteração de um número, na ordem do texto. O comando só vale com
 REM ela selecionada, e num documento que não abriu só para leitura.
 Sub Desfazer(numero As Long)

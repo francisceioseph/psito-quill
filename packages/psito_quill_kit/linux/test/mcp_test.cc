@@ -67,6 +67,16 @@ TEST_F(Mcp, FalaAFormaAntiga) {
     const auto tool = list.substr(list.find("\"name\":\"" + std::string(name) + "\""));
     EXPECT_TRUE(has(tool, R"("readOnlyHint":false,"destructiveHint":false)")) << name;
   }
+  // Propor não muda o livro, e ler não escreve nada (D-165).
+  for (const char* name : {"propor_estrutura", "propor_batidas", "propor_nota", "retirar_proposta"}) {
+    const auto tool = list.substr(list.find("\"name\":\"" + std::string(name) + "\""));
+    EXPECT_TRUE(has(tool, R"("readOnlyHint":false,"destructiveHint":false)")) << name;
+  }
+  for (const char* name : {"estrutura", "batidas", "notas", "rascunhos", "diagnostico", "comparar_versoes", "propostas"}) {
+    auto tool = list.substr(list.find("\"name\":\"" + std::string(name) + "\""));
+    tool = tool.substr(0, tool.find("openWorldHint"));
+    EXPECT_TRUE(has(tool, R"("readOnlyHint":true)")) << name;
+  }
   // O que se pode pedir está no esquema: sem isso, a IA não sabe que existe.
   for (const char* part : {"lote", "substituir", "formato", "resolvidos", "sugestoes", "estado"}) {
     EXPECT_TRUE(has(list, "\"" + std::string(part) + "\":{")) << part;

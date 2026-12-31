@@ -1,9 +1,9 @@
 // Quem responde aos pedidos da IA (D-155). Proxy de proteção, como o
 // PluginBroker, com outra licença: a da IA é por livro, dada neste computador.
-// Só alcança o manuscrito, com os comentários da margem (D-159): as notas, as
-// batidas, os rascunhos e a referência não têm caminho por aqui. Ela não
+// Aqui só se alcança o manuscrito, com os comentários da margem (D-159). Ela não
 // escreve: com outra licença, sugere e comenta, retira o que é dela, e a
-// sugestão espera a pessoa na Revisão (D-157).
+// sugestão espera a pessoa na Revisão (D-157). O planejamento, os rascunhos e as
+// propostas para o livro são do `ai_planning.dart`, cada um com a sua licença.
 //
 // As respostas são para o modelo ler: texto corrido, que gasta menos do que
 // JSON, sem nenhum caminho de arquivo.
@@ -25,6 +25,8 @@ import '../document/workspace.dart';
 import '../document/review.dart' show ReviewKind, reviewAuthor;
 import 'ai_channel.dart';
 import 'ai_pending.dart';
+import 'ai_planning.dart';
+import 'ai_proposals.dart';
 import 'ai_reading.dart';
 import 'ai_writer.dart';
 
@@ -41,6 +43,27 @@ enum AiDeed {
   reply,
   resolve,
   withdraw,
+  structure,
+  beats,
+  notes,
+  drafts,
+  diagnosis,
+  versions,
+  proposals,
+  propose,
+  unpropose,
+}
+
+/// O que a pessoa pode deixar, por livro, além de ler o manuscrito.
+enum AiGrant {
+  suggest('sugere'),
+  plan('planejamento'),
+  drafts('rascunhos');
+
+  const AiGrant(this.key);
+
+  /// O nome no `ia.json`.
+  final String key;
 }
 
 /// Uma recusa, com o recado para a IA.
@@ -53,8 +76,9 @@ class AiBroker {
   AiBroker(
     this.workspace, {
     required this.canRead,
-    required this.canSuggest,
+    required this.can,
     required this.writer,
+    required this.proposals,
     required this.onDeed,
   });
 
@@ -63,8 +87,12 @@ class AiBroker {
   /// A pessoa liberou o livro da pasta [dir], e a integração está ligada.
   final bool Function(String dir) canRead;
 
-  /// E a deixou sugerir mudanças nele.
-  final bool Function(String dir) canSuggest;
+  /// E deixou mais isto nele.
+  final bool Function(AiGrant grant, String dir) can;
+
+  /// O que espera a pessoa fora dos capítulos (D-165).
+  final AiProposals proposals;
+  late final _planning = AiPlanning(this);
 
   /// null: não há uma página aberta que mostre as sugestões.
   final AiWriter? Function() writer;
@@ -120,6 +148,9 @@ class AiBroker {
       if (r.tool == 'retirar') {
         return (text: await _withdraw(r.program, r.args), failed: false);
       }
+      if (await _planning.propose(r) case final said?) {
+        return (text: said, failed: false);
+      }
       final (text, deed, where) = switch (r.tool) {
         'livro' => await _list(r.args),
         'ler_capitulo' => await _chapter(r.args),
@@ -127,6 +158,13 @@ class AiBroker {
         'selecao' => await _selection(),
         'decisoes' => await _decisions(r.args),
         'comentarios' => await _comments(r.args),
+        'estrutura' => await _planning.structure(r.args),
+        'batidas' => await _planning.beats(r.args),
+        'notas' => await _planning.notes(r.args),
+        'rascunhos' => await _planning.drafts(r.args),
+        'diagnostico' => await _planning.diagnosis(r.args),
+        'comparar_versoes' => await _planning.versions(r.args),
+        'propostas' => _planning.proposals(),
         _ => throw const AiDenied('Ferramenta desconhecida.'),
       };
       onDeed(r.program, deed, where);
@@ -149,7 +187,7 @@ class AiBroker {
   // --------------------------------------------------- as conferências --
 
   /// O livro aberto, se liberado. O recado não diz nem o título.
-  (Book, String) _book() {
+  (Book, String) openBook() {
     final book = workspace.book.book, dir = workspace.book.dir;
     if (book == null || dir == null) {
       throw const AiDenied(
@@ -166,13 +204,13 @@ class AiBroker {
   }
 
   /// Depois de esperar: a pessoa pode ter trocado de livro ou tirado a licença.
-  void _still(String dir) {
-    if (_book().$2 != dir) {
+  void stillOpen(String dir) {
+    if (openBook().$2 != dir) {
       throw const AiDenied('A pessoa trocou de livro. Chame `livro` de novo.');
     }
   }
 
-  void _notBusy() {
+  void notBusy() {
     if (workspace.doc.busy != null) {
       throw const AiDenied(
         'O Quill está abrindo ou salvando. Tente de novo em alguns segundos.',
@@ -182,7 +220,7 @@ class AiBroker {
 
   // ----------------------------------------------------- as ferramentas --
 
-  static String _status(ChapterStatus s) => switch (s) {
+  static String statusName(ChapterStatus s) => switch (s) {
     ChapterStatus.draft => 'rascunho',
     ChapterStatus.revision => 'em revisão',
     ChapterStatus.done => 'pronto',
@@ -190,7 +228,7 @@ class AiBroker {
 
   /// Os capítulos de [args]: os de uma parte (`parte`, o nome ou o número) e os
   /// ids de `capitulos`. Sem nenhum dos dois, todos.
-  List<BookNode> _wantedChapters(Book book, Map<String, Object?> args) {
+  List<BookNode> wantedChapters(Book book, Map<String, Object?> args) {
     var out = book.chapters.toList();
     if (args['parte'] case final part?) {
       final parts = book.nodes.where((n) => n.isPart).toList();
@@ -237,20 +275,20 @@ class AiBroker {
     return out;
   }
 
-  Future<List<ChapterSource>> _sources(List<BookNode> chapters) async => [
+  Future<List<ChapterSource>> sourcesOf(List<BookNode> chapters) async => [
     for (final c in chapters) ?await workspace.chapterSource(c.id),
   ];
 
   Future<(String, AiDeed, String)> _list(Map<String, Object?> args) async {
-    final (book, dir) = _book();
-    final wanted = _wantedChapters(book, args);
+    final (book, dir) = openBook();
+    final wanted = wantedChapters(book, args);
     final all = book.chapters.length;
     Map<String, List<String>?>? openings;
     if (args['aberturas'] == true) {
-      _notBusy();
-      final sources = await _sources(wanted);
+      notBusy();
+      final sources = await sourcesOf(wanted);
       openings = await openingsApart(sources);
-      _still(dir);
+      stillOpen(dir);
     }
     final out = StringBuffer(
       'Livro: ${_line(book.title)}\n'
@@ -264,7 +302,7 @@ class AiBroker {
       n++;
       if (!ids.contains(c.id)) return;
       out.write(
-        '$n. [${c.id}] ${_line(c.title)} · ${c.words} · ${_status(c.status)}',
+        '$n. [${c.id}] ${_line(c.title)} · ${c.words} · ${statusName(c.status)}',
       );
       if (openings != null) {
         out.write(switch (openings[c.id]) {
@@ -291,7 +329,7 @@ class AiBroker {
   }
 
   Future<(String, AiDeed, String)> _chapter(Map<String, Object?> args) async {
-    final (book, dir) = _book();
+    final (book, dir) = openBook();
     final id = args['capitulo'], from = args['desde'] ?? 1;
     if (id is! String) throw const AiDenied('`capitulo` pede o id, um texto.');
     if (from is! int || from < 1) {
@@ -302,10 +340,10 @@ class AiBroker {
       throw const AiDenied('Esse capítulo não existe. Veja os ids em `livro`.');
     }
     final path = workspace.book.pathOf(node);
-    if (path != null && workspace.doc.path == path) _notBusy();
+    if (path != null && workspace.doc.path == path) notBusy();
     final source = await workspace.chapterSource(id);
-    final block = source == null ? null : await _blockApart(source, from, path);
-    _still(dir);
+    final block = source == null ? null : await blockApart(source, from, path);
+    stillOpen(dir);
     if (block == null) throw const AiDenied('Não deu para ler o capítulo.');
     final head = StringBuffer('Capítulo: ${_line(node.title)}\n');
     if (block.tracked) {
@@ -340,7 +378,7 @@ class AiBroker {
   }
 
   Future<(String, AiDeed, String)> _search(Map<String, Object?> args) async {
-    final (book, dir) = _book();
+    final (book, dir) = openBook();
     final one = args['texto'], many = args['textos'];
     final texts = [?one, if (many is List<Object?>) ...many else ?many];
     final look = lookFlag(args['formato']);
@@ -363,8 +401,8 @@ class AiBroker {
       'narracao' || 'narração' => false,
       _ => throw const AiDenied('`onde` pede "falas", "narracao" ou "tudo".'),
     };
-    final wanted = _wantedChapters(book, args);
-    _notBusy();
+    final wanted = wantedChapters(book, args);
+    notBusy();
     final queries = [
       for (final t in texts.cast<String>())
         SearchQuery(
@@ -376,7 +414,7 @@ class AiBroker {
     if (queries.any((q) => searchPattern(q) == null)) {
       throw const AiDenied('Busca inválida.');
     }
-    final sources = await _sources(wanted);
+    final sources = await sourcesOf(wanted);
     final (:found, :unread) = await findApart(
       sources,
       queries,
@@ -384,7 +422,7 @@ class AiBroker {
       speech: speech,
       look: look,
     );
-    _still(dir);
+    stillOpen(dir);
     final at = {
       for (final (i, c) in book.chapters.indexed)
         c.id: '${i + 1}. [${c.id}] ${_line(c.title)}',
@@ -439,8 +477,8 @@ class AiBroker {
   }
 
   Future<(String, AiDeed, String)> _selection() async {
-    final (book, dir) = _book();
-    _notBusy();
+    final (book, dir) = openBook();
+    notBusy();
     final path = workspace.doc.path;
     final at = workspace.book.docAt(path);
     // Uma nota, um rascunho ou um documento de fora não foram liberados.
@@ -448,7 +486,7 @@ class AiBroker {
       throw const AiDenied('Na tela não há um capítulo do livro.');
     }
     final text = await workspace.doc.selectedText() ?? '';
-    _still(dir);
+    stillOpen(dir);
     if (workspace.doc.path != path) {
       throw const AiDenied('A pessoa trocou de capítulo. Tente de novo.');
     }
@@ -465,7 +503,7 @@ class AiBroker {
     if (asked.trim().isNotEmpty) {
       final source = await workspace.chapterSource(at.id);
       where = source == null ? null : await whereApart(source, asked);
-      _still(dir);
+      stillOpen(dir);
     }
     final place = switch (where) {
       null => '',
@@ -482,7 +520,7 @@ class AiBroker {
     );
   }
 
-  BookNode _chapterOf(Book book, Object? id) {
+  BookNode chapterOf(Book book, Object? id) {
     if (id is! String) throw const AiDenied('`capitulo` pede o id, um texto.');
     return book.chapters.where((c) => c.id == id).firstOrNull ??
         (throw const AiDenied(
@@ -493,10 +531,10 @@ class AiBroker {
   /// As sugestões que esperam, lidas dos capítulos, e o que a pessoa fez das
   /// desta sessão, pelo texto de agora.
   Future<(String, AiDeed, String)> _decisions(Map<String, Object?> args) async {
-    final (book, dir) = _book();
+    final (book, dir) = openBook();
     final only = args['capitulo'] == null
         ? null
-        : _chapterOf(book, args['capitulo']);
+        : chapterOf(book, args['capitulo']);
     // Sem um filtro, só as contas: num livro longo, a lista é enorme (D-164).
     final brief = only == null && args['estado'] == null;
     final state = switch (args['estado']) {
@@ -508,15 +546,15 @@ class AiBroker {
         '`estado` pede "esperando", "aceita" ou "recusada".',
       ),
     };
-    _notBusy();
+    notBusy();
     final mine = _asked.where((a) => a.dir == dir).toList();
     final chapters = [
       for (final c in book.chapters)
         if (only == null || c.id == only.id) c,
     ];
-    final sources = {for (final s in await _sources(chapters)) s.id: s};
+    final sources = {for (final s in await sourcesOf(chapters)) s.id: s};
     final waiting = await waitingApart(sources.values.toList());
-    _still(dir);
+    stillOpen(dir);
     final out = StringBuffer();
     final sum = <Decision, int>{};
     for (final (at, c) in book.chapters.indexed) {
@@ -543,7 +581,7 @@ class AiBroker {
         final said = source == null
             ? null
             : await decisionsApart(source, [for (final a in here) a.asked]);
-        _still(dir);
+        stillOpen(dir);
         if (said == null) {
           lines.add('- Não deu para ler este capítulo.');
         } else {
@@ -635,16 +673,16 @@ class AiBroker {
 
   /// Os comentários, com as respostas: de um capítulo, ou do livro inteiro.
   Future<(String, AiDeed, String)> _comments(Map<String, Object?> args) async {
-    final (book, dir) = _book();
+    final (book, dir) = openBook();
     final only = args['capitulo'] == null
         ? null
-        : _chapterOf(book, args['capitulo']);
+        : chapterOf(book, args['capitulo']);
     final all = args['resolvidos'] == true;
-    _notBusy();
+    notBusy();
     final talks = await talksApart(
-      await _sources([?only, ...only == null ? book.chapters : const []]),
+      await sourcesOf([?only, ...only == null ? book.chapters : const []]),
     );
-    _still(dir);
+    stillOpen(dir);
     if (only != null && talks[only.id] == null) {
       throw const AiDenied('Não deu para ler o capítulo.');
     }
@@ -705,10 +743,10 @@ class AiBroker {
 
   /// O capítulo do comentário [id], entre todos: quem responde só tem o id.
   Future<String> _chapterWith(String id) async {
-    final (book, dir) = _book();
-    _notBusy();
-    final talks = await talksApart(await _sources(book.chapters.toList()));
-    _still(dir);
+    final (book, dir) = openBook();
+    notBusy();
+    final talks = await talksApart(await sourcesOf(book.chapters.toList()));
+    stillOpen(dir);
     final here = [
       for (final MapEntry(:key, :value) in talks.entries)
         if (value?.any((t) => t.id == id) ?? false) key,
@@ -744,7 +782,7 @@ class AiBroker {
       );
     }
     // A licença antes de tudo: sem ela, nem se procura.
-    _mayWrite();
+    mayWrite();
     final (:dir, :node, :path, :writer, :still) = _target({
       'capitulo': args['capitulo'] ?? await _chapterWith(id),
     });
@@ -786,8 +824,8 @@ class AiBroker {
 
   // --------------------------------------------------------- sugerir --
 
-  void _mayWrite() {
-    if (!canSuggest(_book().$2)) {
+  void mayWrite() {
+    if (!can(AiGrant.suggest, openBook().$2)) {
       throw const AiDenied(
         'A pessoa deixou só ler este livro. Ela pode deixar sugerir mudanças '
         'no Quill, em Arquivo › Preferências › Integração com IA.',
@@ -805,14 +843,14 @@ class AiBroker {
     void Function() still,
   })
   _target(Map<String, Object?> args) {
-    final (book, dir) = _book();
+    final (book, dir) = openBook();
     void still() {
-      _still(dir);
-      _mayWrite();
+      stillOpen(dir);
+      mayWrite();
     }
 
     still();
-    final node = _chapterOf(book, args['capitulo']);
+    final node = chapterOf(book, args['capitulo']);
     final path = workspace.book.pathOf(node);
     if (path == null) throw const AiDenied('Não deu para ler o capítulo.');
     final writer = this.writer();
@@ -1213,7 +1251,7 @@ class AiBroker {
   static String _line(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
-typedef _Block = ({
+typedef ChapterBlock = ({
   String text,
   int last,
   int count,
@@ -1225,11 +1263,11 @@ typedef _Block = ({
   int notes,
 });
 
-Future<_Block?> _blockApart(ChapterSource s, int from, String? file) =>
+Future<ChapterBlock?> blockApart(ChapterSource s, int from, String? file) =>
     Isolate.run(() => _block(s, from, file));
 
 /// Os parágrafos a partir do [from], num isolate: só o bloco volta dele.
-_Block? _block(ChapterSource s, int from, String? file) {
+ChapterBlock? _block(ChapterSource s, int from, String? file) {
   final read = pendingOf(s);
   if (read == null) return null;
   final PendingDoc(:doc, :pending, :commonStyle) = read;

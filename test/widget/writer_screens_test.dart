@@ -22,7 +22,8 @@ import 'package:psito_quill/src/ui/organisms/file_panel.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
 
 import '../support/harness.dart';
-import '../support/screens.dart' show addReviewSample, fakeAi, hoverReview;
+import '../support/screens.dart'
+    show addProposals, addReviewSample, fakeAi, hoverReview;
 import '../support/real_fonts.dart';
 import '../support/writer_book.dart';
 
@@ -182,6 +183,9 @@ void main() {
       await command('editar.substituir', '09-localizar', again: false);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await _settle(tester);
+      addProposals(h);
+      await _settle(tester);
+      await dialog('ferramentas.propostasIa', '09g-propostas');
       await dialog('livro.metas', '10-metas');
       await dialog('livro.compilar', '11-compilar');
       await dialog('livro.instantaneos', '12-instantaneos');

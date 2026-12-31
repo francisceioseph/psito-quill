@@ -310,6 +310,7 @@ List<MenuSpec> editorMenus(
     ViewCommandIds.thesaurus,
     null,
     ViewCommandIds.ai,
+    ViewCommandIds.aiProposals,
   ]),
   MenuSpec(l10n.menuPlugins, [
     ...plugins,

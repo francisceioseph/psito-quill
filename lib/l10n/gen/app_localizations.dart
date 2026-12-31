@@ -8279,7 +8279,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiBooksNote.
   ///
   /// In pt, this message translates to:
-  /// **'Só os capítulos do manuscrito, com os comentários da margem e também com o que ainda não foi salvo. As notas, as batidas, os rascunhos e a referência não vão. A IA só alcança o livro que estiver aberto.'**
+  /// **'Só os capítulos do manuscrito, com os comentários da margem e também com o que ainda não foi salvo. As fichas, as batidas, os rascunhos e a referência só vão se você ligar a chave de cada um. A IA só alcança o livro que estiver aberto.'**
   String get aiBooksNote;
 
   /// No description provided for @aiNoBooks.
@@ -8551,6 +8551,348 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Uma IA se conectou ao Quill. O que ela ler pode sair deste computador.'**
   String get aiConnected;
+
+  /// No description provided for @commandAiProposals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Propostas da IA…'**
+  String get commandAiProposals;
+
+  /// No description provided for @aiPlan.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixar ler as batidas e as fichas de “{book}”'**
+  String aiPlan(String book);
+
+  /// No description provided for @aiPlanNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Também as sinopses. Com isto e a chave de cima, ela pode propor batidas e fichas.'**
+  String get aiPlanNote;
+
+  /// No description provided for @aiDrafts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixar ler os rascunhos e a referência de “{book}”'**
+  String aiDrafts(String book);
+
+  /// No description provided for @aiDraftsNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que está fora do manuscrito. Pode ter textos de outras pessoas.'**
+  String get aiDraftsNote;
+
+  /// No description provided for @aiSuggestBook.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ela também vai poder propor mudanças no livro: mover, criar, partir e juntar capítulos. Você vê o antes e o depois, e aceita tudo ou nada.'**
+  String get aiSuggestBook;
+
+  /// No description provided for @aiDidStructure.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: viu a estrutura do livro'**
+  String aiDidStructure(String program);
+
+  /// No description provided for @aiDidBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: leu as batidas'**
+  String aiDidBeats(String program);
+
+  /// No description provided for @aiDidNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: viu a lista de fichas'**
+  String aiDidNotes(String program);
+
+  /// No description provided for @aiDidNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: leu a ficha “{title}”'**
+  String aiDidNote(String program, String title);
+
+  /// No description provided for @aiDidDrafts.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: viu a lista de rascunhos e da referência'**
+  String aiDidDrafts(String program);
+
+  /// No description provided for @aiDidDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: leu “{title}”, fora do manuscrito'**
+  String aiDidDraft(String program, String title);
+
+  /// No description provided for @aiDidDiagnosis.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: pediu as contas do texto'**
+  String aiDidDiagnosis(String program);
+
+  /// No description provided for @aiDidVersions.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: viu as versões de “{title}”'**
+  String aiDidVersions(String program, String title);
+
+  /// No description provided for @aiDidProposals.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: viu as propostas para o livro'**
+  String aiDidProposals(String program);
+
+  /// No description provided for @aiDidPropose.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: fez uma proposta para o livro'**
+  String aiDidPropose(String program);
+
+  /// No description provided for @aiDidUnpropose.
+  ///
+  /// In pt, this message translates to:
+  /// **'{program}: retirou uma proposta dela'**
+  String aiDidUnpropose(String program);
+
+  /// No description provided for @aiProposed.
+  ///
+  /// In pt, this message translates to:
+  /// **'A IA fez uma proposta para o livro. Nada muda até você aceitar.'**
+  String get aiProposed;
+
+  /// No description provided for @aiStatusProposals.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 proposta da IA} other{{count} propostas da IA}}'**
+  String aiStatusProposals(int count);
+
+  /// No description provided for @aiStatusProposalsTip.
+  ///
+  /// In pt, this message translates to:
+  /// **'A IA propôs mudanças no livro. Clique para ver e decidir.'**
+  String get aiStatusProposalsTip;
+
+  /// No description provided for @proposalsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Propostas da IA'**
+  String get proposalsTitle;
+
+  /// No description provided for @proposalsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma proposta por enquanto. Quando a IA propuser uma mudança no livro, ela aparece aqui, e nada muda sem você aceitar.'**
+  String get proposalsNone;
+
+  /// No description provided for @proposalsSettled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já decididas'**
+  String get proposalsSettled;
+
+  /// No description provided for @proposalStructure.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reorganizar o livro'**
+  String get proposalStructure;
+
+  /// No description provided for @proposalBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas para “{title}”'**
+  String proposalBeats(String title);
+
+  /// No description provided for @proposalBeatsBare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Batidas para um capítulo'**
+  String get proposalBeatsBare;
+
+  /// No description provided for @proposalNoteNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova ficha'**
+  String get proposalNoteNew;
+
+  /// No description provided for @proposalNoteMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Completar uma ficha'**
+  String get proposalNoteMore;
+
+  /// No description provided for @proposalBefore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes'**
+  String get proposalBefore;
+
+  /// No description provided for @proposalAfter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Depois'**
+  String get proposalAfter;
+
+  /// No description provided for @proposalSame.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 linha igual} other{{count} linhas iguais}}'**
+  String proposalSame(int count);
+
+  /// No description provided for @proposalPart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parte: {title}'**
+  String proposalPart(String title);
+
+  /// No description provided for @proposalRowGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes: {title}'**
+  String proposalRowGone(String title);
+
+  /// No description provided for @proposalRowFresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Depois: {title}'**
+  String proposalRowFresh(String title);
+
+  /// No description provided for @proposalCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cria “{title}”, um capítulo vazio'**
+  String proposalCreate(String title);
+
+  /// No description provided for @proposalCreateBeats.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cria “{title}”, um capítulo vazio com {count, plural, =1{1 batida} other{{count} batidas}}'**
+  String proposalCreateBeats(String title, int count);
+
+  /// No description provided for @proposalSplit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parte “{title}” em dois: “{fresh}” começa em “{opening}”'**
+  String proposalSplit(String title, String fresh, String opening);
+
+  /// No description provided for @proposalMerge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Junta “{gone}” no fim de “{title}”'**
+  String proposalMerge(String gone, String title);
+
+  /// No description provided for @proposalDraft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manda “{title}” para os rascunhos'**
+  String proposalDraft(String title);
+
+  /// No description provided for @proposalSafe.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes de mexer num texto, o Quill guarda uma versão dele. O que sai do livro vai para a lixeira.'**
+  String get proposalSafe;
+
+  /// No description provided for @proposalBeatsReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'No lugar das de agora:'**
+  String get proposalBeatsReplace;
+
+  /// No description provided for @proposalBeatsAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'No fim das que já há:'**
+  String get proposalBeatsAdd;
+
+  /// No description provided for @proposalAliases.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apelidos: {names}'**
+  String proposalAliases(String names);
+
+  /// No description provided for @proposalStale.
+  ///
+  /// In pt, this message translates to:
+  /// **'O livro mudou depois desta proposta, e ela não vale mais. Recuse-a, ou peça outra à IA.'**
+  String get proposalStale;
+
+  /// No description provided for @proposalAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitar'**
+  String get proposalAccept;
+
+  /// No description provided for @proposalRefuse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusar'**
+  String get proposalRefuse;
+
+  /// No description provided for @proposalUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfazer'**
+  String get proposalUndo;
+
+  /// No description provided for @proposalWorking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudando o livro…'**
+  String get proposalWorking;
+
+  /// No description provided for @proposalAccepted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceita'**
+  String get proposalAccepted;
+
+  /// No description provided for @proposalRefused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusada'**
+  String get proposalRefused;
+
+  /// No description provided for @proposalWithdrawn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Retirada pela IA'**
+  String get proposalWithdrawn;
+
+  /// No description provided for @proposalUndone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfeita'**
+  String get proposalUndone;
+
+  /// No description provided for @proposalBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora não deu, e nada mudou: o Quill está ocupado, ou um capítulo está aberto em outro programa.'**
+  String get proposalBusy;
+
+  /// No description provided for @proposalCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mudou: um capítulo aberto não foi salvo.'**
+  String get proposalCancelled;
+
+  /// No description provided for @proposalTracked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mudou: “{title}” tem alterações por aceitar, ou a Revisão está ligada. Decida em Alterações primeiro.'**
+  String proposalTracked(String title);
+
+  /// No description provided for @proposalFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mudou: o Quill não conseguiu fazer isto sem risco para o texto.'**
+  String get proposalFailed;
+
+  /// No description provided for @proposalUndoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para desfazer: o livro mudou depois.'**
+  String get proposalUndoFailed;
 
   /// No description provided for @aiConnectedSee.
   ///

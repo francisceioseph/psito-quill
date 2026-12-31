@@ -4698,7 +4698,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiBooksNote =>
-      'Only the manuscript chapters, with the margin comments and what has not been saved yet. Notes, beats, drafts and references are not sent. The AI only reaches the book that is open.';
+      'Only the manuscript chapters, with the margin comments and what has not been saved yet. Notes, beats, drafts and references are only sent if you turn on each switch. The AI only reaches the book that is open.';
 
   @override
   String get aiNoBooks => 'Open a book to allow it.';
@@ -4913,6 +4913,259 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiConnected =>
       'An AI connected to Quill. What it reads may leave this computer.';
+
+  @override
+  String get commandAiProposals => 'AI proposals…';
+
+  @override
+  String aiPlan(String book) {
+    return 'Allow reading the beats and notes of “$book”';
+  }
+
+  @override
+  String get aiPlanNote =>
+      'Synopses too. With this and the switch above, it can propose beats and notes.';
+
+  @override
+  String aiDrafts(String book) {
+    return 'Allow reading the drafts and references of “$book”';
+  }
+
+  @override
+  String get aiDraftsNote =>
+      'What is outside the manuscript. It may include other people\'s texts.';
+
+  @override
+  String get aiSuggestBook =>
+      'It will also be able to propose changes to the book: move, create, split and join chapters. You see before and after, and accept all or nothing.';
+
+  @override
+  String aiDidStructure(String program) {
+    return '$program: looked at the book structure';
+  }
+
+  @override
+  String aiDidBeats(String program) {
+    return '$program: read the beats';
+  }
+
+  @override
+  String aiDidNotes(String program) {
+    return '$program: looked at the list of notes';
+  }
+
+  @override
+  String aiDidNote(String program, String title) {
+    return '$program: read the note “$title”';
+  }
+
+  @override
+  String aiDidDrafts(String program) {
+    return '$program: looked at the list of drafts and references';
+  }
+
+  @override
+  String aiDidDraft(String program, String title) {
+    return '$program: read “$title”, outside the manuscript';
+  }
+
+  @override
+  String aiDidDiagnosis(String program) {
+    return '$program: asked for text statistics';
+  }
+
+  @override
+  String aiDidVersions(String program, String title) {
+    return '$program: looked at the versions of “$title”';
+  }
+
+  @override
+  String aiDidProposals(String program) {
+    return '$program: looked at the proposals for the book';
+  }
+
+  @override
+  String aiDidPropose(String program) {
+    return '$program: made a proposal for the book';
+  }
+
+  @override
+  String aiDidUnpropose(String program) {
+    return '$program: withdrew a proposal of its own';
+  }
+
+  @override
+  String get aiProposed =>
+      'The AI made a proposal for the book. Nothing changes until you accept it.';
+
+  @override
+  String aiStatusProposals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count AI proposals',
+      one: '1 AI proposal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiStatusProposalsTip =>
+      'The AI proposed changes to the book. Click to see and decide.';
+
+  @override
+  String get proposalsTitle => 'AI proposals';
+
+  @override
+  String get proposalsNone =>
+      'No proposals yet. When the AI proposes a change to the book, it shows up here, and nothing changes unless you accept it.';
+
+  @override
+  String get proposalsSettled => 'Already decided';
+
+  @override
+  String get proposalStructure => 'Reorganize the book';
+
+  @override
+  String proposalBeats(String title) {
+    return 'Beats for “$title”';
+  }
+
+  @override
+  String get proposalBeatsBare => 'Beats for a chapter';
+
+  @override
+  String get proposalNoteNew => 'New note';
+
+  @override
+  String get proposalNoteMore => 'Add to a note';
+
+  @override
+  String get proposalBefore => 'Before';
+
+  @override
+  String get proposalAfter => 'After';
+
+  @override
+  String proposalSame(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unchanged lines',
+      one: '1 unchanged line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String proposalPart(String title) {
+    return 'Part: $title';
+  }
+
+  @override
+  String proposalRowGone(String title) {
+    return 'Before: $title';
+  }
+
+  @override
+  String proposalRowFresh(String title) {
+    return 'After: $title';
+  }
+
+  @override
+  String proposalCreate(String title) {
+    return 'Creates “$title”, an empty chapter';
+  }
+
+  @override
+  String proposalCreateBeats(String title, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count beats',
+      one: '1 beat',
+    );
+    return 'Creates “$title”, an empty chapter with $_temp0';
+  }
+
+  @override
+  String proposalSplit(String title, String fresh, String opening) {
+    return 'Splits “$title” in two: “$fresh” starts at “$opening”';
+  }
+
+  @override
+  String proposalMerge(String gone, String title) {
+    return 'Joins “$gone” to the end of “$title”';
+  }
+
+  @override
+  String proposalDraft(String title) {
+    return 'Sends “$title” to the drafts';
+  }
+
+  @override
+  String get proposalSafe =>
+      'Before changing a text, Quill keeps a version of it. What leaves the book goes to the trash.';
+
+  @override
+  String get proposalBeatsReplace => 'In place of the current ones:';
+
+  @override
+  String get proposalBeatsAdd => 'After the existing ones:';
+
+  @override
+  String proposalAliases(String names) {
+    return 'Aliases: $names';
+  }
+
+  @override
+  String get proposalStale =>
+      'The book has changed since this proposal, and it no longer applies. Decline it, or ask the AI for another.';
+
+  @override
+  String get proposalAccept => 'Accept';
+
+  @override
+  String get proposalRefuse => 'Decline';
+
+  @override
+  String get proposalUndo => 'Undo';
+
+  @override
+  String get proposalWorking => 'Changing the book…';
+
+  @override
+  String get proposalAccepted => 'Accepted';
+
+  @override
+  String get proposalRefused => 'Declined';
+
+  @override
+  String get proposalWithdrawn => 'Withdrawn by the AI';
+
+  @override
+  String get proposalUndone => 'Undone';
+
+  @override
+  String get proposalBusy =>
+      'It could not be done now, and nothing changed: Quill is busy, or a chapter is open in another program.';
+
+  @override
+  String get proposalCancelled =>
+      'Nothing changed: an open chapter was not saved.';
+
+  @override
+  String proposalTracked(String title) {
+    return 'Nothing changed: “$title” has pending changes, or change tracking is on. Decide in Changes first.';
+  }
+
+  @override
+  String get proposalFailed =>
+      'Nothing changed: Quill could not do this without risking the text.';
+
+  @override
+  String get proposalUndoFailed =>
+      'It could not be undone: the book has changed since.';
 
   @override
   String get aiConnectedSee => 'See';

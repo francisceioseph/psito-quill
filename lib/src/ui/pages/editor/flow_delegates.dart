@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../document/document_controller.dart';
+import 'ai_flows.dart';
 import 'document_flows.dart';
 import '../../organisms/file_panel.dart' show FileSection;
 import '../../organisms/preferences_view.dart' show PreferencesSection;
@@ -15,12 +16,15 @@ mixin FlowDelegates {
   DocumentFlows get documentFlows;
   LayoutFlows get layoutFlows;
   PanelsController get panels;
+  AiFlows get aiFlows;
 
   void openFilePanel() => panels.openFile(null);
   void managePlugins() =>
       panels.openFile(FileSection.preferences, PreferencesSection.plugins);
   void manageAi() =>
       panels.openFile(FileSection.preferences, PreferencesSection.ai);
+  void showAiProposals() => unawaited(aiFlows.showProposals());
+  bool get hasAi => aiFlows.available;
 
   void exportPdf() => unawaited(documentFlows.exportPdf());
   void printDocument() => unawaited(documentFlows.printDocument());

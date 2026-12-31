@@ -20,6 +20,7 @@ import '../document/workspace.dart';
 import '../plugins/plugin_manifest.dart' show plainLine;
 import 'ai_broker.dart';
 import 'ai_channel.dart';
+import 'ai_proposals.dart';
 import 'ai_writer.dart';
 
 enum AiState { off, starting, on, failed }
@@ -66,9 +67,10 @@ class AiService extends ChangeNotifier {
   bool _enabled = false, _understood = false, _disposed = false;
   final _books = <String>{};
 
-  /// Onde a IA pode sugerir. Fica guardado (D-164): só a pessoa muda. Desligar a
-  /// integração, ou tirar a leitura, leva esta junto.
-  final _suggests = <String>{};
+  /// O que mais a IA pode em cada livro: sugerir, ler o planejamento e ler os
+  /// rascunhos (D-165). Fica guardado (D-164): só a pessoa muda. Desligar a
+  /// integração, ou tirar a leitura, leva tudo junto.
+  final _grants = {for (final g in AiGrant.values) g: <String>{}};
   final _events = <AiEvent>[];
   int _connections = 0;
   AiChannel? _channel;
@@ -91,13 +93,16 @@ class AiService extends ChangeNotifier {
   void setCanRead(String dir, bool v) {
     if (!(v ? _books.add(dir) : _books.remove(dir))) return;
     if (!v) {
-      _suggests.remove(dir);
+      for (final g in _grants.values) {
+        g.remove(dir);
+      }
       _broker.forget(dir);
     }
     _changed();
   }
 
-  bool canSuggest(String dir) => canRead(dir) && _suggests.contains(dir);
+  bool can(AiGrant g, String dir) => canRead(dir) && _grants[g]!.contains(dir);
+  bool canSuggest(String dir) => can(AiGrant.suggest, dir);
 
   /// O livro aberto recebe sugestões: a barra diz.
   bool get suggesting {
@@ -105,11 +110,18 @@ class AiService extends ChangeNotifier {
     return dir != null && canSuggest(dir);
   }
 
-  void setCanSuggest(String dir, bool v) {
+  void setCanSuggest(String dir, bool v) => setCan(AiGrant.suggest, dir, v);
+  void setCan(AiGrant g, String dir, bool v) {
     if (v && !canRead(dir)) return;
-    if (!v) _broker.forget(dir);
-    if (v ? _suggests.add(dir) : _suggests.remove(dir)) _changed();
+    if (!v && g == AiGrant.suggest) _broker.forget(dir);
+    if (v ? _grants[g]!.add(dir) : _grants[g]!.remove(dir)) _changed();
   }
+
+  /// O que ela propôs para o livro aberto e espera a pessoa (D-165).
+  late final proposals = AiProposals(
+    workspace,
+    () => names?.call().before ?? '',
+  );
 
   /// Liga, se a pessoa a deixou ligada.
   Future<void> resume() async {
@@ -122,8 +134,10 @@ class AiService extends ChangeNotifier {
     if (on == _enabled && state != AiState.failed) return;
     _enabled = on;
     if (!on) {
-      _suggests.forEach(_broker.forget);
-      _suggests.clear();
+      _grants[AiGrant.suggest]!.forEach(_broker.forget);
+      for (final g in _grants.values) {
+        g.clear();
+      }
     }
     _changed();
     await (on ? _start() : _stop());
@@ -178,7 +192,8 @@ class AiService extends ChangeNotifier {
   late final _broker = AiBroker(
     workspace,
     canRead: (dir) => _enabled && !_disposed && canRead(dir),
-    canSuggest: (dir) => _enabled && !_disposed && canSuggest(dir),
+    can: (g, dir) => _enabled && !_disposed && can(g, dir),
+    proposals: proposals,
     writer: () => names == null ? null : _writer,
     onDeed: _happened,
   );
@@ -199,6 +214,17 @@ class AiService extends ChangeNotifier {
     return done;
   }
 
+  /// O que ela deixou para a pessoa: cada um conta.
+  static const _written = {
+    AiDeed.suggest,
+    AiDeed.comment,
+    AiDeed.reply,
+    AiDeed.resolve,
+    AiDeed.withdraw,
+    AiDeed.propose,
+    AiDeed.unpropose,
+  };
+
   void _happened(
     String program,
     AiDeed deed,
@@ -211,11 +237,7 @@ class AiService extends ChangeNotifier {
         when last.program == program &&
             last.deed == deed &&
             last.where == where &&
-            deed != AiDeed.suggest &&
-            deed != AiDeed.comment &&
-            deed != AiDeed.reply &&
-            deed != AiDeed.resolve &&
-            deed != AiDeed.withdraw) {
+            !_written.contains(deed)) {
       _events.removeLast();
     }
     final event = (
@@ -230,7 +252,9 @@ class AiService extends ChangeNotifier {
     if (_events.length > _maxEvents) _events.removeAt(0);
     if (_disposed) return;
     notifyListeners();
-    if (deed == AiDeed.suggest || deed == AiDeed.comment) {
+    if (deed == AiDeed.suggest ||
+        deed == AiDeed.comment ||
+        deed == AiDeed.propose) {
       onSuggested?.call(event);
     }
   }
@@ -250,8 +274,10 @@ class AiService extends ChangeNotifier {
       if (j['livros'] case final List<Object?> books) {
         _books.addAll(books.whereType<String>());
       }
-      if (j['sugere'] case final List<Object?> books when _enabled) {
-        _suggests.addAll(books.whereType<String>().where(_books.contains));
+      for (final MapEntry(key: g, value: dirs) in _grants.entries) {
+        if (j[g.key] case final List<Object?> books when _enabled) {
+          dirs.addAll(books.whereType<String>().where(_books.contains));
+        }
       }
     } on Exception catch (e, st) {
       // Estragado: tudo desligado, que é o seguro.
@@ -268,7 +294,8 @@ class AiService extends ChangeNotifier {
             'entendido': _understood,
             'ligada': _enabled,
             'livros': [..._books],
-            'sugere': [..._suggests],
+            for (final MapEntry(key: g, value: dirs) in _grants.entries)
+              g.key: [...dirs],
           }),
           flush: true,
         )
@@ -281,6 +308,7 @@ class AiService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    proposals.dispose();
     unawaited(_stop());
     super.dispose();
   }

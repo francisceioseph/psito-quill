@@ -822,22 +822,48 @@ class BookController extends ChangeNotifier {
   /// Uma nota nova [name], do tipo [kind]: o corpo é um ODT em `notas/`
   /// (o motor converte um FODT só com o título), e a ficha vai para o
   /// `livro.json`. Lança [BookException].
-  Future<BookNote> createNote(String name, NoteKind kind) async {
+  Future<BookNote> createNote(
+    String name,
+    NoteKind kind, {
+    List<String> aliases = const [],
+    String text = '',
+  }) async {
     final book = _book!, dir = _dir!;
     Directory('$dir/$notesDir').createSync(recursive: true);
     final file = newLooseFile(dir, notesDir, name);
-    if (!await _convertFodt(titledFodt(name.trim()), '$dir/$file')) {
+    final fodt = text.trim().isEmpty
+        ? titledFodt(name.trim())
+        : markdownToFodt('# ${name.trim()}\n\n$text', link: linkOf);
+    if (!await _convertFodt(fodt, '$dir/$file')) {
       throw const BookException(BookError.writeFailed);
     }
     final note = BookNote(
       id: newNodeId(book),
       name: name.trim(),
       kind: kind,
+      aliases: aliases,
       file: file,
     );
     book.notes.add(note);
     _changed();
     return note;
+  }
+
+  /// O link `quill:` de um `[[Nome]]` deste livro; null: não é de ninguém.
+  String? linkOf(String name) => switch (_book) {
+    final book? => _linkTo(book, book.notes, name),
+    _ => null,
+  };
+
+  static String? _linkTo(Book book, List<BookNote> notes, String name) {
+    final key = foldName(name);
+    for (final n in notes) {
+      if (n.names.any((x) => foldName(x) == key)) return quillNoteLink(n.id);
+    }
+    for (final c in book.chapters) {
+      if (foldName(c.title) == key) return quillChapterLink(c.id);
+    }
+    return null;
   }
 
   /// O motor converte o [fodt] em [target] (o importador de projetos,
@@ -914,6 +940,42 @@ class BookController extends ChangeNotifier {
     }
     _recordGoals();
     _changed(save: false);
+    return true;
+  }
+
+  /// O livro passa a ser o [next], com a [base] das metas de hoje (D-165): o fim
+  /// de um plano de reorganização. false: o disco recusou, e fica o de antes.
+  bool replaceTree(Book next, {Map<String, int>? base}) {
+    final dir = _dir, old = _book;
+    if (dir == null || old == null) return false;
+    try {
+      writeBook(dir, next);
+    } on FileSystemException {
+      return false;
+    }
+    _book = next;
+    if (_log case final log? when base != null) {
+      log.base
+        ..clear()
+        ..addAll(base);
+      try {
+        log.write(dir);
+      } on FileSystemException {
+        // Fica na memória; a próxima contagem tenta de novo.
+      }
+    }
+    _changed(save: false);
+    return true;
+  }
+
+  /// As batidas do capítulo ou rascunho [id] passam a ser [next].
+  bool setBeats(String id, List<Beat> next) {
+    final n = _beatsOf(id);
+    if (n == null) return false;
+    n.beats
+      ..clear()
+      ..addAll(next);
+    _changed();
     return true;
   }
 
@@ -1047,16 +1109,7 @@ class BookController extends ChangeNotifier {
       ));
     }
     final everyNote = [...book.notes, for (final p in planned) p.note];
-    String? link(String name) {
-      final key = foldName(name);
-      for (final n in everyNote) {
-        if (n.names.any((x) => foldName(x) == key)) return quillNoteLink(n.id);
-      }
-      for (final c in book.chapters) {
-        if (foldName(c.title) == key) return quillChapterLink(c.id);
-      }
-      return null;
-    }
+    String? link(String name) => _linkTo(book, everyNote, name);
 
     final done = <({String md, String text, BookNote note})>[];
     for (final p in planned) {

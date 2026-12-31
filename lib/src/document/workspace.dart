@@ -529,14 +529,14 @@ class Workspace extends ChangeNotifier {
       if (chapter != null)
         (from: book.pathOf(chapter)!, to: '$dir/${plan.chapterTo}'),
     ];
-    if (!await _settleTabs([for (final m in moves) m.from])) return false;
+    if (!await settleTabs([for (final m in moves) m.from])) return false;
     Future<bool> apply() async => book.promoteDraft(
       draftId,
       afterId: afterId,
       partId: partId,
       replaceId: replaceId,
     );
-    return _reloadAll(moves, apply);
+    return reloadAll(moves, apply);
   }
 
   /// "Mover para rascunhos" (D-113): o capítulo [id] sai da árvore. As
@@ -548,15 +548,15 @@ class Workspace extends ChangeNotifier {
     if (dir == null || to == null || from == null || doc.busy != null) {
       return false;
     }
-    if (!await _settleTabs([from])) return false;
-    return _reloadAll([
+    if (!await settleTabs([from])) return false;
+    return reloadAll([
       (from: from, to: '$dir/$to'),
     ], () async => book.demoteChapter(id));
   }
 
   /// As abas de [paths] com alterações perguntam: salvar, descartar (a aba
   /// reabre do arquivo) ou cancelar. false: cancelou ou não salvou.
-  Future<bool> _settleTabs(List<String> paths) async {
+  Future<bool> settleTabs(List<String> paths) async {
     for (final p in paths) {
       final tab = tabOf(p);
       if (tab == null || !doc.tabModified(tab)) continue;
@@ -572,7 +572,7 @@ class Workspace extends ChangeNotifier {
   /// Fecha no motor as abas dos [moves] (uma dentro da outra), roda o
   /// [apply] com os arquivos soltos e as reabre no caminho novo. Se o
   /// [apply] falha, todas ficam no caminho velho.
-  Future<bool> _reloadAll(
+  Future<bool> reloadAll(
     List<({String from, String to})> moves,
     Future<bool> Function() apply,
   ) {
@@ -584,6 +584,14 @@ class Workspace extends ChangeNotifier {
     }
 
     return step(0);
+  }
+
+  /// A árvore ou os textos do livro mudaram de uma vez (D-165): os arquivos
+  /// seguem os títulos, e as palavras se contam de novo.
+  Future<void> structureChanged() async {
+    _syncChapterFiles();
+    await book.refreshWords();
+    snapshotsChanged();
   }
 
   /// Uma nota nova [name] (D-114), aberta numa aba. null: o motor não
@@ -733,6 +741,15 @@ class Workspace extends ChangeNotifier {
     final node = book.book?.chapters.where((c) => c.id == id).firstOrNull;
     final path = node == null ? null : book.pathOf(node);
     return path == null ? null : _readableSource(id, path);
+  }
+
+  /// O mesmo, para um documento do livro fora do manuscrito (uma nota, um
+  /// rascunho), pelo caminho dele dentro da pasta.
+  Future<ChapterSource?> looseSource(String id, String file) async {
+    final path = '${book.dir}/$file';
+    return book.dir == null || !File(path).existsSync()
+        ? null
+        : _readableSource(id, path);
   }
 
   Future<ChapterSource> _readableSource(String id, String path) async {

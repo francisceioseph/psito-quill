@@ -11,7 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill_sync/link.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:psito_quill/src/ai/ai_proposals.dart';
 import 'package:psito_quill/src/ai/ai_service.dart';
+import 'package:psito_quill/src/ui/organisms/proposals_dialog.dart';
 import 'package:psito_quill/src/commands/commands_book.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
@@ -477,6 +479,12 @@ final inventoryScreens = <Screen>[
     await d.tester.tap(find.bySemanticsLabel('Ligar a integração com IA'));
     await d.settle();
   }),
+  Screen('diálogo Propostas da IA', (d) async {
+    addProposals(d.harness);
+    await d.dialog(
+      (c) => showProposalsDialog(c, d.harness.workspace.ai!.proposals),
+    );
+  }),
   Screen('diálogo Parear um telefone', (d) async {
     await _openPhone(d);
     final pair = find.text('Parear um telefone…');
@@ -548,6 +556,59 @@ Future<void> _openAi(ScreenDriver d) async {
   await _openPreferences(d);
   await d.tester.tap(find.text('Integração com IA').last);
   await d.settle();
+}
+
+/// Uma de cada tipo, no livro aberto, e uma já decidida (D-165).
+void addProposals(Harness h) {
+  final box = h.workspace.ai!.proposals;
+  final book = h.workspace.book.book!;
+  final ids = [for (final c in book.chapters) c.id];
+  box
+    ..refuse(
+      box.add(
+        'Claude',
+        'Um teste antigo.',
+        BeatsProposal(ids.first, const ['x']),
+      ),
+    )
+    ..add(
+      'Claude',
+      'A Ana só ganha um lado depois.',
+      const NoteProposal(
+        note: 'n1',
+        text: 'Aparece no primeiro capítulo, na estrada.',
+      ),
+    )
+    ..add(
+      'Claude',
+      'A virada chega cedo demais.',
+      BeatsProposal(ids.first, const ['Ana vê a poeira', 'O carro para']),
+    )
+    ..add(
+      'Claude',
+      'O segundo capítulo repete a cena do primeiro, e a chegada ganha força '
+          'se vier antes. Sugiro trocar a ordem, juntar os dois e abrir espaço '
+          'para um capítulo de respiro.',
+      StructureProposal([
+        if (ids.length > 1) ...[
+          {'acao': 'mover', 'id': ids.last, 'antes_de': ids.first},
+          {'acao': 'fundir', 'capitulo': ids.last, 'com': ids.first},
+        ] else
+          {
+            'acao': 'partir',
+            'capitulo': ids.first,
+            'paragrafo': 3,
+            'antes': 'O vento parou',
+            'titulo': 'O vento',
+          },
+        {
+          'acao': 'criar_capitulo',
+          'titulo': 'O respiro',
+          'depois_de': ids.last,
+          'batidas': ['Ana descansa'],
+        },
+      ]),
+    );
 }
 
 /// A integração com um livro liberado, sem abrir o socket: ela só parece ligada.

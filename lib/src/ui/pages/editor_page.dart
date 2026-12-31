@@ -96,7 +96,7 @@ class _EditorPageState extends State<EditorPage>
     // O Ctrl+clique num link (D-076): pergunta antes de abrir.
     doc.onLinkClicked = openLink;
     _phoneFlows.start();
-    _aiFlows.start();
+    aiFlows.start();
   }
 
   // ------------------------- os fluxos de diálogo (a página só repassa) --
@@ -313,7 +313,8 @@ class _EditorPageState extends State<EditorPage>
     scope: _flowScope,
   );
 
-  late final _aiFlows = AiFlows(widget.workspace, _flowScope, this);
+  @override
+  late final aiFlows = AiFlows(widget.workspace, _flowScope, this);
 
   late final _bookFlows = BookFlows(
     workspace: widget.workspace,
@@ -537,7 +538,7 @@ class _EditorPageState extends State<EditorPage>
   void dispose() {
     if (doc.onLinkClicked == openLink) doc.onLinkClicked = null;
     _phoneFlows.dispose();
-    _aiFlows.dispose();
+    aiFlows.dispose();
     _sync.releaseSound();
     widget.settings.removeListener(_onSettings);
     books.removeListener(_onBook);
@@ -630,7 +631,7 @@ class _EditorPageState extends State<EditorPage>
     return Focus(
       onKeyEvent: _onPageKey,
       child: ListenableBuilder(
-        listenable: Listenable.merge([doc, commands, books, _aiFlows]),
+        listenable: Listenable.merge([doc, commands, books, aiFlows]),
         builder: (context, _) {
           widget.window?.setTitle(_windowTitle(l10n));
           if (widget.settings.zen && doc.isOpen && !doc.documentSize.isEmpty) {
@@ -665,7 +666,7 @@ class _EditorPageState extends State<EditorPage>
             body: _slots.body(context, l10n),
             statusBar: _slots.status.statusBar(context, (
               statusKey,
-              _aiFlows.value,
+              aiFlows.value,
             )),
           );
         },

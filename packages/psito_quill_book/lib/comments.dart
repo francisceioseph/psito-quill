@@ -201,6 +201,15 @@ String? _contentOf(String path) {
   }
 }
 
+/// O texto e as conversas de um ODT, cada um à parte: o motor renumera os nomes
+/// internos dos comentários, e um parágrafo com um deles nunca sairia igual.
+({ParaDoc text, List<BookThread> threads})? readApart(String path) {
+  final xml = _contentOf(path), threads = readThreads(path);
+  return xml == null || threads == null
+      ? null
+      : (text: parseParagraphs(_without(xml)), threads: threads);
+}
+
 /// O documento sem os comentários é o mesmo em [a] e em [b]?
 bool sameBesideComments(String a, String b) {
   final x = _contentOf(a), y = _contentOf(b);

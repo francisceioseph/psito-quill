@@ -633,6 +633,10 @@ class _NoView implements EditorViewActions {
   @override
   void manageAi() {}
   @override
+  void showAiProposals() {}
+  @override
+  bool get hasAi => false;
+  @override
   void toggleZen() {}
   @override
   void zoomToFit({required bool page}) {}

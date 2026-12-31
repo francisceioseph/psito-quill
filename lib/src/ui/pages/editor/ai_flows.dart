@@ -1,7 +1,9 @@
 // A integração com IA na página (D-155, D-157): o sinal da barra de status, o
 // aviso da primeira conexão e o de cada sugestão. O valor é se há uma IA ligada
-// agora, e se ela pode sugerir: a página só se refaz quando isso muda, não a
+// agora, se ela pode sugerir e quantas propostas esperam (D-165): a página só se refaz quando isso muda, não a
 // cada leitura.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/gen/app_localizations.dart';
@@ -9,11 +11,12 @@ import '../../../ai/ai_broker.dart' show AiDeed;
 import '../../../ai/ai_service.dart';
 import '../../../document/review.dart' show aiProgramName;
 import '../../../document/workspace.dart';
+import '../../organisms/proposals_dialog.dart';
 import 'flow_scope.dart';
 import 'slots_env.dart';
 
-class AiFlows extends ValueNotifier<(bool, bool)> {
-  AiFlows(this._workspace, this._scope, this._page) : super((false, false));
+class AiFlows extends ValueNotifier<(bool, bool, int)> {
+  AiFlows(this._workspace, this._scope, this._page) : super((false, false, 0));
 
   final Workspace _workspace;
   final FlowScope _scope;
@@ -26,7 +29,8 @@ class AiFlows extends ValueNotifier<(bool, bool)> {
   void start() {
     final ai = _ai;
     if (ai == null) return;
-    value = (ai.connected, ai.suggesting);
+    value = _now;
+    ai.proposals.addListener(_onAi);
     ai
       ..names = (() => (
         before: _l10n.aiSnapshotBefore,
@@ -46,6 +50,7 @@ class AiFlows extends ValueNotifier<(bool, bool)> {
 
   @override
   void dispose() {
+    _ai?.proposals.removeListener(_onAi);
     _ai
       ?..names = null
       ..onSuggested = null
@@ -53,8 +58,20 @@ class AiFlows extends ValueNotifier<(bool, bool)> {
     super.dispose();
   }
 
+  (bool, bool, int) get _now =>
+      (_ai!.connected, _ai!.suggesting, _ai!.proposals.waiting);
+
+  bool get available => _ai != null && _workspace.book.isOpen;
+
+  /// As propostas para o livro, com o antes e o depois.
+  Future<void> showProposals() async {
+    if (!available || !_scope.mounted()) return;
+    await showProposalsDialog(_scope.context(), _ai!.proposals);
+    if (_scope.mounted()) _scope.focusDocument();
+  }
+
   void _onAi() {
-    value = (_ai!.connected, _ai!.suggesting);
+    value = _now;
     // Um aviso por sessão: vale também com a barra de status escondida.
     if (!value.$1 || _told || !_scope.mounted()) return;
     _told = true;
@@ -63,6 +80,9 @@ class AiFlows extends ValueNotifier<(bool, bool)> {
 
   void _onSuggested(AiEvent e) {
     if (!_scope.mounted()) return;
+    if (e.deed == AiDeed.propose) {
+      return _tell(_l10n.aiProposed, () => unawaited(showProposals()));
+    }
     final comment = e.deed == AiDeed.comment;
     _tell(
       comment

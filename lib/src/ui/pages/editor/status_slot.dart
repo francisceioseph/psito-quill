@@ -65,6 +65,14 @@ class StatusSlot {
           tone: WLabelTone.normal,
           onTap: env.actions.manageAi,
         ),
+      if (env.workspace.ai?.proposals.waiting case final n? when n > 0)
+        StatusField(
+          l10n.aiStatusProposals(n),
+          icon: Symbols.account_tree_rounded,
+          tooltip: l10n.aiStatusProposalsTip,
+          tone: WLabelTone.normal,
+          onTap: env.actions.showAiProposals,
+        ),
       if (doc.isOpen) ...[
         if (doc.page case (final page, final pages))
           StatusField(

@@ -8,8 +8,12 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:psito_quill/src/ai/ai_broker.dart';
 import 'package:psito_quill/src/ai/ai_channel.dart';
+import 'package:psito_quill/src/ai/ai_proposals.dart';
 import 'package:psito_quill/src/ai/ai_service.dart';
 import 'package:psito_quill/src/book/book.dart';
+import 'package:psito_quill/src/book/book_io.dart';
+import 'package:psito_quill/src/document/structure_apply.dart'
+    show ApplyProblem;
 import 'package:psito_quill/src/document/suggestions.dart' show aiMarkup;
 import 'package:psito_quill_book/paragraphs.dart';
 
@@ -802,6 +806,318 @@ void main() {
         const ParaRun('.\nFim', underline: true),
       ]),
       r'Ela *correu* ***muito***.\nFim',
+    );
+  });
+
+  // ------------------------------------------------ o livro todo (D-165) --
+
+  const bookTools = [
+    ('estrutura', <String, Object?>{}),
+    ('batidas', <String, Object?>{}),
+    ('notas', <String, Object?>{}),
+    ('rascunhos', <String, Object?>{}),
+    ('diagnostico', <String, Object?>{}),
+    ('comparar_versoes', {'capitulo': 'c1'}),
+    ('propostas', <String, Object?>{}),
+    ('retirar_proposta', {'id': 'p1'}),
+    (
+      'propor_estrutura',
+      {
+        'motivo': 'x',
+        'passos': [
+          {'acao': 'mover', 'id': 'c1', 'parte': 'p1'},
+        ],
+      },
+    ),
+    (
+      'propor_batidas',
+      {
+        'capitulo': 'c1',
+        'motivo': 'x',
+        'batidas': ['b'],
+      },
+    ),
+    ('propor_nota', {'nome': 'Zé', 'tipo': 'personagem', 'motivo': 'x'}),
+  ];
+
+  test(
+    'D-165 Dado um livro não liberado, então nenhuma das ferramentas do livro '
+    'todo responde, e nada é proposto',
+    () async {
+      final c = await on(allow: false);
+      for (final (tool, args) in bookTools) {
+        final r = await c.call(tool, args);
+        expect(r?['erro'], 'sim', reason: tool);
+        expect(r?['texto'], contains('não liberou'), reason: tool);
+        expect(r?['texto'], isNot(contains('Terra')));
+      }
+      expect(ai.events, isEmpty);
+      expect(ai.proposals.all, isEmpty);
+    },
+  );
+
+  test(
+    'D-165 Dado só ler o manuscrito, então a estrutura vem sem as batidas, e '
+    'as fichas, os rascunhos e propor pedem as licenças deles',
+    () async {
+      final c = await on();
+      h.workspace.book.setBeats('c1', [Beat('desce ao poço', done: true)]);
+      final r = (await c.call('estrutura'))!;
+      expect(r['erro'], isNull);
+      expect(r['texto'], contains('Parte 1. [p1] Parte I · 1 capítulos'));
+      expect(r['texto'], contains('[c1] Pó'));
+      expect(r['texto'], isNot(contains('batidas 1/1')));
+      expect(r['texto'], isNot(contains('Segredo')));
+      for (final (tool, args) in bookTools) {
+        if (const {
+          'estrutura',
+          'diagnostico',
+          'comparar_versoes',
+          'propostas',
+        }.contains(tool)) {
+          expect((await c.call(tool, args))?['erro'], isNull, reason: tool);
+          continue;
+        }
+        final r = (await c.call(tool, args))!;
+        expect(r['erro'], 'sim', reason: tool);
+        expect(r['texto'], isNot(contains('desce')), reason: tool);
+        expect(r['texto'], isNot(contains('Segredo')), reason: tool);
+      }
+      // Sugerir não dá as batidas, nem de carona num capítulo novo.
+      ai.setCanSuggest(dir, true);
+      for (final (tool, args) in [
+        bookTools[9],
+        bookTools[10],
+        (
+          'propor_estrutura',
+          {
+            'motivo': 'x',
+            'passos': [
+              {
+                'acao': 'criar_capitulo',
+                'titulo': 'N',
+                'batidas': ['b'],
+              },
+            ],
+          },
+        ),
+      ]) {
+        expect((await c.call(tool, args))?['texto'], contains('batidas e as'));
+      }
+      expect(ai.proposals.all, isEmpty);
+
+      ai.setCan(AiGrant.plan, dir, true);
+      expect((await c.call('estrutura'))?['texto'], contains('batidas 1/1'));
+      expect(
+        (await c.call('batidas'))?['texto'],
+        contains('[x] desce ao poço'),
+      );
+      expect((await c.call('rascunhos'))?['erro'], 'sim');
+      ai.setCan(AiGrant.drafts, dir, true);
+      expect((await c.call('rascunhos'))?['texto'], contains('[r1] Segredo'));
+      final read = (await c.call('rascunhos', {'id': 'r1'}))!;
+      expect(read['texto'], contains('Um poço secreto.'));
+      expect(read['texto'], isNot(contains(h.dir.path)));
+      // Um capítulo não se lê por aqui, nem um caminho.
+      for (final id in ['c1', '../livro.json', 7]) {
+        expect((await c.call('rascunhos', {'id': id}))?['erro'], 'sim');
+      }
+      // As licenças ficam guardadas, e tirar a leitura leva todas.
+      final other = service();
+      expect(AiGrant.values.every((g) => other.can(g, dir)), isTrue);
+      ai.setCanRead(dir, false);
+      ai.setCanRead(dir, true);
+      expect(AiGrant.values.any((g) => ai.can(g, dir)), isFalse);
+    },
+  );
+
+  test('D-165 Quando a IA propõe mover, então nada muda até a pessoa aceitar; '
+      'ela aceita, desfaz, e a IA fica sabendo', () async {
+    final c = await on();
+    ai.setCanSuggest(dir, true);
+    String tree() => h.workspace.book.book!.chapters.map((c) => c.id).join(' ');
+    final args = {
+      'motivo': 'O sal vem antes.',
+      'passos': [
+        {'acao': 'mover', 'id': 'p1', 'antes_de': 'c1'},
+        {'acao': 'renomear', 'id': 'c1', 'titulo': 'Poeira'},
+      ],
+    };
+    final said = (await c.call('propor_estrutura', args))!;
+    expect(said['erro'], isNull, reason: '${said['texto']}');
+    expect(tree(), 'c1 c2');
+    final p = ai.proposals.all.single;
+    expect(
+      (p.state, p.program, p.why),
+      (ProposalState.waiting, 'Claude', 'O sal vem antes.'),
+    );
+    // Outro Quill a encontra, no livro.
+    expect(service().proposals.waiting, 1);
+
+    expect(await ai.proposals.accept(p), isNull);
+    expect(tree(), 'c2 c1');
+    expect(h.workspace.book.book!.find('c1')!.$1.title, 'Poeira');
+    expect(readBook(dir).chapters.map((c) => c.id), ['c2', 'c1']);
+    expect((await c.call('propostas'))?['texto'], contains('aceita: O sal'));
+
+    expect(ai.proposals.canUndo(p), isTrue);
+    expect(await ai.proposals.undo(p), isTrue);
+    expect(tree(), 'c1 c2');
+    expect(h.workspace.book.book!.find('c1')!.$1.title, 'Pó');
+    expect((await c.call('propostas'))?['texto'], contains('desfeita'));
+    // Aceita e já com resposta: não se aceita de novo.
+    expect((await ai.proposals.accept(p))?.problem, ApplyProblem.stale);
+  });
+
+  test(
+    'D-165 Dado que a pessoa mexeu no livro depois, então a proposta que não '
+    'vale mais não entra, e não se desfaz por cima do que ela fez',
+    () async {
+      final c = await on();
+      ai.setCanSuggest(dir, true);
+      final move = {
+        'motivo': 'x',
+        'passos': [
+          {'acao': 'mover', 'id': 'c1', 'parte': 'p1'},
+        ],
+      };
+      await c.call('propor_estrutura', move);
+      final p = ai.proposals.all.single;
+      expect(await ai.proposals.accept(p), isNull);
+      h.workspace.book.move('c1', partId: 'p1', index: 0);
+      expect(ai.proposals.canUndo(p), isFalse);
+      expect(await ai.proposals.undo(p), isFalse);
+
+      await c.call('propor_estrutura', {
+        'motivo': 'x',
+        'passos': [
+          {'acao': 'renomear', 'id': 'c2', 'titulo': 'Y'},
+        ],
+      });
+      final q = ai.proposals.all.first;
+      await h.workspace.removeChapter('c2');
+      final before = File('$dir/livro.json').readAsStringSync();
+      expect((await ai.proposals.accept(q))?.problem, ApplyProblem.stale);
+      expect(File('$dir/livro.json').readAsStringSync(), before);
+      expect(q.state, ProposalState.waiting);
+      ai.proposals.refuse(q);
+      expect((await c.call('propostas'))?['texto'], contains('recusada'));
+    },
+  );
+
+  test('D-165 Dado um plano que não vale, então a recusa diz o passo e nada '
+      'espera a pessoa', () async {
+    final c = await on();
+    ai.setCanSuggest(dir, true);
+    Map<String, Object?> cut(int at, String was) => {
+      'motivo': 'x',
+      'passos': [
+        {
+          'acao': 'partir',
+          'capitulo': 'c1',
+          'paragrafo': at,
+          'antes': was,
+          'titulo': 'N',
+        },
+      ],
+    };
+    for (final (args, why) in [
+      (cut(2, 'Três'), 'não começa'),
+      (cut(9, 'Dois'), 'não começa'),
+      ({'motivo': 'x', 'passos': <Object?>[]}, 'passos'),
+      (
+        {
+          'passos': [
+            {'acao': 'renomear', 'id': 'c1', 'titulo': 'Z'},
+          ],
+        },
+        '`motivo`',
+      ),
+      (
+        {
+          'motivo': 'x',
+          'passos': [
+            {'acao': 'renomear', 'id': 'c1', 'titulo': 'Pó'},
+          ],
+        },
+        'ficaria igual',
+      ),
+      (
+        {
+          'motivo': 'x',
+          'passos': [
+            {'acao': 'para_rascunhos', 'id': 'zz'},
+          ],
+        },
+        'Passo 1',
+      ),
+    ]) {
+      final r = (await c.call('propor_estrutura', args))!;
+      expect(r['erro'], 'sim', reason: why);
+      expect(r['texto'], contains(why));
+    }
+    expect(ai.proposals.all, isEmpty);
+    // O que vale entra, e ela mesma pode retirar.
+    expect((await c.call('propor_estrutura', cut(2, 'Dois')))?['erro'], isNull);
+    final id = ai.proposals.all.single.id;
+    expect((await c.call('retirar_proposta', {'id': id}))?['erro'], isNull);
+    expect((await c.call('retirar_proposta', {'id': id}))?['erro'], 'sim');
+    expect(ai.proposals.waiting, 0);
+  });
+
+  test('D-165 As batidas propostas entram só com o aceite, e voltam', () async {
+    final c = await on();
+    ai
+      ..setCanSuggest(dir, true)
+      ..setCan(AiGrant.plan, dir, true);
+    h.workspace.book.setBeats('c1', [Beat('desce', done: true)]);
+    List<Beat> beats() => h.workspace.book.book!.find('c1')!.$1.beats;
+    await c.call('propor_batidas', {
+      'capitulo': 'c1',
+      'batidas': ['sobe', 'desce'],
+      'substituir': true,
+      'motivo': 'x',
+    });
+    expect(beats(), hasLength(1));
+    final p = ai.proposals.all.single;
+    expect(await ai.proposals.accept(p), isNull);
+    expect(
+      [for (final b in beats()) (b.text, b.done)],
+      [('sobe', false), ('desce', true)],
+    );
+    expect(await ai.proposals.undo(p), isTrue);
+    expect(beats().single.text, 'desce');
+  });
+
+  test('D-165 Uma caixa de propostas estragada é uma caixa vazia', () {
+    for (final bad in ['{', '[]', '{"propostas":[7,{"id":"x"}]}']) {
+      File('$dir/propostas.json').writeAsStringSync(bad);
+      expect(service().proposals.all, isEmpty);
+    }
+  });
+
+  test('D-165 As contas e as versões não levam um caminho', () async {
+    final c = await on();
+    final d = (await c.call('diagnostico', {'capitulo': 'c1'}))!;
+    expect(d['texto'], contains('palavras em 2 parágrafos'));
+    final node = h.workspace.book.book!.find('c1')!.$1;
+    final s = await h.workspace.takeSnapshot(node, name: 'antes');
+    writeOdtStub('$dir/capitulos/c1.odt', ['Um mar.', 'Dois * dois.']);
+    final list = (await c.call('comparar_versoes', {'capitulo': 'c1'}))!;
+    expect(list['texto'], contains('antes'));
+    expect(list['texto'], isNot(contains(h.dir.path)));
+    final r = (await c.call('comparar_versoes', {
+      'capitulo': 'c1',
+      'versao': s!.file.replaceFirst('.odt', ''),
+    }))!;
+    expect(r['erro'], isNull);
+    expect(r['texto'], contains('mar'));
+    expect(
+      (await c.call('comparar_versoes', {
+        'capitulo': 'c1',
+        'versao': '../../livro',
+      }))?['erro'],
+      'sim',
     );
   });
 }
