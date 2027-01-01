@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../document/document_controller.dart';
 import 'ai_flows.dart';
+import 'book_flows.dart';
 import 'document_flows.dart';
 import '../../organisms/file_panel.dart' show FileSection;
 import '../../organisms/preferences_view.dart' show PreferencesSection;
@@ -17,6 +18,29 @@ mixin FlowDelegates {
   LayoutFlows get layoutFlows;
   PanelsController get panels;
   AiFlows get aiFlows;
+  BookFlows get bookFlows;
+
+  /// O painel Notificações (D-168); fechar devolve o foco ao texto.
+  bool get noticesOpen => panels.notices;
+  void toggleNotices() {
+    panels.toggleNotices();
+    if (!panels.notices) bookFlows.scope.focusDocument();
+  }
+
+  void newBook() => unawaited(bookFlows.newBook());
+  void openBook() => unawaited(bookFlows.openBook());
+  void importManuscript() => unawaited(bookFlows.importManuscript());
+  void newChapter() => unawaited(bookFlows.newChapter());
+  void newPart() => bookFlows.newPart();
+  void newScene() => unawaited(bookFlows.newScene());
+  void convertScenes() => unawaited(bookFlows.convertScenes());
+  void splitChapter() => unawaited(bookFlows.splitChapter());
+  void joinChapter() => unawaited(bookFlows.joinChapter());
+  void takeSnapshot() => unawaited(bookFlows.takeSnapshot());
+  void showSnapshots() => unawaited(bookFlows.showSnapshots());
+  void showGoals() => bookFlows.showGoals();
+  void compileBook() => bookFlows.compileBook();
+  void takeToPhone() => bookFlows.takeToPhone();
 
   void openFilePanel() => panels.openFile(null);
   void managePlugins() =>

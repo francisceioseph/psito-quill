@@ -66,6 +66,9 @@ class FakeQuillKit implements QuillKit {
   @override
   Stream<KitEvent> get events => _events.stream;
 
+  /// Todo salvar falha, como com o disco cheio.
+  bool failSaves = false;
+
   // O stream é síncrono (os testes veem o efeito na hora). Um ouvinte que
   // chama o kit de dentro de um evento enfileira a resposta, como no motor
   // de verdade, em vez de disparar no meio do outro.
@@ -1227,6 +1230,10 @@ class FakeQuillKit implements QuillKit {
   @override
   void saveAs(String path, String format) {
     saved.add((path, format));
+    if (failSaves) {
+      _emit(const SaveFailed('disco cheio'));
+      return;
+    }
     if (holdSaves) {
       _heldSave = path;
       return;

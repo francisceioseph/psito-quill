@@ -14,6 +14,7 @@ import '../../../commands/commands_view.dart';
 import '../../../document/document_controller.dart';
 import '../../../document/workspace.dart';
 import '../../../files/app_window.dart';
+import '../../../notices/notice_center.dart';
 import '../../../settings/settings.dart';
 import '../../../book/book_controller.dart';
 import '../../organisms/comments_panel.dart';
@@ -40,6 +41,7 @@ class SlotsEnv {
     required this.scrollController,
     required this.showMemory,
     required this.panels,
+    required this.notices,
     required this.commands,
     required this.actions,
     required this.bookFlows,
@@ -70,6 +72,9 @@ class SlotsEnv {
   final ScrollController? scrollController;
   final bool showMemory;
   final PanelsController panels;
+
+  /// Os avisos da sessão (D-168).
+  final NoticeCenter notices;
 
   /// O registro de comandos (só existe depois do primeiro `didChangeDependencies`).
   final CommandRegistry Function() commands;

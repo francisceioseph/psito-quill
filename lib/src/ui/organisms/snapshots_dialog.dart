@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../notices/notice_center.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../book/book.dart';
 import '../../book/snapshots.dart';
@@ -39,7 +40,7 @@ Future<SnapshotCompareRequest?> showSnapshotsDialog(
   BuildContext context, {
   required Workspace workspace,
   required BookNode chapter,
-  required void Function(String text) onNotice,
+  required NoticeSink onNotice,
   List<BookNode> choices = const [],
 }) => showWDialog<SnapshotCompareRequest>(
   context,
@@ -64,7 +65,7 @@ class _SnapshotsDialog extends StatefulWidget {
   /// "Versões antigas" (D-113): os documentos do livro, para trocar de qual
   /// se veem os instantâneos. Vazio: só o [chapter].
   final List<BookNode> choices;
-  final void Function(String text) onNotice;
+  final NoticeSink onNotice;
 
   @override
   State<_SnapshotsDialog> createState() => _SnapshotsDialogState();
@@ -93,7 +94,7 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
     if (!mounted) return;
     _working = false;
     if (s == null) {
-      widget.onNotice(l10n.snapshotFailed);
+      widget.onNotice(l10n.snapshotFailed, failed: true);
     } else {
       _name.clear();
     }
@@ -150,6 +151,7 @@ class _SnapshotsDialogState extends State<_SnapshotsDialog> {
     if (!mounted) return;
     widget.onNotice(
       ok ? l10n.snapshotRestored(when) : l10n.snapshotRestoreFailed,
+      failed: !ok,
     );
     if (ok) {
       Navigator.pop(context);

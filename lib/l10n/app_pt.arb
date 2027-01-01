@@ -2416,5 +2416,17 @@
   "phoneConflictTitle": "o título, que também mudou aqui",
   "phoneSnapshotRestored": "Antes de voltar pelo telefone",
   "phoneConflictCopy": "Copiar",
-  "phoneConflictsDismiss": "Já vi, limpar a lista"
+  "phoneConflictsDismiss": "Já vi, limpar a lista",
+  "noticesTitle": "Notificações",
+  "noticesClose": "Fechar as notificações",
+  "noticesClear": "Limpar tudo",
+  "noticesEmpty": "Nada por aqui. O que o Quill avisar fica neste painel até você fechar o app.",
+  "noticeDismiss": "Fechar o aviso",
+  "noticeSaveFailed": "Não foi possível salvar {name}: {detail}",
+  "@noticeSaveFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+  "noticesUnread": "{count, plural, =1{Notificações: 1 não lida} other{Notificações: {count} não lidas}}",
+  "@noticesUnread": {"placeholders": {"count": {"type": "int"}}},
+  "noticeRepeated": "{time} · {count} vezes",
+  "@noticeRepeated": {"placeholders": {"time": {"type": "String"}, "count": {"type": "int"}}},
+  "noticeProblem": "Falha"
 }

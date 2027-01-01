@@ -1575,5 +1575,14 @@
   "phoneConflictTitle": "the title, which also changed here",
   "phoneSnapshotRestored": "Before restoring from the phone",
   "phoneConflictCopy": "Copy",
-  "phoneConflictsDismiss": "Got it, clear the list"
+  "phoneConflictsDismiss": "Got it, clear the list",
+  "noticesTitle": "Notifications",
+  "noticesClose": "Close notifications",
+  "noticesClear": "Clear all",
+  "noticesEmpty": "Nothing here. What Quill tells you stays in this panel until you close the app.",
+  "noticeDismiss": "Close this notice",
+  "noticeSaveFailed": "Could not save {name}: {detail}",
+  "noticesUnread": "{count, plural, =1{Notifications: 1 unread} other{Notifications: {count} unread}}",
+  "noticeRepeated": "{time} · {count} times",
+  "noticeProblem": "Failure"
 }

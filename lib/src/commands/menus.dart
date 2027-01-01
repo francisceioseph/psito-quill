@@ -90,6 +90,8 @@ List<MenuSpec> editorMenus(
       ViewCommandIds.stylesPanel,
       ViewCommandIds.comments,
       ViewCommandIds.changes,
+      null,
+      ViewCommandIds.notices,
     ]),
     ViewCommandIds.inspector,
     MenuSpec(l10n.menuFormatPanel, const [

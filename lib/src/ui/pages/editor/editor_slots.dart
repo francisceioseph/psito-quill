@@ -12,6 +12,7 @@ import '../../../document/document_controller.dart';
 import '../../atoms/w_label.dart';
 import '../../atoms/w_button.dart';
 import '../../molecules/info_banner.dart';
+import '../../molecules/notice_bell.dart';
 import '../../organisms/beats_panel.dart';
 import '../../organisms/classic_bars.dart';
 import '../../organisms/corkboard.dart';
@@ -20,6 +21,7 @@ import '../../organisms/file_panel.dart';
 import '../../organisms/inspector.dart';
 import '../../organisms/nav_rail.dart';
 import '../../organisms/note_sheet_panel.dart';
+import '../../organisms/notice_layer.dart';
 import '../../organisms/ribbon.dart';
 import '../../organisms/roteiro_view.dart';
 import '../../organisms/start_screen.dart';
@@ -66,6 +68,16 @@ class EditorSlots {
     ),
   );
 
+  Widget _bell() =>
+      NoticeBell(center: env.notices, onPressed: env.actions.toggleNotices);
+
+  /// Os avisos por cima do meio da página (D-168).
+  Widget overlay(Widget middle) => NoticeLayer(
+    center: env.notices,
+    onClosePanel: env.actions.toggleNotices,
+    child: middle,
+  );
+
   Widget _classicBars(AppLocalizations l10n) {
     final commands = env.commands();
     return Column(
@@ -75,6 +87,7 @@ class EditorSlots {
           commands: commands,
           onRan: env.afterCommand,
           extraMenus: [themeMenu(commands, l10n)],
+          trailing: _bell(),
         ),
         ClassicToolbars(
           commands: commands,
@@ -112,6 +125,7 @@ class EditorSlots {
       recentFonts: s.recentFonts,
       onFontUsed: s.useFont,
       trailing: [
+        _bell(),
         WToggle(
           icon: Symbols.dark_mode_rounded,
           label: l10n.commandDarkMode,

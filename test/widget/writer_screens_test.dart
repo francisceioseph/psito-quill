@@ -16,10 +16,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
+import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
 import 'package:psito_quill/src/ui/organisms/binder_panel.dart';
 import 'package:psito_quill/src/ui/organisms/classic_bars.dart';
 import 'package:psito_quill/src/ui/organisms/file_panel.dart';
+import 'package:psito_quill/src/ui/organisms/notice_layer.dart';
 import 'package:psito_quill/src/ui/organisms/ribbon.dart';
 
 import '../support/harness.dart';
@@ -260,6 +262,25 @@ void main() {
       await _shot(tester, '$theme-16b-ia');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await _settle(tester);
+      // Os avisos (D-168): no canto, e no painel que os guarda.
+      final notices = tester
+          .widget<NoticeLayer>(find.byType(NoticeLayer))
+          .center;
+      h.doc.notice('3 separadores de cena convertidos.');
+      h.doc.notice('3 separadores de cena convertidos.');
+      notices
+        ..post(
+          'Não foi possível salvar O poço: o disco está cheio',
+          problem: true,
+        )
+        ..post(
+          'A IA sugeriu mudanças em 3 parágrafos de “O poço”.',
+          actionLabel: 'Ver',
+          action: () {},
+        );
+      await _settle(tester);
+      await _shot(tester, '$theme-18-aviso');
+      await command('exibir.notificacoes', '19-notificacoes');
       await command('exibir.zen', '17-zen', again: false);
     });
   }

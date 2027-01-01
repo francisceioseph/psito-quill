@@ -643,6 +643,10 @@ class _NoView implements EditorViewActions {
   @override
   void toggleStatusBar() {}
   @override
+  void toggleNotices() {}
+  @override
+  bool noticesOpen = false;
+  @override
   bool statusBarShown = true;
   @override
   String pageLayout = 'uma';

@@ -12,6 +12,7 @@ import '../../commands/commands_view.dart';
 import '../../document/document_controller.dart';
 import '../../document/workspace.dart';
 import '../../files/app_window.dart';
+import '../../notices/notice_center.dart';
 import '../../settings/settings.dart';
 import '../organisms/document_view.dart';
 import '../organisms/find_panel.dart';
@@ -33,6 +34,7 @@ import 'editor/document_flows.dart';
 import 'editor/flow_delegates.dart';
 import 'editor/flow_scope.dart';
 import 'editor/layout_flows.dart';
+import 'editor/notice_flows.dart';
 import 'editor/page_keys.dart';
 import 'editor/panels_controller.dart';
 import 'editor/ai_flows.dart';
@@ -97,6 +99,7 @@ class _EditorPageState extends State<EditorPage>
     doc.onLinkClicked = openLink;
     _phoneFlows.start();
     aiFlows.start();
+    _noticeFlows.start();
   }
 
   // ------------------------- os fluxos de diálogo (a página só repassa) --
@@ -105,6 +108,15 @@ class _EditorPageState extends State<EditorPage>
     context: () => context,
     mounted: () => mounted,
     focusDocument: _focusDocument,
+    notices: NoticeCenter(),
+  );
+
+  late final _noticeFlows = NoticeFlows(
+    workspace: widget.workspace,
+    settings: widget.settings,
+    scope: _flowScope,
+    panels: _panels,
+    documentName: _documentName,
   );
 
   void _focusDocument() => _docFocus.requestFocus();
@@ -143,6 +155,7 @@ class _EditorPageState extends State<EditorPage>
     scrollController: widget.scrollController,
     showMemory: widget.showMemory,
     panels: _panels,
+    notices: _flowScope.notices,
     commands: () => _commands!,
     actions: this,
     bookFlows: _bookFlows,
@@ -324,33 +337,7 @@ class _EditorPageState extends State<EditorPage>
   );
 
   @override
-  void newBook() => unawaited(_bookFlows.newBook());
-  @override
-  void openBook() => unawaited(_bookFlows.openBook());
-  @override
-  void importManuscript() => unawaited(_bookFlows.importManuscript());
-  @override
-  void newChapter() => unawaited(_bookFlows.newChapter());
-  @override
-  void newPart() => _bookFlows.newPart();
-  @override
-  void newScene() => unawaited(_bookFlows.newScene());
-  @override
-  void convertScenes() => unawaited(_bookFlows.convertScenes());
-  @override
-  void splitChapter() => unawaited(_bookFlows.splitChapter());
-  @override
-  void joinChapter() => unawaited(_bookFlows.joinChapter());
-  @override
-  void takeSnapshot() => unawaited(_bookFlows.takeSnapshot());
-  @override
-  void showSnapshots() => unawaited(_bookFlows.showSnapshots());
-  @override
-  void showGoals() => _bookFlows.showGoals();
-  @override
-  void compileBook() => _bookFlows.compileBook();
-  @override
-  void takeToPhone() => _bookFlows.takeToPhone();
+  BookFlows get bookFlows => _bookFlows;
 
   /// Os atalhos escolhidos que o registro já recebeu (D-093).
   Map<String, String>? _appliedShortcuts;
@@ -539,6 +526,7 @@ class _EditorPageState extends State<EditorPage>
     if (doc.onLinkClicked == openLink) doc.onLinkClicked = null;
     _phoneFlows.dispose();
     aiFlows.dispose();
+    _noticeFlows.dispose();
     _sync.releaseSound();
     widget.settings.removeListener(_onSettings);
     books.removeListener(_onBook);
@@ -664,6 +652,7 @@ class _EditorPageState extends State<EditorPage>
             rightRail: _slots.rightRail(l10n, frame, key),
             banner: _slots.banner(l10n),
             body: _slots.body(context, l10n),
+            overlay: _slots.overlay,
             statusBar: _slots.status.statusBar(context, (
               statusKey,
               aiFlows.value,

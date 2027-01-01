@@ -11,6 +11,7 @@ import 'package:psito_quill/src/ai/ai_broker.dart' show AiDeed;
 import 'package:psito_quill/src/ai/ai_service.dart';
 import 'package:psito_quill/src/app.dart';
 import 'package:psito_quill/src/book/book.dart';
+import 'package:psito_quill/src/ui/molecules/notice_toast.dart';
 import 'package:psito_quill/src/ui/organisms/ai_section.dart';
 import 'package:psito_quill/src/ui/organisms/changes_panel.dart';
 import 'package:psito_quill/src/ui/organisms/preferences_view.dart';
@@ -258,8 +259,8 @@ void main() {
         findsOneWidget,
       );
 
-      // O aviso sai sozinho, e não fica por cima da barra.
-      await tester.pump(const Duration(seconds: 5));
+      // O aviso sai sozinho, depois do tempo de quem tem um botão (D-168).
+      await tester.pump(NoticeToast.staysToAct);
       await tester.pumpAndSettle();
       expect(find.textContaining('Uma IA se conectou ao Quill'), findsNothing);
       await tester.tap(find.text('IA conectada: lendo'));

@@ -9223,6 +9223,60 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Já vi, limpar a lista'**
   String get phoneConflictsDismiss;
+
+  /// No description provided for @noticesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notificações'**
+  String get noticesTitle;
+
+  /// No description provided for @noticesClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar as notificações'**
+  String get noticesClose;
+
+  /// No description provided for @noticesClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar tudo'**
+  String get noticesClear;
+
+  /// No description provided for @noticesEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada por aqui. O que o Quill avisar fica neste painel até você fechar o app.'**
+  String get noticesEmpty;
+
+  /// No description provided for @noticeDismiss.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar o aviso'**
+  String get noticeDismiss;
+
+  /// No description provided for @noticeSaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar {name}: {detail}'**
+  String noticeSaveFailed(String name, String detail);
+
+  /// No description provided for @noticesUnread.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Notificações: 1 não lida} other{Notificações: {count} não lidas}}'**
+  String noticesUnread(int count);
+
+  /// No description provided for @noticeRepeated.
+  ///
+  /// In pt, this message translates to:
+  /// **'{time} · {count} vezes'**
+  String noticeRepeated(String time, int count);
+
+  /// No description provided for @noticeProblem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha'**
+  String get noticeProblem;
 }
 
 class _AppLocalizationsDelegate

@@ -21,6 +21,7 @@ Escrita em 06/12/2026, sobre o commit do splash (`8b79566`). Esta é a **primeir
 | 2.1.1 Teclado | sim | os átomos têm `FocusableActionDetector`; a grade da tabela tem setas e Enter | passa nos átomos; **aberto** um inventário de tudo o que só o mouse faz |
 | 2.1.2 Sem armadilha de foco | sim | — | **aberto** (o inventário do Tab por diálogo) |
 | 2.1.4 Atalhos de uma tecla | sim | os atalhos são trocáveis (`shortcut_dialog`) | passa |
+| 2.2.1 Tempo ajustável | sim | o aviso do canto espera com o mouse por cima, a falha não some, e todos ficam no painel Notificações (`notices_test`) | passa |
 | 2.2.2 Pausar, parar, ocultar | sim | o cursor pisca sem tempo; sem animação longa; "reduzir movimento" existe | passa |
 | 2.3.3 Animação por interação | sim | `Settings.reduceMotion` | passa |
 | 2.4.3 Ordem do foco | sim | — | **aberto** |
@@ -35,7 +36,7 @@ Escrita em 06/12/2026, sobre o commit do splash (`8b79566`). Esta é a **primeir
 | 3.2.1 / 3.2.2 Foco e entrada previsíveis | sim | nenhum diálogo age só por receber o foco | passa (revisão do código, sem teste) |
 | 3.3.1 / 3.3.2 / 3.3.3 Erros e instruções | sim | os diálogos de erro têm o texto e a saída | **aberto**: inventário |
 | 4.1.2 Nome, papel e valor | sim | `a11y_targets_test` e `fase2b_a11y_test` | passa na tela do editor |
-| 4.1.3 Mensagens de estado | sim | a grade da tabela e o contador de palavras são `liveRegion` | **aberto**: conferir com o Orca (à mão) |
+| 4.1.3 Mensagens de estado | sim | a grade da tabela e o contador de palavras são `liveRegion`; o aviso do canto também (D-168) | **aberto**: conferir com o Orca (à mão) |
 
 ## O que a auditoria mudou
 

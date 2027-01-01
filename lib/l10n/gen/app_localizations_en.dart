@@ -5373,4 +5373,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneConflictsDismiss => 'Got it, clear the list';
+
+  @override
+  String get noticesTitle => 'Notifications';
+
+  @override
+  String get noticesClose => 'Close notifications';
+
+  @override
+  String get noticesClear => 'Clear all';
+
+  @override
+  String get noticesEmpty =>
+      'Nothing here. What Quill tells you stays in this panel until you close the app.';
+
+  @override
+  String get noticeDismiss => 'Close this notice';
+
+  @override
+  String noticeSaveFailed(String name, String detail) {
+    return 'Could not save $name: $detail';
+  }
+
+  @override
+  String noticesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications: $count unread',
+      one: 'Notifications: 1 unread',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String noticeRepeated(String time, int count) {
+    return '$time · $count times';
+  }
+
+  @override
+  String get noticeProblem => 'Failure';
 }

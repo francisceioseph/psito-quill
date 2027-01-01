@@ -10,6 +10,7 @@ import '../../../book/book_controller.dart';
 import '../../organisms/doc_tabs.dart';
 import '../../organisms/document_view.dart';
 import '../../organisms/inspector.dart';
+import '../../organisms/notice_layer.dart';
 import '../../organisms/reading_view.dart';
 import '../../organisms/ruler.dart';
 import '../../organisms/zen_view.dart';
@@ -52,56 +53,31 @@ class EditorScreens {
   Widget zenView(BuildContext context, AppLocalizations l10n) {
     final s = env.settings;
     final w = doc.wordCount;
-    return ZenView(
-      words: switch ([
-        if (w != null) l10n.statusWords(w.words),
-        if ((books.book?.goals.daily, env.bookFlows.writtenToday) case (
-          final goal?,
-          final today?,
-        ))
-          l10n.zenGoal(
-            MaterialLocalizations.of(context).formatDecimal(today),
-            MaterialLocalizations.of(context).formatDecimal(goal),
-          ),
-      ]) {
-        [] => null,
-        final parts => parts.join(' · '),
-      },
-      focus: s.zenFocus,
-      typewriter: s.zenTypewriter,
-      onFocus: () => s.zenFocus = !s.zenFocus,
-      onTypewriter: () => s.zenTypewriter = !s.zenTypewriter,
-      sound: s.typewriterSound,
-      onSound: () => s.typewriterSound = !s.typewriterSound,
-      onPaper: () => s.zenFamily = nextZenFamily(s.zenFamily),
-      child: DocumentView(
-        doc: doc,
-        commands: env.commands(),
-        focusNode: env.docFocus,
-        semanticLabel: l10n.documentArea,
-        scrollController: env.scrollController,
-        viewport: env.viewport,
-        typewriter: s.zenTypewriter,
-        sounds: s.zenTypewriter && s.typewriterSound,
-        focusLines: s.zenFocus ? 2 : 0,
-        caretWidth: s.caretWidth.toDouble(),
-        caretBlink: s.caretBlink,
-      ),
-    );
-  }
-
-  /// O modo Leitura (D-089): só a página, com uma barrinha em cima (o
-  /// título, a página e o sair). Sem faixa, painéis, trilho nem réguas.
-  Widget readingView(BuildContext context, AppLocalizations l10n) =>
-      ReadingView(
-        title: env.windowTitle(l10n),
-        page: switch (doc.page) {
-          (final page, final pages) => l10n.statusPage(page, pages),
-          null => null,
+    return NoticeLayer(
+      center: env.notices,
+      onlyProblems: true,
+      child: ZenView(
+        words: switch ([
+          if (w != null) l10n.statusWords(w.words),
+          if ((books.book?.goals.daily, env.bookFlows.writtenToday) case (
+            final goal?,
+            final today?,
+          ))
+            l10n.zenGoal(
+              MaterialLocalizations.of(context).formatDecimal(today),
+              MaterialLocalizations.of(context).formatDecimal(goal),
+            ),
+        ]) {
+          [] => null,
+          final parts => parts.join(' · '),
         },
-        onExit: () => env.actions.setEditMode(
-          doc.tracking ? EditMode.review : EditMode.editing,
-        ),
+        focus: s.zenFocus,
+        typewriter: s.zenTypewriter,
+        onFocus: () => s.zenFocus = !s.zenFocus,
+        onTypewriter: () => s.zenTypewriter = !s.zenTypewriter,
+        sound: s.typewriterSound,
+        onSound: () => s.typewriterSound = !s.typewriterSound,
+        onPaper: () => s.zenFamily = nextZenFamily(s.zenFamily),
         child: DocumentView(
           doc: doc,
           commands: env.commands(),
@@ -109,8 +85,40 @@ class EditorScreens {
           semanticLabel: l10n.documentArea,
           scrollController: env.scrollController,
           viewport: env.viewport,
-          caretWidth: env.settings.caretWidth.toDouble(),
-          caretBlink: env.settings.caretBlink,
+          typewriter: s.zenTypewriter,
+          sounds: s.zenTypewriter && s.typewriterSound,
+          focusLines: s.zenFocus ? 2 : 0,
+          caretWidth: s.caretWidth.toDouble(),
+          caretBlink: s.caretBlink,
+        ),
+      ),
+    );
+  }
+
+  /// O modo Leitura (D-089): só a página, com uma barrinha em cima (o
+  /// título, a página e o sair). Sem faixa, painéis, trilho nem réguas.
+  Widget readingView(BuildContext context, AppLocalizations l10n) =>
+      NoticeLayer(
+        center: env.notices,
+        child: ReadingView(
+          title: env.windowTitle(l10n),
+          page: switch (doc.page) {
+            (final page, final pages) => l10n.statusPage(page, pages),
+            null => null,
+          },
+          onExit: () => env.actions.setEditMode(
+            doc.tracking ? EditMode.review : EditMode.editing,
+          ),
+          child: DocumentView(
+            doc: doc,
+            commands: env.commands(),
+            focusNode: env.docFocus,
+            semanticLabel: l10n.documentArea,
+            scrollController: env.scrollController,
+            viewport: env.viewport,
+            caretWidth: env.settings.caretWidth.toDouble(),
+            caretBlink: env.settings.caretBlink,
+          ),
         ),
       );
 

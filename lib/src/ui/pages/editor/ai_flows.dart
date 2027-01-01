@@ -106,18 +106,6 @@ class AiFlows extends ValueNotifier<(bool, bool, int)> {
     }
   }
 
-  void _tell(String text, VoidCallback see) {
-    // Só o último interessa: não fazem fila.
-    ScaffoldMessenger.maybeOf(_scope.context())
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          behavior: SnackBarBehavior.floating,
-          // Com um botão, ele ficaria até alguém fechar, por cima da barra.
-          persist: false,
-          action: SnackBarAction(label: _l10n.aiConnectedSee, onPressed: see),
-        ),
-      );
-  }
+  void _tell(String text, VoidCallback see) =>
+      _scope.notices.post(text, actionLabel: _l10n.aiConnectedSee, action: see);
 }

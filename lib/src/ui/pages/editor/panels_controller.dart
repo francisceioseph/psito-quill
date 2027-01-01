@@ -58,6 +58,9 @@ class PanelsController extends ChangeNotifier {
   /// A Ficha (D-114) fechada pela pessoa: volta na próxima vez que ela pedir.
   bool sheetHidden = false;
 
+  /// O painel Notificações (D-168), por cima do que houver à direita.
+  bool notices = false;
+
   /// As marcas de parágrafo e de espaço (o Revelar).
   bool reveal = false;
 
@@ -168,6 +171,11 @@ class PanelsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void toggleNotices() {
+    notices = !notices;
+    notifyListeners();
+  }
+
   void toggleBeats() {
     beats = !beats;
     notifyListeners();
@@ -181,6 +189,7 @@ class PanelsController extends ChangeNotifier {
     beats,
     sheetHidden,
     reveal,
+    notices,
     find != null,
     left,
   );

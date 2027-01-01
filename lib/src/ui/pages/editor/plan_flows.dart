@@ -37,6 +37,7 @@ class PlanFlows implements PlanViewActions {
       _notice(
         AppLocalizations.of(scope.context())
             .notesMigrationFailed(names.join(', ')),
+        failed: true,
       );
     };
   }
@@ -98,7 +99,9 @@ class PlanFlows implements PlanViewActions {
     final node = draft
         ? await workspace.newDraft(l10n.newDraftTitle)
         : await workspace.newReference(l10n.newReferenceTitle);
-    if (node == null && scope.mounted()) _notice(l10n.bookErrorWrite);
+    if (node == null && scope.mounted()) {
+      _notice(l10n.bookErrorWrite, failed: true);
+    }
   }
 
   /// O rascunho da tela vira capítulo, pela janela "Promover a capítulo".
@@ -124,7 +127,7 @@ class PlanFlows implements PlanViewActions {
       replaceId: choice.replaceId,
     );
     if (!ok && scope.mounted()) {
-      _notice(AppLocalizations.of(scope.context()).promoteFailed);
+      _notice(AppLocalizations.of(scope.context()).promoteFailed, failed: true);
     }
   }
 
@@ -138,11 +141,12 @@ class PlanFlows implements PlanViewActions {
   Future<void> demote(String id) async {
     final ok = await workspace.demoteChapter(id);
     if (!ok && scope.mounted()) {
-      _notice(AppLocalizations.of(scope.context()).demoteFailed);
+      _notice(AppLocalizations.of(scope.context()).demoteFailed, failed: true);
     }
   }
 
-  void _notice(String text) => _doc.notice(text);
+  void _notice(String text, {bool failed = false}) =>
+      _doc.notice(text, failed: failed);
 
   /// O menu de um rascunho ou de uma referência no fichário.
   void looseAction(BookNode node, LooseAction action) {
@@ -207,6 +211,7 @@ class PlanFlows implements PlanViewActions {
           : r.newChapters.isEmpty
           ? l10n.importProjectDone
           : l10n.importProjectNewChapters(r.newChapters.join(', ')),
+      failed: !r.ok,
     );
   }());
 
@@ -237,7 +242,10 @@ class PlanFlows implements PlanViewActions {
   void newNote(String name, NoteKind kind) => unawaited(() async {
     final note = await workspace.newNote(name, kind);
     if (note == null && scope.mounted()) {
-      _notice(AppLocalizations.of(scope.context()).bookErrorWrite);
+      _notice(
+        AppLocalizations.of(scope.context()).bookErrorWrite,
+        failed: true,
+      );
     } else if (panels.sheetHidden) {
       panels.toggleSheet();
     }
@@ -328,12 +336,12 @@ class PlanFlows implements PlanViewActions {
     if (!scope.mounted()) return;
     final context = scope.context();
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text(l10n.beatsRemoved),
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(label: l10n.commandUndo, onPressed: undo),
-      ),
+    // Desfazer só vale na hora: no painel, a batida já pode ter outro lugar.
+    scope.notices.post(
+      l10n.beatsRemoved,
+      actionLabel: l10n.commandUndo,
+      action: undo,
+      keepsAction: false,
     );
   }
 }

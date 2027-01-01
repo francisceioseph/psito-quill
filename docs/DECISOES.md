@@ -2575,3 +2575,17 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Sem um título para cada um:** os botões e as cores já dizem o que são, e o nome segue na dica e no leitor de tela.
 - **A sinopse** mostra até 3 linhas (o resto rola) e cresce até 7 enquanto se escreve nela.
 - **O item escolhido** continua à vista quando os detalhes ou uma seção abrem e a árvore encolhe.
+
+## D-168 · Os avisos no canto, e o painel Notificações
+
+- **O pedido** (1/1/2027): o aviso era um `SnackBar` largo no rodapé, por cima de onde se escreve. O Francisco quis o canto superior direito e um painel que os guarda até o app fechar.
+- **Um centro só** (`NoticeCenter`, Mediator, `lib/src/notices/`): os fluxos publicam por ele (o `FlowScope.notices`), e a tela lê. Nenhum `SnackBar` no app.
+- **O aviso** (`NoticeToast`) fica embaixo da faixa, à direita, com 320 px. Não toma o foco. Some em 5 s (8 s com um botão) e espera com o mouse por cima. Só o último comum aparece: não fazem fila.
+- **Uma falha fica até a pessoa fechar** (no máximo duas na tela). A de salvar sai sozinha quando o mesmo arquivo salva. Antes, uma falha ao salvar só mudava o texto da barra de status, e trocar de aba a apagava.
+- **Nada volta ao reabrir o app:** o que não foi salvo já tem a pergunta ao sair e a cópia de recuperação (D-073), e o que espera resposta mora na Revisão e nas Propostas. O aviso só aponta.
+- **O painel** abre pelo sino (na faixa, e na ponta da barra de menus do Clássico) ou por Exibir › Painéis. É uma gaveta por cima do que houver à direita: a página não muda de largura, e nenhum ladrilho é pedido de novo. O Esc fecha.
+- **Os repetidos viram um,** com a conta e a hora do último. Guarda 50, só na memória; ao passar disso, as falhas são as últimas a sair.
+- **A barra de status continua** com o "Salvo" (que não vira aviso) e com os resultados do que a pessoa pediu ("Exportado…"). Esses vão ao painel sem aparecer no canto; com a barra escondida, aparecem.
+- **Um botão que envelhece não fica:** o "Desfazer" de uma batida só vale no canto, e os botões saem quando o livro fecha.
+- **No zen,** só as falhas aparecem; o resto espera no painel.
+- **Medido** (`tool/ab.py`, mediana de 3): a memória não cresceu (−3 MB com o capítulo, dentro do ruído). Abrir: 486 ms antes e 497 ms depois (10 rodadas de cada; as duas versões têm aberturas de ~1 s de vez em quando).

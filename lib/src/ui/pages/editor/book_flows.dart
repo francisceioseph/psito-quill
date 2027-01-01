@@ -64,12 +64,10 @@ class BookFlows {
     return book.words - current.words + w.words;
   }
 
-  void _notice(String text) => _doc.notice(text);
+  void _notice(String text, {bool failed = false}) =>
+      _doc.notice(text, failed: failed);
 
-  void _showError(String text) => ScaffoldMessenger.maybeOf(scope.context())
-      ?.showSnackBar(
-        SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
-      );
+  void _showError(String text) => scope.notices.post(text, problem: true);
 
   void _bookFailed(AppLocalizations l10n, BookError e) {
     diagnostics?.event(DiagEvent.bookFailed);
@@ -215,6 +213,7 @@ class BookFlows {
       if (scope.mounted() && _doc.isOpen) {
         _notice(
           _doc.hasSceneStyle ? l10n.scenesOutsideText : l10n.scenesFailed,
+          failed: !_doc.hasSceneStyle,
         );
       }
       return;
@@ -230,7 +229,7 @@ class BookFlows {
       < 0 => l10n.scenesFailed,
       0 => l10n.scenesNone,
       _ => l10n.scenesConverted(n),
-    });
+    }, failed: n < 0);
   }
 
   Future<void> splitChapter() async {
@@ -245,7 +244,7 @@ class BookFlows {
       null => l10n.splitDone(r.created!.title),
       ChapterEditError.nothingToSplit => l10n.splitNothing,
       _ => l10n.splitFailed,
-    });
+    }, failed: r.error != null && r.error != ChapterEditError.nothingToSplit);
     if (r.created != null) openBinder();
   }
 
@@ -281,7 +280,7 @@ class BookFlows {
       ChapterEditError.noNext => l10n.joinNoNext,
       ChapterEditError.nextModified => l10n.joinNextModified(next.title),
       _ => l10n.joinFailed,
-    });
+    }, failed: error != null && error != ChapterEditError.noNext);
   }
 
   // ------------------------------------- os instantâneos (D-081) --
@@ -298,6 +297,7 @@ class BookFlows {
     if (!scope.mounted()) return;
     _notice(
       s == null ? l10n.snapshotFailed : l10n.snapshotTaken(current.title),
+      failed: s == null,
     );
   }
 

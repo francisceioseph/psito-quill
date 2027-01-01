@@ -13,6 +13,7 @@ class EditorTemplate extends StatelessWidget {
     super.key,
     required this.top,
     required this.body,
+    this.overlay = _bare,
     this.statusBar,
     this.banner,
     this.rail,
@@ -31,6 +32,10 @@ class EditorTemplate extends StatelessWidget {
   final bool quiet;
 
   final Widget top, body;
+
+  /// Põe os avisos por cima do meio, sem mudar o lugar de nada (D-168).
+  final Widget Function(Widget middle) overlay;
+  static Widget _bare(Widget middle) => middle;
 
   /// null: escondida (Exibir › Barra de status).
   final Widget? statusBar;
@@ -63,39 +68,41 @@ class EditorTemplate extends StatelessWidget {
                   top,
                   ?banner,
                   Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ?rail,
-                        ?leftPanel,
-                        Expanded(
-                          child: modern
-                              ? Padding(
-                                  padding: EdgeInsets.only(
-                                    top: t.space.sm,
-                                    left: rail == null && leftPanel == null
-                                        ? t.space.sm
-                                        : 0,
-                                    right:
-                                        sidePanel == null && rightRail == null
-                                        ? t.space.sm
-                                        : 0,
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.vertical(
-                                      top: Radius.circular(t.radius.panel),
+                    child: overlay(
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ?rail,
+                          ?leftPanel,
+                          Expanded(
+                            child: modern
+                                ? Padding(
+                                    padding: EdgeInsets.only(
+                                      top: t.space.sm,
+                                      left: rail == null && leftPanel == null
+                                          ? t.space.sm
+                                          : 0,
+                                      right:
+                                          sidePanel == null && rightRail == null
+                                          ? t.space.sm
+                                          : 0,
                                     ),
-                                    child: ColoredBox(
-                                      color: c.backdrop,
-                                      child: page,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(t.radius.panel),
+                                      ),
+                                      child: ColoredBox(
+                                        color: c.backdrop,
+                                        child: page,
+                                      ),
                                     ),
-                                  ),
-                                )
-                              : page,
-                        ),
-                        ?sidePanel,
-                        ?rightRail,
-                      ],
+                                  )
+                                : page,
+                          ),
+                          ?sidePanel,
+                          ?rightRail,
+                        ],
+                      ),
                     ),
                   ),
                 ],

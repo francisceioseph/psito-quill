@@ -52,7 +52,10 @@ class DocumentFlows {
     if (target == null || !scope.mounted()) return;
     final ok = await _doc.exportPdf(target);
     if (!scope.mounted()) return;
-    _doc.notice(ok ? l10n.noticeExported(target) : l10n.noticeExportFailed);
+    _doc.notice(
+      ok ? l10n.noticeExported(target) : l10n.noticeExportFailed,
+      failed: !ok,
+    );
   }
 
   Future<void> printDocument() async {
@@ -69,6 +72,7 @@ class DocumentFlows {
           result.error == 'sem-pdf'
               ? l10n.noticePrintNoPdf
               : l10n.noticePrintFailed(result.error),
+          failed: true,
         );
     }
   }
@@ -153,7 +157,7 @@ class DocumentFlows {
     );
     if (path == null || !scope.mounted()) return;
     if (!await workspace.newFromTemplate(path)) {
-      _doc.notice(l10n.templatesOpenFailed);
+      _doc.notice(l10n.templatesOpenFailed, failed: true);
     }
   }
 
@@ -167,6 +171,7 @@ class DocumentFlows {
       ok
           ? l10n.templatesSaved(file.substring(0, file.length - 4))
           : l10n.templatesSaveFailed,
+      failed: !ok,
     );
   }
 
@@ -174,7 +179,10 @@ class DocumentFlows {
     final l10n = AppLocalizations.of(scope.context());
     final ok = await workspace.saveBookTemplate();
     if (scope.mounted()) {
-      _doc.notice(ok ? l10n.templatesBookSaved : l10n.templatesSaveFailed);
+      _doc.notice(
+        ok ? l10n.templatesBookSaved : l10n.templatesSaveFailed,
+        failed: !ok,
+      );
     }
   }
 

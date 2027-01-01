@@ -36,6 +36,7 @@ abstract final class ViewCommandIds {
   static const fitWidth = 'exibir.ajustarLargura';
   static const fitPage = 'exibir.ajustarPagina';
   static const statusBar = 'exibir.barraStatus';
+  static const notices = 'exibir.notificacoes';
   static const layoutSingle = 'exibir.umaPagina';
   static const layoutMulti = 'exibir.variasPaginas';
   static const layoutBook = 'exibir.livro';
@@ -143,6 +144,10 @@ abstract interface class EditorViewActions {
   /// Exibir › Barra de status.
   void toggleStatusBar();
   bool get statusBarShown;
+
+  /// O painel Notificações (D-168).
+  void toggleNotices();
+  bool get noticesOpen;
 
   /// A disposição das páginas: "uma", "varias" ou "livro" (D-047).
   String get pageLayout;
@@ -536,6 +541,13 @@ void registerViewCommands(
       icon: Symbols.bottom_navigation_rounded,
       run: view.toggleStatusBar,
       isActive: () => view.statusBarShown,
+    ),
+    Command(
+      id: ViewCommandIds.notices,
+      label: l10n.noticesTitle,
+      icon: Symbols.notifications_rounded,
+      run: view.toggleNotices,
+      isActive: () => view.noticesOpen,
     ),
     for (final (id, value, label, icon) in [
       (

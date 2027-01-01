@@ -77,8 +77,11 @@ class OpenFailedMessage extends DocMessage {
 
 /// Um aviso já traduzido pela página (exportado, impresso, D-076).
 class NoticeMessage extends DocMessage {
-  const NoticeMessage(this.text);
+  const NoticeMessage(this.text, {this.failed = false});
   final String text;
+
+  /// Não deu certo: o aviso fica na tela até a pessoa fechar (D-168).
+  final bool failed;
 }
 
 /// Os limites do zoom.

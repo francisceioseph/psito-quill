@@ -32,4 +32,15 @@ void main() {
     }
     expect(found, isEmpty, reason: '\n${found.join('\n')}');
   });
+
+  test('Nenhum SnackBar: os avisos passam pelo NoticeCenter (D-168)', () {
+    final found = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart'))
+          if (RegExp(r'\b(SnackBar|ScaffoldMessenger)\b')
+              .hasMatch(f.readAsStringSync()))
+            f.path,
+    ];
+    expect(found, isEmpty);
+  });
 }

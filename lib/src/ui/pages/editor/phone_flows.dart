@@ -1,7 +1,5 @@
 // O que chega do telefone (D-132): a página põe quem junta ao livro, com os
 // nomes na língua da pessoa, e avisa quando algo entrou.
-import 'package:flutter/material.dart';
-
 import 'package:psito_quill_sync/packet.dart' show ProposalAnswer;
 
 import '../../../../l10n/gen/app_localizations.dart';
@@ -79,18 +77,11 @@ class PhoneFlows {
     _lastBook = now.dir;
     if (going && now.conflicts == 0) return;
     final l10n = _l10n, book = sharedBookName(now.dir);
-    // Só o último interessa: não fazem fila.
-    ScaffoldMessenger.maybeOf(scope.context())
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            now.conflicts == 0
-                ? l10n.phoneArrived(book)
-                : l10n.phoneArrivedConflicts(book, now.conflicts),
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    scope.notices.post(
+      now.conflicts == 0
+          ? l10n.phoneArrived(book)
+          : l10n.phoneArrivedConflicts(book, now.conflicts),
+      problem: now.conflicts > 0,
+    );
   }
 }

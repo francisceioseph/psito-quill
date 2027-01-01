@@ -26,6 +26,7 @@ class ClassicMenuBar extends StatelessWidget {
     required this.commands,
     required this.onRan,
     this.extraMenus = const [],
+    this.trailing,
   });
 
   final CommandRegistry commands;
@@ -33,6 +34,9 @@ class ClassicMenuBar extends StatelessWidget {
 
   /// Itens a mais no fim do menu Exibir (os temas, que dependem da página).
   final List<Widget> extraMenus;
+
+  /// O que fica na ponta direita (o sino, D-168).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -46,23 +50,34 @@ class ClassicMenuBar extends StatelessWidget {
         alignment: Alignment.centerLeft,
         // Numa janela estreita (ou com a interface grande) os menus não cabem:
         // rolam de lado, como as barras de ferramentas.
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: MenuBar(
-            children: [
-              for (final m in editorMenus(
-                l10n,
-                plugins: commands.pluginCommandIds,
-              ))
-                SubmenuButton(
-                  menuChildren: [
-                    ..._entries(context, m),
-                    if (m.title == l10n.menuView) ...extraMenus,
+        child: Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: MenuBar(
+                  children: [
+                    for (final m in editorMenus(
+                      l10n,
+                      plugins: commands.pluginCommandIds,
+                    ))
+                      SubmenuButton(
+                        menuChildren: [
+                          ..._entries(context, m),
+                          if (m.title == l10n.menuView) ...extraMenus,
+                        ],
+                        child: Text(m.title),
+                      ),
                   ],
-                  child: Text(m.title),
                 ),
-            ],
-          ),
+              ),
+            ),
+            if (trailing case final end?)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: t.space.sm),
+                child: end,
+              ),
+          ],
         ),
       ),
     );

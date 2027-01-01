@@ -20,6 +20,7 @@ import 'package:psito_quill/src/book/book.dart';
 import 'package:psito_quill/src/book/book_io.dart';
 import 'package:psito_quill/src/commands/command_registry.dart';
 import 'package:psito_quill/src/commands/commands_document.dart';
+import 'package:psito_quill/src/document/document_controller.dart';
 import 'package:psito_quill/src/document/outline.dart';
 import 'package:psito_quill/src/document/templates.dart';
 import 'package:psito_quill/src/kit/quill_kit.dart';
@@ -365,6 +366,15 @@ final inventoryScreens = <Screen>[
     );
     addTearDown(mouse.removePointer);
   }),
+  _panel('notificações', (d) async {
+    d.harness.doc.notice('Não deu certo.', failed: true);
+    d.page.toggleNotices();
+    await d.settle();
+  }),
+  Screen('avisos no canto', (d) async {
+    d.harness.doc.notice('Não deu certo.', failed: true);
+    await d.settle();
+  }),
   _panel('cortiça', (d) async {
     d.page.toggleCorkboard();
     await d.settle();
@@ -380,8 +390,11 @@ final inventoryScreens = <Screen>[
   _dialog('book_dialogs', (d, c) => showNewBookDialog(c, d.harness.dialogs)),
   _dialog(
     'compile_dialog',
-    (d, c) =>
-        showCompileDialog(c, workspace: d.harness.workspace, onNotice: (_) {}),
+    (d, c) => showCompileDialog(
+      c,
+      workspace: d.harness.workspace,
+      onNotice: (_, {failed = false}) {},
+    ),
   ),
   _dialog(
     'goals_dialog',
@@ -430,7 +443,7 @@ final inventoryScreens = <Screen>[
       c,
       workspace: d.harness.workspace,
       chapter: d.harness.workspace.book.book!.nodes.first,
-      onNotice: (_) {},
+      onNotice: (_, {failed = false}) {},
     ),
   ),
   _dialog(

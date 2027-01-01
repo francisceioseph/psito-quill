@@ -11,6 +11,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../notices/notice_center.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../book/book.dart';
 import '../../book/compile.dart';
@@ -31,7 +32,7 @@ import '../molecules/w_dialog.dart';
 Future<void> showCompileDialog(
   BuildContext context, {
   required Workspace workspace,
-  required ValueChanged<String> onNotice,
+  required NoticeSink onNotice,
 }) => showWDialog<void>(
   context,
   barrierDismissible: false,
@@ -45,7 +46,7 @@ class CompileDialog extends StatefulWidget {
     required this.onNotice,
   });
   final Workspace workspace;
-  final ValueChanged<String> onNotice;
+  final NoticeSink onNotice;
 
   @override
   State<CompileDialog> createState() => _CompileDialogState();
@@ -177,7 +178,10 @@ class _CompileDialogState extends State<CompileDialog> {
       _store.write(dir);
       return true;
     } on FileSystemException {
-      widget.onNotice(AppLocalizations.of(context).compileModelWriteFailed);
+      widget.onNotice(
+        AppLocalizations.of(context).compileModelWriteFailed,
+        failed: true,
+      );
       return false;
     }
   }
@@ -307,15 +311,20 @@ class _CompileDialogState extends State<CompileDialog> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.pop(context);
     });
-    widget.onNotice(switch (result.outcome) {
-      CompileOutcome.done => l10n.compileDone(target),
-      CompileOutcome.cancelled => l10n.compileCancelled,
-      CompileOutcome.noChapters => l10n.compileNoChapters,
-      CompileOutcome.chapterFailed => l10n.compileFailedChapter(
-        result.chapter ?? '',
-      ),
-      CompileOutcome.writeFailed => l10n.compileFailed,
-    });
+    widget.onNotice(
+      switch (result.outcome) {
+        CompileOutcome.done => l10n.compileDone(target),
+        CompileOutcome.cancelled => l10n.compileCancelled,
+        CompileOutcome.noChapters => l10n.compileNoChapters,
+        CompileOutcome.chapterFailed => l10n.compileFailedChapter(
+          result.chapter ?? '',
+        ),
+        CompileOutcome.writeFailed => l10n.compileFailed,
+      },
+      failed:
+          result.outcome == CompileOutcome.chapterFailed ||
+          result.outcome == CompileOutcome.writeFailed,
+    );
   }
 
   String _pageLabel(AppLocalizations l10n, PageChoice p) => switch (p) {

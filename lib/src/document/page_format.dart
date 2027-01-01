@@ -8,8 +8,8 @@ enum DocField { pageNumber, pageCount, date, time }
 
 extension PageFormat on DocumentController {
   /// Mostra [text] na barra de status (a página traduz).
-  void notice(String text) {
-    message = NoticeMessage(text);
+  void notice(String text, {bool failed = false}) {
+    message = NoticeMessage(text, failed: failed);
     notifyListeners();
   }
 

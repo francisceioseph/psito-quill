@@ -179,7 +179,7 @@ class OutsideChanges {
   }
 
   bool _fail() {
-    _doc.notice(names.failed);
+    _doc.notice(names.failed, failed: true);
     return false;
   }
 
