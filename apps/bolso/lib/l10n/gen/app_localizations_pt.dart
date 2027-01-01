@@ -522,6 +522,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get docGoing => 'Indo para o computador…';
 
   @override
+  String get docThere => 'Tudo no computador';
+
+  @override
   String get writeDash => 'Travessão';
 
   @override

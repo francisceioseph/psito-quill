@@ -141,6 +141,7 @@
   "smartMarksNote": "As you write, “quotes” curl, -- becomes a dash and ... becomes an ellipsis. Undo goes back to what you typed.",
   "docHere": "Saved on the phone",
   "docGoing": "On its way to the computer…",
+  "docThere": "Everything is on the computer",
   "writeDash": "Dash",
   "styleTextBody": "Body text",
   "styleTitle": "Book title",

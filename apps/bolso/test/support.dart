@@ -61,6 +61,28 @@ class FakePhone implements Phone {
   }
 }
 
+/// Um acerto que o teste conduz, sem a rede.
+class ShownSync extends PhoneSync {
+  ShownSync(super.phone, super.library, super.root);
+
+  void show(SyncStep s, {SyncError? error}) {
+    step = s;
+    this.error = error;
+    notifyListeners();
+  }
+
+  /// Quantas vezes se pediu, e no que dá.
+  int asked = 0;
+  SyncError? result;
+  @override
+  Future<void> sync({bool asked = true}) async {
+    this.asked++;
+    show(SyncStep.connecting);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    show(SyncStep.idle, error: result);
+  }
+}
+
 /// Um `content.xml` com [body] e os estilos de que os testes precisam.
 String contentXml(String body) =>
     '<office:document-content><office:automatic-styles>'

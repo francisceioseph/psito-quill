@@ -944,6 +944,12 @@ abstract class AppLocalizations {
   /// **'Indo para o computador…'**
   String get docGoing;
 
+  /// No description provided for @docThere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo no computador'**
+  String get docThere;
+
   /// No description provided for @writeDash.
   ///
   /// In pt, this message translates to:

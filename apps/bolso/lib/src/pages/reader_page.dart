@@ -25,6 +25,7 @@ import 'package:psito_quill_book/review.dart' show ReviewKind;
 import '../../l10n/gen/app_localizations.dart';
 import '../library.dart';
 import '../pending.dart' show wordsIn;
+import '../sync.dart';
 import '../theme.dart';
 import '../typeset.dart';
 import 'block_view.dart';
@@ -41,6 +42,7 @@ import 'review_list.dart';
 import 'review_session.dart';
 import 'search_view.dart';
 import 'size_sheet.dart';
+import 'sync_mark.dart';
 import 'title_dialog.dart';
 import 'typing.dart';
 import 'versions_page.dart';
@@ -1327,7 +1329,7 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   /// As palavras do texto, pela conta do computador, e as de agora.
   Widget _count(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
-    return ListenableBuilder(
+    final words = ListenableBuilder(
       listenable: _editor.tools,
       builder: (context, _) {
         final now = _editor.wordsNow;
@@ -1342,6 +1344,21 @@ class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
           style: topBarStyle(theme.colorScheme),
         );
       },
+    );
+    // Só se escreve num livro que vem do computador: há com quem se acertar.
+    final sync = widget.library.desk;
+    if (sync is! PhoneSync) return words;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: words),
+        SyncMark(
+          sync: sync,
+          pending: widget.library.pending,
+          folder: _folder,
+          doc: widget.doc.id,
+        ),
+      ],
     );
   }
 

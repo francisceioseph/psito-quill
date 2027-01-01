@@ -521,6 +521,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docGoing => 'On its way to the computer…';
 
   @override
+  String get docThere => 'Everything is on the computer';
+
+  @override
   String get writeDash => 'Dash';
 
   @override

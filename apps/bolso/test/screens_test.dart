@@ -284,7 +284,7 @@ void main() {
       final library = await pumpBolso(
         tester,
         phone,
-        sync: (Library l) => PhoneSync(phone, l, phone.root)
+        sync: (Library l) => ShownSync(phone, l, phone.root)
           ..computer = (Computer(
             key: 'k',
             fingerprint: List.filled(32, 1),
@@ -292,6 +292,7 @@ void main() {
             port: 1,
           )..books['l1'] = _folder),
       );
+      final sync = library.desk! as ShownSync;
       library.desk = _Desk(File(old).readAsBytesSync());
       Future<void> shot(String name) async {
         await tester.pump(const Duration(milliseconds: 300));
@@ -341,11 +342,24 @@ void main() {
       await shot('versoes');
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      final computerBefore = library.desk;
+      library.desk = sync;
       await tester.tap(
         find.textContaining('precisa ir sozinha', findRichText: true).first,
       );
       await keyboard(true);
       await shot('escrever');
+      // O sinal do acerto (D-169), no meio da volta.
+      sync.show(SyncStep.bringing);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await shot('sincronizando');
+      sync.show(SyncStep.idle, error: SyncError.unreachable);
+      await tester.pumpAndSettle();
+      await shot('fora-de-alcance');
+      sync.show(SyncStep.idle);
+      await tester.pumpAndSettle();
+      library.desk = computerBefore;
       await tester.tap(find.byTooltip('Fechar o teclado'));
       await keyboard(false);
       await tester.tap(find.byType(BackButton));

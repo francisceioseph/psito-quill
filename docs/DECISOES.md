@@ -2589,3 +2589,12 @@ Os números D-121 a D-126 são da Fase 5 (`docs/FASE5-PLANO.md`). Os commits `8d
 - **Um botão que envelhece não fica:** o "Desfazer" de uma batida só vale no canto, e os botões saem quando o livro fecha.
 - **No zen,** só as falhas aparecem; o resto espera no painel.
 - **Medido** (`tool/ab.py`, mediana de 3): a memória não cresceu (−3 MB com o capítulo, dentro do ruído). Abrir: 486 ms antes e 497 ms depois (10 rodadas de cada; as duas versões têm aberturas de ~1 s de vez em quando).
+
+## D-169 · O sinal do acerto, no telefone
+
+- **O pedido** (1/1/2027): um ícone de sincronização animado na barra de cima de quem escreve no bolso.
+- **Ao lado das palavras, só ao escrever** (`sync_mark.dart`). Lendo, continua o silêncio do D-139, que esta decisão revê só aqui.
+- **Os estados:** um visto (tudo no computador), as setas paradas (guardado no telefone ou a caminho), as setas girando (o computador atendeu), as setas riscadas (a última tentativa não o achou: outra rede, ou o Quill fechado; sem a cor de erro, porque fora de casa é normal) e o sinal de problema, na cor de erro (o que não passa sozinho: disco, pareamento, versão).
+- **Procurar o computador não gira.** Longe de casa o telefone tenta a cada pausa, e o sinal diria que algo vai quando nada vai. Se foi a pessoa que tocou, gira.
+- **Um acerto dura um instante:** a volta começada vai até o fim, senão seria um piscar. Parado, não pede quadros. Com "reduzir movimento", só muda a cor.
+- **O toque** sincroniza na hora, sem fechar o teclado, e só fala se não deu certo. No sinal de problema, abre a tela do computador.
